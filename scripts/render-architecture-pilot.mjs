@@ -32,6 +32,8 @@ for (const step of example.flows[0].steps)
 const guide = projectGuide(model, {
   ...example,
   revision,
+  scope: '導入計画の作成と配布ファイルの選別。図で再生するのはファイル収集の部分です。',
+  unknowns: model.unknowns,
   title: '導入するファイルの選び方',
   purpose: 'スキル直下の個人メモは対象外です。参照資料を読み取れない場合は、一覧を返す前に処理を止めます。',
 });

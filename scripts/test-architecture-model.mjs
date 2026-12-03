@@ -36,7 +36,10 @@ function fixture(t) {
   git('init', '-q');
   mkdirSync(join(root, 'src'));
   write('src/action', 'local count per tab\n');
-  write('spec.json', JSON.stringify({ artifact_id: 'SEAT', revision: 2, items: [{ item_id: 'LAST' }] }));
+  write(
+    'spec.json',
+    JSON.stringify({ artifact_id: 'SEAT', revision: 2, items: [{ item_id: 'LAST', status: 'accepted' }] })
+  );
   write('requirements', 'Do not overbook.');
   git('add', '.');
   git('commit', '-qm', 'initial');
@@ -68,7 +71,10 @@ test('compare the same last seat, never infer acceptance or execution from stati
   updated.claims.find((x) => x.id === 'implementation').outcome = 'one';
   assert.deepEqual(differences(updated, updated.comparisons[0]), ['missing-verification']);
   assert.deepEqual(compare(model, updated).claims.changed, ['implementation']);
-  assert.throws(() => projectGuide(model, { mode: 'catch-up', revision: '0'.repeat(40), flows: [] }), /revision/);
+  assert.throws(
+    () => projectGuide(model, { mode: 'catch-up', revision: '0'.repeat(40), flows: [] }),
+    /revision/
+  );
 });
 
 test('bounded refresh sees added, moved, removed and dirty inputs and preserves independent claims', (t) => {
@@ -189,4 +195,70 @@ test('model and sources stay independent from previously generated views', (t) =
     sources: [{ role: 'test', path: 'src/action', line: 1 }],
   });
   assert.throws(() => bind(copy, root), /primary source/);
+});
+
+test('a proposal cannot contain an actual component, even through an otherwise current path', (t) => {
+  const { draft, root } = fixture(t);
+  draft.elements.find((e) => e.id === 'counter').parent = 'service';
+  assert.throws(() => bind(draft, root), /proposed parent/);
+});
+
+test('an intended claim must resolve to one agreed spec revision', (t) => {
+  const { draft, root, write } = fixture(t);
+  const claim = draft.claims[0];
+  claim.sources.length = 1;
+  const spec_ref = claim.sources[0].spec_ref;
+  const entry = { spec_ref, status: 'accepted' };
+  const direct = { artifact_id: 'SEAT', revision: 2, items: [{ item_id: 'LAST' }] };
+  for (const doc of [
+    direct,
+    { ...direct, status: 'superseded' },
+    { ...direct, status: 'accepted', items: [{ item_id: 'LAST', status: 'provisional' }] },
+    { items: [{ ...entry, status: 'provisional' }] },
+    { items: [{ ...entry, status: 'superseded' }] },
+    { items: [entry, { ...entry, spec_ref: { ...spec_ref, observed_revision: 3 } }] },
+  ]) {
+    write('spec.json', JSON.stringify(doc));
+    assert.throws(() => bind(draft, root), /spec/);
+  }
+  for (const doc of [{ ...direct, status: 'accepted' }, { items: [entry] }]) {
+    write('spec.json', JSON.stringify(doc));
+    assert.ok(inspect(bind(draft, root), root).every((s) => s.state === 'current'));
+  }
+  claim.status = 'Unknown';
+  write('spec.json', JSON.stringify({ ...direct, status: 'provisional' }));
+  const pending = bind(draft, root);
+  assert.ok(differences(pending, pending.comparisons[0]).includes('unresolved-authority'));
+});
+
+test('guide distinguishes unresolved intent, contrary evidence and an actual mismatch', () => {
+  const read = (p) => JSON.parse(readFileSync(new URL('../' + p, import.meta.url)));
+  const model = read('docs/architecture/model.json');
+  const guide = read('skills/code-visualization/references/examples/skill-assets.json');
+  guide.revision = model.scopes[0].snapshot.commit;
+  const project = () => projectGuide(model, guide).structure.elements.find((e) => e.id === 'planner');
+  const intent = model.claims.find((c) => c.id === 'safe');
+  assert.throws(() => projectGuide(model, { ...guide, githubRepository: 'other/checkout' }), /repository/);
+  assert.match(project().spec, /Verified/);
+  assert.match(project().gap, /導入処理の保守担当者/);
+  assert.deepEqual(
+    project().evidence.map((s) => s.path),
+    ['docs/adoption-setup.md', 'scripts/ask-setup.mjs', 'scripts/test-ask-setup-apply-integration.mjs']
+  );
+  assert.deepEqual(project().links, []);
+  intent.outcome = 'changed';
+  assert.match(project().gap, /期待と異なる動作/);
+  for (const status of ['Falsified', 'Hypothesis', 'Unknown']) {
+    intent.status = status;
+    if (status === 'Unknown') intent.sources = [];
+    assert.match(project().spec, new RegExp(status));
+    assert.match(project().gap, /判断の根拠が未確定/);
+    assert.doesNotMatch(
+      markdown(
+        model,
+        model.scopes.map(({ id }) => ({ id, state: 'current' }))
+      ),
+      /合意した内容/
+    );
+  }
 });

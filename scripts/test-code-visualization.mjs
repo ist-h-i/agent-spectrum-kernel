@@ -304,3 +304,22 @@ test('the structure index resolves stable hierarchy and flow links but never sup
   guide.flows[0].steps=[{...step,evidence:[]}];
   assert.throws(()=>render(guide),/requires a file/);
 });
+
+test('structure has checked target excerpts and rejects a node reachable only before the change', () => {
+  const guide=fixture();
+  const card={id:'api',level:'C2',label:'API',responsibility:'Reserve',links:[{flow:0,node:'request'}],evidence:[file]};
+  guide.structure={revision,elements:[card]};
+  assert.match(render(guide),/id="structure-0"[\s\S]*?src\/b%20%26%20c.ts#L3-L5[\s\S]*?class="workspace"/);
+  card.evidence=[{...file,endLine:35}];
+  assert.throws(()=>render(guide),/line range/);
+  card.evidence=[file];
+  guide.mode='pr';
+  guide.baseRevision=baseRevision;
+  Object.assign(guide.flows[0],{change:'modified',beforeSteps:[{...step,delta:'changed'}],steps:[{...step,delta:'changed'}],
+    visual:{nodes:[object('start',0,[reference('base'),reference()],'request'),object('request',1,[reference('base'),reference()]),object('other',2,[reference()])],
+      cases:[{label:'Request',base:['start','request'],target:['start','other']}]}
+  });
+  assert.throws(()=>render(guide),/structure/);
+  card.links[0].node='other';
+  assert.match(render(guide),/data-node="other"/);
+});

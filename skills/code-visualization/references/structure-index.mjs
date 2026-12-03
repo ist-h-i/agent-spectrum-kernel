@@ -1,5 +1,5 @@
 // Project a bounded reading index. Element links select already-validated source objects.
-export function structureIndex(structure, revision, scenes, language, escape) {
+export function structureIndex(structure, revision, scenes, language, escape, renderEvidence) {
   if (structure === undefined) return '';
   const requireIndex = ok => { if (!ok) throw new Error('Invalid guide structure or unresolved link'); };
   const text = value => typeof value==='string' && value.trim();
@@ -22,14 +22,17 @@ export function structureIndex(structure, revision, scenes, language, escape) {
       requireIndex(link && Number.isSafeInteger(link.flow));
       const scene=scenes[link.flow];
       const node=scene?.nodes.find(n=>n.id===link.node);
-      requireIndex(node && node.refs.some(ref=>ref.side==='target'));
+      requireIndex(node && node.refs.some(ref=>ref.side==='target') && scene.cases.some(c=>c.target.includes(node.id)));
       return `<button type="button" data-flow="${link.flow}" data-node="${node.id}" aria-label="${escape(scene.title+' · '+node.label)}">${escape(node.label)} →</button>`;
     });
+    const sources=element.evidence??[];
+    requireIndex(Array.isArray(sources) && sources.every(s=>s && s.run===undefined && (s.at??'target')==='target'));
     return `<div id="structure-${ids.get(element.id)}" tabindex="-1"><small>${levels[element.level]}
       ${parent?` · <a href="#structure-${ids.get(element.parent)}">${escape(parent.label)}</a>`:''}</small>
       <h3>${escape(element.label)}</h3><p>${escape(element.responsibility)}</p>
       ${element.spec?`<p>${language==='ja'?'仕様':'Spec'} · ${escape(element.spec)}</p>`:''}
       ${element.gap?`<p class="unknowns">${language==='ja'?'差分・未確認':'Gap'} · ${escape(element.gap)}</p>`:''}
+      ${sources.length?`<details><summary>${language==='ja'?'根拠':'Evidence'}</summary><ul>${sources.map(renderEvidence).join('')}</ul></details>`:''}
       ${links.join(' ')}
     </div>`;
   });

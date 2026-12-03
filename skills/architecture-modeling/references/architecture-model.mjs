@@ -27,13 +27,20 @@ const canonical = (x) =>
   );
 const same = (a, b) => canonical(a) === canonical(b);
 const ordered = (rows) => [...rows].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-const generator = 'ask.architecture-model/1';
+const generator =
+  'ask.architecture-model/1@' +
+  hash(
+    [self, resolve(dirname(self), 'views.mjs'), schemaPath, resolve(core, 'scripts/json-schema-validation.mjs')]
+      .map((path) => hash(readFileSync(path)))
+      .join(':')
+  );
 const tables = ['scopes', 'claims', 'elements', 'relationships', 'scenarios', 'comparisons'];
 const insist = (ok, message) => {
   if (!ok) throw new Error(message);
 };
 const inside = (path, base) => path === base || path.startsWith(base + '/');
-const covers = (s, path) => s.include.some((p) => inside(path, p)) && !s.exclude.some((e) => inside(path, e.path));
+const covers = (s, path) =>
+  s.include.some((p) => inside(path, p)) && !s.exclude.some((e) => inside(path, e.path));
 
 function safePath(path, { exclude = false } = {}) {
   insist(
@@ -90,12 +97,14 @@ function validate(model) {
     }
   }
   for (const e of model.elements) {
-    get('claims', e.claim);
+    const claim = get('claims', e.claim);
     const expected = { container: 'system', component: 'container' }[e.type];
     insist(
       expected ? e.parent && get('elements', e.parent).type === expected : !e.parent,
       'Invalid parent of ' + e.id
     );
+    if (e.parent && get('claims', get('elements', e.parent).claim).kind === 'proposed')
+      insist(claim.kind === 'proposed', 'Current structure cannot have a proposed parent');
   }
   for (const r of model.relationships) {
     const endpointClaims = [r.from, r.to].map((id) => get('claims', get('elements', id).claim));
@@ -208,14 +217,24 @@ function verifyLocations(model, scope, files) {
       if (r.spec_ref) {
         const doc = JSON.parse(text);
         const ref = r.spec_ref;
-        const matches = doc.items?.filter((item) =>
-          item.spec_ref
-            ? same(item.spec_ref, ref)
-            : doc.artifact_id === ref.artifact_id &&
-              doc.revision === ref.observed_revision &&
-              item.item_id === ref.item_id
+        const matches = doc.items?.filter(
+          (item) =>
+            (item.spec_ref?.artifact_id ?? doc.artifact_id) === ref.artifact_id &&
+            (item.spec_ref?.item_id ?? item.item_id) === ref.item_id
         );
-        insist(matches?.length === 1, 'Missing or conflicting spec revision for ' + claim.id);
+        insist(matches?.length === 1, 'Missing or conflicting spec item for ' + claim.id);
+        const item = matches[0];
+        insist(
+          item.spec_ref ? same(item.spec_ref, ref) : doc.revision === ref.observed_revision,
+          'Different spec revision for ' + claim.id
+        );
+        if (claim.kind === 'intended' && ['Verified', 'Supported'].includes(claim.status)) {
+          const statuses = [item.status, ...(item.spec_ref ? [] : [doc.status])].filter((v) => v !== undefined);
+          insist(
+            statuses.length && statuses.every((s) => s === 'accepted'),
+            'Unconfirmed spec for ' + claim.id
+          );
+        }
       }
     }
 }
@@ -317,7 +336,9 @@ export function compare(a, b) {
   validate(a);
   validate(b);
   insist(a.project === b.project && a.repository === b.repository, 'Different project or repository');
-  const metadata = ['title', 'purpose', 'profile', 'language', 'unknowns'].filter((key) => !same(a[key], b[key]));
+  const metadata = ['title', 'purpose', 'profile', 'language', 'unknowns'].filter(
+    (key) => !same(a[key], b[key])
+  );
   return {
     metadata,
     ...Object.fromEntries(
@@ -337,7 +358,9 @@ export function compare(a, b) {
           {
             added: [...after.keys()].filter((k) => !before.has(k)).sort(),
             removed: [...before.keys()].filter((k) => !after.has(k)).sort(),
-            changed: [...after.keys()].filter((k) => before.has(k) && !same(before.get(k), after.get(k))).sort(),
+            changed: [...after.keys()]
+              .filter((k) => before.has(k) && !same(before.get(k), after.get(k)))
+              .sort(),
           },
         ];
       })

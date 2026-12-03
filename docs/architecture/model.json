@@ -15,11 +15,11 @@
       "exclude": [],
       "boundary": "配布ファイルの選別とそのテスト",
       "snapshot": {
-        "commit": "4318269b93728d82f294389daa56da1c63a25f5f",
-        "tree": "18a0b8157c5dddd23e7674f18b46d99adcd1e1aa",
+        "commit": "4e1202a78c14809a3989dc23fb05709f4509e35d",
+        "tree": "7c3823c11121789a8c2d9b99044ebbca22c35274",
         "mode": "commit",
-        "generator": "ask.architecture-model/1",
-        "generated_at": "2026-12-03T09:47:03.608Z",
+        "generator": "ask.architecture-model/1@5c1d6885f9853fa430050f6a75a057daf79e4fb05697f019fefa0e2fd3036388",
+        "generated_at": "2026-12-03T09:57:34.954Z",
         "files": [
           {
             "path": "scripts/skill-assets.mjs",
@@ -30,7 +30,7 @@
             "sha256": "d50cef3756e9da9e7c98e95f5da72d1124614890848f351a33b0ee1d3e804767"
           }
         ],
-        "fingerprint": "c56ff1d3af4b434a6922dfda5668926b73b6ee6da4f8d8d7f3103e222326aa00"
+        "fingerprint": "e6c2127d190e7533e4edea93f647a7795cba7394739e7b62a5659d10ae5bf9b7"
       }
     },
     {
@@ -43,11 +43,11 @@
       "exclude": [],
       "boundary": "導入計画の作成と、既存ファイルがある場合の扱い",
       "snapshot": {
-        "commit": "4318269b93728d82f294389daa56da1c63a25f5f",
-        "tree": "18a0b8157c5dddd23e7674f18b46d99adcd1e1aa",
+        "commit": "4e1202a78c14809a3989dc23fb05709f4509e35d",
+        "tree": "7c3823c11121789a8c2d9b99044ebbca22c35274",
         "mode": "commit",
-        "generator": "ask.architecture-model/1",
-        "generated_at": "2026-12-03T09:47:03.802Z",
+        "generator": "ask.architecture-model/1@5c1d6885f9853fa430050f6a75a057daf79e4fb05697f019fefa0e2fd3036388",
+        "generated_at": "2026-12-03T09:57:35.162Z",
         "files": [
           {
             "path": "docs/adoption-setup.md",
@@ -55,14 +55,14 @@
           },
           {
             "path": "scripts/ask-setup.mjs",
-            "sha256": "185976d39118019756a9e02516bc7334828d017c69e7ac50535f6171c5e48d24"
+            "sha256": "693c4825738bf99cb318139262c82118db9efb2718719a4f768e16576799bce6"
           },
           {
             "path": "scripts/test-ask-setup-apply-integration.mjs",
             "sha256": "d4aa70a15f8cb84a354e40016ec559825a901ca38c454704414a5b2c85c0a3d3"
           }
         ],
-        "fingerprint": "3779310afd93b1dbb946bcba39a4daa9ffe6d32b31ac08c892a108d9fb8302ee"
+        "fingerprint": "3bbf4539ab6ca2d2b19ec0441d67570df821bedace248a099bb9eca7094f5441"
       }
     }
   ],
@@ -78,8 +78,8 @@
         {
           "role": "code",
           "path": "scripts/ask-setup.mjs",
-          "line": 428,
-          "end": 451,
+          "line": 431,
+          "end": 455,
           "anchor": "skillAssets(REPO_ROOT, selectedSkills)"
         }
       ]
@@ -114,8 +114,8 @@
         {
           "role": "code",
           "path": "scripts/ask-setup.mjs",
-          "line": 453,
-          "end": 474,
+          "line": 457,
+          "end": 479,
           "anchor": "copyTargetForSimulation"
         },
         {
@@ -157,7 +157,7 @@
       "kind": "actual",
       "status": "Verified",
       "authority": "収集時の入力検査",
-      "summary": "リンクや不正なUTF-8を検出すると、一覧を返す前に例外が発生します。",
+      "summary": "シンボリックリンクや不正なUTF-8を検出すると、一覧を返す前に例外が発生します。",
       "sources": [
         {
           "role": "code",
@@ -206,17 +206,7 @@
       "name": "導入計画",
       "parent": "setup",
       "responsibility": "必要なパスを集め、作業用コピーで適用結果を調べます。",
-      "claim": "stage",
-      "links": [
-        {
-          "flow": 0,
-          "node": "shelf"
-        },
-        {
-          "flow": 0,
-          "node": "catalog"
-        }
-      ]
+      "claim": "stage"
     },
     {
       "id": "collector",
@@ -228,11 +218,19 @@
       "links": [
         {
           "flow": 0,
+          "node": "shelf"
+        },
+        {
+          "flow": 0,
           "node": "select"
         },
         {
           "flow": 0,
           "node": "decode"
+        },
+        {
+          "flow": 0,
+          "node": "catalog"
         },
         {
           "flow": 0,
@@ -292,7 +290,7 @@
     {
       "id": "invalid",
       "title": "参照資料を読み取れない場合",
-      "input": "参照資料にリンクまたは不正なUTF-8が含まれる",
+      "input": "参照資料にシンボリックリンクまたは不正なUTF-8が含まれる",
       "path": [
         "choose",
         "plan-input",

@@ -187,7 +187,10 @@ function compileCode(guide,repositoryRoot) {
   const flows=list(guide.flows,'flows');
   const unknowns=list(guide.unknowns??[],'unknowns',true);
   requireValue(unknowns.every(nonEmpty),'unknown text');
-  return flows.map((flow,index)=>compileFlow(flow,index,pr,context));
+  const compiled=flows.map((flow,index)=>compileFlow(flow,index,pr,context));
+  const intro=structureIndex(guide.structure,guide.revision,compiled.map(item=>item.scene),guide.language,escape,
+    item=>evidenceItem(item,context,'target'));
+  return {compiled,intro};
 }
 
 export function renderGuide(guide, { repositoryRoot = process.cwd() } = {}) {
@@ -201,8 +204,8 @@ export function renderGuide(guide, { repositoryRoot = process.cwd() } = {}) {
       const source=guide.current;
       requireValue(source && Object.keys(source).every(k=>['revision','flow'].includes(k)), 'current source');
       requireValue(source.flow?.visual?.cases?.length===1 && source.flow.visual.cases[0]?.label===guide.input, 'same input for current path');
-      [current]=compileCode({mode:'catch-up',language,title:guide.title,purpose:guide.question,scope:guide.premise,
-        revision:source.revision,flows:[source.flow]},repositoryRoot);
+      ({compiled:[current]}=compileCode({mode:'catch-up',language,title:guide.title,purpose:guide.question,scope:guide.premise,
+        revision:source.revision,flows:[source.flow]},repositoryRoot));
       requireValue(current.scene.nodes.some(n=>n.refs.some(r=>r.status==='code')),'current path needs source');
     }
     const proposals=compileProposals(guide,language,escape);
@@ -216,14 +219,13 @@ export function renderGuide(guide, { repositoryRoot = process.cwd() } = {}) {
     intro=proposals.summary;
     purpose=guide.question;
   } else {
-    compiled=compileCode(guide,repositoryRoot);
+    ({compiled,intro}=compileCode(guide,repositoryRoot));
     purpose=guide.purpose;
     metadata=`<details class="metadata"><summary>${strings.metadata}</summary><dl><dt>${strings.scope}</dt><dd>${escape(guide.scope)}</dd>
       ${pr?`<dt>${strings.base}</dt><dd><code>${guide.baseRevision}</code></dd>`:''}
       <dt>${pr?strings.target:strings.revision}</dt><dd><code>${guide.revision}</code></dd></dl></details>`;
   }
   const scenes=compiled.map(item=>item.scene);
-  if (!design) intro=structureIndex(guide.structure,guide.revision,scenes,language,escape);
   const unknowns=guide.unknowns??[];
   const heading=design?strings.design:pr?strings.pr:strings.catch;
   const structure=guide.structure?.elements.map(({label,links,spec,gap})=>({

@@ -61,7 +61,7 @@ An optional top-level `structure` describes the target commit. Derive it from th
 }
 ```
 
-Use C1 for context, C2 for real runtime boundaries, and C3 only for relevant components. A supplied parent must resolve to a higher level. Each link selects an existing target-side visual object in a zero-based flow and opens the first applicable input and its evidence. Include at least one link. A selected object links back to its responsibilities. Keep `spec` (an existing locator or explicit unknown) and `gap` (difference, owner and next check) short. A link cannot establish a run or repair missing step evidence. For a removed path inspect the PR's base side directly. Never represent dirty content with a commit link.
+Use C1 for context, C2 for real runtime boundaries, and C3 only for relevant components. A supplied parent must resolve to a higher level. Each link selects an existing target-side visual object in a zero-based flow and opens the first applicable input and its evidence. Include at least one link. A selected object links back to its responsibilities. Keep `spec` (an existing locator or explicit unknown) and `gap` (difference, owner and next check) short. An optional `evidence` list on an element uses the same target-side file ranges as a step. Keep excerpts within the same size limits. Links must be reachable in at least one target case. A link cannot establish a run or repair missing step evidence. For a removed path inspect the PR's base side directly. Never represent dirty content with a commit link.
 
 ## Compare designs before code exists
 

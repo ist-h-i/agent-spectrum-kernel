@@ -16,11 +16,27 @@ export function differences(model, row) {
   return [...gaps];
 }
 
+const gapLabels = (ja) =>
+  ja
+    ? {
+        'missing-implementation': '未実装',
+        'unexpected-behavior': '期待と異なる動作',
+        'outdated-model-or-doc': 'モデル・文書が古い',
+        'missing-verification': '実行による確認が不足',
+        'unresolved-authority': '判断の根拠が未確定',
+        unknown: '不明',
+      }
+    : {};
+
 export function projectGuide(model, guide) {
   if (model.scopes.some((s) => s.snapshot?.mode !== 'commit'))
     throw new Error('No worktree paths in a committed guide');
   if (model.scopes.some((s) => s.snapshot.commit !== guide.revision))
     throw new Error('Guide revision does not match source');
+  if (guide.githubRepository && model.repository !== 'github.com/' + guide.githubRepository.toLowerCase())
+    throw new Error('Guide repository does not match source');
+  const ja = guide.language === 'ja';
+  const labels = gapLabels(ja);
   const elements = model.elements.map((e) => {
     const c = byId(model.claims, e.claim);
     if (c.kind !== 'actual' || !established(c))
@@ -33,13 +49,31 @@ export function projectGuide(model, guide) {
     // Display the promise at the owning element, not every participant on its path.
     const rows = model.comparisons.filter((row) => row.actual === e.claim || row.intended === e.claim);
     const spec = rows
-      .map((r) => byId(model.claims, r.intended)?.summary)
-      .filter(Boolean)
+      .map((row) => {
+        const intent = byId(model.claims, row.intended);
+        if (!intent) return ja ? '未確定' : 'Unknown';
+        const ref = intent.sources.find((r) => r.spec_ref)?.spec_ref;
+        const item = ref ? [ref.artifact_id + '@' + ref.observed_revision + '#' + ref.item_id] : [];
+        return [intent.status, ...item, intent.summary].join(' · ');
+      })
       .join(' ');
     const gap = rows
-      .filter((r) => differences(model, r).length)
-      .map((r) => r.next)
+      .map((row) => {
+        const gaps = differences(model, row).map((g) => labels[g] ?? g);
+        return gaps.length ? gaps.join(' / ') + ' · ' + row.owner + ' → ' + row.next : '';
+      })
+      .filter(Boolean)
       .join(' ');
+    const evidence = [...new Set(rows.flatMap((r) => [r.intended, r.actual, r.execution]).filter(Boolean))]
+      .map((id) => byId(model.claims, id))
+      .flatMap((claim) =>
+        claim.sources.map((r) => ({
+          label: claim.authority + ' · ' + claim.status + ' · ' + r.role,
+          path: r.path,
+          startLine: r.line,
+          ...(r.end ? { endLine: r.end } : {}),
+        }))
+      );
     return {
       id: e.id,
       level: levels[e.type],
@@ -48,6 +82,7 @@ export function projectGuide(model, guide) {
       ...(e.parent ? { parent: e.parent } : {}),
       ...(spec ? { spec } : {}),
       ...(gap ? { gap } : {}),
+      ...(evidence.length ? { evidence } : {}),
       links,
     };
   });
@@ -108,7 +143,7 @@ export function markdown(model, state) {
   const warning = (ids) => (ids.every(fresh) ? '' : t('**要再確認** ', '**Recheck sources** '));
   const kind = ja
     ? {
-        intended: '合意した内容',
+        intended: '仕様・要求',
         actual: 'コードから読める動作',
         proposed: '提案・未承認',
         'observed-execution': '実行記録',
@@ -119,16 +154,7 @@ export function markdown(model, state) {
         proposed: 'Proposal, not approved',
         'observed-execution': 'Observed run',
       };
-  const gapText = ja
-    ? {
-        'missing-implementation': '未実装',
-        'unexpected-behavior': '期待と異なる動作',
-        'outdated-model-or-doc': 'モデル・文書が古い',
-        'missing-verification': '実行による確認が不足',
-        'unresolved-authority': '判断の根拠が未確定',
-        unknown: '不明',
-      }
-    : {};
+  const gapText = gapLabels(ja);
   if (state.some((s) => s.state !== 'current'))
     out.push(
       t(
