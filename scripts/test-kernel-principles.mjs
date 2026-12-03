@@ -75,8 +75,25 @@ test("reviewed optional capture procedure is excluded without changing historica
 
 import './test-general-outcome-guidance.mjs';
 
+// Reconstruct the exact previous source, including the original paragraph break.
+const traceRule = " For material decisions, trace the relevant promise through its owner and implementation to the checks actually run. Inspect primary sources and withhold claims affected by gaps. A map is optional.";
+const revision5 = Buffer.from(source.toString().replace(traceRule, ""));
+
+test("source tracing is a dependency-free principle and keeps revision 5 replayable", () => {
+  const previous = renderKernelPrinciples(revision5);
+  const current = renderKernelPrinciples(source);
+  assert.equal(previous.generation.source_digest, "sha256:6e28a7f89a1fb1f2454014f3ef38b89c076de9a68e9ec63b340655bebf7ed9f3");
+  assert.equal(previous.generation.generated_digest, "sha256:746ac13aff6836a535f05cc99617e9c1432969e4b732b63f1dbbee84a2590369");
+  assert.equal(current.generation.renderer_revision, 6);
+  assert.deepEqual(current.generation.included, previous.generation.included);
+  assert.deepEqual(current.generation.excluded, previous.generation.excluded);
+  assert.ok(current.body.includes(traceRule));
+  assert.equal(current.body.replace(traceRule, ""), previous.body);
+  assert.throws(() => renderKernelPrinciples(Buffer.from(source.toString().replace("A map is optional.", "Always draw a map."))), /canonical source changed/u);
+});
+
 test('outcome guidance has a distinct source revision without changing historical seals',()=>{
- const current=renderKernelPrinciples(source);
+ const current=renderKernelPrinciples(revision5);
  assert.equal(current.generation.renderer_revision,5);
  assert.match(current.body,/consumer-facing boundary/);
  assert.match(current.body,/Continue independent requested, authorized outcomes/);
@@ -92,11 +109,11 @@ test('revision5 retains exact revision4 replay and rejects unreviewed changes',(
  const old=renderKernelPrinciples(readFileSync(new URL('./fixtures/kernel-principles-agents-v4.md',import.meta.url)));
  assert.equal(old.generation.renderer_revision,4);
  assert.equal(old.generation.source_digest,'sha256:b32619ee2ec91361577956476a84588904e021b14ef0d77b081a739535ab1481');
- const current=renderKernelPrinciples(source);
+ const current=renderKernelPrinciples(revision5);
  assert.equal(current.generation.renderer_revision,5);
  assert.match(current.body,/independent observable/);
  assert.match(current.body,/Reuse evidence within the same task/);
  assert.match(current.body,/Direct evidence sufficient for a simple change/);
  assert.notEqual(current.generation.generated_digest,old.generation.generated_digest);
- assert.throws(()=>renderKernelPrinciples(Buffer.from(source.toString().replace('mandatory gates','optional gates'))),/canonical source changed/);
+ assert.throws(()=>renderKernelPrinciples(Buffer.from(revision5.toString().replace('mandatory gates','optional gates'))),/canonical source changed/);
 });
