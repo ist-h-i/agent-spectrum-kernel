@@ -49,6 +49,8 @@ This is decision support. It may recommend a decision, but unresolved value, pri
    - Do not ask broad question dumps.
    - Do not ask for facts that the repo or docs can answer.
    - If progress is possible, state the reversible assumption and keep it out of durable contracts.
+   - Connect the user, purpose, external responsibilities and decision owner to the existing Requirement and relevant system context (C1) if available. For complex alternatives, show the same actor, initial state and input side by side before the question. Explain which outcomes and side effects change, what remains unknown, and the recommendation and tradeoff.
+   - If helpful and selected, use the `spec-driven-development` candidate preview for promises, `architecture-modeling` for responsibility, `code-visualization` for a `design-preview` or `engineering-documentation-generation`’s `references/diagram-selection.md` for a decision table. Otherwise compare in plain language. Keep unapproved and unexecuted options explicit. Revise only affected cases after corrections, then return the actual decision to its owner.
 
 When an adopted project has competing promises that would assign a different owner, compatibility promise or rollout scope, or the user explicitly requests a strategy, present one situation in which plausible promises yield different results for the affected user. The business owner decides which result is acceptable; a passing prototype is not an approval. Preserve the rejected alternative or unresolved branch in the existing decision context. If the selected `spec-driven-development` capability is available, its `references/decision-led-test-strategy.md` connects that decision to design and delivery.
 

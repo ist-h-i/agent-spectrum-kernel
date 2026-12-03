@@ -23,6 +23,7 @@ export const CORE_IMMUTABLE_CONTRACT_ASSETS = Object.freeze([
   "docs/stack-implementation-overlay-contract.md",
   "docs/verification-proof-policy-contract.md",
   "schemas/adapter-runtime-event.schema.json",
+  "schemas/architecture-model.schema.json",
   "schemas/claim-evidence-status.schema.json",
   "schemas/claim-evidence-status.schema.json",
   "schemas/compact-profile-control-map.json",
@@ -47,6 +48,44 @@ export const CORE_OWNED_IMMUTABLE_ASSETS = Object.freeze([
   ...CORE_IMMUTABLE_CONTRACT_ASSETS,
   ...CORE_IMMUTABLE_RUNTIME_ASSETS,
 ]);
+
+// An unqualified update refreshes the active selection. Only a new installation
+// or an explicit profile/override adopts the contents of a newly expanded pack.
+export function retainAdapterSelection(args, state, profiles, manifest) {
+  if (args.explicitProfile || args.skills !== null || state?.install_status !== "installed") return;
+  const profile = Object.hasOwn(profiles, state.selected_profile) && profiles[state.selected_profile];
+  if (!profile || !Array.isArray(state.selected_skills)) {
+    throw new Error("Cannot determine the previous selection. Choose --profile or an explicit closed --skills list.");
+  }
+  args.profile = state.selected_profile;
+  const options = state.projection_plan?.plan_shaping_options;
+  if (options?.skip_hooks) args.skipHooks = true;
+  if (options?.skip_runtime) args.skipRuntime = true;
+  if (options?.skip_prompts) args.skipPrompts = true;
+  if (options?.skip_command) args.skipCommand = true;
+  const seed = profile.projectionPack ? manifest.projection_packs[profile.projectionPack].skills : profile.skills ?? manifest.skills;
+  if (state.selection_mode === "custom" || seed.some(skill => !state.selected_skills.includes(skill))) {
+    args.skills = state.selected_skills;
+  }
+}
+
+// These delivery routes are optional capabilities. Describe them after dependency
+// closure so a route can never select itself in an older or custom installation.
+export function optionalDeliveryRoutes(manifest, selectedSkills, fixtures) {
+  if (!selectedSkills.includes("skill-router")) return [];
+  const ids = ["architecture_model", "engineering_documentation", "code_and_design_visualization", "executable_spec_setup"];
+  return manifest.routing.default_routes
+    .filter(route => ids.includes(route.id) && !fixtures.some(fixture => fixture.id === route.id))
+    .map(({ id, primary, signals }) => {
+      const available = selectedSkills.includes(primary);
+      return {
+        id, signal: signals[0], router: "skill-router", selectedRoute: primary,
+        outcome: available ? "available" : "capability_missing",
+        recommendedProfile: available ? null : "daily",
+        requiredSkills: available ? [primary] : [],
+      };
+    });
+}
 
 export function coreImmutableAssetKind(asset) {
   if (CORE_IMMUTABLE_CONTRACT_ASSETS.includes(asset)) return "immutable_contract";

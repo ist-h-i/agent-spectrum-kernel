@@ -87,7 +87,7 @@ function printHelp() {
 
 Options:
   --target <path>              Adopting project root. Defaults to cwd.
-  --skills <csv>               Comma-separated core skills to project. Defaults to manifest.json.skills.
+  --skills <csv>               Core skills to project. Defaults to all on first install, then the previous selection.
   --merge-agents               Add or update the managed block in an existing AGENTS.md.
   --skip-custom-instructions   Do not project CUSTOM_INSTRUCTIONS.md.
   --no-overwrite-skills        Fail when an existing projected skill would be overwritten.
@@ -206,10 +206,12 @@ function previousManagedRecord(previousState, relativePath) {
 function buildPlan(args) {
   const manifest = readManifest();
   const manifestSkills = [...manifest.skills].sort();
-  const skills = [...(args.skills ?? manifestSkills)].sort();
+  const previousState = readPreviousState(args.target);
+  const retained = previousState?.install_status === "installed" ? previousState.selected_skills : manifestSkills;
+  if (args.skills === null && !Array.isArray(retained)) throw new Error("Missing previous selection. Specify --skills explicitly.");
+  const skills = [...(args.skills ?? retained)].sort();
   validateSkillNames(skills, manifestSkills);
 
-  const previousState = readPreviousState(args.target);
   const previousSkillNames = (Array.isArray(previousState?.installed_skills) ? previousState.installed_skills : []).filter((skill) =>
     typeof skill === "string" && SKILL_NAME_PATTERN.test(skill),
   );

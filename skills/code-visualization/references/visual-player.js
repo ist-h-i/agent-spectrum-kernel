@@ -2,7 +2,7 @@
 
 const d = document;
 const get = id => d.getElementById(id);
-const { scenes, labels, pr } = JSON.parse(get('visual-data').textContent);
+const { scenes, labels, pr, structure } = JSON.parse(get('visual-data').textContent);
 const svgNS = 'http://www.w3.org/2000/svg';
 const state = { scene:0, caseIndex:0, position:0, timer:0, animation:0, narrow:false, selected:'', lastFocus:null };
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -143,7 +143,7 @@ function drawSymbol(nodeGroup,node,active) {
 
 function labelObject(nodeGroup,node) {
   let y=50;
-  wrap(node.label,state.narrow?10.5:14,2).forEach(line=>{add(nodeGroup,'text',{y,class:'object-label'},line);y+=16;});
+  wrap(node.label,state.narrow || current().proposed?10.5:14,2).forEach(line=>{add(nodeGroup,'text',{y,class:'object-label'},line);y+=16;});
   wrap(node.caption,state.narrow?12:15,2).forEach(line=>{add(nodeGroup,'text',{y,class:'object-caption'},line);y+=13;});
 }
 
@@ -258,6 +258,14 @@ function showDetail(node,source) {
   get('detail-default').hidden=true;
   get('detail-close').hidden=false;
   const body=get('visual-evidence');body.replaceChildren();
+  structure?.forEach((element,index)=>{
+    if (element.links.some(link=>link.flow===state.scene && link.node===node.id)) {
+      const back=add(body,'a',{href:'#structure-'+index},'↑ '+element.label);
+      back.addEventListener('click',()=>{ get('structure').open=true; });
+      if (element.spec) add(body,'p',{},element.spec);
+      if (element.gap) add(body,'p',{class:'unknowns'},element.gap);
+    }
+  });
   for(const ref of node.refs) {
     const section=add(body,'section',{class:'evidence-entry'});
     if(pr)add(section,'h3',{},ref.side==='target'?labels.target:labels.base);
@@ -299,6 +307,14 @@ function advance() {
 
 function selectScene(index) {
   stop();state.scene=index;state.caseIndex=0;state.position=0;
+  if (sceneSelect) sceneSelect.value=String(index);
+  d.querySelectorAll('[data-proposal]').forEach(button=>{
+    button.setAttribute('aria-pressed',String(Number(button.dataset.proposal)===index));
+  });
+  if (labels.proposed) {
+    get('visual-path').textContent=current().proposed?labels.path:labels.current;
+    get('visual-stage').classList.toggle('proposal',!!current().proposed);
+  }
   selectCase(0,true);
 }
 
@@ -306,7 +322,8 @@ function selectCase(index,newScene=false) {
   stop();
   state.caseIndex=index;state.position=0;clearDetail(false);
   const filters=get('visual-cases');filters.replaceChildren();
-  current().cases.forEach((item,i)=>{
+  if (labels.proposed) add(filters,'strong',{},current().title);
+  else current().cases.forEach((item,i)=>{
     const button=add(filters,'button',{type:'button','aria-pressed':String(i===index),'data-case':i},item.label);
     button.addEventListener('click',()=>{selectCase(i);get('visual-cases').children[i].focus();});
   });
@@ -335,6 +352,20 @@ get('visual-step').addEventListener('click',()=>{stop();advance();});
 get('visual-reset').addEventListener('click',()=>{stop();state.position=0;paint(false);});
 const sceneSelect=get('visual-scene');
 if(sceneSelect)sceneSelect.addEventListener('change',event=>selectScene(Number(event.target.value)));
+d.querySelectorAll('[data-proposal]').forEach(button=>{
+  button.addEventListener('click',()=>selectScene(Number(button.dataset.proposal)));
+});
+d.querySelectorAll('[data-flow]').forEach(button=>{
+  button.addEventListener('click',()=>{
+    selectScene(Number(button.dataset.flow));
+    const id=button.dataset.node;
+    const index=current().cases.findIndex(item=>item.target.includes(id));
+    if (index>0) selectCase(index);
+    const node=current().nodes.find(item=>item.id===id);
+    showDetail(currentNode(node),graph.querySelector('[data-object="'+id+'"]'));
+    state.lastFocus=button;
+  });
+});
 state.narrow=stage.clientWidth<625;
 selectScene(0);
 new ResizeObserver(([entry])=>{

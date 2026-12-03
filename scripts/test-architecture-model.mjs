@@ -1,0 +1,192 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync, readFileSync, mkdirSync, rmSync, renameSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import {
+  bind,
+  inspect,
+  markdown,
+  projectGuide,
+  compare,
+  differences,
+} from '../skills/architecture-modeling/references/architecture-model.mjs';
+
+function fixture(t) {
+  const root = mkdtempSync(join(tmpdir(), 'ask-model-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const git = (...args) =>
+    execFileSync(
+      'git',
+      [
+        '-C',
+        root,
+        '-c',
+        'user.name=Test',
+        '-c',
+        'user.email=test@example.invalid',
+        '-c',
+        'commit.gpgsign=false',
+        ...args,
+      ],
+      { stdio: 'pipe' }
+    );
+  const write = (path, value) => writeFileSync(join(root, path), value);
+  git('init', '-q');
+  mkdirSync(join(root, 'src'));
+  write('src/action', 'local count per tab\n');
+  write('spec.json', JSON.stringify({ artifact_id: 'SEAT', revision: 2, items: [{ item_id: 'LAST' }] }));
+  write('requirements', 'Do not overbook.');
+  git('add', '.');
+  git('commit', '-qm', 'initial');
+  const draft = JSON.parse(
+    readFileSync(new URL('../skills/architecture-modeling/references/last-seat.json', import.meta.url))
+  );
+  const model = bind(draft, root);
+  return { root, git, write, draft, model };
+}
+
+test('compare the same last seat, never infer acceptance or execution from static sources', (t) => {
+  const { root, model } = fixture(t);
+  const result = inspect(model, root);
+  assert.ok(result.every((s) => s.state === 'current'));
+  assert.deepEqual(differences(model, model.comparisons[0]), ['unexpected-behavior', 'missing-verification']);
+  const view = markdown(model, result);
+  for (const term of [
+    'LAST',
+    'SEAT',
+    'src/action',
+    'missing-verification',
+    'unexpected-behavior',
+    'proposed',
+    'Do not overbook',
+  ])
+    assert.ok(view.includes(term), term);
+  assert.equal(markdown(model, result), view);
+  const updated = structuredClone(model);
+  updated.claims.find((x) => x.id === 'implementation').outcome = 'one';
+  assert.deepEqual(differences(updated, updated.comparisons[0]), ['missing-verification']);
+  assert.deepEqual(compare(model, updated).claims.changed, ['implementation']);
+  assert.throws(() => projectGuide(model, { mode: 'catch-up', revision: '0'.repeat(40), flows: [] }), /revision/);
+});
+
+test('bounded refresh sees added, moved, removed and dirty inputs and preserves independent claims', (t) => {
+  const { root, git, write, model } = fixture(t);
+  const states = () => Object.fromEntries(inspect(model, root).map((s) => [s.id, s.state]));
+  write('notes', 'unrelated');
+  git('add', 'notes');
+  git('commit', '-qm', 'elsewhere');
+  assert.deepEqual(states(), { rules: 'current', runtime: 'current' });
+  write('src/new', 'new');
+  assert.deepEqual(states(), { rules: 'current', runtime: 'stale' });
+  assert.throws(() => bind(model, root), /stale/);
+  const next = structuredClone(model);
+  delete next.scopes.find((s) => s.id === 'runtime').snapshot;
+  const dirty = bind(next, root);
+  assert.equal(dirty.scopes.find((s) => s.id === 'runtime').snapshot.mode, 'worktree');
+  assert.deepEqual(
+    dirty.scopes.find((s) => s.id === 'rules'),
+    model.scopes.find((s) => s.id === 'rules')
+  );
+  assert.match(markdown(dirty, inspect(dirty, root)), /worktree/);
+  assert.throws(
+    () => projectGuide(dirty, { mode: 'catch-up', revision: dirty.scopes[0].snapshot.commit }),
+    /worktree/
+  );
+  rmSync(join(root, 'src/new'));
+  write('src/action', 'changed');
+  assert.equal(states().runtime, 'stale');
+  renameSync(join(root, 'src/action'), join(root, 'src/moved'));
+  assert.equal(states().runtime, 'stale');
+  rmSync(join(root, 'src/moved'));
+  assert.equal(states().runtime, 'stale');
+  write('src/action', 'local count per tab\n');
+  write('spec.json', '{}');
+  assert.equal(states().rules, 'stale');
+  assert.equal(inspect(model, root, { path: 'notes' })[0].state, 'out-of-scope');
+});
+
+test('reject wrong origins, false provenance, broken authority and conflicting structure', (t) => {
+  const { draft, root, model } = fixture(t);
+  const other = fixture(t);
+  assert.throws(() => inspect(model, other.root), /repository/);
+  for (const change of [
+    (d) => d.elements.push({ ...d.elements[0], name: 'conflicting' }),
+    (d) => (d.relationships[0].to = 'missing'),
+    (d) => (d.elements[0].parent = d.elements[0].id),
+    (d) => (d.claims[0].sources[0].line = 500),
+    (d) => (d.claims[0].sources[0].spec_ref.observed_revision = 1),
+    (d) => (d.scopes[0].include = ['../outside']),
+    (d) => (d.claims[0].sources[0].path = 'src/action'),
+    (d) => (d.comparisons[0].execution = 'implementation'),
+    (d) => (d.claims.find((c) => c.kind === 'proposed').status = 'Verified'),
+    (d) => (d.claims[0].sources = []),
+    (d) => (d.claims[0].status = 'approved'),
+  ]) {
+    const d = structuredClone(draft);
+    change(d);
+    assert.throws(() => bind(d, root), String(change));
+  }
+  for (const change of [
+    (d) => (d.scopes[0].snapshot.tree = '0'.repeat(40)),
+    (d) => (d.profile = 'new'),
+    (d) => (d.scopes[0].snapshot.files[0].sha256 = '0'.repeat(64)),
+  ]) {
+    const d = structuredClone(model);
+    change(d);
+    assert.ok(inspect(d, root).some((s) => s.state !== 'current'));
+  }
+  symlinkSync(join(root, 'requirements'), join(root, 'src/link'));
+  assert.throws(() => bind(draft, root), /regular|symlink/);
+});
+
+test('source boundaries and gap classifications survive partial or unavailable evidence', (t) => {
+  const { root, draft, model, write } = fixture(t);
+  const row = model.comparisons[0];
+  assert.deepEqual(differences(model, { ...row, actual: undefined, gap: 'missing-implementation' }), [
+    'missing-implementation',
+    'missing-verification',
+  ]);
+  assert.ok(differences(model, { ...row, intended: undefined }).includes('unresolved-authority'));
+  assert.ok(differences(model, { ...row, gap: 'outdated-model-or-doc' }).includes('outdated-model-or-doc'));
+  assert.equal(inspect(model, root, { path: 'src/missing' })[0].state, 'out-of-scope');
+  assert.throws(() => inspect(model, root, { path: 'src/.env' }), /sensitive/);
+  const proposedEdge = structuredClone(draft);
+  proposedEdge.relationships[2].claim = 'implementation';
+  assert.throws(() => bind(proposedEdge, root), /proposed structure/);
+  write('src/.env', 'example');
+  assert.throws(() => bind(draft, root), /sensitive/);
+  draft.scopes[1].exclude = [{ path: 'src/.env', reason: 'Local configuration outside this sample' }];
+  const clean = bind(draft, root);
+  assert.ok(!JSON.stringify(clean.scopes[1].snapshot).includes('.env'));
+  const updated = structuredClone(clean);
+  updated.scopes[0].snapshot.generated_at = '2025-01-01T00:00:00Z';
+  updated.unknowns.push('Not yet checked');
+  assert.deepEqual(compare(clean, updated).metadata, ['unknowns']);
+  assert.deepEqual(compare(clean, updated).scopes.changed, []);
+  updated.scopes[1].snapshot.generator = 'previous';
+  const state = inspect(updated, root);
+  assert.equal(state.find((s) => s.id === 'runtime').state, 'stale');
+  assert.match(markdown(updated, state), /Recheck sources/);
+});
+
+test('model and sources stay independent from previously generated views', (t) => {
+  const { root, write, draft } = fixture(t);
+  draft.scopes[1].exclude = [{ path: 'src/views', reason: 'Owned generated output' }];
+  const model = bind(draft, root);
+  mkdirSync(join(root, 'src/views'));
+  write('src/views/diagram.md', markdown(model, inspect(model, root)));
+  assert.ok(inspect(model, root).every((s) => s.state === 'current'));
+  const copy = structuredClone(draft);
+  copy.claims.push({
+    id: 'run',
+    kind: 'observed-execution',
+    authority: 'runner',
+    scope: 'runtime',
+    status: 'Verified',
+    summary: 'One request accepted',
+    sources: [{ role: 'test', path: 'src/action', line: 1 }],
+  });
+  assert.throws(() => bind(copy, root), /primary source/);
+});

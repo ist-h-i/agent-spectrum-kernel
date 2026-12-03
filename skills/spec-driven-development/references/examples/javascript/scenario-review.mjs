@@ -5,6 +5,7 @@ import { dirname, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
+import { candidatePreview } from "./candidate-preview.mjs";
 import { cases, spec } from "./reservation.cases.mjs";
 
 const directory = dirname(fileURLToPath(import.meta.url));
@@ -27,6 +28,7 @@ export function validateSnapshot(snapshot) {
     (result.ok === true && Number.isSafeInteger(result.reserved) && result.reserved >= 0 ||
      result.ok === false && typeof result.error === "string" && result.error.length > 0);
   if (snapshot?.format !== "reservation-scenario-example/1" || snapshot.spec?.artifact_id !== spec.artifact_id ||
+      snapshot.mode === "design-preview" || Object.hasOwn(snapshot, "alternatives") ||
       !Number.isSafeInteger(snapshot.spec.revision) || snapshot.spec.revision < 1 ||
       snapshot.human_review !== "not_recorded" || !Array.isArray(snapshot.cases) || !snapshot.cases.length || snapshot.cases.length > 100) {
     throw new Error("Invalid reservation snapshot; use a generated preview snapshot. Human approval stays in the source review record.");
@@ -105,6 +107,7 @@ export function buildReport(snapshot, records = [], execution = null) {
 }
 
 export function runReview(snapshot) {
+  validateSnapshot(snapshot);
   const scratch = mkdtempSync(resolve(tmpdir(), "ask-scenario-"));
   const trace = resolve(scratch, "trace.jsonl");
   const before = sources();
@@ -142,8 +145,14 @@ function main(argv) {
   const options = {};
   while (argv.length) {
     const key = argv.shift();
-    if (!["--out", "--snapshot", "--baseline"].includes(key) || !argv.length || argv[0].startsWith("--") || options[key]) throw new Error("Invalid or repeated option");
+    if (!(mode === "candidates" ? ["--out", "--input"] : ["--out", "--snapshot", "--baseline"]).includes(key) || !argv.length || argv[0].startsWith("--") || options[key]) throw new Error("Invalid or repeated option");
     options[key] = resolve(argv.shift());
+  }
+  if (mode === "candidates") {
+    if (!options["--input"] || !options["--out"]) throw new Error("Usage: node scenario-review.mjs candidates --input design.json --out candidates.html");
+    const html = candidatePreview(JSON.parse(readFileSync(options["--input"], "utf8")));
+    writeFileSync(options["--out"], html, {flag:"wx",mode:0o600});
+    return;
   }
   if (!["preview", "review"].includes(mode) || !options["--out"] ||
       (mode === "preview" && (!options["--snapshot"] || options["--baseline"])) ||

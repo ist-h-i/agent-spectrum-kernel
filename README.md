@@ -17,3 +17,5 @@ npx --no-install ask --workspace ./my-ask evaluate task-list
 ```
 
 [Set up your coding agent](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/docs/npm-distribution.md#plan-and-apply-installation) · [Run an improvement cycle](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/docs/supervised-instruction-loop.md) · [Example reports](https://github.com/ist-h-i/agent-spectrum-kernel/tree/main/docs/ai/reports/examples/) · [Japanese guide](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/README.ja.md)
+
+[Explore the architecture and compare design proposals](docs/architecture/README.md) in this source checkout. The worked example follows skill selection through the installation plan to the source and tests. These additions are not in npm 1.0.1.

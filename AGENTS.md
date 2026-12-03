@@ -49,7 +49,7 @@ Rules:
 
 ## 2. Repository first
 
-Before changing code, inspect the repository context relevant to the task.
+Before changing code, inspect the repository context relevant to the task. For material decisions, trace the relevant promise through its owner and implementation to the checks actually run. Inspect primary sources and withhold claims affected by gaps. A map is optional.
 
 Start with the request and the nearest relevant behavior, consumers, and evidence. Expand inspection when an unresolved requirement, risk, dependency, or required gate could change the decision. Use repository entry points, build/test configuration, implementations, tests, and contracts as relevant; do not require a fixed reading tour for every non-trivial task. When observed constraints interact and plausible implementations differ, check the most consequential incompatible outcome against an observable contract at the first useful boundary; do not invent failure modes or extra work for a direct, simple change. Stop expanding when the authorized outcome and necessary verification are sufficiently understood.
 

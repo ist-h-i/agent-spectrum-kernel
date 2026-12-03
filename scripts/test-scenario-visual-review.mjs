@@ -267,3 +267,39 @@ test("documented CLI produces standalone files, preserves skill assets and refus
   assert.equal(run("preview", "--out", preview, "--snapshot", snapshot).status, 1);
   assert.deepEqual(assets(), before);
 });
+
+test("candidate expectations share the design input but never enter a measured baseline or execute reservation code", (t) => {
+  const f=fixture(t);
+  const inputPath=resolve(f.temp,"alternatives.json");
+  const htmlPath=resolve(f.temp,"choices.html");
+  const candidate=JSON.parse(readFileSync(resolve(root,"skills/code-visualization/references/examples/last-seat.json")));
+  const run = (...args) => spawnSync(process.execPath, ["scenario-review.mjs", ...args], {cwd:f.directory,encoding:"utf8"});
+  candidate.alternatives[0].effects="</article><script>invalid</script>";
+  f.write("reservation.mjs","throw Error('never run')");
+  f.write("reservation.test.mjs","throw Error('never run')");
+  writeFileSync(inputPath,JSON.stringify(candidate));
+  const result=run("candidates","--input",inputPath,"--out",htmlPath);
+  assert.equal(result.status,0,result.stderr);
+  const html=readFileSync(htmlPath,"utf8");
+  for(const option of candidate.alternatives) assert.ok(html.includes(option.expected));
+  assert.ok(html.includes(candidate.input));
+  assert.match(html,/未合意・未実行/);
+  assert.doesNotMatch(html,/<script>/);
+  assert.throws(()=>validateSnapshot(candidate));
+  assert.throws(()=>runReview({...makeSnapshot(),...candidate}), /Invalid reservation snapshot/);
+  assert.equal(run("review","--baseline",inputPath,"--out",resolve(f.temp,"review.html")).status,1);
+  assert.equal(run("candidates","--input",inputPath,"--snapshot",resolve(f.temp,"bad.json"),"--out",resolve(f.temp,"unused.html")).status,1);
+  assert.equal(run("candidates","--input",inputPath,"--out",htmlPath).status,1);
+  for (const mutate of [
+    g=>g.alternatives[0].input='different',g=>g.alternatives[0].approved=true,
+    g=>g.alternatives[0].steps[0].run='not observed',g=>g.alternatives[0].expected='',
+    g=>g.alternatives[1].id=g.alternatives[0].id,g=>g.mode='review',
+  ]) {
+    const invalid=structuredClone(candidate);
+    mutate(invalid);
+    writeFileSync(inputPath,JSON.stringify(invalid));
+    const output=resolve(f.temp,"invalid.html");
+    assert.equal(run("candidates","--input",inputPath,"--out",output).status,1);
+    assert.ok(!readdirSync(f.temp).includes("invalid.html"));
+  }
+});

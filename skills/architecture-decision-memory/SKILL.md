@@ -32,6 +32,7 @@ This skill is the pre-ADR and cross-task memory layer. ADRs remain the canonical
    - Dependency direction, module boundary, feature public API, persistence boundary, infrastructure boundary, DTO/error trust boundary, async lifetime, ownership, lifecycle, or coupling.
 
 2. Gather decision evidence.
+   - If a model points here, link relevant element IDs and checked revisions to the existing rationale. Separate stale descriptions from a changed boundary or unresolved decision. Route corrections to the owning source without promoting proposals.
    - Code structure, imports, tests, docs, ADRs, review findings, issue discussion, Work Package, or human confirmation.
    - Options considered, accepted option, rejected alternatives, tradeoffs, consequences, and constraints.
 

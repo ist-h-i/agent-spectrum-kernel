@@ -2,7 +2,7 @@
 name: investigate
 description: Investigate an unknown cause through the fixed-entry Agent Spectrum Kernel profile.
 ---
-<!-- ASK_CLAUDE_FIXED_ENTRY_PROFILE {"v":"1.2","m":"investigation","k":"p","r":"ask-fixed-entry-assets-v1","p":"446b9b9bcef746e527b58c0f39eaecfbf2bf2a8292b2a70291a0702390f8b17c","a":"834446dc55f4a4925ec80f948304e067cac1556b03a4bc38b096098569451932"} -->
+<!-- ASK_CLAUDE_FIXED_ENTRY_PROFILE {"v":"1.2","m":"investigation","k":"p","r":"ask-fixed-entry-assets-v1","p":"03f2a2aa2cac7916b98a22e5a1dad280d2cd2e6f6649d83ea122915e002c7be4","a":"834446dc55f4a4925ec80f948304e067cac1556b03a4bc38b096098569451932"} -->
 
 # Investigate
 

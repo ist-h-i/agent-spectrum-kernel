@@ -40,6 +40,7 @@ Reversibility:
 ```
 
 3. Check consistency with previous decisions.
+   - Where a model exists, trace affected element IDs to accepted rationale and actual implementation. Distinguish outdated views, code drift and a genuinely superseded choice. Propose a correction at the responsible source. A diagram alone cannot supersede an ADR.
 
 4. Check whether architecture memory should be added, refreshed, contradicted, or promoted into ADR work.
 

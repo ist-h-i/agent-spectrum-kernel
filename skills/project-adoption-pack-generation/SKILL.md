@@ -50,6 +50,7 @@ This skill separates generic workflow rules from project-specific overlay rules.
 3. Draft the project overlay.
    - Include local commands, forbidden zones, generated-file policy, risk gate triggers, branch/PR policy if known, deployment approval policy if known, domain terms, invariants, and ownership if known.
    - Keep generic workflow behavior in skills; put only project-specific rules in the overlay.
+   - Only for requested architecture or documentation adoption, reuse existing guides and agree on readers, scope, model and view locations, update triggers and owners. Check `selected_skills` before delegating to `architecture-modeling` or `engineering-documentation-generation`. If unavailable, record the optional gap and continue ordinary adoption without a migration or new required files.
 
 4. Draft reusable contexts.
    - Implementation context draft: stack, commands, implementation patterns, test patterns, architecture boundaries, generated/manual-edit boundaries, stop conditions, and update triggers.

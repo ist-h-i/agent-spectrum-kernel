@@ -2762,10 +2762,10 @@ function assertInstallerScripts() {
   writeFileSync(resolve(target, ".claude/commands/skill-handoff.md"), "# local command change\n");
   assertRuntimeFail(
     "installer local managed command conflict",
-    runRepoScript([installer, "--target", target]),
+    runRepoScript([installer, "--target", target, "--profile", "full"]),
     "managed file conflict",
   );
-  assertRuntimePass("installer force updates managed command", runRepoScript([installer, "--target", target, "--force"]));
+  assertRuntimePass("installer force updates managed command", runRepoScript([installer, "--target", target, "--profile", "full", "--force"]));
   const expectedHandoff = buildClaudeProjectionPlan({ profileName: "full" }).compactProfileArtifacts
     .find((artifact) => artifact.metadata.prompt_name === "skill-handoff.md")?.content;
   if (!expectedHandoff || readFileSync(resolve(target, ".claude/commands/skill-handoff.md"), "utf8") !== expectedHandoff) {

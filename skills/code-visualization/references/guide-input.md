@@ -46,3 +46,33 @@ For example, for a single committed path with two evidence steps:
 ```
 
 Full examples with pinned public ASK source: [PR comparison](examples/pr497.json) and [code catch-up](examples/skill-assets.json). Both are source-derived scenarios, not stored live runs. These files are input examples, not assumptions about another project. Use only exact evidence from the project being visualized.
+
+## Trace a structure to code
+
+An optional top-level `structure` describes the target commit. Derive it from the current, scoped architecture view after checking repository, revision and freshness. Retain the existing model element IDs. Omit it when no matching model is available. The renderer checks revision and links, not the truth of a responsibility or completeness of the model.
+
+```json
+{
+  "revision": "<same full SHA as guide.revision>",
+  "elements": [
+    {"id":"orders","level":"C1","label":"Orders","responsibility":"Accept orders.","links":[]},
+    {"id":"api","level":"C2","parent":"orders","label":"Order API","responsibility":"Check availability.","spec":"SPEC-ORDER@2#RESERVE","gap":"Concurrent requests not verified.","links":[{"flow":0,"node":"request"}]}
+  ]
+}
+```
+
+Use C1 for context, C2 for real runtime boundaries, and C3 only for relevant components. A supplied parent must resolve to a higher level. Each link selects an existing target-side visual object in a zero-based flow and opens the first applicable input and its evidence. Include at least one link. A selected object links back to its responsibilities. Keep `spec` (an existing locator or explicit unknown) and `gap` (difference, owner and next check) short. A link cannot establish a run or repair missing step evidence. For a removed path inspect the PR's base side directly. Never represent dirty content with a commit link.
+
+## Compare designs before code exists
+
+Run this from the skill's `references` directory with a fresh local path:
+
+```sh
+node render-guide.mjs examples/last-seat.json /tmp/last-seat.html
+```
+
+[Two people requesting one seat](examples/last-seat.json) illustrates the closed `design-preview` input. Set `language` to `en` or `ja`, then supply `title`, one decision `question`, one shared `premise` and a short shared `input` (up to 36 characters). Provide 2–4 `alternatives` with distinct `id` and `label`, plus `owner`, `state`, `boundary`, `effects`, `expected`, `assumption`, `unknown` and 1–6 `steps`. Each step carries only `label`, `detail` and a supported `shape`. Use the assumption and open question to name the basis, tradeoff and distinguishing check. Never assign a commit, run, approval or implementation status to a proposal.
+
+For an existing implementation add `current: {revision, flow}`. Supply one normal catch-up flow with one case whose label matches the common input and at least one visible code-bound step. Confirm the actual inputs and preconditions match from source. Equal labels alone cannot prove that. Keep an unverified baseline explicitly absent. Use a normal PR guide when both sides already have source.
+
+Select an option to inspect its path. Playback illustrates the premise. Selection has no approval effect. Carry the same alternatives into the specification candidate preview without the implementation-only `current` field. When a person changes an answer, revise the affected assumptions, results and paths, then return the decision to its existing Requirement, Spec or ADR owner.

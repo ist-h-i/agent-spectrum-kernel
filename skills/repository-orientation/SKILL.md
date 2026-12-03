@@ -49,6 +49,8 @@ Understand enough of the repository to avoid random edits, invented conventions,
    - run/dev server
 
 4. Map target area.
+   - Follow a representative input from the entry point through the responsible code to the consumer and result. Identify the purpose, upstream contract, downstream effect and relevant tests.
+   - If a current architecture model covers this question, use only the matching elements to find the sources. Check the actual contracts, code and tests directly. For missing, stale, partial or conflicting coverage, explore the affected paths normally without requiring a model.
    - target files/modules
    - nearby tests
    - public interfaces

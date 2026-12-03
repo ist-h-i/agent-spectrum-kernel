@@ -1,0 +1,37 @@
+{
+  "contract": "ask.architecture-model@1.0.0",
+  "project": "booking",
+  "title": "Who owns the last seat?",
+  "language": "en",
+  "purpose": "Two people request the last seat. Follow the promise and the competing writes.",
+  "profile": "reservation-example/1",
+  "scopes": [
+    {"id":"rules","include":["requirements","spec.json"],"exclude":[],"boundary":"The booking promise and its acceptance item."},
+    {"id":"runtime","include":["src"],"exclude":[],"boundary":"Local pseudocode only. No live service or database."}
+  ],
+  "claims": [
+    {"id":"promise","scope":"rules","kind":"intended","status":"Verified","authority":"Booking policy owner","summary":"Do not overbook. Accept at most one request.","outcome":"one","sources":[{"role":"spec","path":"spec.json","line":1,"spec_ref":{"artifact_id":"SEAT","item_id":"LAST","observed_revision":2}},{"role":"requirement","path":"requirements","line":1}]},
+    {"id":"implementation","scope":"runtime","kind":"actual","status":"Supported","authority":"Reservation code","summary":"Each tab checks its own remaining count. Both may accept.","outcome":"two","sources":[{"role":"code","path":"src/action","line":1}]},
+    {"id":"server","scope":"rules","kind":"proposed","status":"Hypothesis","authority":"Design discussion","summary":"A service could atomically reserve one seat and reject the later request.","outcome":"one","sources":[{"role":"requirement","path":"requirements","line":1}]}
+  ],
+  "elements": [
+    {"id":"customer","type":"person","name":"Customer","responsibility":"Request the last seat.","claim":"promise"},
+    {"id":"booking","type":"system","name":"Booking","responsibility":"Decide which requests to accept.","claim":"promise"},
+    {"id":"web","parent":"booking","type":"container","name":"Browser","responsibility":"Show availability.","claim":"implementation"},
+    {"id":"counter","parent":"web","type":"component","name":"Local counter","responsibility":"Check one tab's copy.","state":"Tab-local availability","claim":"implementation"},
+    {"id":"service","parent":"booking","type":"container","name":"Reservation service","responsibility":"Serialize claims on the same seat.","claim":"server"}
+  ],
+  "relationships": [
+    {"id":"request","from":"customer","to":"web","kind":"uses","meaning":"Requests a seat","claim":"implementation"},
+    {"id":"check","from":"web","to":"counter","kind":"call","meaning":"Decrements the local count","claim":"implementation"},
+    {"id":"reserve","from":"web","to":"service","kind":"call","meaning":"Asks for an atomic reservation","claim":"server"}
+  ],
+  "scenarios": [
+    {"id":"race","title":"Two simultaneous requests","input":"Two tabs, one seat","path":["request","check"],"result":"Both tabs can return success.","claim":"implementation"},
+    {"id":"alternative","title":"Server ownership","input":"Two tabs, one seat","path":["request","reserve"],"result":"One success and one refusal are expected.","claim":"server"}
+  ],
+  "comparisons": [
+    {"id":"overbooking","scenario":"race","intended":"promise","actual":"implementation","proposed":["server"],"owner":"Reservation team","next":"Verify atomicity with two clients against the same store."}
+  ],
+  "unknowns":["Concurrent execution and persistent state have not been observed."]
+}

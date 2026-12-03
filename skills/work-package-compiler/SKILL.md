@@ -56,6 +56,8 @@ For a decision-led test strategy, carry the approved promise and chosen design b
 
 4. Produce a Work Package that owns only the executable change boundary.
 
+When a boundary affects ordering or verification, use the existing scope, dependency, upstream reference and stop fields to identify the affected contract, Spec and relevant model elements at their checked revision. Omit uncertain mappings and inspect the sources directly. No separate model deliverable is required.
+
 ```text
 Work Package:
 - Artifact ID:

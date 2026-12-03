@@ -103,6 +103,7 @@ Use `ask.claim-evidence-status@1.0.0`; record human confirmation in source/owner
    - implementation patterns by area,
    - test patterns by change type,
    - architecture boundaries and public contracts,
+   - where a model helps, its location, relevant element IDs, source revision, freshness and links to the governing ADR, contract, Spec and code. Keep commands and conventions here, and leave diagrams and relationship tables at their source. Mark unverified mappings `Unknown`.
    - links to engineering patterns, verification patterns, and architecture decision memory,
    - error handling, logging, and observability conventions,
    - state and data-flow conventions,

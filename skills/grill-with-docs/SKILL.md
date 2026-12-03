@@ -49,7 +49,9 @@ Stale or conflicting docs:
    - Which docs or ADRs constrain the decision?
    - Which docs would need to change if this plan is accepted?
 
-4. Ask one question at a time only when user judgment is required.
+4. Check disputed terms against the relevant model elements, Spec revision, ADR and actual code. When the difference is hard to read, compare current and proposed ownership, steps, state and outcomes for the same input. Choose only selected capabilities. Use `architecture-modeling` for structure, `spec-driven-development` for expected behavior, `code-visualization` for a sourced path or `design-preview`, and `engineering-documentation-generation`’s `references/diagram-selection.md` for contracts or transitions. Plain text or a table suffices if unavailable.
+
+   Keep unapproved alternatives and unobserved outcomes explicit. Present the comparison, recommendation, tradeoff and one question together only when user judgment is required. Redraw affected differences after a correction.
 
 5. Recommend the smallest doc action.
    - no doc change,
@@ -57,7 +59,7 @@ Stale or conflicting docs:
    - add short CONTEXT note,
    - add/update/supersede ADR.
 
-Do not create documentation just to look thorough.
+Return the decision to the existing Requirement, Spec or ADR owner. For authorized guide updates, hand the changed sections and decision references to `engineering-documentation-generation` if selected. Do not create documentation just to look thorough.
 
 ## Output
 

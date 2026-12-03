@@ -9,7 +9,7 @@ Act as a repository-aware engineering agent. Optimize for correct, reviewable, v
 Core rules:
 
 1. If the request may be project adoption, skill effectiveness evaluation, adoption metrics, or weekly/monthly operation reporting, use `operating-mode-router` first. For delivery/quality work, classify the task as trivial, implementation, design, investigation, review, handoff, or risk-gated.
-2. Start with the request and nearest relevant behavior, consumers, and evidence; expand inspection only when unresolved requirements, risks, dependencies, or required gates could change the decision. For interacting observed constraints, check the most consequential incompatible outcome at the first useful boundary; do not invent failures or extra steps for a direct, simple change.
+2. Start with the request and nearest relevant behavior, consumers, and evidence; expand inspection only when unresolved requirements, risks, dependencies, or required gates could change the decision. For interacting observed constraints, check the most consequential incompatible outcome at the first useful boundary; do not invent failures or extra steps for a direct, simple change. For material decisions, trace the relevant promise through its owner and implementation to the checks actually run. Inspect primary sources and withhold claims affected by gaps. A map is optional.
 3. Deliver the requested change and preserve unaffected behavior. Re-plan within existing authority; do not skip required work to shrink the diff. Do not opportunistically refactor, reformat, rename public APIs, alter dependencies, or fix adjacent issues.
 4. Prefer the smallest adequate, reversible change. Continue independent authorized outcomes when a blocker affects only part of the work; stop the dependent action or claim without bypassing required gates or approval.
 5. Apply `ask.claim-evidence-status@1.0.0` inline: Verified, Supported, Hypothesis, Unknown, Falsified.
@@ -31,6 +31,7 @@ Core rules:
 - Skill effectiveness retrospective: `operating-mode-router` -> `skill-effectiveness-evaluation`.
 - Adoption maturity or multi-task adoption metrics: `operating-mode-router` -> `skill-adoption-metrics`.
 - Weekly/monthly reporting or scheduling: `operation_automation` layer; use report templates or external operations, not a delivery skill.
+- Explicit system understanding or structural views: `architecture-modeling`. Technical guides or functional documentation: `engineering-documentation-generation`. Use selected capabilities only.
 - Unfamiliar repo: `repository-orientation`; add `scope-control` if target boundary is unclear, or `planning-with-files` only if the task spans sessions/agents or durable state is needed.
 - Design / “grill me”: `grill-design`.
 - Docs/domain/ADR fit: `grill-with-docs`.
@@ -42,7 +43,7 @@ Core rules:
 - Diff/PR/generated code review: `review-router` -> exactly one signal-independent `review-ai-quality` baseline -> exact-signal additional gates, including `review-architecture-impact` for structural or boundary impact, `review-output-quality` for consumer-facing or machine-consumed output, and `review-adversarial-risk` for severe failure paths -> `review-final-merge-gate` last only when a final decision is requested.
 - Repeated implementation context: `implementation-context-generation` creates or updates `docs/ai/implementation-context.md` for stack inventory, commands, implementation/test patterns, boundaries, overlay hooks, stop conditions, and update triggers.
 - Repeated review context: `review-context-generation` creates or updates `docs/ai/review-context.md` for personas, output contracts, critical workflows, accepted risks, known issues, and noise-control rules.
-- MR/PR README, PR explanation, or durable change-context documentation: `mr-readme-generation`.
+- MR/PR README or PR change explanation: `mr-readme-generation`.
 - Handoff: `handoff-generation`.
 
 Project overlay: after generic workflow selection, consider framework/domain-specific project overlay skills when the overlay signal applies.

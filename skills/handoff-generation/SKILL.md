@@ -32,6 +32,7 @@ Status: complete | partial | blocked | needs review | needs verification
 ```
 
 3. List changed or relevant files and why.
+   - For material boundaries, link the relevant model elements and revision, governing Spec and actual implementation. Note which relationship remains uncertain beside the corresponding evidence gap. Avoid a second architecture summary.
 
 4. List verified evidence.
 

@@ -1,0 +1,619 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ist-h-i/agent-spectrum-kernel/schemas/architecture-model.schema.json",
+  "title": "ASK architecture model",
+  "x-ask-contract": {
+    "id": "ask.architecture-model",
+    "version": "1.0.0"
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "project",
+    "title",
+    "purpose",
+    "language",
+    "profile",
+    "scopes",
+    "claims",
+    "elements",
+    "relationships",
+    "scenarios",
+    "comparisons",
+    "unknowns"
+  ],
+  "properties": {
+    "contract": {
+      "const": "ask.architecture-model@1.0.0"
+    },
+    "project": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+    },
+    "title": {
+      "type": "string",
+      "pattern": "\\S",
+      "maxLength": 600
+    },
+    "purpose": {
+      "type": "string",
+      "pattern": "\\S",
+      "maxLength": 600
+    },
+    "language": {
+      "enum": [
+        "en",
+        "ja"
+      ]
+    },
+    "profile": {
+      "type": "string",
+      "pattern": "\\S",
+      "maxLength": 600
+    },
+    "repository": {
+      "type": "string",
+      "pattern": "\\S",
+      "maxLength": 600
+    },
+    "scopes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/scope"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "claims": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/claim"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "elements": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/element"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "relationships": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/relation"
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "scenarios": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/scenario"
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "comparisons": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/comparison"
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    },
+    "unknowns": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S",
+        "maxLength": 600
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    }
+  },
+  "$defs": {
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "include",
+        "exclude",
+        "boundary"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+        },
+        "include": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 600
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "exclude": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "reason"
+            ],
+            "properties": {
+              "path": {
+                "type": "string",
+                "pattern": "\\S",
+                "maxLength": 600
+              },
+              "reason": {
+                "type": "string",
+                "pattern": "\\S",
+                "maxLength": 600
+              }
+            }
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "boundary": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 600
+        },
+        "snapshot": {
+          "$ref": "#/$defs/snapshot"
+        }
+      }
+    },
+    "snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "commit",
+        "tree",
+        "mode",
+        "generated_at",
+        "files",
+        "fingerprint",
+        "generator"
+      ],
+      "properties": {
+        "commit": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40}([a-f0-9]{24})?$"
+        },
+        "tree": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40}([a-f0-9]{24})?$"
+        },
+        "mode": {
+          "enum": [
+            "commit",
+            "worktree"
+          ]
+        },
+        "generated_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "sha256"
+            ],
+            "properties": {
+              "path": {
+                "type": "string",
+                "pattern": "\\S",
+                "maxLength": 600
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            }
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "fingerprint": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "generator": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "location": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "role",
+        "path",
+        "line"
+      ],
+      "properties": {
+        "role": {
+          "enum": [
+            "requirement",
+            "spec",
+            "adr",
+            "contract",
+            "code",
+            "config",
+            "test",
+            "execution",
+            "proposal",
+            "document"
+          ]
+        },
+        "path": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 600
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "end": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "anchor": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 600
+        },
+        "spec_ref": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "artifact_id",
+            "item_id",
+            "observed_revision"
+          ],
+          "properties": {
+            "artifact_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+            },
+            "item_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+            },
+            "observed_revision": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        }
+      }
+    },
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "scope",
+        "kind",
+        "status",
+        "authority",
+        "summary",
+        "sources"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+        },
+        "scope": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+        },
+        "kind": {
+          "enum": [
+            "intended",
+            "actual",
+            "proposed",
+            "observed-execution"
+          ]
+        },
+        "status": {
+          "$ref": "claim-evidence-status.schema.json"
+        },
+        "authority": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 600
+        },
+        "summary": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 600
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/location"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "outcome": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+        }
+      }
+    },
+    "element": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "name",
+        "responsibility",
+        "claim"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+        },
+        "type": {
+          "enum": [
+            "person",
+            "system",
+            "container",
+            "component"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 600
+        },
+        "responsibility": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 600
+        },
+        "claim": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+        },
+        "parent": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+        },
+        "technology": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 600
+        },
+        "owner": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 600
+        },
+        "contract": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 600
+        },
+        "state": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 600
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "flow",
+              "node"
+            ],
+            "properties": {
+              "flow": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "node": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+              }
+            }
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        }
+      }
+    },
+    "relation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "from",
+        "to",
+        "kind",
+        "meaning",
+        "claim"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+        },
+        "to": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+        },
+        "kind": {
+          "enum": [
+            "dependency",
+            "call",
+            "data",
+            "uses",
+            "deployment"
+          ]
+        },
+        "meaning": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 600
+        },
+        "technology": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 600
+        },
+        "claim": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+        }
+      }
+    },
+    "scenario": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "input",
+        "path",
+        "result",
+        "claim"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+        },
+        "title": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 600
+        },
+        "input": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 600
+        },
+        "path": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "result": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 600
+        },
+        "claim": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+        },
+        "condition": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 600
+        },
+        "environment": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 600
+        }
+      }
+    },
+    "comparison": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "scenario",
+        "owner",
+        "next"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+        },
+        "scenario": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+        },
+        "owner": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 600
+        },
+        "next": {
+          "type": "string",
+          "pattern": "\\S",
+          "maxLength": 600
+        },
+        "intended": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+        },
+        "actual": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+        },
+        "proposed": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "execution": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+        },
+        "gap": {
+          "enum": [
+            "missing-implementation",
+            "unexpected-behavior",
+            "outdated-model-or-doc",
+            "missing-verification",
+            "unresolved-authority",
+            "unknown"
+          ]
+        }
+      }
+    }
+  }
+}

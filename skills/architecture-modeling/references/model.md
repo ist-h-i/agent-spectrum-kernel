@@ -1,0 +1,41 @@
+# A local architecture model
+
+The file is a derived index for a particular question. Start with the [small reservation example](last-seat.json). Its sources are deliberately fictional. Use real repository paths and review every claim before binding an actual model. A brief explanation or a code-free design can stay in the conversation. Use a design preview for proposals without a Git repository.
+
+## Write only the needed slice
+
+Use the existing project convention. If an adopted project has none, keep the model at `docs/architecture/model.json`, the authored guide in the sibling README and generated Markdown in `views/`. Exclude model and generated views from the inputs. Store no document bodies, prompts, personal data, credentials, private addresses or execution logs in the index.
+
+| Part | How to author it |
+| --- | --- |
+| Identity | Set `contract` to `ask.architecture-model@1.0.0`. Set project, title, purpose, language (ja or en) and a versioned profile. Bump the profile for a change in discovery conventions. |
+| Scopes | Use stable IDs, literal repository-relative file or directory names in `include`, exclusions with a reason, and a sentence in `boundary` describing coverage and external limits. Include relevant contracts, build settings, test definitions and decision records. A shared input can belong to several scopes. Never scan an entire checkout by default. |
+| Claims | Choose the kind and authority by the claim being made. Give each claim a scope and the existing evidence status. Each source identifies a role, a path, a one-based line and optional inclusive end and text anchor. A test definition is distinct from an execution record. |
+| Structure | Define people, systems, containers and selected components. A container belongs to a system and a component to a container. A system-only view can describe a client library without inventing processes. Give each edge a direction, kind and verb. Reuse IDs across moves only if responsibility is unchanged. |
+| Scenarios | List connected relationship IDs in traversal order and record the input, condition and result. Keep different outcomes in separate scenarios. Include an environment for deployment and cite configuration or observed placement. |
+| Comparisons | Link one scenario to applicable claim IDs, a responsible owner and the next check. Compare the same input and boundary. Use matching controlled `outcome` labels only when the source meanings are directly comparable. Optional `gap` records independently established discrepancies. Report remaining uncertainties in `unknowns`. |
+
+An intended claim needs a requirement, spec, ADR or contract. Actual claims need code, configuration or a static contract. Proposals remain Hypothesis or Unknown, even when based on a verified constraint. An observed execution needs a real execution source. Check the matching run, revision, environment, input and reached assertions directly. Unknown is allowed when an authority or source is missing. Do not turn a missing link into evidence of absence.
+
+For a JSON spec or index, attach `spec_ref` with the existing `artifact_id`, `item_id` and positive `observed_revision`. The checker looks for exactly one matching item in `items`, either by its structured `spec_ref` or by its own item ID and the document's artifact ID and revision. For other sources use a line and anchor and resolve the authoritative reference directly. Do not create spec IDs just for this map.
+
+## Check and update
+
+Use Node.js 24 and local Git. Run from the source checkout or use the selected adapter's sibling `references` directory. The CLI resolves its trusted schema engine from its own installation. It never imports application code from `--repo`.
+
+```sh
+tool=skills/architecture-modeling/references/architecture-model.mjs
+out=$(mktemp -d)
+node "$tool" bind draft.json --repo . > "$out/model.json"
+node "$tool" check "$out/model.json" --repo .
+node "$tool" check "$out/model.json" --repo . --path src/action
+node "$tool" render "$out/model.json" --repo . > "$out/view.md"
+node "$tool" diff docs/architecture/model.json "$out/model.json"
+```
+
+Use paths that exist in the selected project. Never redirect output over the input or hand-edited notes. Compare the draft against the original, then replace only the authorized model and generated sections. The CLI writes to stdout. A nonzero exit invalidates the corresponding currentness claim. A stale render is diagnostic only. A scope check covers the requested file's scopes, not arbitrary consumers.
+
+- Binding records the repository identity, HEAD and tree, content hashes, generator/profile and time for each scope. A GitHub origin identifies a shared repository. Without one, the tool uses a hash of the local root and a moved checkout needs fresh review. Tracked and non-ignored untracked files count. Directly inspect ignored, dynamic or external inputs beyond that boundary.
+- An unchanged input set can survive an unrelated commit. Worktree sources use a content fingerprint and never receive commit links. Review moves, deletions, additions, changed contracts, source ranges and affected relationships. Remove only the reviewed scope's `snapshot` from the draft, revise its claims and links, and bind again. Other snapshots are checked and retained. A changed generation profile requires rechecking all affected scopes. Time does not affect the comparison.
+- For `guide MODEL GUIDE`, supply a committed structure at the exact guide revision. Optional element `links` contain a zero-based flow index and target node ID. Pipe the projected JSON through the existing local guide renderer to validate all original source references. Do not map an uncommitted change or proposal to a committed node.
+- Unknown, stale, partial, missing or contradictory references call for direct inspection. The CLI checks structural consistency and reports explicit comparable differences. It cannot infer business intent, semantic equivalence, completeness or execution success. Stop using an outdated view without deleting authored sources or changing release gates.

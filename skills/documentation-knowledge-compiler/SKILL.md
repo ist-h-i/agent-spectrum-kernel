@@ -34,6 +34,7 @@ This skill does not create a document management system. It routes durable knowl
    - Source document and location.
    - Evidence status and freshness status.
    - Conflicts with code, tests, ADRs, project overlay, ledgers, or current user input.
+   - Distinguish an outdated model or guide from disputed intent, implementation drift and missing verification. Link affected element IDs to the governing source and propose correction there. A generated view alone cannot authorize promotion.
 
 3. Choose the durable target.
    - Review knowledge -> `review-context-generation` or review rule ledger.
@@ -42,7 +43,7 @@ This skill does not create a document management system. It routes durable knowl
    - Business/domain rule -> `domain-rule-ledger`.
    - Architecture decision -> `architecture-decision-memory` or `adr-review`.
    - Task progress -> `planning-with-files` or handoff, not durable docs memory.
-   - Docs correction -> docs update or issue.
+   - Docs correction -> existing document owner or issue. Writing or updating a technical guide belongs to `engineering-documentation-generation` when selected, with separate edit authorization.
 
 4. Classify evidence and freshness.
    - Evidence: `Verified`, `Supported`, `Hypothesis`, `Unknown`, or `Falsified` under `ask.claim-evidence-status@1.0.0`.
