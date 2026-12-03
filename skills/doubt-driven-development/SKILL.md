@@ -35,6 +35,8 @@ Unknowns:
 
 2. Generate falsification checks.
 
+Use a relevant architecture view, when available, to locate the suspected dependency path, an observation point and any unmapped links. Check the path in code and test the hypothesis against an independent observation. The map cannot establish causation.
+
 Ask:
 - What would make this false?
 - What input breaks it?

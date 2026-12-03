@@ -24,6 +24,7 @@ const DEFAULT_SKILLS = [
   "angular-implementation-architecture",
   "application-boundary-architecture",
   "architecture-decision-memory",
+  "architecture-modeling",
   "code-visualization",
   "controlled-implementation",
   "documentation-knowledge-compiler",
@@ -31,6 +32,7 @@ const DEFAULT_SKILLS = [
   "doubt-driven-development",
   "evidence-ledger",
   "engineering-capability-evaluation",
+  "engineering-documentation-generation",
   "engineering-pattern-ledger",
   "grill-design",
   "grill-with-docs",
@@ -398,6 +400,7 @@ function parseArgs(argv) {
       args.target = resolve(argv[++i]);
     } else if (arg === "--profile") {
       args.profile = argv[++i];
+      args.explicitProfile = true;
     } else if (arg === "--dry-run") {
       args.dryRun = true;
     } else if (arg === "--skip-hooks") {
@@ -432,7 +435,7 @@ function printHelp() {
 
 Options:
   --target <path>      Adopting project root. Defaults to cwd.
-  --profile <name>     Supported profile: daily, organizational, implementation, investigation, review, observability, full. Defaults to ${DEFAULT_PROFILE}.
+  --profile <name>     Supported profile: daily, organizational, implementation, investigation, review, observability, full. First install defaults to ${DEFAULT_PROFILE}. Updates retain the previous selection unless --profile or --skills is given.
   --skills <csv>       Advanced skill override. Installed commands must remain closed over required skills and assets.
   --skip-hooks         Do not copy hook config.
   --skip-runtime       Do not copy local runtime scripts or config.
@@ -982,6 +985,7 @@ function resolveSelection(args) {
   args.requiredAssets = requiredAssets;
   args.initialProjectStateAssets = initialProjectStateAssets;
   args.runtimeDirectories = runtimeDirectories;
+  routingFixtures.push(...lifecycle.optionalDeliveryRoutes(manifest, selectedSkills, routingFixtures));
   args.routingFixtures = routingFixtures;
   args.requiredSkills = requiredSkills;
   args.routerReachableSkills = skillsForRoutingFixtures(routingFixtures);
@@ -1041,6 +1045,14 @@ function claudeAssetKindForRecord(path, record) {
   if (path === ".claude/settings.json") return "hooks";
   if (String(record?.kind ?? "").includes("runtime")) return "runner";
   return "configuration";
+}
+
+// Mirror CLI selection without including the target's stale inventory in source identity.
+export function setupProjection(profileName, state, retainCurrent = false) {
+  const args = { profile: profileName, explicitProfile: !retainCurrent, skills: null };
+  lifecycle.retainAdapterSelection(args, state, CLAUDE_PROFILES, readManifest());
+  if (args.profile !== profileName) throw new Error("Installed profile changed during setup.");
+  return buildClaudeProjectionPlan({ ...args, profileName });
 }
 
 export function buildClaudeProjectionPlan({ profileName, skills = null, skipHooks = false, skipRuntime = false, skipCommands = false, previousState = null, prune = false } = {}) {
@@ -1375,6 +1387,7 @@ function runMain(args) {
 
   const manifest = readManifest();
   args.previousState = readPreviousState(args.target);
+  lifecycle.retainAdapterSelection(args, args.previousState, CLAUDE_PROFILES, manifest);
   args.operations = [];
   args.managedFiles = {};
   args.managedPartialFiles = {};

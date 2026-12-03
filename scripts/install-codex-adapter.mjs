@@ -362,6 +362,7 @@ function parseArgs(argv) {
       args.target = resolve(argv[++i]);
     } else if (arg === "--profile") {
       args.profile = argv[++i];
+      args.explicitProfile = true;
     } else if (arg === "--skills") {
       args.skills = argv[++i].split(",").map((skill) => skill.trim()).filter(Boolean);
     } else if (arg === "--merge-agents" || arg === "--skip-agents") {
@@ -404,7 +405,7 @@ function printHelp() {
 
 Options:
   --target <path>       Adopting project root. Defaults to cwd.
-  --profile <name>      Workflow profile. Defaults to ${DEFAULT_PROFILE}.
+  --profile <name>      Workflow profile. First install defaults to ${DEFAULT_PROFILE}. Updates retain the previous selection unless --profile or --skills is given.
   --skills <csv>        Advanced override for projected skills. Must satisfy selected prompt, command, router reachability, and skill dependency closure.
   --skip-prompts        Do not copy Codex prompt templates into .agents/prompts.
   --skip-command        Do not copy the codex exec command template into .agents/commands.
@@ -829,6 +830,12 @@ function resolveCodexProjectionSelection({ profileName, skills = null, skipPromp
   const selectedSkills = [...(skills ?? requiredSkills)].sort();
   validateSkillNames(selectedSkills, [...manifest.skills].sort());
   validateSkillClosure({ selectedSkills, requiredSkills, profileName });
+  for (const fixture of lifecycle.optionalDeliveryRoutes(manifest, selectedSkills, routingFixtures)) {
+    routingFixtures.push({
+      id: fixture.id, signal: fixture.signal, router: fixture.router, selected_route: fixture.selectedRoute,
+      outcome: fixture.outcome, recommended_profile: fixture.recommendedProfile, required_skills: fixture.requiredSkills,
+    });
+  }
   const requiredAssets = [...new Set([
     "scripts/json-schema-validation.mjs",
     "schemas/execution-envelope.schema.json",
@@ -889,6 +896,14 @@ function codexAssetKindForRecord(path, record) {
   if (path.startsWith(".agents/commands/")) return "commands";
   if (String(record?.kind ?? "").includes("runtime")) return path.endsWith(".json") ? "schemas" : "runner";
   return "configuration";
+}
+
+// Mirror CLI selection without including the target's stale inventory in source identity.
+export function setupProjection(profileName, state, retainCurrent = false) {
+  const args = { profile: profileName, explicitProfile: !retainCurrent, skills: null };
+  lifecycle.retainAdapterSelection(args, state, CODEX_PROFILES, readManifest());
+  if (args.profile !== profileName) throw new Error("Installed profile changed during setup.");
+  return buildCodexProjectionPlan({ ...args, profileName });
 }
 
 export function buildCodexProjectionPlan({ profileName, skills = null, skipPrompts = false, skipCommand = false, previousState = null, prune = false } = {}) {
@@ -1152,6 +1167,7 @@ function validateManagedReferences(managedFiles) {
 
 function buildPlan(args) {
   const previousState = readPreviousState(args.target);
+  lifecycle.retainAdapterSelection(args, previousState, CODEX_PROFILES, readManifest());
   const projectionPlan = buildCodexProjectionPlan({
     profileName: args.profile,
     skills: args.skills,

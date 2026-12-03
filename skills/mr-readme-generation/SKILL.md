@@ -48,6 +48,8 @@ The output explains what changed, why it matters, how to review it, how to roll 
    - relevant ADRs or architecture notes,
    - validation evidence or missing validation.
 
+For a changed boundary, link the affected model elements, Spec and evidence directly from the explanation of impact. State what remains unknown. Route lasting guide changes to `engineering-documentation-generation` when selected and authorized. Keep the change, review and rollback narrative here.
+
 3. Separate evidence status for important claims.
    - `Verified`: directly observed in code, docs, tests, logs, CI, or user input.
    - `Supported`: indirectly backed but not fully proven.

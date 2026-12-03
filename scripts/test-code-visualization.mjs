@@ -238,3 +238,94 @@ test('both default host projections and npm sources include the renderer and ski
     assert.ok(runtimePackageFiles().includes(`skills/code-visualization/${path}`));
   }
 });
+
+const proposal = () => JSON.parse(readFileSync(new URL('../skills/code-visualization/references/examples/last-seat.json', import.meta.url)));
+test('a proposal has one input, distinct alternative scenes and no invented source or result', () => {
+  const guide = proposal();
+  const html = renderGuide(guide, {repositoryRoot:join(repositoryRoot,'no-repo')});
+  const {scenes} = payload(html);
+  assert.equal(scenes.length, 2);
+  for (const scene of scenes) {
+    assert.equal(scene.nodes[0].label, guide.input);
+    assert.ok(scene.nodes.every(node=>node.refs.every(ref=>ref.status==='proposed')));
+  }
+  assert.match(html,/未承認/);
+  assert.match(html,/未実行/);
+  assert.doesNotMatch(html,/コードから再構成|実行を確認|github\.com/);
+  assert.ok(html.includes(guide.question));
+  for(const option of guide.alternatives) assert.ok(html.includes(option.expected));
+  guide.alternatives[0].expected='</script><img src=x>';
+  const en=render({...guide, language:'en'});
+  assert.match(en,/Not approved/);
+  assert.doesNotMatch(en,/<img src/);
+  assert.ok(en.includes(createHash('sha256').update(en.match(/<script>([\s\S]+)<\/script>/u)[1]).digest('base64')));
+});
+
+test('proposals cannot carry fabricated evidence, decisions or per-option inputs', () => {
+  for (const mutate of [
+    g=>g.revision=revision, g=>g.alternatives[0].approved=true,
+    g=>g.alternatives[0].input='different', g=>g.alternatives[0].steps[0].status='executed',
+    g=>g.alternatives[1].steps[0].evidence=[file],g=>g.alternatives[0].id=g.alternatives[1].id,
+    g=>g.alternatives.pop(),g=>g.alternatives[0].assumption=' ',g=>g.alternatives[1].steps=[],
+    g=>g.alternatives[0].steps[0].shape='alien',
+  ]) { const guide=proposal(); mutate(guide); assert.throws(()=>render(guide),/Invalid guide/); }
+});
+
+test('an optional current path for comparison must match the case and retain Git binding', () => {
+  const guide=proposal();
+  guide.current={revision,flow:fixture().flows[0]};
+  assert.throws(()=>render(guide),/same input/);
+  guide.current.flow.visual.cases[0].label=guide.input;
+  const html=render(guide);
+  assert.equal(payload(html).scenes.length,3);
+  assert.ok(html.includes(revision));
+  assert.match(html,/src\/b &amp; c.ts/);
+  guide.current.flow.steps=[{...step,evidence:[]}];
+  assert.throws(()=>render(guide),/requires a file/);
+  guide.current.flow.steps=[{...step,evidence:[{...file,startLine:120,endLine:121}]}];
+  assert.throws(()=>render(guide),/line range/);
+});
+
+test('the structure index resolves stable hierarchy and flow links but never supplies missing code evidence', () => {
+  const guide=fixture();
+  guide.structure={revision,elements:[
+    {id:'sys',level:'C1',label:'System',responsibility:'Accept order',links:[]},
+    {id:'api',level:'C2',label:'Order API',responsibility:'Reserve',parent:'sys',links:[{flow:0,node:'request'}],spec:'SPEC-1@2#AC',gap:'No receipt check'},
+  ]};
+  const html=render(guide);
+  assert.match(html,/SPEC-1@2#AC/);
+  assert.match(html,/No receipt check/);
+  assert.match(html,/data-flow="0" data-node="request"/);
+  const reordered=structuredClone(guide);
+  reordered.structure.elements.reverse();
+  for (const output of [html,render(reordered)]) {
+    assert.match(output,/id="structure-api"[^>]*>\s*<small>[^<]*<a href="#structure-sys">System<\/a>/);
+    assert.equal(payload(output).structure.find(e=>e.label==='Order API').id,'api');
+  }
+  for(const mutate of [
+    s=>s.revision=baseRevision,s=>s.elements[1].parent='missing',s=>s.elements[1].parent='api',
+    s=>s.elements[1].links[0].node='absent',s=>s.elements[1].links[0].flow=1,
+    s=>s.elements[1].id='sys',s=>s.elements[1].links=[],
+  ]) { const other=structuredClone(guide);mutate(other.structure);assert.throws(()=>render(other),/structure/); }
+  guide.flows[0].steps=[{...step,evidence:[]}];
+  assert.throws(()=>render(guide),/requires a file/);
+});
+
+test('structure has checked target excerpts and rejects a node reachable only before the change', () => {
+  const guide=fixture();
+  const card={id:'api',level:'C2',label:'API',responsibility:'Reserve',links:[{flow:0,node:'request'}],evidence:[file]};
+  guide.structure={revision,elements:[card]};
+  assert.match(render(guide),/id="structure-api"[\s\S]*?src\/b%20%26%20c.ts#L3-L5[\s\S]*?class="workspace"/);
+  card.evidence=[{...file,endLine:35}];
+  assert.throws(()=>render(guide),/line range/);
+  card.evidence=[file];
+  guide.mode='pr';
+  guide.baseRevision=baseRevision;
+  Object.assign(guide.flows[0],{change:'modified',beforeSteps:[{...step,delta:'changed'}],steps:[{...step,delta:'changed'}],
+    visual:{nodes:[object('start',0,[reference('base'),reference()],'request'),object('request',1,[reference('base'),reference()]),object('other',2,[reference()])],
+      cases:[{label:'Request',base:['start','request'],target:['start','other']}]}
+  });
+  assert.throws(()=>render(guide),/structure/);
+  card.links[0].node='other';
+  assert.match(render(guide),/data-node="other"/);
+});

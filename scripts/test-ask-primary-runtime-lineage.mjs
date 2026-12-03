@@ -24,7 +24,7 @@ for (const condition of ['plain', 'kernel_principles_v2', 'full_ask']) for (cons
 ]) test('V-S1 native startup metadata stays partial through owned replay and producer '+condition+'/'+name, async t => {
   const f = fixture(t), fake = transport(f, condition, { mutate(value) { if (value.id === 2) Object.assign(value.result, metadata); return value; } });
   const receipt = await collect(f, condition, fake), observation = verifyPrimaryRuntimeLineageReceipt(receipt);
-  assert.equal(observation.status, 'collected_synthetic');
+  assert.equal(observation.status, 'collected_synthetic', observation.reason);
   const startup = observation.native_configuration.startup_metadata;
   assert.equal(startup.effective_input_closure, 'unverified');
   assert.equal(startup.plugin_capability_filtering, 'unverified');
@@ -212,7 +212,7 @@ for (const kernel of ['kernel_principles_v1', 'kernel_principles_v2']) for (cons
   test('L1-L4 existing runner -> owned receipt -> producer/readback ' + kernel + '/' + condition, async t => {
     const f = fixture(t, kernel), fake = transport(f, condition, { chunked: true }), receipt = await collect(f, condition, fake);
     const observation = verifyPrimaryRuntimeLineageReceipt(receipt);
-    assert.equal(observation.status, 'collected_synthetic'); assert.equal(observation.termination_confirmed, true);
+    assert.equal(observation.status, 'collected_synthetic', observation.reason); assert.equal(observation.termination_confirmed, true);
     assert.deepEqual(fake.writes.map(value => value.method), ['initialize', 'initialized', 'thread/start', 'turn/start']);
     assert.equal(fake.writes[3].params.input[0].text, read(join(f.root, f.plan.primary_execution_input.conditions[condition].input.path)));
     assert.equal(fake.writes[2].params.cwd, f.plan.primary_execution_input.conditions[condition].launch_cwd);

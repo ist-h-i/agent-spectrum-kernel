@@ -75,6 +75,8 @@ Re-plan necessary work within existing authorization without asking again; an ex
 
 2. Inspect nearby patterns.
 
+For a material change, trace the applicable specification through its owner, actual implementation and affected consumers to the checks that matter. Follow current architecture references if useful. Inspect sources directly where understanding could change the decision. Hold unsupported claims and continue independent work. A local fix needs no new diagram or report.
+
 Before editing, inspect:
 
 - nearest equivalent implementation,
@@ -112,6 +114,8 @@ Use `test-first-verification` when behavior needs proof or a bug/regression is i
 Run the narrowest relevant check first. Then run broader checks proportional to risk.
 
 6. Complete the Implementation Contract with implementation-only facts, then inspect the final diff.
+
+Compare the resulting path with the agreed behavior and design. When meaning or ownership changes, update the affected explanation or model within authorization, otherwise propose a targeted edit. Return unresolved intent to its owner instead of editing a specification to fit the code.
 
 For structural changes only, use the existing implementation-decision and actual-boundary fields to record a concise before/after, current structural need, and expected maintenance/investigation effect. Reference applicable upstream decisions and record obsolete structures retired or retained with their reason and retirement condition. Do not add a mandatory report, lifecycle field, or full architecture review.
 

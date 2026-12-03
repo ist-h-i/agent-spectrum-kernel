@@ -21,6 +21,11 @@ test('actual npm archive: linked CLI, Gitless persistent workspace and adoption'
     const published=pack.files.map(f=>f.path);
     assert.ok(published.includes('LICENSE'));assert.ok(published.includes('dist/LICENSE'));
     assert.ok(published.includes('dist/docs/npm-distribution.md'));assert.ok(published.includes('dist/docs/npm-distribution-ja.md'));
+    for (const asset of ['schemas/architecture-model.schema.json', 'skills/architecture-modeling/references/architecture-model.mjs',
+      'skills/architecture-modeling/references/views.mjs', 'skills/engineering-documentation-generation/references/diagram-selection.md',
+      'skills/code-visualization/references/design-preview.mjs', 'skills/spec-driven-development/references/examples/javascript/candidate-preview.mjs']) {
+      assert.ok(published.includes('dist/'+asset),asset);
+    }
     assert.ok(published.includes('bin/ask.mjs'));assert.ok(published.includes('dist/npm-runtime-inventory.json'));
     assert.ok(!published.some(p=>/review-ceiling-v1\/calibration-(report\.md|summary\.json)$/.test(p)));
     assert.ok(!published.some(p=>p.startsWith('dist/benchmarks/fixtures/') || p.includes('/stages/')

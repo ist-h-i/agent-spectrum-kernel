@@ -265,7 +265,7 @@ export function readApplyJson(path) {
   }
 }
 
-export function setupInstallerInvocations(adapter, profile, selectedSkills, target) {
+export function setupInstallerInvocations(adapter, profile, selectedSkills, target, retainCurrent = false) {
   applyAssert(adapter === "kernel-only" || Object.hasOwn(SETUP_INSTALLERS, adapter) && adapter !== "kernel", "unsupported_adapter");
   applyAssert(typeof profile === "string" && /^[a-z0-9][a-z0-9-]*$/u.test(profile), "unsupported_profile");
   applyAssert(Array.isArray(selectedSkills) && selectedSkills.length > 0
@@ -275,7 +275,7 @@ export function setupInstallerInvocations(adapter, profile, selectedSkills, targ
     args: ["--target", target, "--merge-agents", "--skills", [...selectedSkills].sort().join(",")],
   }];
   if (adapter !== "kernel-only") commands.push({
-    phase: "adapter", ...SETUP_INSTALLERS[adapter], args: ["--target", target, "--profile", profile],
+    phase: "adapter", ...SETUP_INSTALLERS[adapter], args: ["--target", target, ...(retainCurrent ? [] : ["--profile", profile])],
   });
   return commands;
 }

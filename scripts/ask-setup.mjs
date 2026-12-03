@@ -43,6 +43,7 @@ import {
   overlayStagingResult,
   readApplyJson,
   resultBinding,
+  SETUP_INSTALLERS,
   setupChildEnvironment,
   setupInstallerInvocations,
 } from "./ask-setup-apply-state.mjs";
@@ -119,31 +120,51 @@ export function snapshotTarget(target, { extraPaths = [] } = {}) {
   };
 }
 
-export async function planningSource(adapter, profile) {
+export async function planningSource(adapter, profile, target = null, retainCurrent = false) {
   if (!ADAPTERS.includes(adapter)) throw new Error(`Unknown adapter: ${adapter}`);
+  const installer = SETUP_INSTALLERS[adapter === "kernel-only" ? "kernel" : adapter];
+  function installedState(entry) {
+    if (!target) return null;
+    validateSetupPaths(target, [entry.state]);
+    const path = resolve(target, entry.state);
+    return safeLstat(path) ? readApplyJson(path) : null;
+  }
+  const state = installedState(installer);
+  if (retainCurrent && (state?.installer !== installer.installer || state.install_status !== "installed" || !Array.isArray(state.selected_skills))) {
+    throw new Error("Cannot refresh an inactive or unknown Skill selection.");
+  }
   let projection = null;
   let selectedSkills;
   if (adapter === "kernel-only") {
     if (profile !== "kernel-only") throw new Error(`Unknown kernel-only profile: ${profile}`);
-    selectedSkills = [...readJson(resolve(REPO_ROOT, "manifest.json")).skills].sort();
+    selectedSkills = [...(retainCurrent ? state.selected_skills : readJson(resolve(REPO_ROOT, "manifest.json")).skills)].sort();
   } else {
     const build = await projectionBuilder(adapter);
-    projection = build(profile);
+    projection = build(profile, state, retainCurrent);
     if (!projection.renderer_inputs?.canonical || !projection.renderer_inputs?.adapter_owned) {
       throw new Error("Adapter projection is missing its authoritative renderer inputs.");
     }
-    selectedSkills = projection.skills ?? projection.selectedSkills;
+    selectedSkills = projection.selectedSkills ?? projection.skills;
   }
   if (!Array.isArray(selectedSkills) || selectedSkills.length === 0) throw new Error("Setup requires a non-empty resolved Skill selection.");
+  // An adapter refresh must not silently replace the kernel's separate selection.
+  let kernelSkills = selectedSkills;
+  if (retainCurrent && adapter !== "kernel-only") {
+    const core = installedState(SETUP_INSTALLERS.kernel);
+    if (core?.installer !== SETUP_INSTALLERS.kernel.installer || core.install_status !== "installed" ||
+        !Array.isArray(core.selected_skills) || !core.selected_skills.length)
+      throw new Error("Cannot refresh an unknown kernel selection. Choose a profile explicitly.");
+    kernelSkills = core.selected_skills;
+  }
   validateSetupGitMetadata(REPO_ROOT);
   const source = buildSetupSourceIdentity(REPO_ROOT, {
-    selectedSkills,
+    selectedSkills: [...kernelSkills, ...selectedSkills],
     coreAssets: CORE_OWNED_IMMUTABLE_ASSETS,
     rendererInputs: projection?.renderer_inputs ?? {},
     projection,
     revision: readSourceRevision(REPO_ROOT),
   });
-  return { source, selectedSkills, projection };
+  return { source, selectedSkills, kernelSkills, projection };
 }
 
 function gitFacts(target) {
@@ -197,11 +218,11 @@ async function projectionBuilder(adapter) {
   validateSetupGitMetadata(REPO_ROOT);
   if (adapter === "codex") {
     const module = await import("./install-codex-adapter.mjs");
-    return (profileName) => module.buildCodexProjectionPlan({ profileName });
+    return module.setupProjection;
   }
   if (adapter === "claude-code") {
     const module = await import("./install-claude-adapter.mjs");
-    return (profileName) => module.buildClaudeProjectionPlan({ profileName });
+    return module.setupProjection;
   }
   return null;
 }
@@ -394,10 +415,6 @@ function diffSnapshots(before, after, ownership) {
   });
 }
 
-function projectionSelection(adapter, profile) {
-  return { adapter, profile };
-}
-
 function portfolioReference(path) {
   if (!path) return { status: "unselected", identity: null };
   const value = readJson(resolve(path));
@@ -436,7 +453,9 @@ export async function createAdoptionPlan({ target, adapter, profile, purpose = n
   if (!recommendation.profile) throw new Error(`Plan requires resolved profile. Outstanding decisions: ${recommendation.human_decisions.map((entry) => entry.id).join(", ")}`);
   if (recommendation.human_decisions.some((entry) => entry.id.startsWith("capability:"))) throw new Error(`Required capability is unsupported or unknown: ${recommendation.human_decisions.filter((entry) => entry.id.startsWith("capability:")).map((entry) => entry.id.slice("capability:".length)).join(", ")}`);
 
-  const { source, selectedSkills, projection } = await planningSource(adapter, recommendation.profile);
+  const installed = beforeInspection.ask[adapter === "kernel-only" ? "core" : adapter === "codex" ? "codex" : "claude"];
+  const retainCurrent = !profile && !purpose && installed.install_status === "installed";
+  const { source, selectedSkills, kernelSkills, projection } = await planningSource(adapter, recommendation.profile, root, retainCurrent);
   const projectedTargetPaths = (projection?.projectedManagedAssets ?? [])
     .map((asset) => asset.path);
   const planningPaths = [...new Set([
@@ -444,7 +463,7 @@ export async function createAdoptionPlan({ target, adapter, profile, purpose = n
     ...MANAGED_STATE_PATHS,
     ...managedPathsFromState(root),
     ...CORE_OWNED_IMMUTABLE_ASSETS,
-    ...skillAssets(REPO_ROOT, selectedSkills).map((asset) => asset.sourcePath),
+    ...skillAssets(REPO_ROOT, kernelSkills).map((asset) => asset.sourcePath),
     ...projectedTargetPaths,
   ])].sort();
   assertSetupWritePaths(root, planningPaths);
@@ -461,7 +480,7 @@ export async function createAdoptionPlan({ target, adapter, profile, purpose = n
     const phaseEvidence = [];
     const applyPhases = [];
     const beforeStaging = captureApplyTree(staging);
-    for (const invocation of setupInstallerInvocations(adapter, recommendation.profile, selectedSkills, staging)) {
+    for (const invocation of setupInstallerInvocations(adapter, recommendation.profile, kernelSkills, staging, retainCurrent)) {
       assertSetupWritePaths(staging, planningPaths);
       const dryRun = runNode(invocation.script, [...invocation.args, "--dry-run"]);
       const result = runNode(invocation.script, invocation.args);
@@ -486,7 +505,7 @@ export async function createAdoptionPlan({ target, adapter, profile, purpose = n
     const afterTargetSnapshot = snapshotTarget(root, { extraPaths: planningPaths });
     if (planTargetSnapshot.digest !== afterTargetSnapshot.digest) throw new Error("Target changed while setup inspection/plan was running; retry from a fresh inspection.");
     applyAssert(captureApplyTarget(root).binding.digest === applyBefore.binding.digest, "target_changed_during_planning");
-    const afterSource = await planningSource(adapter, recommendation.profile);
+    const afterSource = await planningSource(adapter, recommendation.profile, root, retainCurrent);
     if (source.identity_digest !== afterSource.source.identity_digest) throw new Error("ASK setup source changed while planning; generate a fresh plan.");
 
     const assetRefs = projection
@@ -502,7 +521,7 @@ export async function createAdoptionPlan({ target, adapter, profile, purpose = n
         snapshot_digest: planTargetSnapshot.digest,
         snapshot_paths: planTargetSnapshot.roots,
       },
-      selection: projectionSelection(adapter, recommendation.profile),
+      selection: { adapter, profile: recommendation.profile, ...(retainCurrent ? { retain_current: true } : {}) },
       recommendation,
       assets: { status: assetRefs.length > 0 ? "confirmed_from_projection" : "none_confirmed", exact_refs: assetRefs },
       portfolio: portfolioReference(portfolioPath),
@@ -563,7 +582,7 @@ export async function verifyPlanIdentity(plan, { target, adapter = null } = {}) 
   if (plan.environment?.target_realpath !== root
     || plan.application?.repository_locator_digest !== jsonDigest({ target_realpath: root })) throw new Error("Plan target repository path does not match the requested repository.");
   if (adapter && plan.selection?.adapter !== adapter) throw new Error(`Plan adapter mismatch: planned=${plan.selection?.adapter} requested=${adapter}`);
-  const { source: currentSource } = await planningSource(plan.selection?.adapter, plan.selection?.profile);
+  const { source: currentSource } = await planningSource(plan.selection?.adapter, plan.selection?.profile, root, plan.selection?.retain_current);
   if (canonicalJson(plan.source) !== canonicalJson(currentSource)) throw new Error("ASK setup source changed after the plan was generated.");
   return { root, currentSource };
 }

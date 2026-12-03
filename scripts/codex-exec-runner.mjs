@@ -40,7 +40,7 @@ const MANAGED_CODEX_RUNTIME_FILES = [
 function hashText(value) { return createHash("sha256").update(value).digest("hex"); }
 
 /** One explicit session request; configuration/authentication remain owned by Codex. */
-export async function executeCodexSession({ executable, argv, cwd, input, timeoutMs, signal, onSpawn, onOutput, onStdinReady, retainOutput = true, env, terminationScope = "process_group" }, spawnProcess = spawn,
+export async function executeCodexSession({ executable, argv, cwd, input, timeoutMs, signal, onSpawn, onOutput, onStdinReady, syntheticFullInput = false, retainOutput = true, env, terminationScope = "process_group" }, spawnProcess = spawn,
   { now = Date.now, setTimer = setTimeout, clearTimer = clearTimeout, platform = process.platform, signalProcess = process.kill } = {}) {
   if (typeof executable !== "string" || !executable || executable.includes("\0")
     || !Array.isArray(argv) || argv.some(value => typeof value !== "string" || value.includes("\0"))
@@ -50,6 +50,8 @@ export async function executeCodexSession({ executable, argv, cwd, input, timeou
     || !Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || timeoutMs > 2147483647
     || (signal !== undefined && (!signal || typeof signal.aborted !== "boolean" || typeof signal.addEventListener !== "function" || typeof signal.removeEventListener !== "function"))
     || !["process_group", "direct_child"].includes(terminationScope)
+    || typeof syntheticFullInput !== "boolean"
+    || (syntheticFullInput && (spawnProcess === spawn || terminationScope !== "direct_child" || !onStdinReady || retainOutput))
     || (onSpawn !== undefined && typeof onSpawn !== "function") || (onOutput !== undefined && typeof onOutput !== "function")
     || (onStdinReady !== undefined && (typeof onStdinReady !== "function" || Buffer.byteLength(input) !== 0)) || typeof retainOutput !== "boolean" || typeof spawnProcess !== "function") {
     throw new Error("a bounded Codex session request requires executable, argv, cwd, input and timeoutMs");
@@ -110,6 +112,9 @@ export async function executeCodexSession({ executable, argv, cwd, input, timeou
     };
     // Optional programmatic protocol input; ordinary sessions still end their
     // fixed stdin once. The channel expires with this owned child's lifetime.
+    // The synthetic Full replay includes the complete pinned asset inventory.
+    // Catalog probes and ordinary protocol callers retain the 64 KiB limit.
+    const protocolInputLimit = syntheticFullInput ? 128 * 1024 : 64 * 1024;
     let protocolInputBytes = 0, protocolInputClosed = false;
     const startInput = () => {
       if (!onStdinReady) {
@@ -122,7 +127,7 @@ export async function executeCodexSession({ executable, argv, cwd, input, timeou
       const observed = onStdinReady(Object.freeze({
         write(value) {
           writable();
-          if (!(typeof value === "string" || Buffer.isBuffer(value)) || protocolInputBytes + Buffer.byteLength(value) > 64 * 1024) throw new Error("session protocol input exceeded its bound");
+          if (!(typeof value === "string" || Buffer.isBuffer(value)) || protocolInputBytes + Buffer.byteLength(value) > protocolInputLimit) throw new Error("session protocol input exceeded its bound");
           protocolInputBytes += Buffer.byteLength(value); return child.stdin.write(value);
         },
         end() { writable(); protocolInputClosed = true; child.stdin.end(); },

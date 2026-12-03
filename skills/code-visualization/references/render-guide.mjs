@@ -2,6 +2,8 @@ import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { compileProposals } from './design-preview.mjs';
+import { structureIndex } from './structure-index.mjs';
 import { compileScene } from './scene-model.mjs';
 
 const surface = readFileSync(new URL('./visual-surface.css', import.meta.url),'utf8');
@@ -163,11 +165,11 @@ function compileFlow(flow, index, pr, context) {
 
 function legend(strings,pr){
   const line = (cls, mark, value) => `<span><i class="symbol ${cls}" aria-hidden="true">${mark}</i>${value}</span>`;
-  return (pr?line('','',strings.target)+line('base','',strings.base)+line('delta','●',strings.changed):line('','',strings.path))
+  return (pr?line('','',strings.target)+line('base','',strings.base)+line('delta','●',strings.changed):line('','',`<span id="visual-path">${strings.path}</span>`))
     +line('stop','×',strings.halt)+line('unknown','?',strings.unknown);
 }
 
-export function renderGuide(guide, { repositoryRoot = process.cwd() } = {}) {
+function compileCode(guide,repositoryRoot) {
   requireValue(guide && ['catch-up', 'pr'].includes(guide.mode), 'mode');
   const pr=guide.mode==='pr',language=guide.language??'en';
   requireValue(['en','ja'].includes(language),'language');
@@ -186,23 +188,63 @@ export function renderGuide(guide, { repositoryRoot = process.cwd() } = {}) {
   const unknowns=list(guide.unknowns??[],'unknowns',true);
   requireValue(unknowns.every(nonEmpty),'unknown text');
   const compiled=flows.map((flow,index)=>compileFlow(flow,index,pr,context));
+  const intro=structureIndex(guide.structure,guide.revision,compiled.map(item=>item.scene),guide.language,escape,
+    item=>evidenceItem(item,context,'target'));
+  return {compiled,intro};
+}
+
+export function renderGuide(guide, { repositoryRoot = process.cwd() } = {}) {
+  const design=guide?.mode==='design-preview', pr=guide?.mode==='pr', language=guide?.language??'en';
+  requireValue(['en','ja'].includes(language),'language');
+  const strings={...i18n[language]};
+  let compiled, intro='', purpose, metadata='';
+  if (design) {
+    let current;
+    if (guide.current!==undefined) {
+      const source=guide.current;
+      requireValue(source && Object.keys(source).every(k=>['revision','flow'].includes(k)), 'current source');
+      requireValue(source.flow?.visual?.cases?.length===1 && source.flow.visual.cases[0]?.label===guide.input, 'same input for current path');
+      ({compiled:[current]}=compileCode({mode:'catch-up',language,title:guide.title,purpose:guide.question,scope:guide.premise,
+        revision:source.revision,flows:[source.flow]},repositoryRoot));
+      requireValue(current.scene.nodes.some(n=>n.refs.some(r=>r.status==='code')),'current path needs source');
+    }
+    const proposals=compileProposals(guide,language,escape);
+    Object.assign(strings,proposals.labels);
+    if (!current) { delete strings.executed; delete strings.code; }
+    compiled=proposals.compiled;
+    if (current) {
+      current.scene.title=strings.current+' · '+current.scene.title;
+      compiled.push(current);
+    }
+    intro=proposals.summary;
+    purpose=guide.question;
+  } else {
+    ({compiled,intro}=compileCode(guide,repositoryRoot));
+    purpose=guide.purpose;
+    metadata=`<details class="metadata"><summary>${strings.metadata}</summary><dl><dt>${strings.scope}</dt><dd>${escape(guide.scope)}</dd>
+      ${pr?`<dt>${strings.base}</dt><dd><code>${guide.baseRevision}</code></dd>`:''}
+      <dt>${pr?strings.target:strings.revision}</dt><dd><code>${guide.revision}</code></dd></dl></details>`;
+  }
   const scenes=compiled.map(item=>item.scene);
-  const data=encode({scenes,labels:strings,pr});
-  const choices=scenes.length>1
+  const unknowns=guide.unknowns??[];
+  const heading=design?strings.design:pr?strings.pr:strings.catch;
+  const structure=guide.structure?.elements.map(({id,label,links,spec,gap})=>({
+    id,label,spec,gap,links:links.map(({flow,node})=>({flow,node})),
+  }));
+  const data=encode({scenes,labels:strings,pr,structure});
+  const choices=scenes.length>1 && (!design || guide.current)
     ? `<label class="scene-pick">${strings.scene}<select id="visual-scene">${scenes.map((scene,i)=>`<option value="${i}">${escape(scene.title)}</option>`).join('')}</select></label>` : '';
   return `<!doctype html><html lang="${language}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${playerHash}'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <title>${escape(guide.title)}</title><style>${surface}</style></head><body><main class="shell">
-<header class="top"><div><div class="signature">ASK · ${pr?strings.pr:strings.catch}</div>
-<h1>${escape(guide.title)}</h1><p>${escape(guide.purpose)}</p>
-<details class="metadata"><summary>${strings.metadata}</summary><dl><dt>${strings.scope}</dt><dd>${escape(guide.scope)}</dd>
-${pr?`<dt>${strings.base}</dt><dd><code>${guide.baseRevision}</code></dd>`:''}
-<dt>${pr?strings.target:strings.revision}</dt><dd><code>${guide.revision}</code></dd></dl></details></div>${choices}</header>
+<header class="top"><div><div class="signature">ASK · ${heading}${design?' · '+strings.status:''}</div>
+<h1>${escape(guide.title)}</h1><p>${escape(purpose)}</p>${metadata}</div>${choices}</header>
+${intro}
 <div class="workspace">
-<section class="board" aria-label="${strings.overview}"><header><div class="case-wrap"><span class="eyebrow">${strings.case}</span>
-<div class="cases" id="visual-cases" role="group" aria-label="${strings.case}"></div></div></header>
+<section class="board" aria-label="${strings.overview}"><header><div class="case-wrap"><span class="eyebrow">${design?strings.scene:strings.case}</span>
+<div class="cases" id="visual-cases" role="group" aria-label="${design?strings.scene:strings.case}"></div></div></header>
 <div class="control-row"><div class="transport" role="group" aria-label="${strings.position}">
 <button type="button" id="visual-play" aria-pressed="false">${strings.play}</button>
 <button type="button" id="visual-step">${strings.step}</button><button type="button" id="visual-reset">${strings.reset}</button></div>

@@ -1,0 +1,318 @@
+{
+  "contract": "ask.architecture-model@1.0.0",
+  "project": "ask-install",
+  "title": "選んだスキルのどのファイルが導入計画に入るか",
+  "purpose": "開発者が選んだスキルについて、ASKは配布するファイルと変更先を確かめます。対象を読み取れなければ、途中までの一覧を使って導入を進めることはありません。",
+  "profile": "skill-selection/1",
+  "language": "ja",
+  "scopes": [
+    {
+      "id": "inventory",
+      "include": [
+        "scripts/skill-assets.mjs",
+        "scripts/test-skill-assets.mjs"
+      ],
+      "exclude": [],
+      "boundary": "配布ファイルの選別とそのテスト",
+      "snapshot": {
+        "commit": "ac9d9f32ee1ec6a7c31c2aee2d2ddb733168b132",
+        "tree": "0e2aa3435ce7ed0b273dd09df3440402ac631481",
+        "mode": "commit",
+        "generator": "ask.architecture-model/1@37a14b0a22c819118bc2ead1d88574eae604612e5c2b793200b84deee2ce71bf",
+        "generated_at": "2026-12-03T11:40:53.480Z",
+        "files": [
+          {
+            "path": "scripts/skill-assets.mjs",
+            "sha256": "ff4dc939bfbc714ccd83677510c81c8daffb30bf113394600314ec24ec23283e"
+          },
+          {
+            "path": "scripts/test-skill-assets.mjs",
+            "sha256": "d50cef3756e9da9e7c98e95f5da72d1124614890848f351a33b0ee1d3e804767"
+          }
+        ],
+        "fingerprint": "7a2e22e9dbb53e8077d02d76cbb2c7c0c8635526501255e2c2db15bf56fb3e7b"
+      }
+    },
+    {
+      "id": "planning",
+      "include": [
+        "docs/adoption-setup.md",
+        "scripts/ask-setup.mjs",
+        "scripts/test-ask-setup-apply-integration.mjs"
+      ],
+      "exclude": [],
+      "boundary": "導入計画の作成と、既存ファイルがある場合の扱い",
+      "snapshot": {
+        "commit": "ac9d9f32ee1ec6a7c31c2aee2d2ddb733168b132",
+        "tree": "0e2aa3435ce7ed0b273dd09df3440402ac631481",
+        "mode": "commit",
+        "generator": "ask.architecture-model/1@37a14b0a22c819118bc2ead1d88574eae604612e5c2b793200b84deee2ce71bf",
+        "generated_at": "2026-12-03T11:40:53.593Z",
+        "files": [
+          {
+            "path": "docs/adoption-setup.md",
+            "sha256": "b88782d244e00c0d1718928c4e8cedf609a57ebf72227be586a2de91f7d7b857"
+          },
+          {
+            "path": "scripts/ask-setup.mjs",
+            "sha256": "9362c1dccaa0985314dfe77355f2c53d85a95f0962980ea48e70ac1679839a33"
+          },
+          {
+            "path": "scripts/test-ask-setup-apply-integration.mjs",
+            "sha256": "d4aa70a15f8cb84a354e40016ec559825a901ca38c454704414a5b2c85c0a3d3"
+          }
+        ],
+        "fingerprint": "0096e3bc48fb934f5e7c75312c6b320eb204b741428f8f2fb260e78bc62a363e"
+      }
+    }
+  ],
+  "claims": [
+    {
+      "id": "plan",
+      "scope": "planning",
+      "kind": "actual",
+      "status": "Verified",
+      "authority": "導入計画の作成処理",
+      "summary": "対象と選択内容を調べ、計画に含めるパスを求めます。",
+      "sources": [
+        {
+          "role": "code",
+          "path": "scripts/ask-setup.mjs",
+          "line": 445,
+          "end": 469,
+          "anchor": "skillAssets(REPO_ROOT, kernelSkills)"
+        }
+      ]
+    },
+    {
+      "id": "safe",
+      "scope": "planning",
+      "kind": "intended",
+      "status": "Verified",
+      "authority": "導入手順の公開契約",
+      "summary": "計画を立てるときは導入先に書き込みません。",
+      "outcome": "unchanged",
+      "sources": [
+        {
+          "role": "contract",
+          "path": "docs/adoption-setup.md",
+          "line": 9,
+          "end": 18,
+          "anchor": "対象リポジトリへ書き込みません"
+        }
+      ]
+    },
+    {
+      "id": "stage",
+      "scope": "planning",
+      "kind": "actual",
+      "status": "Supported",
+      "authority": "作業用コピーを準備する処理",
+      "summary": "計画では一時コピーで導入処理を試します。",
+      "outcome": "unchanged",
+      "sources": [
+        {
+          "role": "code",
+          "path": "scripts/ask-setup.mjs",
+          "line": 471,
+          "end": 493,
+          "anchor": "copyTargetForSimulation"
+        },
+        {
+          "role": "test",
+          "path": "scripts/test-ask-setup-apply-integration.mjs",
+          "line": 159,
+          "end": 166,
+          "anchor": "conflictBefore"
+        }
+      ]
+    },
+    {
+      "id": "list",
+      "scope": "inventory",
+      "kind": "actual",
+      "status": "Verified",
+      "authority": "ファイル一覧の作成処理",
+      "summary": "重複するスキル名をまとめ、入口と参照資料の相対パスを返します。",
+      "sources": [
+        {
+          "role": "code",
+          "path": "scripts/skill-assets.mjs",
+          "line": 8,
+          "end": 47,
+          "anchor": "collect(\"SKILL.md\")"
+        },
+        {
+          "role": "test",
+          "path": "scripts/test-skill-assets.mjs",
+          "line": 21,
+          "end": 31,
+          "anchor": "private-notes.md"
+        }
+      ]
+    },
+    {
+      "id": "reject",
+      "scope": "inventory",
+      "kind": "actual",
+      "status": "Verified",
+      "authority": "収集時の入力検査",
+      "summary": "シンボリックリンクや不正なUTF-8を検出すると、一覧を返す前に例外が発生します。",
+      "sources": [
+        {
+          "role": "code",
+          "path": "scripts/skill-assets.mjs",
+          "line": 20,
+          "end": 36,
+          "anchor": "fatal: true"
+        },
+        {
+          "role": "test",
+          "path": "scripts/test-skill-assets.mjs",
+          "line": 62,
+          "end": 78,
+          "anchor": "assert.throws"
+        }
+      ]
+    }
+  ],
+  "elements": [
+    {
+      "id": "developer",
+      "type": "person",
+      "name": "導入担当者",
+      "responsibility": "対象プロジェクトと構成を選びます。",
+      "claim": "plan"
+    },
+    {
+      "id": "ask",
+      "type": "system",
+      "name": "ASK",
+      "responsibility": "導入予定の変更を人が確かめられるようにします。",
+      "claim": "plan"
+    },
+    {
+      "id": "setup",
+      "type": "container",
+      "name": "セットアップCLI",
+      "parent": "ask",
+      "technology": "Node.js",
+      "responsibility": "プロジェクトを読み、変更先を計画します。",
+      "claim": "plan"
+    },
+    {
+      "id": "planner",
+      "type": "component",
+      "name": "導入計画",
+      "parent": "setup",
+      "responsibility": "必要なパスを集め、作業用コピーで適用結果を調べます。",
+      "claim": "stage"
+    },
+    {
+      "id": "collector",
+      "type": "component",
+      "name": "ファイル収集",
+      "parent": "setup",
+      "responsibility": "対象を選別し、読み取れるファイルだけで一覧を作ります。",
+      "claim": "list",
+      "links": [
+        {
+          "flow": 0,
+          "node": "shelf"
+        },
+        {
+          "flow": 0,
+          "node": "select"
+        },
+        {
+          "flow": 0,
+          "node": "decode"
+        },
+        {
+          "flow": 0,
+          "node": "catalog"
+        },
+        {
+          "flow": 0,
+          "node": "stop"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "choose",
+      "from": "developer",
+      "to": "setup",
+      "kind": "uses",
+      "meaning": "構成と対象を指定する",
+      "claim": "plan"
+    },
+    {
+      "id": "plan-input",
+      "from": "setup",
+      "to": "planner",
+      "kind": "call",
+      "meaning": "導入計画の作成を依頼する",
+      "claim": "plan"
+    },
+    {
+      "id": "collect",
+      "from": "planner",
+      "to": "collector",
+      "kind": "call",
+      "meaning": "選んだスキルを渡す",
+      "claim": "plan"
+    },
+    {
+      "id": "paths",
+      "from": "collector",
+      "to": "planner",
+      "kind": "data",
+      "meaning": "ファイル名と相対パスの一覧を返す",
+      "claim": "list"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "valid",
+      "title": "手元のメモも配布されるか",
+      "input": "入口、参照資料2件、スキル直下の個人メモ1件",
+      "path": [
+        "choose",
+        "plan-input",
+        "collect",
+        "paths"
+      ],
+      "result": "入口と参照資料の計3件を計画に使います。個人メモは対象外です。",
+      "claim": "list"
+    },
+    {
+      "id": "invalid",
+      "title": "参照資料を読み取れない場合",
+      "input": "参照資料にシンボリックリンクまたは不正なUTF-8が含まれる",
+      "path": [
+        "choose",
+        "plan-input",
+        "collect"
+      ],
+      "result": "収集時点で中断し、部分的な一覧を渡しません。",
+      "claim": "reject"
+    }
+  ],
+  "comparisons": [
+    {
+      "id": "read-only",
+      "scenario": "valid",
+      "intended": "safe",
+      "actual": "stage",
+      "owner": "導入処理の保守担当者",
+      "next": "元のプロジェクトが変わらないことを、競合するファイルを置いた隔離環境で確認します。"
+    }
+  ],
+  "unknowns": [
+    "この例では個別のADRと合意済みの仕様項目IDを特定していません。",
+    "テストの定義を示しています。実際の適用、外部エージェントによる読込み、実行結果はこの図から判断できません。"
+  ],
+  "repository": "github.com/ist-h-i/agent-spectrum-kernel"
+}

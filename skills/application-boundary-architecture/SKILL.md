@@ -34,6 +34,7 @@ Use these invariants as the compact first-pass decision model:
 2. Classify the decision surface: feature boundary, dependency direction, state ownership, external I/O, async lifetime, usecase, repository/port/adapter, mapper, DTO/domain/view model, typed error, ID boundary, test boundary, or guardrail.
 3. Classify the code maturity: new code, mature feature code, critical/security/boundary code, or legacy code.
 4. Choose the smallest boundary that names a real policy or isolates a real source of change.
+   - For material alternatives, compare the same change across candidate runtime boundaries (C2) and internal responsibilities (C3). Identify the state owner, public contract, dependency direction, external I/O, async lifetime and trust boundary that would move. Check those against the kernel above. A class, folder or framework layer does not dictate a component. Coordinate system-wide choices with `grill-design` when selected.
 5. Validate with repository scripts first: focused tests, typecheck/build, lint, then broader tests when shared behavior changed.
 
 ## Code Maturity Classification

@@ -77,6 +77,8 @@ Conditional fields, omit when irrelevant:
 
 2. Tie the contract to the change type.
 
+Where a structure view helps, follow the relevant specification and public contract across actual dependencies to representative success and failure paths. Confirm coverage against the sources. Unmapped or stale areas require direct investigation and cannot justify fewer checks. Model validation and playback never establish execution.
+
 - Bug fix: require reproduction evidence before the fix when feasible.
 - New behavior: tie checks to acceptance criteria.
 - Refactor: require evidence that existing behavior is preserved.

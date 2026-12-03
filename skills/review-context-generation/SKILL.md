@@ -98,6 +98,7 @@ Use `ask.claim-evidence-status@1.0.0`; record human confirmation in source/owner
    - output quality standards,
    - domain review context,
    - architecture review context,
+   - relevant model elements and revisions linked to current Spec items and governing rules when useful. Flag stale references and retain the existing review triggers.
    - adversarial review context,
    - assets to protect,
    - threat / misuse model,
