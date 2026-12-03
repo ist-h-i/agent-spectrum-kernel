@@ -300,7 +300,8 @@ export async function collectPrimaryRuntimeLineageForTest({ plan, planDigest, co
   let result;
   try {
     result = await executeCodexSession({ executable: plan.config.cli_bin, argv: ['app-server', '--listen', 'stdio://'], cwd: workspace,
-      input: '', retainOutput: false, terminationScope: 'direct_child', timeoutMs, signal: controller.signal, onOutput: output,
+      input: '', retainOutput: false, terminationScope: 'direct_child', syntheticFullInput: condition === 'full_ask',
+      timeoutMs, signal: controller.signal, onOutput: output,
       onStdinReady(value) { channel = value; send(initializeRequest()); } }, spawnProcess, runtime);
   } finally { signal?.removeEventListener('abort', interrupt); }
   const terminated = result.terminationConfirmed === true && !result.cleanupError;

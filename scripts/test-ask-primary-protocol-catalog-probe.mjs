@@ -180,6 +180,23 @@ test('protocol input capability expires at process termination and enforces its 
     onStdinReady(value) { channel = value; assert.throws(() => value.write('x'.repeat(65537))); value.end(); } });
   assert.equal(result.exitCode, 0); assert.throws(() => channel.write('late')); assert.throws(() => channel.end());
 });
+test('only the injected Full replay can use the larger cumulative protocol budget', async () => {
+  const options = { ...request, input: '', timeoutMs: 1000, terminationScope: 'direct_child',
+    retainOutput: false, syntheticFullInput: true, onStdinReady() {} };
+  await assert.rejects(executeCodexSession(options), /bounded Codex session/);
+  const fake = fakeTransport();
+  await assert.rejects(executeCodexSession({ ...options, terminationScope: 'process_group' }, fake.spawn), /bounded Codex session/);
+  for (const [syntheticFullInput, limit] of [[false, 65536], [true, 131072]]) {
+    const result = await executeCodexSession({ ...options, syntheticFullInput, onStdinReady(channel) {
+      channel.write('あ');
+      channel.write(Buffer.alloc(limit - 3, 32));
+      assert.throws(() => channel.write('x'), /exceeded its bound/);
+      channel.end();
+    } }, fakeTransport().spawn);
+    assert.equal(result.exitCode, 0);
+    assert.equal(result.error, null);
+  }
+});
 test('real owned Node fake and its child are terminated and reaped on timeout', async t => {
   const cwd = realpathSync(mkdtempSync(join(tmpdir(), 'ask-catalog-child-'))); t.after(() => rmSync(cwd, { recursive: true, force: true }));
   const code = `const {spawn}=require('node:child_process');const c=spawn(process.execPath,['-e','setInterval(()=>{},1000)'],{stdio:'ignore'});process.on('SIGTERM',()=>{c.once('close',()=>process.exit(0));c.kill('SIGTERM');});setInterval(()=>{},1000);`;

@@ -13,6 +13,12 @@ termination. Snapshot the whole condition arm before and after, preserve scope
 and require changed work products to have paired edit evidence. Keep stream
 framing/byte/event bounds and abort cleanup owned by the existing runner.
 
+The synthetic Full condition sends the complete list of pinned public files.
+Its four requests share a 128 KiB stdin limit on the injected test transport.
+The catalog probe and all other protocol sessions retain the 64 KiB limit.
+An oversized request leaves the observation unavailable. Never shorten the
+inventory or omit file digests to fit the transport.
+
 The initial implementation is exercised only through synthetic prepared plans
 and an explicit fake transport. Real plans reject before spawn and ownership/
 start consumption because effective startup-input closure remains unobserved.
