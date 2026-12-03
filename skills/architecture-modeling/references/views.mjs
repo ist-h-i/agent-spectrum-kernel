@@ -2,6 +2,24 @@
 const byId = (rows, id) => rows.find((row) => row.id === id);
 const levels = { person: 'C1', system: 'C1', container: 'C2', component: 'C3' };
 const established = (c) => ['Verified', 'Supported'].includes(c?.status);
+
+// An observation belongs to one environment, even when multiple edges cite it.
+export function deploymentEnvironments(model) {
+  const environments = new Map();
+  for (const edge of model.relationships) {
+    if (edge.kind !== 'deployment') continue;
+    const placements = model.scenarios.filter((s) => s.path.includes(edge.id));
+    if (!placements.length || placements.some((s) => !s.environment))
+      throw new Error('Missing deployment environment for ' + edge.id);
+    for (const { environment } of placements) {
+      if (environments.has(edge.claim) && environments.get(edge.claim) !== environment)
+        throw new Error('Use separate deployment claims for different environments: ' + edge.claim);
+      environments.set(edge.claim, environment);
+    }
+  }
+  return environments;
+}
+
 export function differences(model, row) {
   const [intent, actual, run] = [row.intended, row.actual, row.execution].map((id) => byId(model.claims, id));
   const gaps = new Set(row.gap ? [row.gap] : []);
@@ -256,10 +274,8 @@ export function markdown(model, state) {
     section(t('環境ごとの配置', 'Deployment by environment'));
     out.push(t('設定から分かる配置と、実行記録で確認した配置を区別します。',
       'Configuration describes placement. Only an observed run confirms it.'), '');
-    for (const r of deployments) {
-      const environments = model.scenarios.filter((s) => s.path.includes(r.id)).map((s) => s.environment);
-      for (const environment of new Set(environments)) relationship(r, environment);
-    }
+    const environments = deploymentEnvironments(model);
+    for (const r of deployments) relationship(r, environments.get(r.claim));
   }
   for (const s of model.scenarios) {
     section(escape(s.title));

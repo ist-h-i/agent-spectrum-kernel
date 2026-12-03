@@ -5,7 +5,7 @@ import { lstatSync, readFileSync, realpathSync } from 'node:fs';
 import { basename, dirname, resolve, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-import { markdown, projectGuide, differences } from './views.mjs';
+import { markdown, projectGuide, differences, deploymentEnvironments } from './views.mjs';
 
 export { markdown, projectGuide, differences };
 const self = fileURLToPath(import.meta.url);
@@ -106,17 +106,14 @@ function validate(model) {
     if (e.parent && get('claims', get('elements', e.parent).claim).kind === 'proposed')
       insist(claim.kind === 'proposed', 'Current structure cannot have a proposed parent');
   }
+  deploymentEnvironments(model);
   for (const r of model.relationships) {
     const endpointClaims = [r.from, r.to].map((id) => get('claims', get('elements', id).claim));
     const fact = get('claims', r.claim);
     if (endpointClaims.some((c) => c.kind === 'proposed'))
       insist(fact.kind === 'proposed', 'Current relationship cannot depend on proposed structure');
-    if (r.kind === 'deployment') {
-      const placements = model.scenarios.filter((s) => s.path.includes(r.id));
-      insist(placements.length && placements.every((s) => s.environment), 'Missing deployment environment');
-      if (fact.kind === 'actual' && fact.status !== 'Unknown')
-        insist(fact.sources.some((source) => source.role === 'config'), 'Missing deployment evidence for ' + r.id);
-    }
+    if (r.kind === 'deployment' && fact.kind === 'actual' && fact.status !== 'Unknown')
+      insist(fact.sources.some((source) => source.role === 'config'), 'Missing deployment evidence for ' + r.id);
   }
   for (const s of model.scenarios) {
     const claim = get('claims', s.claim);

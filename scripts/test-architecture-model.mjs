@@ -229,6 +229,17 @@ test('deployment needs a named environment and separates configuration from obse
   claim.kind = 'observed-execution';
   claim.sources = [{ role: 'execution', path: 'src/run', line: 1 }];
   assert.match(view(), /staging.*Place the UI.*observed-execution · Verified/);
+  const proposal = { ...scenario, id: 'future', environment: 'production', claim: 'server' };
+  draft.scenarios.push(proposal);
+  assert.throws(view, /different environments/);
+  const production = { ...edge, id: 'production-ui' };
+  draft.relationships.push(production);
+  proposal.path = [production.id];
+  assert.throws(view, /different environments/);
+  production.claim = 'server';
+  const separate = view();
+  assert.match(separate, /production.*Place the UI.*proposed · Hypothesis/);
+  assert.doesNotMatch(separate, /production.*observed-execution/);
 });
 
 test('diff reports a changed reading order even if the scenarios are unchanged', (t) => {
