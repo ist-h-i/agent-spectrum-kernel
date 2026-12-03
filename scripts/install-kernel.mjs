@@ -252,7 +252,9 @@ function buildPlan(args) {
     rollback,
   });
 
-  if (!args.skipCustomInstructions) {
+  const previouslyOmitted = previousState?.install_status === "installed" &&
+    !Object.hasOwn(previousState.managed_files ?? {}, "CUSTOM_INSTRUCTIONS.md");
+  if (!args.skipCustomInstructions && !previouslyOmitted) {
     const customSource = resolve(REPO_ROOT, "CUSTOM_INSTRUCTIONS.md");
     ensureSource(customSource, "CUSTOM_INSTRUCTIONS.md");
     const customContent = readText(customSource);

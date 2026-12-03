@@ -184,21 +184,29 @@ test('requesting an expanded profile preserves disabled runtime surfaces and set
         assert.deepEqual(state.selected_commands, []);
       }
     };
-    run('kernel', '--skills', old.join(','));
+    // The core and adapter can have independent inventories and disabled surfaces.
+    const coreSkills = name === 'codex' ? ['operating-mode-router'] : old;
+    const coreState = () => JSON.parse(readFileSync(resolve(target, '.agent-spectrum-kernel/install-state.json'), 'utf8'));
+    run('kernel', '--skills', coreSkills.join(','), '--skip-custom-instructions');
     run(name + '-adapter', '--profile', 'daily', '--skills', old.join(','), ...suppressed);
     verifySettings();
     const refresh = await createAdoptionPlan({ target, adapter });
     assert.deepEqual(refresh.application.selected_skills, old);
+    assert.ok(!refresh.operations.some(op => op.path === 'CUSTOM_INSTRUCTIONS.md' && op.action === 'create'));
     assert.equal((await verifySavedPlan(refresh, { target })).valid, true);
     const applied = await applyAdoptionPlan(refresh, { target, authorized: true });
     assert.ok(['applied', 'already_applied'].includes(applied.status), applied.reason);
     assert.deepEqual(read().selected_skills, old);
     verifySettings();
+    assert.deepEqual(coreState().selected_skills, coreSkills);
+    assert.throws(() => readFileSync(resolve(target, 'CUSTOM_INSTRUCTIONS.md')), /ENOENT/);
     const expanded = await createAdoptionPlan({ target, adapter, profile: 'daily' });
     assert.deepEqual(expanded.application.selected_skills, [...manifest.projection_packs.daily_delivery.skills].sort());
     assert.ok(!expanded.operations.some(op => op.path === '.claude/settings.json' || op.path.startsWith('.agents/prompts/')));
     const result = await applyAdoptionPlan(expanded, { target, authorized: true });
     assert.equal(result.status, 'applied', result.reason);
+    assert.deepEqual(coreState().selected_skills, expanded.application.selected_skills);
+    assert.throws(() => readFileSync(resolve(target, 'CUSTOM_INSTRUCTIONS.md')), /ENOENT/);
     verifySettings();
     run(name + '-adapter', '--profile', 'daily', '--skills', old.join(','));
     assert.deepEqual(read().selected_skills, old);

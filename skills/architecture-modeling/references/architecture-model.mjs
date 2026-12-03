@@ -214,6 +214,8 @@ function verifyLocations(model, scope, files) {
             .includes(r.anchor),
           'Missing anchor for ' + claim.id
         );
+      if (r.role === 'spec' && (/\.json$/iu.test(r.path) || text.trimStart().startsWith('{')))
+        insist(r.spec_ref, 'JSON spec requires a spec_ref for ' + claim.id);
       if (r.spec_ref) {
         const doc = JSON.parse(text);
         const ref = r.spec_ref;
@@ -225,13 +227,18 @@ function verifyLocations(model, scope, files) {
         insist(matches?.length === 1, 'Missing or conflicting spec item for ' + claim.id);
         const item = matches[0];
         insist(
-          item.spec_ref ? same(item.spec_ref, ref) : doc.revision === ref.observed_revision,
+          (item.spec_ref ? same(item.spec_ref, ref) : doc.revision === ref.observed_revision) &&
+            (item.item_id === undefined || item.item_id === ref.item_id) &&
+            (doc.artifact_id === undefined || doc.artifact_id === ref.artifact_id) &&
+            (doc.revision === undefined || doc.revision === ref.observed_revision),
           'Different spec revision for ' + claim.id
         );
         if (claim.kind === 'intended' && ['Verified', 'Supported'].includes(claim.status)) {
-          const statuses = [item.status, ...(item.spec_ref ? [] : [doc.status])].filter((v) => v !== undefined);
+          const statuses = [item.status, doc.status].filter((v) => v !== undefined);
           insist(
-            statuses.length && statuses.every((s) => s === 'accepted'),
+            (!item.spec_ref || item.status === 'accepted') &&
+              statuses.length &&
+              statuses.every((s) => s === 'accepted'),
             'Unconfirmed spec for ' + claim.id
           );
         }

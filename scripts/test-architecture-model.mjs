@@ -262,3 +262,43 @@ test('guide distinguishes unresolved intent, contrary evidence and an actual mis
     );
   }
 });
+
+test('a missing implementation or an unmapped scenario comparison remains visible in the guide', () => {
+  const read = (p) => JSON.parse(readFileSync(new URL('../' + p, import.meta.url)));
+  const model = read('docs/architecture/model.json');
+  const guide = read('skills/code-visualization/references/examples/skill-assets.json');
+  guide.revision = model.scopes[0].snapshot.commit;
+  const row = model.comparisons[0];
+  delete row.actual;
+  row.gap = 'missing-implementation';
+  const notes = () => projectGuide(model, guide).unknowns.join('\n');
+  assert.match(notes(), /未実装/);
+  assert.ok(notes().includes(row.next) && notes().includes(row.owner));
+  assert.ok(notes().includes(model.claims.find((c) => c.id === row.intended).summary));
+  Object.assign(row, { actual: 'reject', scenario: 'invalid', gap: 'unexpected-behavior' });
+  assert.match(notes(), /期待と異なる動作/);
+  assert.ok(notes().includes(model.scenarios.find((s) => s.id === row.scenario).title));
+  assert.ok(notes().includes(guide.unknowns[0]));
+});
+
+test('structured specs cannot lose their identity or override their document authority', (t) => {
+  const { draft, root, write } = fixture(t);
+  const claim = draft.claims[0];
+  const spec_ref = claim.sources[0].spec_ref;
+  claim.sources = [{ role: 'spec', path: 'spec.json', line: 1 }];
+  const item = { spec_ref, status: 'accepted' };
+  write('spec.json', JSON.stringify({ items: [{ ...item, status: 'provisional' }] }));
+  assert.throws(() => bind(draft, root), /spec/);
+  claim.sources[0].spec_ref = spec_ref;
+  for (const conflict of [
+    { status: 'superseded' },
+    { artifact_id: 'OTHER' },
+    { revision: 3 },
+    { items: [{ ...item, item_id: 'OTHER' }] },
+  ]) {
+    write('spec.json', JSON.stringify({ artifact_id: 'SEAT', revision: 2, items: [item], ...conflict }));
+    assert.throws(() => bind(draft, root), /spec/);
+  }
+  claim.sources = [{ role: 'spec', path: 'requirements', line: 1, anchor: 'Do not overbook.' }];
+  assert.ok(inspect(bind(draft, root), root).every((s) => s.state === 'current'));
+});

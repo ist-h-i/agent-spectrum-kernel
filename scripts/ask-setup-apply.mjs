@@ -207,7 +207,7 @@ export async function applyAdoptionPlan(input, { target, adapter = null, authori
     assertNoSetupInProgress(root);
     const source = await runtime.planningSource(plan.selection.adapter, plan.selection.profile, root, plan.selection.retain_current);
     applyAssert(equals(source.selectedSkills, plan.application.selected_skills), "skill_selection_mismatch");
-    invocations = setupInstallerInvocations(plan.selection.adapter, plan.selection.profile, source.selectedSkills, root, plan.selection.retain_current);
+    invocations = setupInstallerInvocations(plan.selection.adapter, plan.selection.profile, source.kernelSkills, root, plan.selection.retain_current);
     applyAssert(plan.application.phases.length === invocations.length, "invalid_apply_phases");
     assertSetupWritePaths(root, plan.application.write_paths);
     current = captureApplyTarget(root);

@@ -37,6 +37,17 @@ export function projectGuide(model, guide) {
     throw new Error('Guide repository does not match source');
   const ja = guide.language === 'ja';
   const labels = gapLabels(ja);
+  const describeIntent = (row) => {
+    const intent = byId(model.claims, row.intended);
+    if (!intent) return ja ? '未確定' : 'Unknown';
+    const ref = intent.sources.find((r) => r.spec_ref)?.spec_ref;
+    const item = ref ? [ref.artifact_id + '@' + ref.observed_revision + '#' + ref.item_id] : [];
+    return [intent.status, ...item, intent.summary].join(' · ');
+  };
+  const describeGap = (row) => {
+    const gaps = differences(model, row).map((g) => labels[g] ?? g);
+    return gaps.length ? gaps.join(' / ') + ' · ' + row.owner + ' → ' + row.next : '';
+  };
   const elements = model.elements.map((e) => {
     const c = byId(model.claims, e.claim);
     if (c.kind !== 'actual' || !established(c))
@@ -47,23 +58,9 @@ export function projectGuide(model, guide) {
       if (!node?.refs.some((r) => r.side === 'target')) throw new Error('Missing target node for ' + e.id);
     }
     // Display the promise at the owning element, not every participant on its path.
-    const rows = model.comparisons.filter((row) => row.actual === e.claim || row.intended === e.claim);
-    const spec = rows
-      .map((row) => {
-        const intent = byId(model.claims, row.intended);
-        if (!intent) return ja ? '未確定' : 'Unknown';
-        const ref = intent.sources.find((r) => r.spec_ref)?.spec_ref;
-        const item = ref ? [ref.artifact_id + '@' + ref.observed_revision + '#' + ref.item_id] : [];
-        return [intent.status, ...item, intent.summary].join(' · ');
-      })
-      .join(' ');
-    const gap = rows
-      .map((row) => {
-        const gaps = differences(model, row).map((g) => labels[g] ?? g);
-        return gaps.length ? gaps.join(' / ') + ' · ' + row.owner + ' → ' + row.next : '';
-      })
-      .filter(Boolean)
-      .join(' ');
+    const rows = model.comparisons.filter((row) => row.actual === e.claim);
+    const spec = rows.map(describeIntent).join(' ');
+    const gap = rows.map(describeGap).filter(Boolean).join(' ');
     const evidence = [...new Set(rows.flatMap((r) => [r.intended, r.actual, r.execution]).filter(Boolean))]
       .map((id) => byId(model.claims, id))
       .flatMap((claim) =>
@@ -87,7 +84,26 @@ export function projectGuide(model, guide) {
     };
   });
   if (!elements.some((e) => e.links.length)) throw new Error('No mapped steps');
-  return { ...guide, structure: { revision: guide.revision, elements } };
+  // A missing implementation has no component to host its comparison.
+  const unknowns = new Set([...(guide.unknowns ?? []), ...model.unknowns]);
+  for (const row of model.comparisons) {
+    if (model.elements.some((e) => row.actual === e.claim)) continue;
+    const scenario = byId(model.scenarios, row.scenario);
+    const actual = byId(model.claims, row.actual);
+    unknowns.add(
+      [
+        scenario.title,
+        ja ? '担当する構成要素は未特定' : 'No mapped component',
+        describeIntent(row),
+        actual && actual.status + ' · ' + actual.summary,
+        describeGap(row) || row.owner + ' → ' + row.next,
+        ja ? '根拠はモデルの Markdown 版を参照してください。' : 'See the Markdown view for evidence.',
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    );
+  }
+  return { ...guide, unknowns: [...unknowns], structure: { revision: guide.revision, elements } };
 }
 
 const escape = (s) =>

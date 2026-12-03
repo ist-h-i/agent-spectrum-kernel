@@ -123,8 +123,13 @@ export function snapshotTarget(target, { extraPaths = [] } = {}) {
 export async function planningSource(adapter, profile, target = null, retainCurrent = false) {
   if (!ADAPTERS.includes(adapter)) throw new Error(`Unknown adapter: ${adapter}`);
   const installer = SETUP_INSTALLERS[adapter === "kernel-only" ? "kernel" : adapter];
-  if (target) validateSetupPaths(target, [installer.state]);
-  const state = target && safeLstat(resolve(target, installer.state)) ? readApplyJson(resolve(target, installer.state)) : null;
+  function installedState(entry) {
+    if (!target) return null;
+    validateSetupPaths(target, [entry.state]);
+    const path = resolve(target, entry.state);
+    return safeLstat(path) ? readApplyJson(path) : null;
+  }
+  const state = installedState(installer);
   if (retainCurrent && (state?.installer !== installer.installer || state.install_status !== "installed" || !Array.isArray(state.selected_skills))) {
     throw new Error("Cannot refresh an inactive or unknown Skill selection.");
   }
@@ -142,15 +147,24 @@ export async function planningSource(adapter, profile, target = null, retainCurr
     selectedSkills = projection.selectedSkills ?? projection.skills;
   }
   if (!Array.isArray(selectedSkills) || selectedSkills.length === 0) throw new Error("Setup requires a non-empty resolved Skill selection.");
+  // An adapter refresh must not silently replace the kernel's separate selection.
+  let kernelSkills = selectedSkills;
+  if (retainCurrent && adapter !== "kernel-only") {
+    const core = installedState(SETUP_INSTALLERS.kernel);
+    if (core?.installer !== SETUP_INSTALLERS.kernel.installer || core.install_status !== "installed" ||
+        !Array.isArray(core.selected_skills) || !core.selected_skills.length)
+      throw new Error("Cannot refresh an unknown kernel selection. Choose a profile explicitly.");
+    kernelSkills = core.selected_skills;
+  }
   validateSetupGitMetadata(REPO_ROOT);
   const source = buildSetupSourceIdentity(REPO_ROOT, {
-    selectedSkills,
+    selectedSkills: [...kernelSkills, ...selectedSkills],
     coreAssets: CORE_OWNED_IMMUTABLE_ASSETS,
     rendererInputs: projection?.renderer_inputs ?? {},
     projection,
     revision: readSourceRevision(REPO_ROOT),
   });
-  return { source, selectedSkills, projection };
+  return { source, selectedSkills, kernelSkills, projection };
 }
 
 function gitFacts(target) {
@@ -441,7 +455,7 @@ export async function createAdoptionPlan({ target, adapter, profile, purpose = n
 
   const installed = beforeInspection.ask[adapter === "kernel-only" ? "core" : adapter === "codex" ? "codex" : "claude"];
   const retainCurrent = !profile && !purpose && installed.install_status === "installed";
-  const { source, selectedSkills, projection } = await planningSource(adapter, recommendation.profile, root, retainCurrent);
+  const { source, selectedSkills, kernelSkills, projection } = await planningSource(adapter, recommendation.profile, root, retainCurrent);
   const projectedTargetPaths = (projection?.projectedManagedAssets ?? [])
     .map((asset) => asset.path);
   const planningPaths = [...new Set([
@@ -449,7 +463,7 @@ export async function createAdoptionPlan({ target, adapter, profile, purpose = n
     ...MANAGED_STATE_PATHS,
     ...managedPathsFromState(root),
     ...CORE_OWNED_IMMUTABLE_ASSETS,
-    ...skillAssets(REPO_ROOT, selectedSkills).map((asset) => asset.sourcePath),
+    ...skillAssets(REPO_ROOT, kernelSkills).map((asset) => asset.sourcePath),
     ...projectedTargetPaths,
   ])].sort();
   assertSetupWritePaths(root, planningPaths);
@@ -466,7 +480,7 @@ export async function createAdoptionPlan({ target, adapter, profile, purpose = n
     const phaseEvidence = [];
     const applyPhases = [];
     const beforeStaging = captureApplyTree(staging);
-    for (const invocation of setupInstallerInvocations(adapter, recommendation.profile, selectedSkills, staging, retainCurrent)) {
+    for (const invocation of setupInstallerInvocations(adapter, recommendation.profile, kernelSkills, staging, retainCurrent)) {
       assertSetupWritePaths(staging, planningPaths);
       const dryRun = runNode(invocation.script, [...invocation.args, "--dry-run"]);
       const result = runNode(invocation.script, invocation.args);
