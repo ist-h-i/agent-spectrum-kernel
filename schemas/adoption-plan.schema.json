@@ -72,7 +72,11 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["adapter", "profile"],
-      "properties": { "adapter": { "enum": ["codex", "claude-code", "kernel-only"] }, "profile": { "type": "string", "minLength": 1 } }
+      "properties": {
+        "adapter": { "enum": ["codex", "claude-code", "kernel-only"] },
+        "profile": { "type": "string", "minLength": 1 },
+        "retain_current": { "const": true }
+      }
     },
     "recommendation": { "$ref": "#/$defs/recommendation" },
     "assets": {

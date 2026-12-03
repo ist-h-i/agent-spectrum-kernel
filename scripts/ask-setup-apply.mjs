@@ -205,9 +205,9 @@ export async function applyAdoptionPlan(input, { target, adapter = null, authori
     applyAssert(plan.portfolio.status === "unselected" && plan.portfolio.identity === null, "portfolio_authority_unverified");
     applyAssert(plan.conflicts.length === 0 && plan.human_decisions.length === 0, "unresolved_plan_decisions");
     assertNoSetupInProgress(root);
-    const source = await runtime.planningSource(plan.selection.adapter, plan.selection.profile);
+    const source = await runtime.planningSource(plan.selection.adapter, plan.selection.profile, root, plan.selection.retain_current);
     applyAssert(equals(source.selectedSkills, plan.application.selected_skills), "skill_selection_mismatch");
-    invocations = setupInstallerInvocations(plan.selection.adapter, plan.selection.profile, source.selectedSkills, root);
+    invocations = setupInstallerInvocations(plan.selection.adapter, plan.selection.profile, source.selectedSkills, root, plan.selection.retain_current);
     applyAssert(plan.application.phases.length === invocations.length, "invalid_apply_phases");
     assertSetupWritePaths(root, plan.application.write_paths);
     current = captureApplyTarget(root);
@@ -219,7 +219,7 @@ export async function applyAdoptionPlan(input, { target, adapter = null, authori
     // Re-running the existing planner is verification, not permission to replace
     // the selected plan: any semantic difference below is a stop, not a replan.
     const replay = await runtime.createAdoptionPlan({
-      target: root, adapter: plan.selection.adapter, profile: plan.selection.profile,
+      target: root, adapter: plan.selection.adapter, profile: plan.selection.retain_current ? null : plan.selection.profile,
       purpose: plan.recommendation.purpose, risk: plan.recommendation.risk,
       requiredCapabilities: plan.recommendation.capabilities.map((entry) => entry.capability_id),
     });

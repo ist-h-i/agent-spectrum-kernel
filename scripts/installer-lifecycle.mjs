@@ -52,17 +52,19 @@ export const CORE_OWNED_IMMUTABLE_ASSETS = Object.freeze([
 // An unqualified update refreshes the active selection. Only a new installation
 // or an explicit profile/override adopts the contents of a newly expanded pack.
 export function retainAdapterSelection(args, state, profiles, manifest) {
-  if (args.explicitProfile || args.skills !== null || state?.install_status !== "installed") return;
-  const profile = Object.hasOwn(profiles, state.selected_profile) && profiles[state.selected_profile];
-  if (!profile || !Array.isArray(state.selected_skills)) {
-    throw new Error("Cannot determine the previous selection. Choose --profile or an explicit closed --skills list.");
-  }
-  args.profile = state.selected_profile;
+  if (state?.install_status !== "installed") return;
+  // Selecting another set of skills does not re-enable prompts, hooks or runtime.
   const options = state.projection_plan?.plan_shaping_options;
   if (options?.skip_hooks) args.skipHooks = true;
   if (options?.skip_runtime) args.skipRuntime = true;
   if (options?.skip_prompts) args.skipPrompts = true;
   if (options?.skip_command) args.skipCommand = true;
+  if (args.explicitProfile || args.skills !== null) return;
+  const profile = Object.hasOwn(profiles, state.selected_profile) && profiles[state.selected_profile];
+  if (!profile || !Array.isArray(state.selected_skills)) {
+    throw new Error("Cannot determine the previous selection. Choose --profile or an explicit closed --skills list.");
+  }
+  args.profile = state.selected_profile;
   const seed = profile.projectionPack ? manifest.projection_packs[profile.projectionPack].skills : profile.skills ?? manifest.skills;
   if (state.selection_mode === "custom" || seed.some(skill => !state.selected_skills.includes(skill))) {
     args.skills = state.selected_skills;

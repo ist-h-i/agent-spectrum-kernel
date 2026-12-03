@@ -898,6 +898,14 @@ function codexAssetKindForRecord(path, record) {
   return "configuration";
 }
 
+// Mirror CLI selection without including the target's stale inventory in source identity.
+export function setupProjection(profileName, state, retainCurrent = false) {
+  const args = { profile: profileName, explicitProfile: !retainCurrent, skills: null };
+  lifecycle.retainAdapterSelection(args, state, CODEX_PROFILES, readManifest());
+  if (args.profile !== profileName) throw new Error("Installed profile changed during setup.");
+  return buildCodexProjectionPlan({ ...args, profileName });
+}
+
 export function buildCodexProjectionPlan({ profileName, skills = null, skipPrompts = false, skipCommand = false, previousState = null, prune = false } = {}) {
   const selection = resolveCodexProjectionSelection({ profileName, skills, skipPrompts, skipCommand });
   const planShapingOptions = { skills: skills ? [...new Set(skills)].sort() : null, skip_prompts: skipPrompts, skip_command: skipCommand };

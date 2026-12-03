@@ -1047,6 +1047,14 @@ function claudeAssetKindForRecord(path, record) {
   return "configuration";
 }
 
+// Mirror CLI selection without including the target's stale inventory in source identity.
+export function setupProjection(profileName, state, retainCurrent = false) {
+  const args = { profile: profileName, explicitProfile: !retainCurrent, skills: null };
+  lifecycle.retainAdapterSelection(args, state, CLAUDE_PROFILES, readManifest());
+  if (args.profile !== profileName) throw new Error("Installed profile changed during setup.");
+  return buildClaudeProjectionPlan({ ...args, profileName });
+}
+
 export function buildClaudeProjectionPlan({ profileName, skills = null, skipHooks = false, skipRuntime = false, skipCommands = false, previousState = null, prune = false } = {}) {
   const args = { profile: profileName, skills, skipCommands };
   resolveSelection(args);

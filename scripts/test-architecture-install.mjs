@@ -121,7 +121,7 @@ test('an implicit refresh preserves pre-model selections, explicit pack expansio
     writeFileSync(resolve(example, 'requirements'), 'Do not overbook.');
     writeFileSync(
       resolve(example, 'spec.json'),
-      JSON.stringify({ artifact_id: 'SEAT', revision: 2, items: [{ item_id: 'LAST' }] })
+      JSON.stringify({ artifact_id: 'SEAT', revision: 2, items: [{ item_id: 'LAST', status: 'accepted' }] })
     );
     for (const args of [
       ['init', '-q'],
@@ -153,5 +153,55 @@ test('an implicit refresh preserves pre-model selections, explicit pack expansio
       assert.throws(() => readFileSync(resolve(target, surface, 'skills', skill, 'SKILL.md')), /ENOENT/);
     }
     assert.equal(readFileSync(userDoc, 'utf8'), 'Project notes\n');
+  }
+});
+
+test('requesting an expanded profile preserves disabled runtime surfaces and setup replays an implicit refresh', async (t) => {
+  const { createAdoptionPlan, verifySavedPlan } = await import('./ask-setup.mjs');
+  const { applyAdoptionPlan } = await import('./ask-setup-apply.mjs');
+  const root = resolve(import.meta.dirname, '..');
+  const manifest = JSON.parse(readFileSync(resolve(root, 'manifest.json'), 'utf8'));
+  const old = manifest.projection_packs.daily_delivery.skills.filter(skill => !understandingSkills.includes(skill)).sort();
+  for (const [name, adapter, suppressed] of [
+    ['claude', 'claude-code', ['--skip-runtime']],
+    ['codex', 'codex', ['--skip-prompts', '--skip-command']],
+  ]) {
+    const target = mkdtempSync(resolve(tmpdir(), 'ask-setup-retain-'));
+    t.after(() => rmSync(target, { recursive: true, force: true }));
+    const run = (installer, ...args) => {
+      const result = spawnSync(process.execPath, ['scripts/install-' + installer + '.mjs', '--target', target, ...args],
+        { cwd: root, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 });
+      assert.equal(result.status, 0, result.stderr);
+    };
+    const read = () => JSON.parse(readFileSync(resolve(target, '.agent-spectrum-kernel/' + name + '-install-state.json'), 'utf8'));
+    const verifySettings = () => {
+      const state = read();
+      assert.deepEqual(state.selected_runtime_scripts, []);
+      if (name === 'claude') {
+        assert.throws(() => readFileSync(resolve(target, '.claude/settings.json')), /ENOENT/);
+      } else {
+        assert.deepEqual(state.selected_prompts, []);
+        assert.deepEqual(state.selected_commands, []);
+      }
+    };
+    run('kernel', '--skills', old.join(','));
+    run(name + '-adapter', '--profile', 'daily', '--skills', old.join(','), ...suppressed);
+    verifySettings();
+    const refresh = await createAdoptionPlan({ target, adapter });
+    assert.deepEqual(refresh.application.selected_skills, old);
+    assert.equal((await verifySavedPlan(refresh, { target })).valid, true);
+    const applied = await applyAdoptionPlan(refresh, { target, authorized: true });
+    assert.ok(['applied', 'already_applied'].includes(applied.status), applied.reason);
+    assert.deepEqual(read().selected_skills, old);
+    verifySettings();
+    const expanded = await createAdoptionPlan({ target, adapter, profile: 'daily' });
+    assert.deepEqual(expanded.application.selected_skills, [...manifest.projection_packs.daily_delivery.skills].sort());
+    assert.ok(!expanded.operations.some(op => op.path === '.claude/settings.json' || op.path.startsWith('.agents/prompts/')));
+    const result = await applyAdoptionPlan(expanded, { target, authorized: true });
+    assert.equal(result.status, 'applied', result.reason);
+    verifySettings();
+    run(name + '-adapter', '--profile', 'daily', '--skills', old.join(','));
+    assert.deepEqual(read().selected_skills, old);
+    verifySettings();
   }
 });
