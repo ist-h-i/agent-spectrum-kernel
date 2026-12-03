@@ -3,24 +3,49 @@ const byId = (rows, id) => rows.find((row) => row.id === id);
 const levels = { person: 'C1', system: 'C1', container: 'C2', component: 'C3' };
 const established = (c) => ['Verified', 'Supported'].includes(c?.status);
 
-// An observation belongs to one environment, even when multiple edges cite it.
-export function deploymentEnvironments(model) {
+// Bind the same placement or run only once across edges, results and comparisons.
+export function deploymentEnvironments(model, extraComparison) {
   const environments = new Map();
-  for (const edge of model.relationships) {
-    if (edge.kind !== 'deployment') continue;
-    const placements = model.scenarios.filter((s) => s.path.includes(edge.id));
-    if (!placements.length || placements.some((s) => !s.environment))
-      throw new Error('Missing deployment environment for ' + edge.id);
-    for (const { environment } of placements) {
-      if (environments.has(edge.claim) && environments.get(edge.claim) !== environment)
-        throw new Error('Use separate deployment claims for different environments: ' + edge.claim);
-      environments.set(edge.claim, environment);
+  const edges = new Map(model.relationships.map((edge) => [edge.id, edge]));
+  const deployments = model.relationships.filter((edge) => edge.kind === 'deployment');
+  const unused = new Set(deployments.map((edge) => edge.id));
+  const scoped = new Set(deployments.map((edge) => edge.claim));
+  for (const claim of model.claims) if (claim.kind === 'observed-execution') scoped.add(claim.id);
+  const record = (id, environment) => {
+    if (!environment || !scoped.has(id)) return;
+    if (environments.has(id) && environments.get(id) !== environment)
+      throw new Error('Use separate deployment claims for different environments: ' + id);
+    environments.set(id, environment);
+  };
+  const scenarios = new Map();
+  for (const scenario of model.scenarios) {
+    const { environment } = scenario;
+    scenarios.set(scenario.id, environment);
+    record(scenario.claim, environment);
+    for (const id of scenario.path) {
+      const edge = edges.get(id);
+      if (edge?.kind === 'deployment') {
+        if (!environment) throw new Error('Missing deployment environment for ' + id);
+        unused.delete(id);
+      }
+      record(edge?.claim, environment);
     }
+  }
+  if (unused.size) throw new Error('Missing deployment environment for ' + [...unused].join(', '));
+  const comparisons = extraComparison ? [...model.comparisons, extraComparison] : model.comparisons;
+  for (const row of comparisons) {
+    const environment = scenarios.get(row.scenario);
+    for (const id of [row.actual, row.execution, row.intended, ...(row.proposed ?? [])]) record(id, environment);
   }
   return environments;
 }
 
 export function differences(model, row) {
+  deploymentEnvironments(model, row);
+  return comparisonGaps(model, row);
+}
+
+function comparisonGaps(model, row) {
   const [intent, actual, run] = [row.intended, row.actual, row.execution].map((id) => byId(model.claims, id));
   const gaps = new Set(row.gap ? [row.gap] : []);
   if (!established(intent)) gaps.add('unresolved-authority');
@@ -47,6 +72,7 @@ const gapLabels = (ja) =>
     : {};
 
 export function projectGuide(model, guide) {
+  deploymentEnvironments(model);
   if (model.scopes.some((s) => s.snapshot?.mode !== 'commit'))
     throw new Error('No worktree paths in a committed guide');
   if (model.scopes.some((s) => s.snapshot.commit !== guide.revision))
@@ -63,7 +89,7 @@ export function projectGuide(model, guide) {
     return [intent.status, ...item, intent.summary].join(' · ');
   };
   const describeGap = (row) => {
-    const gaps = differences(model, row).map((g) => labels[g] ?? g);
+    const gaps = comparisonGaps(model, row).map((g) => labels[g] ?? g);
     return gaps.length ? gaps.join(' / ') + ' · ' + row.owner + ' → ' + row.next : '';
   };
   const elements = model.elements.map((e) => {
@@ -163,6 +189,7 @@ function source(model, s, r) {
 }
 
 export function markdown(model, state) {
+  const environments = deploymentEnvironments(model);
   const ja = model.language === 'ja';
   const t = (jaText, enText) => (ja ? jaText : enText);
   const out = ['# ' + escape(model.title), '', escape(model.purpose), ''];
@@ -274,7 +301,6 @@ export function markdown(model, state) {
     section(t('環境ごとの配置', 'Deployment by environment'));
     out.push(t('設定から分かる配置と、実行記録で確認した配置を区別します。',
       'Configuration describes placement. Only an observed run confirms it.'), '');
-    const environments = deploymentEnvironments(model);
     for (const r of deployments) relationship(r, environments.get(r.claim));
   }
   for (const s of model.scenarios) {
@@ -295,7 +321,7 @@ export function markdown(model, state) {
         out.push(
           '- ' + warning([id]) + kind[claim(id).kind] + ' — ' + escape(claim(id).summary) + ' ' + refs([id])
         );
-      const gaps = differences(model, row);
+      const gaps = comparisonGaps(model, row);
       if (gaps.length)
         out.push('', warning([...ids, ...facts]) + '**' + gaps.map((g) => gapText[g] ?? g).join(' / ') + '**');
       out.push('', escape(row.owner) + ' → ' + escape(row.next), '');

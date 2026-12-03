@@ -240,6 +240,25 @@ test('deployment needs a named environment and separates configuration from obse
   const separate = view();
   assert.match(separate, /production.*Place the UI.*proposed · Hypothesis/);
   assert.doesNotMatch(separate, /production.*observed-execution/);
+
+  write('src/production', 'Production manifest');
+  draft.claims.push({
+    id: 'production-config', scope: 'runtime', kind: 'actual', status: 'Verified',
+    authority: 'Production manifest', summary: 'Configured for production',
+    sources: [{ role: 'config', path: 'src/production', line: 1 }],
+  });
+  production.claim = 'production-config';
+  proposal.claim = claim.id;
+  assert.throws(view, /different environments/);
+  proposal.claim = production.claim;
+  const comparison = { id: 'check-placement', scenario: proposal.id, actual: production.claim,
+    execution: claim.id, owner: 'Operator', next: 'Observe production.' };
+  draft.comparisons.push(comparison);
+  assert.throws(view, /different environments/);
+  assert.throws(() => differences(draft, comparison), /different environments/);
+  delete comparison.execution;
+  assert.ok(differences(draft, comparison).includes('missing-verification'));
+  assert.match(view(), /production · Build[\s\S]*missing-verification/);
 });
 
 test('diff reports a changed reading order even if the scenarios are unchanged', (t) => {
