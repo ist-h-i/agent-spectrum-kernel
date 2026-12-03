@@ -296,6 +296,12 @@ test('the structure index resolves stable hierarchy and flow links but never sup
   assert.match(html,/SPEC-1@2#AC/);
   assert.match(html,/No receipt check/);
   assert.match(html,/data-flow="0" data-node="request"/);
+  const reordered=structuredClone(guide);
+  reordered.structure.elements.reverse();
+  for (const output of [html,render(reordered)]) {
+    assert.match(output,/id="structure-api"[^>]*>\s*<small>[^<]*<a href="#structure-sys">System<\/a>/);
+    assert.equal(payload(output).structure.find(e=>e.label==='Order API').id,'api');
+  }
   for(const mutate of [
     s=>s.revision=baseRevision,s=>s.elements[1].parent='missing',s=>s.elements[1].parent='api',
     s=>s.elements[1].links[0].node='absent',s=>s.elements[1].links[0].flow=1,
@@ -309,7 +315,7 @@ test('structure has checked target excerpts and rejects a node reachable only be
   const guide=fixture();
   const card={id:'api',level:'C2',label:'API',responsibility:'Reserve',links:[{flow:0,node:'request'}],evidence:[file]};
   guide.structure={revision,elements:[card]};
-  assert.match(render(guide),/id="structure-0"[\s\S]*?src\/b%20%26%20c.ts#L3-L5[\s\S]*?class="workspace"/);
+  assert.match(render(guide),/id="structure-api"[\s\S]*?src\/b%20%26%20c.ts#L3-L5[\s\S]*?class="workspace"/);
   card.evidence=[{...file,endLine:35}];
   assert.throws(()=>render(guide),/line range/);
   card.evidence=[file];

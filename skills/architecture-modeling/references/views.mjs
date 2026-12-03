@@ -61,7 +61,8 @@ export function projectGuide(model, guide) {
     const rows = model.comparisons.filter((row) => row.actual === e.claim);
     const spec = rows.map(describeIntent).join(' ');
     const gap = rows.map(describeGap).filter(Boolean).join(' ');
-    const evidence = [...new Set(rows.flatMap((r) => [r.intended, r.actual, r.execution]).filter(Boolean))]
+    const sources = rows.length ? rows.flatMap((r) => [r.intended, r.actual, r.execution]) : [e.claim];
+    const evidence = [...new Set(sources.filter(Boolean))]
       .map((id) => byId(model.claims, id))
       .flatMap((claim) =>
         claim.sources.map((r) => ({
@@ -231,11 +232,12 @@ export function markdown(model, state) {
     ),
     ''
   );
-  for (const r of model.relationships) {
+  const relationship = (r, environment = '') => {
     const ids = [r.claim, element(r.from).claim, element(r.to).claim];
     out.push(
       '- ' +
         warning(ids) +
+        (environment ? escape(environment) + ' · ' : '') +
         label(r.from) +
         ' → ' +
         label(r.to) +
@@ -247,6 +249,17 @@ export function markdown(model, state) {
         ') ' +
         refs([r.claim])
     );
+  };
+  for (const r of model.relationships) if (r.kind !== 'deployment') relationship(r);
+  const deployments = model.relationships.filter((r) => r.kind === 'deployment');
+  if (deployments.length) {
+    section(t('環境ごとの配置', 'Deployment by environment'));
+    out.push(t('設定から分かる配置と、実行記録で確認した配置を区別します。',
+      'Configuration describes placement. Only an observed run confirms it.'), '');
+    for (const r of deployments) {
+      const environments = model.scenarios.filter((s) => s.path.includes(r.id)).map((s) => s.environment);
+      for (const environment of new Set(environments)) relationship(r, environment);
+    }
   }
   for (const s of model.scenarios) {
     section(escape(s.title));

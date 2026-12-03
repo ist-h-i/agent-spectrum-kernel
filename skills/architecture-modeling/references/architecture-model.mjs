@@ -111,6 +111,12 @@ function validate(model) {
     const fact = get('claims', r.claim);
     if (endpointClaims.some((c) => c.kind === 'proposed'))
       insist(fact.kind === 'proposed', 'Current relationship cannot depend on proposed structure');
+    if (r.kind === 'deployment') {
+      const placements = model.scenarios.filter((s) => s.path.includes(r.id));
+      insist(placements.length && placements.every((s) => s.environment), 'Missing deployment environment');
+      if (fact.kind === 'actual' && fact.status !== 'Unknown')
+        insist(fact.sources.some((source) => source.role === 'config'), 'Missing deployment evidence for ' + r.id);
+    }
   }
   for (const s of model.scenarios) {
     const claim = get('claims', s.claim);
@@ -118,7 +124,6 @@ function validate(model) {
     for (const id of s.path) {
       const edge = get('relationships', id);
       insist(!previous || previous.to === edge.from, 'Disconnected scenario ' + s.id);
-      if (edge.kind === 'deployment') insist(s.environment, 'Missing deployment environment');
       if (get('claims', edge.claim).kind === 'proposed')
         insist(claim.kind === 'proposed', 'Proposed step in current path');
       previous = edge;
@@ -357,6 +362,13 @@ export function compare(a, b) {
   const metadata = ['title', 'purpose', 'profile', 'language', 'unknowns'].filter(
     (key) => !same(a[key], b[key])
   );
+  // Reading order is visible in the generated views. Ignore insertions and deletions here.
+  for (const key of tables) {
+    const before = new Set(a[key].map((row) => row.id));
+    const after = new Set(b[key].map((row) => row.id));
+    if (!same([...before].filter((id) => after.has(id)), [...after].filter((id) => before.has(id))))
+      metadata.push(key + '.order');
+  }
   return {
     metadata,
     ...Object.fromEntries(

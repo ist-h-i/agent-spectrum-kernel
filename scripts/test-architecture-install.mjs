@@ -7,6 +7,17 @@ import test from 'node:test';
 
 const understandingSkills = ['architecture-modeling', 'engineering-documentation-generation'];
 
+test('implicit updates retain an older daily projection pack in both adapters', async () => {
+  const manifest = JSON.parse(readFileSync(new URL('../manifest.json', import.meta.url)));
+  const previous = manifest.projection_packs.daily_delivery.skills.filter((id) => !understandingSkills.includes(id)).sort();
+  for (const adapter of ['codex', 'claude']) {
+    const { setupProjection } = await import('./install-' + adapter + '-adapter.mjs');
+    const state = { install_status: 'installed', selected_profile: 'daily', selection_mode: 'projection_pack', selected_skills: [...previous] };
+    const plan = setupProjection('daily', state, true);
+    assert.deepEqual(plan.selectedSkills ?? plan.skills, previous, adapter);
+  }
+});
+
 test('architecture and documentation routes follow selection without enlarging a closed override', async () => {
   const repo = resolve(import.meta.dirname, '..');
   const manifest = JSON.parse(readFileSync(resolve(repo, 'manifest.json'), 'utf8'));

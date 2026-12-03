@@ -9,7 +9,7 @@ export function structureIndex(structure, revision, scenes, language, escape, re
   const elements=structure.elements;
   const ids=new Map();
   for (const [i,element] of elements.entries()) {
-    requireIndex(element && text(element.id) && !ids.has(element.id) && text(element.label)
+    requireIndex(element && text(element.id) && /^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$/.test(element.id) && !ids.has(element.id) && text(element.label)
       && text(element.responsibility) && Object.hasOwn(levels,element.level)
       && Array.isArray(element.links) && ['spec','gap','parent'].every(k=>element[k]===undefined || text(element[k])));
     ids.set(element.id,i);
@@ -27,8 +27,8 @@ export function structureIndex(structure, revision, scenes, language, escape, re
     });
     const sources=element.evidence??[];
     requireIndex(Array.isArray(sources) && sources.every(s=>s && s.run===undefined && (s.at??'target')==='target'));
-    return `<div id="structure-${ids.get(element.id)}" tabindex="-1"><small>${levels[element.level]}
-      ${parent?` · <a href="#structure-${ids.get(element.parent)}">${escape(parent.label)}</a>`:''}</small>
+    return `<div id="structure-${element.id}" tabindex="-1"><small>${levels[element.level]}
+      ${parent?` · <a href="#structure-${parent.id}">${escape(parent.label)}</a>`:''}</small>
       <h3>${escape(element.label)}</h3><p>${escape(element.responsibility)}</p>
       ${element.spec?`<p>${language==='ja'?'仕様':'Spec'} · ${escape(element.spec)}</p>`:''}
       ${element.gap?`<p class="unknowns">${language==='ja'?'差分・未確認':'Gap'} · ${escape(element.gap)}</p>`:''}

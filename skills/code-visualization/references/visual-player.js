@@ -258,9 +258,9 @@ function showDetail(node,source) {
   get('detail-default').hidden=true;
   get('detail-close').hidden=false;
   const body=get('visual-evidence');body.replaceChildren();
-  structure?.forEach((element,index)=>{
+  structure?.forEach(element=>{
     if (element.links.some(link=>link.flow===state.scene && link.node===node.id)) {
-      const back=add(body,'a',{href:'#structure-'+index},'↑ '+element.label);
+      const back=add(body,'a',{href:'#structure-'+element.id},'↑ '+element.label);
       back.addEventListener('click',()=>{ get('structure').open=true; });
       if (element.spec) add(body,'p',{},element.spec);
       if (element.gap) add(body,'p',{class:'unknowns'},element.gap);

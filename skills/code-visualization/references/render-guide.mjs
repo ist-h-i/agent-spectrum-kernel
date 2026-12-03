@@ -228,8 +228,8 @@ export function renderGuide(guide, { repositoryRoot = process.cwd() } = {}) {
   const scenes=compiled.map(item=>item.scene);
   const unknowns=guide.unknowns??[];
   const heading=design?strings.design:pr?strings.pr:strings.catch;
-  const structure=guide.structure?.elements.map(({label,links,spec,gap})=>({
-    label,spec,gap,links:links.map(({flow,node})=>({flow,node})),
+  const structure=guide.structure?.elements.map(({id,label,links,spec,gap})=>({
+    id,label,spec,gap,links:links.map(({flow,node})=>({flow,node})),
   }));
   const data=encode({scenes,labels:strings,pr,structure});
   const choices=scenes.length>1 && (!design || guide.current)

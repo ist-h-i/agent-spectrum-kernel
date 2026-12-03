@@ -203,6 +203,41 @@ test('a proposal cannot contain an actual component, even through an otherwise c
   assert.throws(() => bind(draft, root), /proposed parent/);
 });
 
+test('deployment needs a named environment and separates configuration from observed placement', (t) => {
+  const { root, draft, write } = fixture(t);
+  const edge = { id: 'deploy', from: 'booking', to: 'web', kind: 'deployment', meaning: 'Place the UI', claim: 'implementation' };
+  draft.relationships.push(edge);
+  assert.throws(() => bind(draft, root), /deployment environment/);
+  const scenario = { id: 'placement', title: 'Publish UI', input: 'Build', path: ['deploy'], result: 'UI placement', claim: 'implementation' };
+  draft.scenarios.push(scenario);
+  assert.throws(() => bind(draft, root), /deployment environment/);
+  scenario.environment = 'staging';
+  assert.throws(() => bind(draft, root), /deployment evidence/);
+  write('src/placement', 'UI assigned to staging');
+  const claim = { id: 'placement', scope: 'runtime', kind: 'actual', status: 'Verified', authority: 'Deployment manifest',
+    summary: 'UI assigned to staging', sources: [{ role: 'config', path: 'src/placement', line: 1 }] };
+  draft.claims.push(claim);
+  edge.claim = scenario.claim = claim.id;
+  const view = () => {
+    const model = bind(draft, root);
+    return markdown(model, inspect(model, root));
+  };
+  const configured = view();
+  assert.doesNotMatch(configured.split('## Deployment')[0], /Place the UI/);
+  assert.match(configured, /## Deployment[\s\S]*staging.*Place the UI.*actual · Verified/);
+  write('src/run', 'UI observed in staging');
+  claim.kind = 'observed-execution';
+  claim.sources = [{ role: 'execution', path: 'src/run', line: 1 }];
+  assert.match(view(), /staging.*Place the UI.*observed-execution · Verified/);
+});
+
+test('diff reports a changed reading order even if the scenarios are unchanged', (t) => {
+  const { model } = fixture(t);
+  const reordered = structuredClone(model);
+  reordered.scenarios.reverse();
+  assert.deepEqual(compare(model, reordered).metadata, ['scenarios.order']);
+});
+
 test('an intended claim must resolve to one agreed spec revision', (t) => {
   const { draft, root, write } = fixture(t);
   const claim = draft.claims[0];
@@ -246,6 +281,9 @@ test('guide distinguishes unresolved intent, contrary evidence and an actual mis
     ['docs/adoption-setup.md', 'scripts/ask-setup.mjs', 'scripts/test-ask-setup-apply-integration.mjs']
   );
   assert.deepEqual(project().links, []);
+  const context = projectGuide(model, guide).structure.elements.find((e) => e.id === 'setup');
+  assert.equal(context.spec, undefined);
+  assert.deepEqual(context.evidence.map((r) => r.path), ['scripts/ask-setup.mjs']);
   intent.outcome = 'changed';
   assert.match(project().gap, /期待と異なる動作/);
   for (const status of ['Falsified', 'Hypothesis', 'Unknown']) {
