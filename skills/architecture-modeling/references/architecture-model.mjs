@@ -199,6 +199,18 @@ function collect(root, scope, commit) {
 }
 const inventory = (files) => [...files.keys()].sort().map((path) => ({ path, sha256: hash(files.get(path)) }));
 
+function isJsonSpec(path, text) {
+  if (/\.json$/iu.test(path)) return true;
+  // Extensionless specs may be JSON or ordinary prose with markup such as {attribute}.
+  if (!text.trimStart().startsWith('{')) return false;
+  try {
+    JSON.parse(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function verifyLocations(model, scope, files) {
   for (const claim of model.claims.filter((c) => c.scope === scope.id))
     for (const r of claim.sources) {
@@ -214,8 +226,8 @@ function verifyLocations(model, scope, files) {
             .includes(r.anchor),
           'Missing anchor for ' + claim.id
         );
-      if (r.role === 'spec' && (/\.json$/iu.test(r.path) || text.trimStart().startsWith('{')))
-        insist(r.spec_ref, 'JSON spec requires a spec_ref for ' + claim.id);
+      if (r.role === 'spec' && !r.spec_ref)
+        insist(!isJsonSpec(r.path, text), 'JSON spec requires a spec_ref for ' + claim.id);
       if (r.spec_ref) {
         const doc = JSON.parse(text);
         const ref = r.spec_ref;
