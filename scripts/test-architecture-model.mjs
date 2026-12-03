@@ -304,6 +304,10 @@ test('structured specs cannot lose their identity or override their document aut
   assert.ok(inspect(bind(draft, root), root).every((s) => s.state === 'current'));
   write('requirements', JSON.stringify({ items: [item], text: 'Do not overbook.' }));
   assert.throws(() => bind(draft, root), /spec_ref/);
+  write('requirements', JSON.stringify([{ ...item, status: 'provisional', text: 'Do not overbook.' }]));
+  assert.throws(() => bind(draft, root), /spec_ref/);
+  write('requirements', '[booking] Do not overbook.');
+  assert.ok(inspect(bind(draft, root), root).every((s) => s.state === 'current'));
   write('requirements', 'Do not overbook.');
   assert.ok(inspect(bind(draft, root), root).every((s) => s.state === 'current'));
 });

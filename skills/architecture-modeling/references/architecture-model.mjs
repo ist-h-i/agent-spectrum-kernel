@@ -202,10 +202,9 @@ const inventory = (files) => [...files.keys()].sort().map((path) => ({ path, sha
 function isJsonSpec(path, text) {
   if (/\.json$/iu.test(path)) return true;
   // Extensionless specs may be JSON or ordinary prose with markup such as {attribute}.
-  if (!text.trimStart().startsWith('{')) return false;
   try {
-    JSON.parse(text);
-    return true;
+    const value = JSON.parse(text);
+    return value !== null && typeof value === 'object';
   } catch {
     return false;
   }
