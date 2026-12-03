@@ -15,11 +15,11 @@
       "exclude": [],
       "boundary": "配布ファイルの選別とそのテスト",
       "snapshot": {
-        "commit": "4e1202a78c14809a3989dc23fb05709f4509e35d",
-        "tree": "7c3823c11121789a8c2d9b99044ebbca22c35274",
+        "commit": "ac9d9f32ee1ec6a7c31c2aee2d2ddb733168b132",
+        "tree": "0e2aa3435ce7ed0b273dd09df3440402ac631481",
         "mode": "commit",
-        "generator": "ask.architecture-model/1@5c1d6885f9853fa430050f6a75a057daf79e4fb05697f019fefa0e2fd3036388",
-        "generated_at": "2026-12-03T09:57:34.954Z",
+        "generator": "ask.architecture-model/1@12f0dfc4f10423a3f18a7861bd927d30ed44442cef168b38a2714be14b88886b",
+        "generated_at": "2026-12-03T10:07:39.753Z",
         "files": [
           {
             "path": "scripts/skill-assets.mjs",
@@ -30,7 +30,7 @@
             "sha256": "d50cef3756e9da9e7c98e95f5da72d1124614890848f351a33b0ee1d3e804767"
           }
         ],
-        "fingerprint": "e6c2127d190e7533e4edea93f647a7795cba7394739e7b62a5659d10ae5bf9b7"
+        "fingerprint": "5f5147c9d4150c3699dbd48a2c79c5c7ff883889cc6a9e6201ef8887a6ebdd3f"
       }
     },
     {
@@ -43,11 +43,11 @@
       "exclude": [],
       "boundary": "導入計画の作成と、既存ファイルがある場合の扱い",
       "snapshot": {
-        "commit": "4e1202a78c14809a3989dc23fb05709f4509e35d",
-        "tree": "7c3823c11121789a8c2d9b99044ebbca22c35274",
+        "commit": "ac9d9f32ee1ec6a7c31c2aee2d2ddb733168b132",
+        "tree": "0e2aa3435ce7ed0b273dd09df3440402ac631481",
         "mode": "commit",
-        "generator": "ask.architecture-model/1@5c1d6885f9853fa430050f6a75a057daf79e4fb05697f019fefa0e2fd3036388",
-        "generated_at": "2026-12-03T09:57:35.162Z",
+        "generator": "ask.architecture-model/1@12f0dfc4f10423a3f18a7861bd927d30ed44442cef168b38a2714be14b88886b",
+        "generated_at": "2026-12-03T10:07:40.002Z",
         "files": [
           {
             "path": "docs/adoption-setup.md",
@@ -55,14 +55,14 @@
           },
           {
             "path": "scripts/ask-setup.mjs",
-            "sha256": "693c4825738bf99cb318139262c82118db9efb2718719a4f768e16576799bce6"
+            "sha256": "9362c1dccaa0985314dfe77355f2c53d85a95f0962980ea48e70ac1679839a33"
           },
           {
             "path": "scripts/test-ask-setup-apply-integration.mjs",
             "sha256": "d4aa70a15f8cb84a354e40016ec559825a901ca38c454704414a5b2c85c0a3d3"
           }
         ],
-        "fingerprint": "3bbf4539ab6ca2d2b19ec0441d67570df821bedace248a099bb9eca7094f5441"
+        "fingerprint": "85025619a7c23d691c0c01434ef0c866f75a811b1c92595477ca5cbac82515f0"
       }
     }
   ],
@@ -78,9 +78,9 @@
         {
           "role": "code",
           "path": "scripts/ask-setup.mjs",
-          "line": 431,
-          "end": 455,
-          "anchor": "skillAssets(REPO_ROOT, selectedSkills)"
+          "line": 445,
+          "end": 469,
+          "anchor": "skillAssets(REPO_ROOT, kernelSkills)"
         }
       ]
     },
@@ -114,8 +114,8 @@
         {
           "role": "code",
           "path": "scripts/ask-setup.mjs",
-          "line": 457,
-          "end": 479,
+          "line": 471,
+          "end": 493,
           "anchor": "copyTargetForSimulation"
         },
         {

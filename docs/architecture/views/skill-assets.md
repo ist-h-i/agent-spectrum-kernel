@@ -3,8 +3,8 @@
 開発者が選んだスキルについて、ASKは配布するファイルと変更先を確かめます。対象を読み取れなければ、途中までの一覧を使って導入を進めることはありません。
 
 対象 · ask-install / skill-selection/1
-- 配布ファイルの選別とそのテスト — current · commit `4e1202a78c14809a3989dc23fb05709f4509e35d`
-- 導入計画の作成と、既存ファイルがある場合の扱い — current · commit `4e1202a78c14809a3989dc23fb05709f4509e35d`
+- 配布ファイルの選別とそのテスト — current · commit `ac9d9f32ee1ec6a7c31c2aee2d2ddb733168b132`
+- 導入計画の作成と、既存ファイルがある場合の扱い — current · commit `ac9d9f32ee1ec6a7c31c2aee2d2ddb733168b132`
 
 ## 誰が何を担うか
 
@@ -71,7 +71,7 @@
 
 導入担当者 · ASK · セットアップCLI · 構成と対象を指定する · 導入計画の作成を依頼する · 選んだスキルを渡す
 
-- [code · scripts/ask-setup.mjs#L431-L455](https://github.com/ist-h-i/agent-spectrum-kernel/blob/4e1202a78c14809a3989dc23fb05709f4509e35d/scripts/ask-setup.mjs#L431-L455)
+- [code · scripts/ask-setup.mjs#L445-L469](https://github.com/ist-h-i/agent-spectrum-kernel/blob/ac9d9f32ee1ec6a7c31c2aee2d2ddb733168b132/scripts/ask-setup.mjs#L445-L469)
 
 <a id="claim-safe"></a>
 
@@ -79,7 +79,7 @@
 
 手元のメモも配布されるか
 
-- [contract · docs/adoption-setup.md#L9-L18](https://github.com/ist-h-i/agent-spectrum-kernel/blob/4e1202a78c14809a3989dc23fb05709f4509e35d/docs/adoption-setup.md#L9-L18)
+- [contract · docs/adoption-setup.md#L9-L18](https://github.com/ist-h-i/agent-spectrum-kernel/blob/ac9d9f32ee1ec6a7c31c2aee2d2ddb733168b132/docs/adoption-setup.md#L9-L18)
 
 <a id="claim-stage"></a>
 
@@ -87,8 +87,8 @@
 
 導入計画 · 手元のメモも配布されるか
 
-- [code · scripts/ask-setup.mjs#L457-L479](https://github.com/ist-h-i/agent-spectrum-kernel/blob/4e1202a78c14809a3989dc23fb05709f4509e35d/scripts/ask-setup.mjs#L457-L479)
-- [test · scripts/test-ask-setup-apply-integration.mjs#L159-L166](https://github.com/ist-h-i/agent-spectrum-kernel/blob/4e1202a78c14809a3989dc23fb05709f4509e35d/scripts/test-ask-setup-apply-integration.mjs#L159-L166)
+- [code · scripts/ask-setup.mjs#L471-L493](https://github.com/ist-h-i/agent-spectrum-kernel/blob/ac9d9f32ee1ec6a7c31c2aee2d2ddb733168b132/scripts/ask-setup.mjs#L471-L493)
+- [test · scripts/test-ask-setup-apply-integration.mjs#L159-L166](https://github.com/ist-h-i/agent-spectrum-kernel/blob/ac9d9f32ee1ec6a7c31c2aee2d2ddb733168b132/scripts/test-ask-setup-apply-integration.mjs#L159-L166)
 
 <a id="claim-list"></a>
 
@@ -96,8 +96,8 @@
 
 ファイル収集 · ファイル名と相対パスの一覧を返す · 手元のメモも配布されるか
 
-- [code · scripts/skill-assets.mjs#L8-L47](https://github.com/ist-h-i/agent-spectrum-kernel/blob/4e1202a78c14809a3989dc23fb05709f4509e35d/scripts/skill-assets.mjs#L8-L47)
-- [test · scripts/test-skill-assets.mjs#L21-L31](https://github.com/ist-h-i/agent-spectrum-kernel/blob/4e1202a78c14809a3989dc23fb05709f4509e35d/scripts/test-skill-assets.mjs#L21-L31)
+- [code · scripts/skill-assets.mjs#L8-L47](https://github.com/ist-h-i/agent-spectrum-kernel/blob/ac9d9f32ee1ec6a7c31c2aee2d2ddb733168b132/scripts/skill-assets.mjs#L8-L47)
+- [test · scripts/test-skill-assets.mjs#L21-L31](https://github.com/ist-h-i/agent-spectrum-kernel/blob/ac9d9f32ee1ec6a7c31c2aee2d2ddb733168b132/scripts/test-skill-assets.mjs#L21-L31)
 
 <a id="claim-reject"></a>
 
@@ -105,5 +105,5 @@
 
 参照資料を読み取れない場合
 
-- [code · scripts/skill-assets.mjs#L20-L36](https://github.com/ist-h-i/agent-spectrum-kernel/blob/4e1202a78c14809a3989dc23fb05709f4509e35d/scripts/skill-assets.mjs#L20-L36)
-- [test · scripts/test-skill-assets.mjs#L62-L78](https://github.com/ist-h-i/agent-spectrum-kernel/blob/4e1202a78c14809a3989dc23fb05709f4509e35d/scripts/test-skill-assets.mjs#L62-L78)
+- [code · scripts/skill-assets.mjs#L20-L36](https://github.com/ist-h-i/agent-spectrum-kernel/blob/ac9d9f32ee1ec6a7c31c2aee2d2ddb733168b132/scripts/skill-assets.mjs#L20-L36)
+- [test · scripts/test-skill-assets.mjs#L62-L78](https://github.com/ist-h-i/agent-spectrum-kernel/blob/ac9d9f32ee1ec6a7c31c2aee2d2ddb733168b132/scripts/test-skill-assets.mjs#L62-L78)
