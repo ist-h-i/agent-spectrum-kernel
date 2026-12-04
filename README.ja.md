@@ -11,7 +11,7 @@
 Node.js 24.x の環境で次の2行を実行します。
 
 ```sh
-npm install @hiroshi.inoue/agent-spectrum-kernel@1.0.1
+npm install @hiroshi.inoue/agent-spectrum-kernel@1.1.0
 npx --no-install ask init --workspace ./my-ask
 ```
 
@@ -37,7 +37,7 @@ ASKは、共通の判断原則、必要時に使う工程、プロジェクト�
 
 これは依頼と出力の使い方であり、モデルが毎回正しく手順を適用するという実測結果ではありません。利用できる工程は、導入したprofileとツールに依存します。例文は [依頼レシピ](docs/prompt-recipes-ja.md)、工程の選び方は [利用ガイド](docs/usage-ja.md) を参照してください。
 
-ソース版では、[スキル配布の仕組みをコードとテストまで辿る例](docs/architecture/README.md) と、同じ入力で設計案を比較する例を試せます。公開済み npm 1.0.1 には含まれていません。
+npm 1.1.0 で、システムの構造を整理し、技術文書を作成するスキルが加わりました。[スキル配布の仕組みをコードとテストまで辿る例](docs/architecture/README.md) では、設計案の比較も試せます。実例の再生成には、参照先の履歴を含む Git チェックアウトが必要です。
 
 ## 二つのループ
 
