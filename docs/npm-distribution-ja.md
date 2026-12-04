@@ -2,7 +2,7 @@
 
 npmパッケージは、ASKのCLI・標準スキル・自己改善の実行処理を配布します。
 `npm install`の途中で利用者のプロジェクトを書き換える処理はありません。
-npmで公開中のパッケージは `@hiroshi.inoue/agent-spectrum-kernel@1.0.1`、ライセンスは[MIT](../LICENSE)です。
+この手順の対象は `@hiroshi.inoue/agent-spectrum-kernel@1.1.0`、ライセンスは[MIT](../LICENSE)です。
 パッケージ版と、manifestの資産版、過去のpersonal-v1公開タグは区別します。
 
 ## 導入と保存先
@@ -10,7 +10,7 @@ npmで公開中のパッケージは `@hiroshi.inoue/agent-spectrum-kernel@1.0.1
 Node.js 24.x を用意し、利用先のプロジェクトで次の2行を実行します。ワークスペースには新しいディレクトリを指定してください。
 
 ```sh
-npm install @hiroshi.inoue/agent-spectrum-kernel@1.0.1
+npm install @hiroshi.inoue/agent-spectrum-kernel@1.1.0
 npx --no-install ask init --workspace ./my-ask
 ```
 

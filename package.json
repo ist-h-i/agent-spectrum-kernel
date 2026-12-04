@@ -1,6 +1,6 @@
 {
   "name": "@hiroshi.inoue/agent-spectrum-kernel",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "A supervised improvement loop and portable instruction assets for coding agents.",
   "type": "module",
   "license": "MIT",

@@ -11,11 +11,11 @@ Run the current and revised prompts on the same task with the same scoring crite
 With Node.js 24.x, run these commands in your project:
 
 ```sh
-npm install @hiroshi.inoue/agent-spectrum-kernel@1.0.1
+npm install @hiroshi.inoue/agent-spectrum-kernel@1.1.0
 npx --no-install ask init --workspace ./my-ask
 npx --no-install ask --workspace ./my-ask evaluate task-list
 ```
 
 [Set up your coding agent](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/docs/npm-distribution.md#plan-and-apply-installation) · [Run an improvement cycle](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/docs/supervised-instruction-loop.md) · [Example reports](https://github.com/ist-h-i/agent-spectrum-kernel/tree/main/docs/ai/reports/examples/) · [Japanese guide](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/README.ja.md)
 
-[Explore the architecture and compare design proposals](docs/architecture/README.md) in this source checkout. The worked example follows skill selection through the installation plan to the source and tests. These additions are not in npm 1.0.1.
+Version 1.1.0 adds skills for mapping architecture and writing technical guides. The [worked example](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/docs/architecture/README.md) traces skill selection to the installation plan, source and tests. To regenerate the example, use a Git checkout with the referenced history.
