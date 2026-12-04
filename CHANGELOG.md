@@ -1,5 +1,13 @@
 # Changelog
 
+## [npm 1.1.0](docs/npm-release-1.1.0.md) — 2026-12-04
+
+- Added `architecture-modeling` and `engineering-documentation-generation` to connect technical guides and architecture views to source files, contracts and tests.
+- Added comparisons for proposed designs and specifications alongside existing code and PR views.
+- Preserved existing skill selections and disabled features on upgrade. Explicitly select the `daily` profile to include the new skills.
+
+[GitHub Release](https://github.com/ist-h-i/agent-spectrum-kernel/releases/tag/v1.1.0) · [npm](https://www.npmjs.com/package/@hiroshi.inoue/agent-spectrum-kernel/v/1.1.0)
+
 ## personal-v1.0.0 — Codex personal milestone
 
 This milestone keeps the package manifest version at `3.0.0`; it is not a downgrade to package v1 or a claim that the broader Issue #202 fixed release gate passed.
