@@ -1,0 +1,9 @@
+{
+  "spec": "SEAT/LAST@2",
+  "entry": "booking.mjs",
+  "sources": ["model.mjs"],
+  "cases": [
+    {"name": "race", "input": ["A", "B", "A", "B"], "expected": {"before": 1, "booked": ["A"], "remaining": 0}},
+    {"name": "serial", "input": ["B", "B", "A", "A"], "expected": {"before": 1, "booked": ["B"], "remaining": 0}}
+  ]
+}
