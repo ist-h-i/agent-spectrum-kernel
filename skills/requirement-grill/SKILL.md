@@ -7,7 +7,7 @@ description: Turn vague business intent into a Requirement Contract while preser
 
 ## Goal
 
-Clarify vague user intent before implementation, design stress testing, or work package compilation.
+Identify the outcome behind a request before design or implementation. Skip reframing when the problem and outcome are settled.
 
 This is decision support. It may recommend a decision, but unresolved value, priority, workflow, or business-rule decisions remain human decisions.
 
@@ -45,7 +45,9 @@ This is decision support. It may recommend a decision, but unresolved value, pri
    - `Hypothesis` rules produce questions only.
    - Rules with `Record state=contradicted` or stale evidence require human/domain-owner decision before use as constraints.
 
-4. Ask only the next material question when blocked.
+4. When the requested mechanism could solve different problems, separate it from the actor’s goal. Contrast plausible explanations by the observation that would distinguish each, including an overlooked constraint and an alternative that avoids the proposed mechanism. Check original traces or a small experiment before asking. When outside expertise could change the choice, cite the relevant primary study, domain practice or analogous system, say what transfers and where it breaks, and label the inference.
+   - Example: “cache prices” could mean repeated catalog calls (trace duplicate keys within one quote) or slow rendering (the catalog is already done while the view stalls). Batching may solve the first without storing prices. Only the owner can decide whether a stale quote is acceptable.
+   - Ask only the next material question when blocked.
    - Do not ask broad question dumps.
    - Do not ask for facts that the repo or docs can answer.
    - If progress is possible, state the reversible assumption and keep it out of durable contracts.
@@ -54,31 +56,7 @@ This is decision support. It may recommend a decision, but unresolved value, pri
 
 When an adopted project has competing promises that would assign a different owner, compatibility promise or rollout scope, or the user explicitly requests a strategy, present one situation in which plausible promises yield different results for the affected user. The business owner decides which result is acceptable; a passing prototype is not an approval. Preserve the rejected alternative or unresolved branch in the existing decision context. If the selected `spec-driven-development` capability is available, its `references/decision-led-test-strategy.md` connects that decision to design and delivery.
 
-5. Produce a Requirement Contract that owns only the business decision.
-
-```text
-Requirement Contract:
-- Artifact ID:
-- Artifact type: requirement
-- Why the change is needed:
-- Business actor:
-- Business object:
-- Desired outcome:
-- Responsibility boundary:
-- Policy boundary:
-- Success condition:
-- Failure condition:
-
-Conditional fields, omit when irrelevant:
-- Upstream refs:
-- Trace decision IDs:
-- Unresolved human decisions:
-- Domain-rule constraints:
-- Non-goals:
-- Evidence status:
-```
-
-Do not add behavior, task, verification, or implementation fields. If a prior Requirement Contract exists, reference it and emit only an explicit delta; a Requirement-owned delta requires authoritative business decision evidence.
+5. Record only the business decision in the Requirement Contract below. Do not add behavior, task, verification, or implementation fields. If a prior Requirement Contract exists, reference it and emit only an explicit delta; a Requirement-owned delta requires authoritative business decision evidence.
 
 6. Route next.
    - Use `work-package-compiler` only when required business decisions are resolved.

@@ -20,7 +20,7 @@ Find where the current explanation breaks before building on it.
 
 ## Do not use when
 
-- Reproduction, root cause, and fix are already verified.
+- Reproduction, root cause, and fix are already verified and no further optimization is requested.
 
 ## Process
 
@@ -54,7 +54,7 @@ Ask:
 | Cost | How expensive to test? |
 | Decisiveness | Would the result change the decision? |
 
-4. Run the cheapest decisive check first.
+4. Run the cheapest decisive check first. For repeated optimization against a measurable goal, use [controlled trials](references/measurement.md) to separate gains, noise and regressions. Skip the loop for a one-off fix.
 
 5. Update status under `ask.claim-evidence-status@1.0.0`.
 
