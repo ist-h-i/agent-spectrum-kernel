@@ -33,6 +33,8 @@ export function validatePracticalAblation(plan) {
   assert.deepEqual(plan.conditions.map(c => c.id), ['baseline', 'candidate'], 'ablation requires baseline then candidate');
   const [before, after] = plan.conditions.map(c => c.context);
   assert.ok(labels.every(key => before[key] === after[key]), 'ablation context mismatch');
+  assert.ok(before.task_prompt === undefined && after.task_prompt === undefined,
+    'ablation requires the common case prompt, not condition-specific prompts');
   const trace = ablationTracePath(spec);
   assert.ok(trace !== 'task-codex-last-message.txt' && trace !== spec.judge?.artifact, 'ablation trace must be distinct from the answer');
   if (spec.judge !== undefined) {
@@ -48,6 +50,14 @@ function checkedPlan(p){
   assert.ok(['synthetic','observed'].includes(p.evidence_kind));
   assert.ok(Array.isArray(p.conditions)&&p.conditions.length>=2&&p.conditions.length<=16&&new Set(p.conditions.map(c=>c.id)).size===p.conditions.length);
   for(const c of p.conditions){assert.match(c.id,/^[A-Za-z0-9._-]{1,100}$/u);for(const k of labels)assert.ok(c.context[k]===null||typeof c.context[k]==='string'&&c.context[k].trim()&&c.context[k].length<=512);}
+  if (p.conditions.some(c => c.context.task_prompt !== undefined)) {
+    for (const { context: { task_prompt: prompt } } of p.conditions) {
+      assert.ok(prompt && typeof prompt === 'object', 'declare a task prompt for every condition');
+      assert.deepEqual(Object.keys(prompt).sort(), ['digest', 'target'], 'invalid task prompt');
+      instructionPath(prompt.target);
+      assert.match(prompt.digest, /^sha256:[a-f0-9]{64}$/u, 'invalid task prompt digest');
+    }
+  }
   assert.ok(Array.isArray(p.cases)&&p.cases.length&&p.cases.length<=64&&new Set(p.cases.map(c=>c.id)).size===p.cases.length);
   for(const c of p.cases){assert.match(c.id,/^[A-Za-z0-9._-]{1,100}$/u);for(const k of ['task_ref','input_ref','success_criteria_ref'])assert.ok(typeof c[k]==='string'&&c[k].trim()&&c[k].length<=512);assert.match(c.public_input_digest,/^sha256:[a-f0-9]{64}$/u);}
   assert.ok(Number.isSafeInteger(p.repetitions)&&p.repetitions>0&&p.repetitions<=20);
@@ -110,8 +120,11 @@ function notes(s,entry){
     if(v==null&&k==='duration_ms'&&Number.isFinite(out.cli_seconds))v=out.cli_seconds*1000;
     if(v==null&&['input_tokens','output_tokens','cached_tokens'].includes(k))v=out.root_usage?.[k==='cached_tokens'?'cached_input_tokens':k];
     return [k,Number.isFinite(v)&&v>=0?v:null];}));
+  // A shared code fixture does not make a more prescriptive request equivalent.
+  const prompt = condition.context.task_prompt;
+  const task_ref = prompt ? JSON.stringify([caseSpec.task_ref, prompt.target, prompt.digest]) : caseSpec.task_ref;
   return {block_id:row.block_id,condition:row.condition,execution_state:completed?'completed':'failed',outcome,evidence_refs:evidence,
-    local_assets_ref:entry.job.input.condition_context.environment_ref??null,task_ref:caseSpec.task_ref,input_ref:caseSpec.input_ref,success_criteria_ref:caseSpec.success_criteria_ref,
+    local_assets_ref:entry.job.input.condition_context.environment_ref??null,task_ref,input_ref:caseSpec.input_ref,success_criteria_ref:caseSpec.success_criteria_ref,
     ...Object.fromEntries(labels.map(k=>[k,condition.context[k]])),metrics:observed,
     ...(!completed?{stop_reason:'Execution failure or unresolved completion; original attempt retained.'}:{})};
 }

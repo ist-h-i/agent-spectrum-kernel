@@ -119,6 +119,9 @@ export async function executePracticalEvaluationWorker(settings,job,resultPath){
   const workspace=join(dirname(resultPath),'workspace');assert.ok(!existsSync(workspace),'fresh attempt workspace required');
   if(settings.observation_path)instructionPath(settings.observation_path);
   const files=[...spec.files,...(condition.files??[])],seen=new Set();
+  const prompt = job.input.condition_context?.task_prompt;
+  if (prompt) assert.ok(condition.files?.some(f => f.target === prompt.target && f.digest === prompt.digest),
+    'condition prompt differs from approved request');
   // Validate every source/path before allocating the owned workspace.
   const frozen=files.map(f=>{instructionPath(f.target);assert.ok(!seen.has(f.target.toLowerCase()),'workspace file collision');seen.add(f.target.toLowerCase());
     const bytes=readStableBytes(f.source,'explicit local evaluation file');assert.equal(hash(bytes),f.digest,'local evaluation input drift');
