@@ -161,3 +161,47 @@ test('C: unsafe numeric identifiers cannot round into a passing comparison', t =
   prepare();
   assert.equal(run().status, 0);
 });
+
+test('A → C: reuse a project probe for a library behind an in-process HTTP handler', t => {
+  const { cwd, write, read, prepare, run } = project(t);
+  for (const name of ['once.mjs', 'batch.mjs']) {
+    cpSync(resolve(refs, '../../grill-design/references', name), join(cwd, name));
+  }
+  // A local application fixture. No network listener, connection or external store.
+  write('endpoint.mjs', `
+    import { once } from './once.mjs';
+    import { batch } from './batch.mjs';
+    export async function quote(request, read) {
+      const { ids } = await request.json();
+      return Response.json({ prices: once(ids, keys => batch(keys, read)) });
+    }
+  `);
+  write('probe-entry.mjs', `
+    import { readFileSync } from 'node:fs';
+    import { quote } from './endpoint.mjs';
+    const request = new Request('https://example.invalid/quote', { method: 'POST', body: readFileSync(0, 'utf8') });
+    const data = new Map([['A', 7], ['B', 0]]);
+    const calls = [];
+    const response = await quote(request, keys => {
+      calls.push(keys);
+      return keys.map(key => data.get(key) ?? null);
+    });
+    console.log(JSON.stringify({ status: response.status, result: await response.json(), calls }));
+  `);
+  write('acceptance.json', JSON.stringify({
+    spec: 'quote-read', entry: 'probe-entry.mjs', sources: ['once.mjs', 'batch.mjs', 'endpoint.mjs'],
+    cases: [
+      { name: 'six-lines', input: { ids: ['A', 'B', 'A', 'X', 'A', 'B'] },
+        expected: { status: 200, result: { prices: [7, 0, 7, null, 7, 0] }, calls: [['A', 'B'], ['X']] } },
+      { name: 'empty', input: { ids: [] }, expected: { status: 200, result: { prices: [] }, calls: [] } },
+    ],
+  }));
+  prepare();
+  assert.equal(run().status, 0);
+  write('once.mjs', read('once.mjs').replace('return ids.map', 'return distinct.map'));
+  assert.equal(run().status, 2);
+  prepare();
+  const broken = run();
+  assert.equal(broken.status, 1);
+  assert.equal(JSON.parse(broken.stderr).failed, 'six-lines');
+});
