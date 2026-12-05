@@ -7,6 +7,7 @@ import { createPracticalEvaluationCommandRuntime } from './instruction-loop-comm
 import { advancePracticalEvaluation,inspectPracticalEvaluation } from './practical-evaluation-runner.mjs';
 import {preparePracticalChallenge,inspectPracticalChallenge,startPracticalChallenge,preparePracticalChallengeScoreHandoff} from './practical-challenge-evaluation.mjs';
 import {importChallengeSemanticAssessment} from './practical-challenge-worker.mjs';
+import { inspectAblation } from './practical-ablation.mjs';
 import {listEvaluationTasks} from './evaluation-task-catalog.mjs';
 import {freezeEvaluationInitialSubmission,inspectEvaluationSubmission,prepareEvaluationFollowup,scoreEvaluationSubmission} from './evaluation-task-scoring.mjs';
 import {prepareEvaluationTaskInput} from './evaluation-task-inputs.mjs';
@@ -74,7 +75,13 @@ try{
     if (key === '--label') (o[key] ??= []).push(value);
     else o[key] = value;
   }
-  if (command === 'task-list') {
+  if (command === 'ablation') {
+    assert.ok(o['--root'] && Object.keys(o).every(k => ['--root', '--record', '--judge'].includes(k)),
+      'ablation requires --root RUN [--record HOST.json] [--judge first|reverse]');
+    const record = o['--record'] ? readJsonFileStrict(resolve(o['--record']), 'private ablation record', 16 * 1024 * 1024) : {};
+    console.log(JSON.stringify(inspectAblation(resolve(o['--root']), record, o['--judge']), null, 2));
+  }
+  else if (command === 'task-list') {
     const options = ['--id', '--difficulty', '--type', '--label', '--skill', '--format', '--model', '--effort', '--condition', '--score-range'];
     assert.ok(Object.keys(o).every(key => options.includes(key)), 'unsupported task-list options');
     assert.ok([undefined, 'json', 'table'].includes(o['--format']), 'task-list --format must be json or table');

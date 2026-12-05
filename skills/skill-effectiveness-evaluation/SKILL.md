@@ -43,8 +43,9 @@ Use `docs/skill-effectiveness-evaluation-contract.md`, `schemas/skill-effectiven
 ## Practical Eval mode
 
 Use [the practical Eval workflow](references/practical-evaluation.md)
-and the existing pragmatic reporter. Do not create a second universal scoring
-skill or apply the seven-dimension retrospective contract to each trial.
+and the existing pragmatic reporter. For a removal or simplification that needs
+comparison, use [the optional ablation controls](references/ablation.md) before
+case approval. Keep the retrospective below separate from individual trials.
 
 The AI owns purpose, case selection, interpretation and recovery judgments. The
 runner owns exact approved inputs, execution/evidence, fresh attempt identities,

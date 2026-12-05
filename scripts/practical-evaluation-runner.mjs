@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { canonicalDigest, assertNoSymlinkPathSegments } from './content-addressed-store.mjs';
+import { instructionPath } from './instruction-projection-paths.mjs';
 import { readRunJournal, appendRunJournal, lockRunJournal } from './instruction-run-journal.mjs';
 import { buildPragmaticEvaluationReport } from './ask-pragmatic-evaluation-report.mjs';
 import { buildInstructionRecoveryPacket, validateInstructionRecoveryPolicy, validateInstructionRecoveryAssessment, validateInstructionRecoveryContext } from './instruction-evaluation-recovery.mjs';
@@ -16,6 +17,25 @@ const metrics=['duration_ms','human_review_minutes','rework_minutes','input_toke
 const labels=['cli_version','model','reasoning','platform','global_context_ref'];
 const rowKey=r=>JSON.stringify([r.block_id,r.condition]);
 const resource=values=>{const known=values.filter(v=>Number.isFinite(v)&&v>=0);return {known_total:known.length?known.reduce((a,b)=>a+b,0):null,observed_count:known.length,unknown_count:values.length-known.length};};
+// Only a declared two-arm ablation requires matched settings. Ordinary
+// practical comparisons can still describe different models and environments.
+export function validatePracticalAblation(plan) {
+  const spec = plan.ablation;
+  if (spec === undefined) return;
+  assert.ok(spec && ['remove', 'simplify'].includes(spec.change), 'invalid ablation change');
+  assert.ok(Object.keys(spec).every(key => ['asset', 'change', 'decision_rule', 'judge'].includes(key)), 'unknown ablation field');
+  instructionPath(spec.asset);
+  const text = value => typeof value === 'string' && value.trim() && value.length <= 2048;
+  assert.ok(text(spec.decision_rule), 'ablation needs a decision rule');
+  assert.deepEqual(plan.conditions.map(c => c.id), ['baseline', 'candidate'], 'ablation requires baseline then candidate');
+  const [before, after] = plan.conditions.map(c => c.context);
+  assert.ok(labels.every(key => before[key] === after[key]), 'ablation context mismatch');
+  if (spec.judge !== undefined) {
+    assert.ok(spec.judge && text(spec.judge.criterion), 'ablation needs a blind criterion');
+    assert.deepEqual(Object.keys(spec.judge).sort(), ['artifact', 'criterion']);
+    instructionPath(spec.judge.artifact);
+  }
+}
 function checkedPlan(p){
   assert.equal(p.kind,'practical_evaluation_plan_v1');assert.match(p.id,/^[A-Za-z0-9._-]{1,100}$/u);
   assert.ok(typeof p.goal==='string'&&p.goal.trim()&&p.goal.length<=8192);
@@ -27,6 +47,7 @@ function checkedPlan(p){
   for(const c of p.cases){assert.match(c.id,/^[A-Za-z0-9._-]{1,100}$/u);for(const k of ['task_ref','input_ref','success_criteria_ref'])assert.ok(typeof c[k]==='string'&&c[k].trim()&&c[k].length<=512);assert.match(c.public_input_digest,/^sha256:[a-f0-9]{64}$/u);}
   assert.ok(Number.isSafeInteger(p.repetitions)&&p.repetitions>0&&p.repetitions<=20);
   assert.ok(p.cases.length*p.repetitions*p.conditions.length<=256);
+  validatePracticalAblation(p);
   validateInstructionRecoveryPolicy(p.recovery);
   assert.ok(p.global_context&&['unknown','observed','not_observed'].includes(p.global_context.ask_presence)&&['unknown','observed','none_observed'].includes(p.global_context.change_status));
 }

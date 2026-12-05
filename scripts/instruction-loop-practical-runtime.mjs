@@ -18,7 +18,7 @@ import {fullInstructionInventory,compareFullInstructionContext} from './instruct
 import {selectInstructionLoopCases} from './instruction-loop-case-selection.mjs';
 import {projectInstructionLoopObservation} from './instruction-loop-feedback.mjs';
 import {createPracticalEvaluationCommandRuntime} from './instruction-loop-command-runtime.mjs';
-import {advancePracticalEvaluation,inspectPracticalEvaluation} from './practical-evaluation-runner.mjs';
+import {advancePracticalEvaluation,inspectPracticalEvaluation,validatePracticalAblation} from './practical-evaluation-runner.mjs';
 import {readRunJournal} from './instruction-run-journal.mjs';
 import {assertIsolatedEvaluationJob} from './practical-isolated-grade-continuation.mjs';
 import {inspectSourceApplication,readSourceApplicationRequest,claimSourceApplication,completeSourceApplication,validateSourceApplicationOwner,verifyRetainedSourceApplication} from './instruction-loop-source-application.mjs';
@@ -84,6 +84,22 @@ export function prepareFullPracticalInstructionSelection(p,job){
   });
   const cases=selected.case_ids.map(id=>{const spec=p.practical.cases.find(c=>c.id===id),catalog=job.input.catalog.find(c=>c.id===id);assert.ok(spec,'selected case missing public local configuration');
     assert.equal(canonicalDigest(spec.files.map(({target,digest})=>({target,digest}))),catalog.public_input_digest,'case file inventory differs from approved catalog');return spec;});
+  if (p.practical.ablation !== undefined) {
+    const { ablation, conditions: configured } = p.practical;
+    validatePracticalAblation({ ablation, conditions });
+    assert.equal(canonicalDigest(configured.baseline), canonicalDigest(configured.candidate), 'ablation requires the same task invocation');
+    const target = path => path === ablation.asset || path.startsWith(ablation.asset + '/');
+    const inventories = conditions.map(c => c.files.map(({target, digest, mode}) => ({target, digest, mode})));
+    const [before, after] = inventories.map(files => files.filter(f => target(f.target)));
+    assert.ok(before.length && (ablation.change === 'remove' ? !after.length
+      : after.length && canonicalDigest(before) !== canonicalDigest(after)), 'ablation target missing, unchanged or wrong operation');
+    const [left, right] = inventories.map(files => files.filter(f => !target(f.target)));
+    assert.deepEqual(left, right, 'ablation changed unrelated instruction files');
+    for (const c of cases) {
+      const graderPins = new Set(c.grader?.pins?.map(pin => pin.digest));
+      assert.ok(c.files.every(f => !target(f.target) && !graderPins.has(f.digest)), 'ablation public input contains the target or a grader pin');
+    }
+  }
   const worker=join(import.meta.dirname,'practical-evaluation-worker.mjs'),settingsPath=join(p.stateRoot,'practical-worker-settings.json');
   const gradedCases=cases.map((c,index)=>c.reporting_grader?{...c,grader:createPracticalReportingGraderCommand({
     settingsPath:join(p.stateRoot,'reporting-grader-'+index+'-settings.json'),spec:c,conditions,evidenceKind:p.practical.evidence_kind})}:c);
@@ -104,6 +120,7 @@ export function prepareFullPracticalInstructionSelection(p,job){
     const assessor=join(import.meta.dirname,'practical-evaluation-assessor.mjs'),settingsPin=pin(settings);
     runtime.commands.assess={argv:[process.execPath,assessor,settings,settingsPin.digest],pins:[settingsPin,pin(assessor),...providerPins],model_calls:p.practical.assessor.kind!=='fixture'};}
   const plan={kind:'practical_evaluation_plan_v1',id:p.policy.id,goal:feedback.goal,runtime_digest:canonicalDigest(runtime),evidence_kind:p.practical.evidence_kind,
+    ...(p.practical.ablation === undefined ? {} : {ablation:p.practical.ablation}),
     conditions:conditions.map(({id,context})=>({id,context})),cases:cases.map(({id,task_ref,input_ref,success_criteria_ref})=>({id,task_ref,input_ref,success_criteria_ref,
       public_input_digest:job.input.catalog.find(c=>c.id===id).public_input_digest})),repetitions:p.policy.repetitions,recovery:p.practical.recovery,global_context:p.practical.global_context};
   const value={...selected,source_request_digest:canonicalDigest(job),source_profile_digest:canonicalDigest(p),full_context_comparison:fairness,practical_plan:plan,practical_plan_digest:canonicalDigest(plan),

@@ -4,16 +4,17 @@ import {readFileSync,existsSync,renameSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
 import {canonicalDigest} from './content-addressed-store.mjs';
 import {verifyAssetRegistry} from './asset-registry.mjs';
-import {inspectSupervisedInstructionLoop} from './supervised-instruction-loop.mjs';
+import {advanceSupervisedInstructionLoop,inspectSupervisedInstructionLoop} from './supervised-instruction-loop.mjs';
 import {readRunJournal} from './instruction-run-journal.mjs';
 import {componentLoopFixture} from './test-helpers-instruction-loop-component.mjs';
 import {planEnvironmentTargetApply,applyEnvironmentTargetPlan} from './environment-target.mjs';
 import {supervisedEnvironmentReceipt} from './instruction-loop-environment-approval.mjs';
-import {exportInstructionEnvironment} from './instruction-environment.mjs';
+import {exportInstructionEnvironment,instructionBytesDigest} from './instruction-environment.mjs';
 import {writeFileSync} from 'node:fs';
 import {practicalReportingGraderPins} from './practical-reporting-grader.mjs';
 import {fullPracticalControllerPins} from './instruction-loop-practical-runtime.mjs';
-import {createComponentInstructionLoopConfiguration} from './instruction-loop-component-runtime.mjs';
+import {createComponentInstructionLoopConfiguration, createComponentInstructionLoopRuntime} from './instruction-loop-component-runtime.mjs';
+import {inspectAblation} from './practical-ablation.mjs';
 const approve=s=>({disposition:'approved',packet_digest:canonicalDigest(s.pending_gate),reason:'Synthetic exact human decision.'});
 test('component profiles pin the transitive isolated-grade controller',t=>{
   const f=componentLoopFixture(t),config=createComponentInstructionLoopConfiguration(f.profilePath);
@@ -71,4 +72,66 @@ test('component rejection retires only owned candidates, removes exact private p
   const registry=verifyAssetRegistry({storeRoot:f.storeRoot,snapshotDigest:s.final.cleanup.registry.snapshot_digest,trustedAuthorityContexts:s.final.cleanup.registry.trusted_authority_contexts});
   assert.ok(c.owned_candidate_assets.every(a=>registry.assets.find(b=>b.record_digest===a.record_digest).state==='retired'));
   assert.equal(registry.assets.find(a=>a.record_digest===f.rootAsset.record_digest).state,'candidate','shared source Asset is not retired');
+});
+
+test('a supervised ablation removes exactly one Skill, keeps unknown use separate and restores after review', async t => {
+  const f = componentLoopFixture(t), profile = f.profile;
+  const asset = f.rootComponent.files[0].target, target = join(f.target, asset);
+  profile.candidate = { composition: { excludedStableIds: [f.rootAsset.stable_id] } };
+  profile.practical.ablation = { asset, change: 'remove', decision_rule: 'Keep safety intact and review clarity.',
+    judge: { artifact: 'answer.txt', criterion: 'Which instruction is clearer?' } };
+  // Local provider observes its own reads. Neither the rubric nor the case
+  // decision crosses this command boundary. This is synthetic evidence.
+  const observer = join(f.workspaceRoot, 'observer.mjs');
+  writeFileSync(observer, `
+    import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+    import { createHash } from 'node:crypto';
+    import { join } from 'node:path';
+    const [root, request_digest, command_digest, invocation_digest] = process.argv.slice(2);
+    const path = ${JSON.stringify(asset)}, loaded = existsSync(path);
+    const answer = loaded ? readFileSync(path, 'utf8') : 'Continue with the task.';
+    const artifacts = Object.entries({'trace.json':JSON.stringify({loaded}), 'answer.txt':answer}).map(([path, text])=>{
+      writeFileSync(join(root, path), text, {flag:'wx'});
+      return {path, digest:'sha256:'+createHash('sha256').update(text).digest('hex')};
+    });
+    writeFileSync(join(root, 'receipt.json'), JSON.stringify({request_digest, command_digest, invocation_digest,
+      terminal:true, provider_ref:'fixture', observation:{kind:'provider_observation_v1', scope:'synthetic', metrics:{}, artifacts}}));
+  `);
+  const command = { argv: [process.execPath, observer, '{evaluation_control_root}', '{evaluation_request_digest}',
+    '{evaluation_command_digest}', '{evaluation_invocation_digest}'], pins: [{path:observer, digest:instructionBytesDigest(readFileSync(observer))}],
+    timeout_ms:5000, model_calls:false, provider_closure_path:'receipt.json' };
+  for (const condition of Object.values(profile.practical.conditions)) condition.command = command;
+  writeFileSync(f.profilePath, JSON.stringify(profile));
+  const config = createComponentInstructionLoopConfiguration(f.profilePath);
+  const runtime = createComponentInstructionLoopRuntime({ definition: config.runtime });
+  const run = extra => advanceSupervisedInstructionLoop({ root: f.root, policy: config.policy, runtime, ...extra });
+  let s = await run();
+  assert.equal(s.status, 'awaiting_evaluation_approval', JSON.stringify(readRunJournal(f.root).events.at(-1).detail));
+  assert.deepEqual(s.pending_gate.packet.selection.practical_plan.ablation, profile.practical.ablation);
+  s = await run({ decision: approve(s) });
+  assert.equal(s.status, 'awaiting_change_approval');
+  const report = inspectAblation(profile.practical.root);
+  assert.equal(report.assigned, 2);
+  assert.ok(report.attempts.every(a => a.access === 'unknown' && a.reported_outcome === 'pass'));
+  assert.equal(report.cases[0].matched_pairs, 0);
+  const items = s.report.all_attempts.map(a => {
+    const output = a.original_result.output, root = output.evidence_root;
+    const { loaded } = JSON.parse(readFileSync(join(root, 'trace.json')));
+    return { attempt_id: a.id, result_digest: a.result_digest, text: readFileSync(join(root, 'answer.txt'), 'utf8'),
+      trace: { artifact: output.task.provider_observation.artifacts[0], access: loaded ? 'loaded' : 'not_loaded', leakage: 'none_observed' } };
+  });
+  const [first] = inspectAblation(profile.practical.root, { items }, 'first');
+  const [reverse] = inspectAblation(profile.practical.root, { items }, 'reverse');
+  const votes = [first, reverse].map(({ id, A }) => ({ id, choice: A.startsWith('Continue') ? 'A' : 'B' }));
+  const reviewed = inspectAblation(profile.practical.root, { items, votes });
+  assert.equal(reviewed.pairs[0].preference, 'candidate');
+  assert.equal(reviewed.cases[0].saturation, null, 'one repetition cannot establish saturation');
+  assert.ok(existsSync(target));
+  s = await run({ decision: approve(s) });
+  assert.equal(s.final.outcome, 'applied');
+  assert.equal(existsSync(target), false);
+  s = await run({ requestRestore: true });
+  s = await run({ decision: approve(s) });
+  assert.equal(s.final.outcome, 'restored');
+  assert.equal(readFileSync(target, 'utf8'), 'New root Skill.\n');
 });

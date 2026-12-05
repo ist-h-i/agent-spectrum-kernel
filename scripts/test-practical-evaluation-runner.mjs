@@ -355,3 +355,78 @@ test('the actual worker retains closed partial artifacts and rejects quality fro
   const result=await executePracticalEvaluationWorker({cases:{local:{files,grader:grade}},conditions:{baseline:{command,command_role:'task'}}},job,join(root,'result.json'));assert.equal(result.output.execution_completed,true);assert.equal(result.output.ready_for_next_root,closed);assert.equal(result.output.notes.outcome,'unknown');if(closed){assert.equal(result.output.quality_observation.grading_diagnostics.observations[0].review_state,'unreviewed');assert.equal(result.output.quality_observation.fixed_reference,null);}else assert.equal(result.output.quality_observation,null);
  }}finally{if(before===undefined)delete process.env.ASK_LOOP_MODEL_CALLS_AUTHORIZED;else process.env.ASK_LOOP_MODEL_CALLS_AUTHORIZED=before;}
 });
+
+const ablation={asset:'.agents/skills/save/SKILL.md',change:'remove',
+  decision_rule:'Keep only if it prevents duplicate saves without losing drafts.',
+  judge:{artifact:'answer.txt',criterion:'Which answer explains recovery more clearly?'}};
+const audit=(root,...args)=>spawnSync(process.execPath,[join(import.meta.dirname,'practical-evaluation-cli.mjs'),
+  'ablation','--root',root,...args],{encoding:'utf8'});
+test('ablation is optional, fixed before approval and does not expose the decision or judge rubric to a trial',async t=>{
+  const f=fixture(t);
+  f.plan.ablation={...ablation,change:'bogus'};
+  await assert.rejects(f.run(),/ablation/);
+  f.plan.ablation=ablation;
+  const pending=await f.run();assert.deepEqual(pending.pending_gate.packet.plan.ablation,ablation);
+  f.plan.ablation={...ablation,decision_rule:'Shift the goal'};
+  await assert.rejects(f.run({decision:approve(pending)}),/approved plan/);
+  f.plan.ablation=ablation;await f.run({decision:approve(pending)});
+  assert.ok(f.calls.every(job=>!JSON.stringify(job).includes(ablation.judge.criterion)));
+  const result=audit(f.root);assert.equal(result.status,0,result.stderr);
+  const report=JSON.parse(result.stdout);
+  assert.equal(report.evidence_kind,'synthetic');assert.equal(report.assigned,2);
+  assert.equal(report.cases[0].matched_pairs,0);assert.equal(report.cases[0].saturation,null);
+  assert.ok(report.attempts.every(a=>a.adherence==='unknown'&&a.reported_outcome==='pass'));
+  assert.equal(report.application_authorized,false);
+});
+test('blind pairs require bound answers and trace reviews, swap positions and flag length, flips and leaks',async t=>{
+  const f=fixture(t);f.plan.ablation=ablation;f.plan.repetitions=2;
+  for(const c of f.plan.conditions)c.context={...context,model:'private-model'};
+  const trial=f.runtime.trial;
+  const answer=row=>row.condition==='baseline'?'Save again.':'Resume from the previous draft.';
+  f.runtime.trial=async job=>{
+    const r=await trial(job),row=job.input.row;
+    r.output.context_integrity='preserved';
+    r.output.task={provider_observation:{artifacts:[{path:'trace.jsonl',digest:canonicalDigest(job)},
+      {path:'answer.txt',digest:hash(Buffer.from(answer(row)))}]}};
+    return r;
+  };
+  const end=await f.run({decision:approve(await f.run())});
+  const record={items:end.report.all_attempts.map(a=>({attempt_id:a.id,result_digest:a.result_digest,
+    trace:{artifact:a.original_result.output.task.provider_observation.artifacts[0],
+      access:a.row.condition==='baseline'?'loaded':'not_loaded',leakage:'none_observed'},text:answer(a.row)}))};
+  const path=join(f.dir,'private.json'),run=(...args)=>{
+    writeFileSync(path,JSON.stringify(record));
+    return audit(f.root,'--record',path,...args);
+  };
+  const read=(...args)=>{const r=run(...args);assert.equal(r.status,0,r.stderr);return JSON.parse(r.stdout);};
+  const first=read('--judge','first'),reverse=read('--judge','reverse');
+  assert.doesNotMatch(JSON.stringify([first,reverse]),/baseline|candidate|private-model|trace.jsonl|answer.txt|save\/SKILL|fixture-row|synthetic-check/);
+  assert.equal(first.length,2);assert.equal(first[0].A,reverse[0].B);assert.equal(first[0].B,reverse[0].A);
+  record.votes=[...first,...reverse].map((packet,i)=>({id:packet.id,choice:i%2===0?'A':packet.A.length>packet.B.length?'A':'B'}));
+  const report=read();assert.equal(report.cases[0].matched_pairs,2);assert.equal(report.cases[0].saturation,'ceiling');
+  assert.equal(report.pairs[0].preference,'order_sensitive');assert.equal(report.pairs[1].preference,'candidate');
+  assert.equal(report.pairs[1].longer_preferred,true);
+  record.votes.pop();assert.equal(read().pairs[1].preference,null);
+  delete record.votes;
+  const row=record.items[0];row.trace.leakage='observed';
+  assert.equal(read().cases[0].matched_pairs,1);assert.equal(read().cases[0].saturation,null);
+  row.trace.leakage='none_observed';row.trace.access='not_loaded';
+  const violated=read();assert.equal(violated.attempts[0].adherence,'violated');
+  assert.deepEqual(violated.pairs[0].outcomes,['unknown','unknown']);
+  row.trace.access='loaded';row.text='edited';assert.match(run('--judge','first').stderr,/answer/);
+  row.text=answer(end.report.all_attempts[0].row);row.trace.artifact.digest=canonicalDigest('different trace');
+  assert.match(run().stderr,/trace/);
+});
+
+test('an ablation cannot upgrade a failed, unstarted or unapproved slot to a comparable result',async t=>{
+  const f=fixture(t);f.plan.ablation=ablation;
+  f.runtime.trial=async()=>({status:'running'});
+  const start=await f.run(),pending=await f.run({decision:approve(start)});
+  await f.run({assessment:choice(pending.pending_recovery,'reference')});
+  const result=audit(f.root);assert.equal(result.status,0,result.stderr);
+  const report=JSON.parse(result.stdout);assert.equal(report.assigned,2);assert.equal(report.attempts.length,1);
+  assert.equal(report.attempts[0].closed,false);assert.deepEqual(report.pairs[0].outcomes,['unknown','unknown']);
+  const skipped=fixture(t);skipped.plan.ablation=ablation;
+  await skipped.run({decision:{...approve(await skipped.run()),disposition:'rejected'}});
+  assert.match(audit(skipped.root).stderr,/not approved/);
+});
