@@ -191,6 +191,17 @@ test("both adapters distinguish current prevention from durable reuse, even unde
   const { buildCodexProjectionPlan } = await import("./install-codex-adapter.mjs");
   const { buildClaudeProjectionPlan } = await import("./install-claude-adapter.mjs");
   for (const build of [buildCodexProjectionPlan, buildClaudeProjectionPlan]) {
+    // A review can require both an architectural decision and release readiness.
+    // Adding the latter must not discard the former or any other current skill.
+    const review = build({ profileName: "review" });
+    const missingGate = review.routingFixtures.find(f => (f.selectedRoute ?? f.selected_route) === "release-readiness-gate");
+    assert.equal(missingGate.outcome, "capability_missing");
+    const provider = missingGate.recommendedProfile ?? missingGate.recommended_profile;
+    const expanded = build({ profileName: provider });
+    const expandedSkills = expanded.selectedSkills ?? expanded.skills;
+    for (const skill of [...(review.selectedSkills ?? review.skills), "adr-review", "release-readiness-gate"]) {
+      assert.ok(expandedSkills.includes(skill), `${provider} must retain ${skill}`);
+    }
     for (const skills of [daily, [...daily, "review-finding-compiler"], projection_packs.organizational_intelligence.skills]) {
       const plan = build({ profileName: "daily", skills });
       assert.deepEqual([...(plan.selectedSkills ?? plan.skills)].sort(), [...skills].sort());

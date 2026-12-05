@@ -1278,19 +1278,20 @@ function assertCodexInstallClosed(name, target) {
     }
   }
 
-  // Verify the recommended pack actually supplies the declared target.
-  // Knowledge, adoption and observability still require organizational.
+  // The proposed pack must add the missing target without losing another skill.
   const manifest = JSON.parse(readFileSync(resolve(repoRoot, "manifest.json"), "utf8"));
   const dailySkills = new Set(manifest.projection_packs.daily_delivery.skills);
+  const providers = new Map([["daily", dailySkills], ["organizational", new Set(manifest.projection_packs.organizational_intelligence.skills)]]);
   const dailyRoutes = new Map(manifest.routing.default_routes
     .filter(route => route.optional_delivery && dailySkills.has(route.primary))
     .map(route => [route.id, route.primary]));
   for (const fixture of state.skill_closure?.routing_fixtures ?? []) {
     if (fixture.outcome === "capability_missing") {
       const dailySkill = dailyRoutes.get(fixture.id);
-      if (selectedSkills.has(fixture.selected_route) ||
-          fixture.recommended_profile !== (dailySkill ? "daily" : "organizational") ||
-          (dailySkill && (fixture.selected_route !== dailySkill || fixture.required_skills?.length !== 0))) {
+      const provider = providers.get(fixture.recommended_profile);
+      if (selectedSkills.has(fixture.selected_route) || !provider?.has(fixture.selected_route) ||
+          ![...selectedSkills].every(skill => provider.has(skill)) || fixture.required_skills?.length !== 0 ||
+          (dailySkill && fixture.selected_route !== dailySkill)) {
         throw new Error(`${name} capability-missing fixture '${fixture.id}' is not fail-closed\n${JSON.stringify(state, null, 2)}`);
       }
       continue;

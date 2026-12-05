@@ -92,11 +92,15 @@ export function optionalRoutingFixtures(manifest, selectedSkills, fixtures, prof
       routes.push({ id: "review_gate_" + gate, signal: "Required by observed review signals", router: "review-router", selectedRoute: gate });
     }
   }
+  // A strict pack that drops another selected skill cannot be applied as an upgrade.
+  const packs = manifest.projection_packs;
+  const candidates = [
+    ["daily", packs.daily_delivery.skills],
+    [manifest.routing.adapter_capability_gate.daily_upgrade_profile, packs.organizational_intelligence.skills],
+  ].filter(([, skills]) => selectedSkills.every(skill => skills.includes(skill)));
   return routes.filter(route => selectedSkills.includes(route.router)).map(route => {
     const available = selectedSkills.includes(route.selectedRoute);
-    const packs = manifest.projection_packs;
-    const provider = packs.daily_delivery.skills.includes(route.selectedRoute) ? "daily"
-      : packs.organizational_intelligence.skills.includes(route.selectedRoute) ? manifest.routing.adapter_capability_gate.daily_upgrade_profile : null;
+    const provider = candidates.find(([, skills]) => skills.includes(route.selectedRoute))?.[0] ?? null;
     return {
       ...route,
       outcome: available ? "available" : "capability_missing",

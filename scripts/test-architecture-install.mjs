@@ -248,8 +248,12 @@ test('experiment routes are optional and follow the actual selection on both ada
         assert.equal(fixture?.outcome, selected.includes(skill) ? 'available' : 'capability_missing', id);
         if (!selected.includes(skill)) {
           assert.deepEqual(fixture.requiredSkills ?? fixture.required_skills, []);
-          assert.equal(fixture.recommendedProfile ?? fixture.recommended_profile, 'daily');
+          // The missing technique is in daily, but a review installation also
+          // has review knowledge that a strict daily refresh would drop.
           assert.ok(manifest.projection_packs.daily_delivery.skills.includes(skill));
+          assert.equal(fixture.recommendedProfile ?? fixture.recommended_profile, 'organizational');
+          const upgrade = manifest.projection_packs.organizational_intelligence.skills;
+          assert.ok([...selected, skill].every(id => upgrade.includes(id)));
         }
       }
       if (profileName === 'daily') {
