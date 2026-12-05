@@ -215,3 +215,78 @@ test('asset authority validation rejects schema-invalid identities before any re
  for(const changed of [{authority_id:'bad space'},{authority_id:'a'.repeat(257)},{authority_revision:'   '},{authority_revision:'a'.repeat(255)},{extra:true}])assert.throws(()=>validateInstructionLoopAssetAuthority({...good,...changed}));
  validateInstructionLoopAssetAuthority({...good,authority_revision:'a'.repeat(254)});
 });
+
+import {fullPartialFixture} from './test-helpers-full-partial-assets.mjs';
+import {fullInstructionInventory, registerFullInstructionCandidate} from './instruction-loop-full-candidate.mjs';
+import {captureRetainedInstructionLayout} from './retained-instruction-layout.mjs';
+import {prepareFullPracticalInstructionSelection} from './instruction-loop-practical-runtime.mjs';
+
+function fullAblation(t, changed = true) {
+  const {root, p, profile, baseFull, candidate} = fullPartialFixture(t, {changed});
+  const layout = sourceRoot => {
+    const expectedFiles = fullInstructionInventory(sourceRoot);
+    return captureRetainedInstructionLayout({storeRoot:p.storeRoot, sourceRoot, expectedFiles,
+      expectedInventoryDigest:canonicalDigest(expectedFiles)}).object_digest;
+  };
+  for (const [dir, revision] of [[baseFull,'a'], [p.fullRoot,'b']]) {
+    mkdirSync(join(dir,'.agents/prompts'));
+    writeFileSync(join(dir,'.agents/prompts/run.md'), 'Bound revision ' + revision.repeat(64));
+    writeFileSync(join(dir,'.agent-spectrum-kernel/install-state.json'), JSON.stringify({revision}));
+  }
+  const baseline = captureInstructionEnvironment({storeRoot:p.storeRoot, sourceRoot:baseFull, registrySnapshotDigest:p.registrySnapshotDigest,
+    adapter:'codex', runtime:p.runtime, environmentId:'prior', selectionObjectDigest:null, bindings:[],
+    supportPaths:fullInstructionInventory(baseFull).map(f=>f.path), retainedLayoutObjectDigest:layout(baseFull)});
+  const registered = registerFullInstructionCandidate(p, {...candidate, layout_object_digest:layout(p.fullRoot)});
+  const source = join(root,'task.mjs');
+  writeFileSync(source, 'console.log("public task");');
+  const context = {cli_version:'fixture', model:null, reasoning:null, platform:'synthetic', global_context_ref:null};
+  const command = {argv:[process.execPath,'task.mjs'], pins:[{path:source,digest:hash(readFileSync(source))}], timeout_ms:5000, model_calls:false};
+  const spec = {id:'public', task_ref:'task', input_ref:'input', success_criteria_ref:'checks',
+    files:[{source,target:'task.mjs',digest:hash(readFileSync(source))}]};
+  const ablation = {asset:'.agents/skills/alpha', change:'simplify', decision_rule:'Preserve draft recovery.'};
+  Object.assign(profile, {kind:'full_practical_instruction_loop_profile_v1', baselineEnvironmentObjectDigest:baseline.object_digest,
+    policy:{id:'one-change',repetitions:1}, selection:{limit:1}, practical:{baselineRoot:baseFull,root:join(root,'evaluation'),
+      evidence_kind:'synthetic', ablation, conditions:{baseline:{context,command},candidate:{context,command}}, cases:[spec],
+      recovery:{max_extra_trials:0,max_retries_per_row:0,allow_exclusion:true,allow_reference:true,required_dimensions:['execution']},
+      global_context:{ask_presence:'unknown',change_status:'unknown'}}});
+  const select = () => prepareFullPracticalInstructionSelection(profile, {input:{candidate:registered, observation:{goal:'Check one instruction.'},
+    catalog:[{id:spec.id,tags:[],domain:'local',public_input_digest:canonicalDigest(spec.files.map(({target,digest})=>({target,digest})))}]}});
+  return {profile, spec, select, ablation};
+}
+
+test('Full ablation accepts a mirrored Skill edit with regenerated prompt and installer metadata only', t => {
+  const {select, ablation} = fullAblation(t);
+  const selected = select();
+  assert.deepEqual(selected.practical_plan.ablation, ablation);
+  assert.deepEqual(selected.full_context_comparison.changed_paths, [
+    '.agent-spectrum-kernel/install-state.json','.agents/prompts/run.md','.agents/skills/alpha/SKILL.md','skills/alpha/SKILL.md']);
+});
+
+test('Full ablation retains selection and refuses edits outside the requested Skill', t => {
+  const {select, ablation} = fullAblation(t, 'both');
+  ablation.asset = 'skills/alpha/SKILL.md';
+  assert.throws(select, /unrelated instruction files/);
+  ablation.change = 'remove';
+  assert.throws(select, /Component/);
+});
+
+test('ablation rejects public copies of the treatment and each reporting authority before preparing the grader', t => {
+  const {select, spec, profile} = fullAblation(t);
+  const otherName = 'workspace/help.txt';
+  const target = join(profile.practical.baselineRoot,'skills/alpha/SKILL.md');
+  spec.files = [{source:target, target:otherName, digest:hash(readFileSync(target))}];
+  assert.throws(select, /ablation public input/);
+  const keys = ['requirements','evidence_map','verification_contract'];
+  const config = {};
+  for (const name of keys) {
+    const path = join(profile.stateRoot, name + '.json');
+    writeFileSync(path, JSON.stringify({name}));
+    config[name] = {path, digest:hash(readFileSync(path))};
+  }
+  spec.reporting_grader = {kind:'caller_reference_reporting_v3', config};
+  for (const name of keys) {
+    spec.files = [{source:config[name].path, target:otherName, digest:config[name].digest}];
+    assert.throws(select, /ablation public input/);
+  }
+  assert.equal(existsSync(join(profile.stateRoot,'practical-worker-settings.json')), false);
+});

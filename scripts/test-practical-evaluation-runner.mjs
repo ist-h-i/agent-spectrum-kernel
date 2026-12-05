@@ -430,3 +430,30 @@ test('an ablation cannot upgrade a failed, unstarted or unapproved slot to a com
   await skipped.run({decision:{...approve(await skipped.run()),disposition:'rejected'}});
   assert.match(audit(skipped.root).stderr,/not approved/);
 });
+
+test('a final message or another name for its bytes is not a trace, even without a judge', async t => {
+  const f = fixture(t);
+  const {judge, ...unjudged} = ablation;
+  f.plan.ablation = unjudged;
+  const trial = f.runtime.trial;
+  f.runtime.trial = async job => {
+    const result = await trial(job);
+    result.output.context_integrity = 'preserved';
+    const digest = hash(Buffer.from('I read the Skill.'));
+    result.output.task = {provider_observation:{artifacts:[
+      {path:'task-codex-last-message.txt', digest}, {path:'trace.jsonl', digest}
+    ]}};
+    return result;
+  };
+  const end = await f.run({decision:approve(await f.run())});
+  const items = end.report.all_attempts.map((a, i) => ({attempt_id:a.id, result_digest:a.result_digest,
+    trace:{artifact:a.original_result.output.task.provider_observation.artifacts[i],
+      access:i === 0 ? 'loaded' : 'not_loaded', leakage:'none_observed'}}));
+  const path = join(f.dir,'review.json');
+  writeFileSync(path, JSON.stringify({items}));
+  const result = audit(f.root,'--record',path);
+  assert.equal(result.status,0,result.stderr);
+  const report = JSON.parse(result.stdout);
+  assert.ok(report.attempts.every(a => a.adherence === 'unknown' && a.access === 'unknown'));
+  assert.equal(report.cases[0].matched_pairs,0);
+});

@@ -63,6 +63,47 @@ function checkedProfile(definition){
 }
 function save(path,value){writeCanonicalJsonNoReplace({outputPath:path,artifact:value,label:'Full practical lifecycle result',maximumBytes:16*1024*1024});}
 function selectionPath(p){return join(p.stateRoot,'practical-selection.json');}
+// Called after compareFullInstructionContext and exact environment verification.
+// Keep every file in the actual trial, including regenerated Full bindings.
+function checkAblationInputs(p, conditions, cases) {
+  const { ablation, conditions: configured } = p.practical;
+  validatePracticalAblation({ ablation, conditions });
+  assert.equal(canonicalDigest(configured.baseline), canonicalDigest(configured.candidate), 'ablation requires the same task invocation');
+  const full = p.kind === 'full_practical_instruction_loop_profile_v1';
+  const canonical = path => full ? path.replace(/^\.agents\/skills\//u, 'skills/') : path;
+  const asset = canonical(ablation.asset);
+  if (full) {
+    assert.equal(ablation.change, 'simplify', 'use Component for Skill removal');
+    assert.ok(p.generator.skills.some(id => asset === 'skills/' + id || asset.startsWith('skills/' + id + '/')),
+      'Full ablation needs a selected Skill');
+  }
+  const target = path => canonical(path) === asset || canonical(path).startsWith(asset + '/');
+  const inventories = conditions.map(c => c.files.map(({target, digest, mode}) => ({target, digest, mode})));
+  const [before, after] = inventories.map(files => files.filter(f => target(f.target)));
+  assert.ok(before.length && (ablation.change === 'remove' ? !after.length
+    : after.length && canonicalDigest(before) !== canonicalDigest(after)), 'ablation target missing, unchanged or wrong operation');
+  if (full) for (const files of [before, after]) {
+    const projection = prefix => files.filter(f => f.target.startsWith(prefix)).map(f => [canonical(f.target), f.digest]);
+    assert.deepEqual(projection('skills/'), projection('.agents/skills/'), 'Full ablation Skill mirrors differ');
+  }
+  const derived = path => full && (path.startsWith('.agents/prompts/')
+    || ['.agent-spectrum-kernel/install-state.json', '.agent-spectrum-kernel/codex-install-state.json'].includes(path));
+  const [left, right] = inventories.map(files => files.filter(f => !target(f.target) && !derived(f.target)));
+  assert.deepEqual(left, right, 'ablation changed unrelated instruction files');
+
+  // Reporting commands also pin public files. Check their private inputs
+  // separately, before the command mixes both sets of pins.
+  const withheld = new Set([...before, ...after].map(f => f.digest));
+  for (const c of cases) {
+    for (const pin of c.grader?.pins ?? []) withheld.add(pin.digest);
+    if (c.reporting_grader) for (const key of ['requirements', 'evidence_map', 'verification_contract']) {
+      withheld.add(c.reporting_grader.config[key].digest);
+    }
+  }
+  for (const c of cases) assert.ok(c.files.every(f => !target(f.target) && !withheld.has(f.digest)),
+    'ablation public input contains the target or a grader pin');
+}
+
 export function prepareFullPracticalInstructionSelection(p,job){
   assert.ok(p.kind==='full_practical_instruction_loop_profile_v1'||!p.practical.cases.some(c=>c.reporting_grader),'reporting grader requires Full practical profile');
   const fairness=p.kind==='full_practical_instruction_loop_profile_v1'?compareFullInstructionContext({baselineRoot:p.practical.baselineRoot,candidateRoot:job.input.candidate.full_root,skills:p.generator.skills,reviewFindingContract:p.generator.reviewFindingContract}):
@@ -84,22 +125,7 @@ export function prepareFullPracticalInstructionSelection(p,job){
   });
   const cases=selected.case_ids.map(id=>{const spec=p.practical.cases.find(c=>c.id===id),catalog=job.input.catalog.find(c=>c.id===id);assert.ok(spec,'selected case missing public local configuration');
     assert.equal(canonicalDigest(spec.files.map(({target,digest})=>({target,digest}))),catalog.public_input_digest,'case file inventory differs from approved catalog');return spec;});
-  if (p.practical.ablation !== undefined) {
-    const { ablation, conditions: configured } = p.practical;
-    validatePracticalAblation({ ablation, conditions });
-    assert.equal(canonicalDigest(configured.baseline), canonicalDigest(configured.candidate), 'ablation requires the same task invocation');
-    const target = path => path === ablation.asset || path.startsWith(ablation.asset + '/');
-    const inventories = conditions.map(c => c.files.map(({target, digest, mode}) => ({target, digest, mode})));
-    const [before, after] = inventories.map(files => files.filter(f => target(f.target)));
-    assert.ok(before.length && (ablation.change === 'remove' ? !after.length
-      : after.length && canonicalDigest(before) !== canonicalDigest(after)), 'ablation target missing, unchanged or wrong operation');
-    const [left, right] = inventories.map(files => files.filter(f => !target(f.target)));
-    assert.deepEqual(left, right, 'ablation changed unrelated instruction files');
-    for (const c of cases) {
-      const graderPins = new Set(c.grader?.pins?.map(pin => pin.digest));
-      assert.ok(c.files.every(f => !target(f.target) && !graderPins.has(f.digest)), 'ablation public input contains the target or a grader pin');
-    }
-  }
+  if (p.practical.ablation !== undefined) checkAblationInputs(p, conditions, cases);
   const worker=join(import.meta.dirname,'practical-evaluation-worker.mjs'),settingsPath=join(p.stateRoot,'practical-worker-settings.json');
   const gradedCases=cases.map((c,index)=>c.reporting_grader?{...c,grader:createPracticalReportingGraderCommand({
     settingsPath:join(p.stateRoot,'reporting-grader-'+index+'-settings.json'),spec:c,conditions,evidenceKind:p.practical.evidence_kind})}:c);

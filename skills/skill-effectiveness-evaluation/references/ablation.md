@@ -32,8 +32,11 @@ Put this object at `practical.ablation` (Full or Component) or `plan.ablation`
 ```
 
 Use `baseline` then `candidate`. The supervised path checks identical task
-settings and confines the changed projection to the named file or directory.
-`simplify` requires a changed, retained projection. Review the actual diff.
+settings and confines edits to the named file or directory. Use Component for
+whole-Skill removal. Full keeps the selected Skills and supports `simplify` on
+`skills/<name>` or its `.agents/` mirror, including a single Markdown file.
+Both copies must agree. Regenerated installer state and prompt hash changes
+remain subject to Full context checks. Review the actual diff.
 Separate multiple edits or evaluate their combination as a distinct experiment.
 Standalone providers must independently verify the projected files and command.
 A declared context or a byte change alone cannot establish actual use.
@@ -43,7 +46,8 @@ Keep answers, grader pins, criteria, condition names, approvals, traces, peer
 workspaces and repository history outside its access. Use an isolated provider
 when access matters. Copying a public inventory is not an isolation boundary.
 Inspect public prompts, paths and indirect hints before dispatch. The supervised
-check catches direct public overlap with the target or declared grader pins.
+check rejects public copies of the target or pinned grading inputs even under
+other names, including reporting requirements, evidence maps and contracts.
 It cannot recognize every hint or police a caller-owned provider.
 
 ## After the existing practical run

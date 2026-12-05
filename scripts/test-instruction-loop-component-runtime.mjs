@@ -12,7 +12,7 @@ import {supervisedEnvironmentReceipt} from './instruction-loop-environment-appro
 import {exportInstructionEnvironment,instructionBytesDigest} from './instruction-environment.mjs';
 import {writeFileSync} from 'node:fs';
 import {practicalReportingGraderPins} from './practical-reporting-grader.mjs';
-import {fullPracticalControllerPins} from './instruction-loop-practical-runtime.mjs';
+import {fullPracticalControllerPins,prepareFullPracticalInstructionSelection} from './instruction-loop-practical-runtime.mjs';
 import {createComponentInstructionLoopConfiguration, createComponentInstructionLoopRuntime} from './instruction-loop-component-runtime.mjs';
 import {inspectAblation} from './practical-ablation.mjs';
 const approve=s=>({disposition:'approved',packet_digest:canonicalDigest(s.pending_gate),reason:'Synthetic exact human decision.'});
@@ -108,6 +108,13 @@ test('a supervised ablation removes exactly one Skill, keeps unknown use separat
   let s = await run();
   assert.equal(s.status, 'awaiting_evaluation_approval', JSON.stringify(readRunJournal(f.root).events.at(-1).detail));
   assert.deepEqual(s.pending_gate.packet.selection.practical_plan.ablation, profile.practical.ablation);
+  const copy = structuredClone(profile), {candidate} = s.pending_gate.packet;
+  const source = join(copy.practical.baselineRoot, asset), digest = instructionBytesDigest(readFileSync(source));
+  copy.practical.cases[0].files = [{source, digest, target:'public-note.md'}];
+  copy.policy.catalog[0].public_input_digest = canonicalDigest([{target:'public-note.md',digest}]);
+  assert.throws(() => prepareFullPracticalInstructionSelection(copy, {input:{candidate,
+    observation:copy.policy.observation, catalog:copy.policy.catalog}}), /ablation public input/);
+
   s = await run({ decision: approve(s) });
   assert.equal(s.status, 'awaiting_change_approval');
   const report = inspectAblation(profile.practical.root);

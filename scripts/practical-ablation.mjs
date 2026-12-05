@@ -23,11 +23,14 @@ function observedAttempt(a, item, spec) {
   let access = 'unknown', leakage = 'unknown';
   if (item?.trace) {
     const trace = item.trace;
-    assert.ok(artifacts.some(ref => ref.path === trace.artifact?.path && ref.digest === trace.artifact.digest
-      && ref.path !== spec.judge?.artifact), 'unbound task trace');
+    assert.ok(artifacts.some(ref => ref.path === trace.artifact?.path && ref.digest === trace.artifact.digest), 'unbound task trace');
     assert.ok(['loaded', 'used', 'not_loaded', 'unknown'].includes(trace.access));
     assert.ok(['observed', 'none_observed', 'unknown'].includes(trace.leakage));
-    ({ access, leakage } = trace);
+    // A solver's own final message is not execution evidence. Another name
+    // for the same bytes does not make it an independent access observation.
+    const answer = artifacts.some(ref => (ref.path === 'task-codex-last-message.txt' || ref.path === spec.judge?.artifact)
+      && ref.digest === trace.artifact.digest);
+    if (!answer) ({ access, leakage } = trace);
   }
   if (item?.text !== undefined) {
     assert.ok(spec.judge && typeof item.text === 'string' && item.text.trim(), 'unexpected or empty answer');
