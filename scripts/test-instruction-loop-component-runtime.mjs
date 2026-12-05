@@ -6,12 +6,12 @@ import {join} from 'node:path';
 import {canonicalDigest} from './content-addressed-store.mjs';
 import {verifyAssetRegistry} from './asset-registry.mjs';
 import {advanceSupervisedInstructionLoop,inspectSupervisedInstructionLoop} from './supervised-instruction-loop.mjs';
-import {readRunJournal} from './instruction-run-journal.mjs';
+import {readRunJournal, appendRunJournal} from './instruction-run-journal.mjs';
 import {componentLoopFixture} from './test-helpers-instruction-loop-component.mjs';
 import {planEnvironmentTargetApply,applyEnvironmentTargetPlan} from './environment-target.mjs';
 import {supervisedEnvironmentReceipt} from './instruction-loop-environment-approval.mjs';
 import {exportInstructionEnvironment,instructionBytesDigest} from './instruction-environment.mjs';
-import {writeFileSync} from 'node:fs';
+import {writeFileSync, mkdirSync} from 'node:fs';
 import {practicalReportingGraderPins} from './practical-reporting-grader.mjs';
 import {fullPracticalControllerPins,prepareFullPracticalInstructionSelection} from './instruction-loop-practical-runtime.mjs';
 import {createComponentInstructionLoopConfiguration, createComponentInstructionLoopRuntime} from './instruction-loop-component-runtime.mjs';
@@ -146,14 +146,40 @@ test('a supervised ablation removes exactly one Skill, keeps unknown use separat
   const blocked = await run({ ablationRecord: { items: leaked } });
   assert.equal(blocked.pending_gate.packet.ablation_review.attempts[0].adherence, 'violated');
   assert.equal(blocked.pending_gate.packet.ablation_review.cases[0].matched_pairs, 0);
+  const preferPosition = choice => run({ ablationRecord: { items, votes: votes.map(v => ({ id: v.id, choice })) } });
+  const preferA = await preferPosition('A');
+  const preferB = await preferPosition('B');
+  for (const result of [preferA, preferB]) {
+    assert.equal(result.pending_gate.packet.ablation_review.pairs[0].preference, 'order_sensitive');
+  }
+  assert.notEqual(approve(preferA).packet_digest, approve(preferB).packet_digest);
+  await assert.rejects(run({ decision: approve(preferA) }), /different packet/);
   const configPath = join(f.workspaceRoot, 'config-ablation.json'), recordPath = join(f.workspaceRoot, 'private-review.json');
   writeFileSync(configPath, JSON.stringify(config));
   writeFileSync(recordPath, JSON.stringify({ items, votes }));
+  const judge = root => spawnSync(process.execPath, [join(import.meta.dirname, 'practical-evaluation-cli.mjs'),
+    'ablation', '--root', root, '--record', recordPath, '--judge', 'first'], {encoding: 'utf8'});
+  const before = readRunJournal(f.root);
+  assert.deepEqual(JSON.parse(judge(f.root).stdout), [first]);
+  assert.equal(readRunJournal(f.root).previous, before.previous);
+  // Model the selection change of a grade revision on a separate journal.
+  const revisedRoot = join(f.workspaceRoot, 'revised');
+  mkdirSync(revisedRoot);
+  const revised = before.state;
+  revised.gate.packet.report.all_attempts[0].included_in_comparison = false;
+  revised.outputs.report = revised.gate.packet.report;
+  appendRunJournal(revisedRoot, 'fixture', revised);
+  assert.match(judge(revisedRoot).stderr, /no matched pairs/);
+  assert.deepEqual(JSON.parse(judge(profile.practical.root).stdout), [first]);
   const res = spawnSync(process.execPath, [join(import.meta.dirname, 'supervised-instruction-loop-cli.mjs'), 'advance',
     '--root', f.root, '--config', configPath, '--ablation-record', recordPath], {encoding: 'utf8'});
   assert.equal(res.status, 0, res.stderr);
   const packet = JSON.parse(res.stdout).pending_gate.packet;
   assert.deepEqual(packet.ablation_review, reviewed);
+  const current = spawnSync(process.execPath, [join(import.meta.dirname, 'practical-evaluation-cli.mjs'),
+    'ablation', '--root', f.root], {encoding: 'utf8'});
+  assert.equal(current.status, 0, current.stderr);
+  assert.deepEqual(JSON.parse(current.stdout), reviewed);
   assert.equal(packet.ablation_review.cases[0].matched_pairs, 1);
   assert.ok(!JSON.stringify(packet.ablation_review).includes(items[0].text));
   s = await run();

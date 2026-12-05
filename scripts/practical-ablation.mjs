@@ -82,8 +82,19 @@ function preference(orders, votes) {
   return a === b ? a : 'order_sensitive';
 }
 
-export function inspectAblation(root, record = {}, judge) {
+export function inspectAblation(root, record, judge) {
   const { state } = readRunJournal(root);
+  // A grade revision can change which attempts count. Use the report in
+  // the current human packet, never the superseded inner run for this path.
+  if (state?.gate?.packet?.ablation_review) {
+    const { kind, packet } = state.gate;
+    assert.ok(['result', 'change'].includes(kind) && state.evaluation_decision?.disposition === 'approved',
+      'need a pending ablation judgment');
+    const plan = state.outputs.select.practical_plan;
+    assert.equal(canonicalDigest(plan), packet.ablation_review.plan_digest, 'ablation plan drift');
+    if (record === undefined && judge === undefined) return packet.ablation_review;
+    return analyzeAblation(plan, packet.report, record, judge);
+  }
   assert.ok(state?.status === 'completed' && state.report?.kind === 'practical_evaluation_run_report_v1',
     'need a completed practical Eval journal');
   assert.equal(state.evaluation_decision?.disposition, 'approved', 'ablation cases were not approved');
@@ -126,7 +137,11 @@ export function analyzeAblation(plan, report, record = {}, judge) {
       : values.every(v => v === 'pass') ? 'ceiling' : values.every(v => v === 'fail') ? 'floor' : 'mixed';
     return { case_id: c.id, planned_pairs: rows.length, matched_pairs: rows.filter(p => p.matched).length, saturation };
   });
-  return { evidence_kind: plan.evidence_kind, plan_digest: canonicalDigest(plan), ablation: plan.ablation,
+  // A vote correction can leave the aggregate preference unchanged. Bind
+  // each reviewed observation and vote without retaining private answer text.
+  const ordered = map => [...map.keys()].sort().map(id => map.get(id));
+  const record_digest = canonicalDigest({ items: ordered(items), votes: ordered(votes) });
+  return { evidence_kind: plan.evidence_kind, plan_digest: canonicalDigest(plan), record_digest, ablation: plan.ablation,
     unknown_context: report.pragmatic.blocks[0].contrasts[0].unknown_fields,
     assigned: assignments.length, attempts, cases, pairs: pairs.map(({ orders, ...pair }) => {
       const winner = preference(orders, votes);

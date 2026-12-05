@@ -62,7 +62,10 @@ It cannot recognize every hint or police a caller-owned provider.
 
 ## After the existing practical run
 
-Use the inner practical root. In a source checkout replace `ask evaluate` with
+Use the inner practical root for a standalone run. For a pending supervised
+result or change, substitute the cycle root for `RUN` below. This reads the
+current approval packet, including any revised selection after regrading.
+In a source checkout replace `ask evaluate` with
 `node scripts/practical-evaluation-cli.mjs`. These commands only read evidence.
 
 ```sh
@@ -119,7 +122,8 @@ ask loop advance --root CYCLE --config CONFIG.json --ablation-record HOST.json
 
 For a bounded operation add the same flag to the existing `ask loop operate`
 command instead. The host rechecks the record against the retained report and
-stores the comparison without answer text. Use the returned packet digest for
+stores the comparison and a digest of the reviewed observations and votes
+without answer text. Use the returned packet digest for
 the human decision. Changed evidence invalidates the previous digest. Recheck
 annotations after any grade revision. Record what supports the decision or why
 evidence is missing in `--reason`. Use `deferred` when the rule calls for a hold.

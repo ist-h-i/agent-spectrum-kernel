@@ -78,7 +78,7 @@ try{
   if (command === 'ablation') {
     assert.ok(o['--root'] && Object.keys(o).every(k => ['--root', '--record', '--judge'].includes(k)),
       'ablation requires --root RUN [--record HOST.json] [--judge first|reverse]');
-    const record = o['--record'] ? readJsonFileStrict(resolve(o['--record']), 'private ablation record', 16 * 1024 * 1024) : {};
+    const record = o['--record'] ? readJsonFileStrict(resolve(o['--record']), 'private ablation record', 16 * 1024 * 1024) : undefined;
     console.log(JSON.stringify(inspectAblation(resolve(o['--root']), record, o['--judge']), null, 2));
   }
   else if (command === 'task-list') {
