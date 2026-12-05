@@ -93,3 +93,21 @@ test('E: a gain against the original cannot hide a loss against the retained imp
   assert.equal(results[2].verdict, 'inconclusive');
   assert.deepEqual(results[2].comparisons.map(c => c.verdict), ['improved', 'worse']);
 });
+
+test('E: shared memory cannot change later runs, the caller or the independent oracle', async () => {
+  const bytes = new Uint8Array(new SharedArrayBuffer(1));
+  bytes[0] = 7;
+  let calls = 0;
+  const variants = [
+    variant('base', ({ bytes }) => { calls++; return { value: 1, answer: bytes[0] }; }),
+    variant('mutate', ({ bytes }) => { bytes[0] = 42; return { value: 9, answer: 42 }; }),
+  ];
+  const check = ({ answer }, { bytes }) => answer === bytes[0];
+  for (const workload of [{ bytes }, { bytes: bytes.buffer }, new Map([['nested', new Set([bytes])]])]) {
+    await assert.rejects(measure({ ...trials, workload, variants, check }), /SharedArrayBuffer/);
+  }
+  assert.equal(calls, 0);
+  assert.equal(bytes[0], 7);
+  const result = await measure({ ...trials, workload: { bytes: new Uint8Array([7]) }, variants, check });
+  assert.equal(result.results[1].verdict, 'regression');
+});

@@ -1,6 +1,7 @@
 // For trusted local experiments. The caller supplies the workload and independent checks.
 import assert from 'node:assert/strict';
 import { isDeepStrictEqual } from 'node:util';
+import { Serializer } from 'node:v8';
 
 function compare(candidate, reference, direction, minimumGain) {
   if (reference.issues.length) return { reference: reference.id, verdict: 'unverified' };
@@ -29,6 +30,9 @@ export async function measure({ workload, unit, direction, minimumGain, rounds, 
     byId.set(id, { id, hypothesis, samples: [], issues: [], comparisons: [] });
   }
   const fixture = structuredClone(workload);
+  // structuredClone retains shared backing stores. The base serializer refuses
+  // them even inside typed views, collections and cyclic graphs.
+  new Serializer().writeValue(fixture);
   const results = [...byId.values()];
   for (let round = 0; round < rounds; round++) {
     for (let offset = 0; offset < plan.length; offset++) {

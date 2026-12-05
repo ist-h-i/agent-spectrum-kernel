@@ -10,6 +10,16 @@ import { isDeepStrictEqual } from 'node:util';
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const text = value => typeof value === 'string' && value.trim().length > 0;
 
+function parseData(bytes) {
+  return JSON.parse(bytes, (_, value) => {
+    if (typeof value === 'number' && (!Number.isFinite(value) ||
+        (Number.isInteger(value) && !Number.isSafeInteger(value)))) {
+      throw new Error('Use strings for large or exact numeric values');
+    }
+    return value;
+  });
+}
+
 function local(path, extension) {
   if (!text(path) || !path.endsWith(extension)) throw new Error('Invalid source type');
   let file = '.';
@@ -24,7 +34,7 @@ function local(path, extension) {
 
 function prepare(recipe) {
   const bytes = local(recipe, '.json');
-  const { spec, entry, sources, cases, ...other } = JSON.parse(bytes);
+  const { spec, entry, sources, cases, ...other } = parseData(bytes);
   if (Object.keys(other).length || !text(spec) || !Array.isArray(sources) || !Array.isArray(cases) || !cases.length ||
       cases.some(c => Object.keys(c).length !== 3 || !text(c.name) || !Object.hasOwn(c, 'input') || !Object.hasOwn(c, 'expected')) ||
       new Set(cases.map(c => c.name)).size !== cases.length) throw new Error('Invalid acceptance cases');
@@ -55,7 +65,7 @@ function drive({ asset, files, cases }) {
       if (result.error || result.signal) throw new Error('Incomplete execution: ' + name);
       let matches = false;
       if (result.status === 0) {
-        try { matches = isDeepStrictEqual(JSON.parse(result.stdout), expected); }
+        try { matches = isDeepStrictEqual(parseData(result.stdout), expected); }
         catch { /* invalid JSON is an observable protocol failure */ }
       }
       if (!matches) {
@@ -79,7 +89,7 @@ try {
   if (command === 'prepare') {
     console.log(JSON.stringify(prepare(path).asset, null, 2));
   } else {
-    const probe = JSON.parse(readFileSync(path));
+    const probe = parseData(readFileSync(path));
     const current = prepare(probe.recipe);
     if (!isDeepStrictEqual(probe, current.asset)) throw new Error('Probe stale: review sources and acceptance before preparing again');
     drive(current);

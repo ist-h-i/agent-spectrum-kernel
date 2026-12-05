@@ -143,3 +143,21 @@ test('the local probe creates no ambient credential or filesystem dependency', t
   });
   assert.equal(result.status, 0, result.stderr);
 });
+
+test('C: unsafe numeric identifiers cannot round into a passing comparison', t => {
+  const { read, write, prepare, run, tool } = project(t);
+  const recipe = JSON.parse(read('acceptance.json'));
+  const raw = (input, expected) => JSON.stringify({ ...recipe, cases: [{ name: 'id', input, expected }] })
+    .replaceAll('"unsafe"', '9007199254740993');
+  write('booking.mjs', 'console.log("9007199254740992")');
+  for (const pair of [[null, 'unsafe'], ['unsafe', 1]]) {
+    write('acceptance.json', raw(...pair));
+    assert.equal(tool('prepare', 'acceptance.json').status, 2);
+  }
+  write('acceptance.json', raw(null, '9007199254740993'));
+  prepare();
+  assert.notEqual(run().status, 0);
+  write('booking.mjs', 'console.log(JSON.stringify("9007199254740993"))');
+  prepare();
+  assert.equal(run().status, 0);
+});

@@ -32,7 +32,7 @@ For a larger concurrent protocol, a supported TLA+ checker may fit better. Consi
 
 Use the repository's launch instructions, fixtures and isolation controls. Identify the entry point, readiness signal, action and expected observable from the accepted requirement. For a UI, use the project's browser harness and verify the visible result and saved state. For an API or service, check the response and subsequent read against an isolated store. For a library, call the public export and observe returned or mutated state. Keep teardown scoped to owned processes and data. Do not use production, live credentials or real customer input.
 
-For a trusted, offline Node CLI that accepts one JSON value on stdin and returns JSON on stdout, adapt the [acceptance cases](last-seat/acceptance.json) in the project. Use project-relative paths from the working directory, list every additional local `.mjs` source and include relevant model files as drift triggers. Derive expectations independently of the implementation. Generate a reusable local probe outside the managed skill.
+For a trusted, offline Node CLI that accepts one JSON value on stdin and returns JSON on stdout, adapt the [acceptance cases](last-seat/acceptance.json) in the project. Use project-relative paths from the working directory, list every additional local `.mjs` source and include relevant model files as drift triggers. Derive expectations independently of the implementation. Numbers follow JavaScript floating-point semantics. Unsafe integers and non-finite values are rejected. Encode large identifiers and exact decimal amounts as strings. Generate a reusable local probe outside the managed skill.
 
 ```sh
 cd last-seat
