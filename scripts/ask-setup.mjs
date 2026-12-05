@@ -323,6 +323,7 @@ export function recommendFromFacts({ inspection, adapter = null, purpose = null,
   if (selectedAdapter && !ADAPTERS.includes(selectedAdapter)) throw new Error(`Unknown adapter: ${selectedAdapter}`);
 
   const available = selectedAdapter ? (inspection.profiles[selectedAdapter] ?? []).map((entry) => entry.profile) : [];
+  const capabilities = selectedAdapter ? assessCapabilities(selectedAdapter, requiredCapabilities) : [];
   let selectedProfile = profile;
   if (selectedAdapter === "kernel-only") {
     if (profile !== null && profile !== "kernel-only") throw new Error(`Unknown kernel-only profile: ${profile}`);
@@ -334,7 +335,7 @@ export function recommendFromFacts({ inspection, adapter = null, purpose = null,
     if (installed.valid && installed.install_status === "installed" && installed.selected_profile) {
       selectedProfile = installed.selected_profile;
     } else if (firstSetup(inspection) && available.includes("daily")) {
-      selectedProfile = "daily";
+      if (!capabilities.some(item => item.disposition === "human_decision_required")) selectedProfile = "daily";
     } else {
       decisions.push({ id: "purpose", question: "構成を自動で選べません。inspect で導入状態を確認し、--profile で構成を指定してください。", options: available });
     }
@@ -350,7 +351,6 @@ export function recommendFromFacts({ inspection, adapter = null, purpose = null,
     selectedProfile = null;
   }
 
-  const capabilities = selectedAdapter ? assessCapabilities(selectedAdapter, requiredCapabilities) : [];
   for (const item of capabilities) {
     if (item.disposition === "human_decision_required") decisions.push({ id: `capability:${item.capability_id}`, question: `${item.capability_id} は現在の証拠では ${item.support} です。必要性または代替を判断してください。`, options: ["require_and_stop", "accept_downgrade", "remove_requirement"] });
   }
@@ -458,8 +458,8 @@ export async function createAdoptionPlan({ target, adapter, profile, purpose = n
   const applyBefore = captureApplyTarget(root);
   assertNoSetupInProgress(root);
   const recommendation = recommendFromFacts({ inspection: beforeInspection, adapter, purpose, profile, risk, requiredCapabilities });
-  if (!recommendation.profile) throw new Error(`Plan requires resolved profile. Outstanding decisions: ${recommendation.human_decisions.map((entry) => entry.id).join(", ")}. Run recommend or inspect before choosing --profile.`);
   if (recommendation.human_decisions.some((entry) => entry.id.startsWith("capability:"))) throw new Error(`Required capability is unsupported or unknown: ${recommendation.human_decisions.filter((entry) => entry.id.startsWith("capability:")).map((entry) => entry.id.slice("capability:".length)).join(", ")}`);
+  if (!recommendation.profile) throw new Error(`Plan requires resolved profile. Outstanding decisions: ${recommendation.human_decisions.map((entry) => entry.id).join(", ")}. Run recommend or inspect before choosing --profile.`);
 
   const installed = beforeInspection.ask[adapter === "kernel-only" ? "core" : adapter === "codex" ? "codex" : "claude"];
   const retainCurrent = !profile && !purpose && installed.install_status === "installed";

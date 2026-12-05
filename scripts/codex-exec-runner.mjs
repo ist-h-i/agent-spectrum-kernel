@@ -1108,13 +1108,16 @@ function printResult(report, json, diagnostic) {
   console.log(`Evidence level: ${report.evidence_level}`);
   console.log(`Output: ${report.output_path ?? "not written"}`);
   console.log(`Sensor status: ${report.sensor_status ?? "not run"}`);
-  const envelope = report.execution_envelope_record?.envelope;
+  // A candidate rejected by sensors or publication is not user guidance.
+  const record = report.execution_envelope_record;
+  const envelope = record?.persisted || record?.authority.dynamic_fields_source === "runner_observation" ? record.envelope : null;
   if (envelope && !["none", "completed"].includes(envelope.stop_reason.status)) {
     console.log(`Stopped (${envelope.stop_reason.status}): ${envelope.stop_reason.details.join(" ")}`);
     for (const decision of envelope.stop_reason.human_decision_required) console.log(`Decision needed: ${decision}`);
     console.log(`Next: ${envelope.next_action}`);
-  } else if (envelope) {
-    for (const gap of envelope.evidence_status.missing) console.log(`Unverified: ${gap}`);
+  }
+  for (const gap of envelope?.evidence_status.missing ?? []) {
+    if (!envelope.stop_reason.details.some(detail => detail.includes(gap))) console.log(`Unverified: ${gap}`);
   }
   if (report.execution_evidence.required_gates.missing_evidence.includes("required_gate_observation")) {
     console.log("Gate classification was not observed. Required checks remain unconfirmed.");

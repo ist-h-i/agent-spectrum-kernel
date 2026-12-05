@@ -73,7 +73,7 @@ export function retainAdapterSelection(args, state, profiles, manifest) {
 
 // Describe optional routes only after dependency closure. A daily override
 // can add individual capabilities without adopting the organizational pack.
-export function optionalRoutingFixtures(manifest, selectedSkills, fixtures, profileName) {
+export function optionalRoutingFixtures(manifest, selectedSkills, fixtures, profileName, reviewRegistry) {
   const routes = manifest.routing.default_routes
     .filter(route => route.optional_delivery && !fixtures.some(fixture => fixture.id === route.id))
     .map(({ id, primary, signals }) => ({ id, signal: signals[0], router: "skill-router", selectedRoute: primary }));
@@ -85,13 +85,22 @@ export function optionalRoutingFixtures(manifest, selectedSkills, fixtures, prof
       { id: "daily_observability_capability_missing", signal: "Observability request", router: "operating-mode-router", selectedRoute: "skill-effectiveness-evaluation" },
     );
   }
+  // Missing review gates need a verified provider, never a change to closure.
+  if (selectedSkills.includes("review-router")) {
+    for (const gate of reviewRegistry.signal_selected_gates) {
+      if (selectedSkills.includes(gate)) continue;
+      routes.push({ id: "review_gate_" + gate, signal: "Required by observed review signals", router: "review-router", selectedRoute: gate });
+    }
+  }
   return routes.filter(route => selectedSkills.includes(route.router)).map(route => {
     const available = selectedSkills.includes(route.selectedRoute);
-    const daily = manifest.projection_packs.daily_delivery.skills.includes(route.selectedRoute);
+    const packs = manifest.projection_packs;
+    const provider = packs.daily_delivery.skills.includes(route.selectedRoute) ? "daily"
+      : packs.organizational_intelligence.skills.includes(route.selectedRoute) ? manifest.routing.adapter_capability_gate.daily_upgrade_profile : null;
     return {
       ...route,
       outcome: available ? "available" : "capability_missing",
-      recommendedProfile: available ? null : daily ? "daily" : manifest.routing.adapter_capability_gate.daily_upgrade_profile,
+      recommendedProfile: available ? null : provider,
       requiredSkills: available ? [route.selectedRoute] : [],
     };
   });

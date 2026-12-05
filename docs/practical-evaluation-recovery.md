@@ -194,6 +194,8 @@ With Node 24, use [`fixtures/pragmatic-evaluation/natural-use.mjs`](fixtures/pra
 It reuses the public application in [ASK-023](evaluation-task-catalog.md)
 (task revision 2). This is a separate practical case. The catalog question,
 scoring hints and private grading assets stay out of every trial.
+The shared application contract already asks for measurements. Timing the code
+alone cannot establish that ASK independently suggested the method.
 
 | Condition | Local instructions | Request |
 | --- | --- | --- |

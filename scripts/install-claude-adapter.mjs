@@ -3,6 +3,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmdirSy
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as lifecycle from "./installer-lifecycle.mjs";
+import { readReviewSignalGateMap } from "./ask-shared.mjs";
 import { skillAssets } from "./skill-assets.mjs";
 import { personalPromptTargetActive, withPersonalPromptTargetLock } from './ask-personal-prompt-target-lock.mjs';
 import { ADAPTER_RENDERER_METADATA, CLAUDE_RUNTIME_FILES } from "./adapter-runtime-inventory.mjs";
@@ -982,7 +983,7 @@ function resolveSelection(args) {
   args.requiredAssets = requiredAssets;
   args.initialProjectStateAssets = initialProjectStateAssets;
   args.runtimeDirectories = runtimeDirectories;
-  routingFixtures.push(...lifecycle.optionalRoutingFixtures(manifest, selectedSkills, routingFixtures, args.profile));
+  routingFixtures.push(...lifecycle.optionalRoutingFixtures(manifest, selectedSkills, routingFixtures, args.profile, readReviewSignalGateMap()));
   args.routingFixtures = routingFixtures;
   args.requiredSkills = requiredSkills;
   args.routerReachableSkills = skillsForRoutingFixtures(routingFixtures);

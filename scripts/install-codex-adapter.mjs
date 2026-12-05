@@ -5,7 +5,7 @@ import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as lifecycle from "./installer-lifecycle.mjs";
 import { skillAssets } from "./skill-assets.mjs";
-import { CODEX_PROMPT_CONTRACTS } from "./ask-shared.mjs";
+import { CODEX_PROMPT_CONTRACTS, readReviewSignalGateMap } from "./ask-shared.mjs";
 import { ADAPTER_RENDERER_METADATA, CODEX_RUNTIME_FILES } from "./adapter-runtime-inventory.mjs";
 import { codexCompactCanonicalContractForPaths, codexCompactProfileCanonicalPaths, codexDirectTriggersForPrompt, renderCodexCompactProfile } from "./codex-runtime-profile.mjs";
 import { personalPromptTargetActive, withPersonalPromptTargetLock } from "./ask-personal-prompt-target-lock.mjs";
@@ -827,7 +827,7 @@ function resolveCodexProjectionSelection({ profileName, skills = null, skipPromp
   const selectedSkills = [...(skills ?? requiredSkills)].sort();
   validateSkillNames(selectedSkills, [...manifest.skills].sort());
   validateSkillClosure({ selectedSkills, requiredSkills, profileName });
-  for (const fixture of lifecycle.optionalRoutingFixtures(manifest, selectedSkills, routingFixtures, profileName)) {
+  for (const fixture of lifecycle.optionalRoutingFixtures(manifest, selectedSkills, routingFixtures, profileName, readReviewSignalGateMap())) {
     routingFixtures.push({
       id: fixture.id, signal: fixture.signal, router: fixture.router, selected_route: fixture.selectedRoute,
       outcome: fixture.outcome, recommended_profile: fixture.recommendedProfile, required_skills: fixture.requiredSkills,

@@ -95,6 +95,9 @@ async function unitTests() {
   const first = recommendFromFacts({ inspection: baseInspection, adapter: "claude-code" });
   assert.equal(first.profile, "daily");
   assert.deepEqual(first.human_decisions, []);
+  const restricted = { inspection: baseInspection, adapter: "claude-code", requiredCapabilities: ["unknown-capability"] };
+  assert.equal(recommendFromFacts(restricted).profile, null, "do not suggest a pack when required support is unknown");
+  assert.equal(recommendFromFacts({ ...restricted, profile: "daily" }).profile, "daily", "keep explicit requests visible");
   const unavailableDaily = recommendFromFacts({ inspection: baseInspection, adapter: "codex" });
   assert.equal(unavailableDaily.profile, null);
   assert.deepEqual(unavailableDaily.human_decisions[0].options, ["implementation", "full"]);
@@ -155,6 +158,9 @@ async function integrationTests() {
       assert.equal((await verifySavedPlan(candidate, { target })).valid, true);
     }
     await assert.rejects(() => createAdoptionPlan({ target, adapter: "codex", requiredCapabilities: ["not-a-runtime-capability"] }), /unsupported or unknown/);
+    const unsupported = runNode(ASK_SETUP, ["recommend", "--target", target, "--adapter", "codex", "--require-capability", "lifecycle_hooks"]);
+    assert.match(unsupported.stdout, /lifecycle_hooks.*unsupported/u);
+    assert.doesNotMatch(unsupported.stdout, /daily/u);
     for (const suffix of [["--purpose"], ["--purpose", ""], ["--purpose", "--json"], ["--adapter"]]) {
       const result = runNode(ASK_SETUP, ["plan", "--target", target, "--adapter", "codex", ...suffix], { expected: [1] });
       assert.match(result.stderr, /requires an explicit/);

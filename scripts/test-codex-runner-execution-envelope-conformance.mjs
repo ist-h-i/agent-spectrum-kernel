@@ -823,6 +823,30 @@ Layer summary:
     }
   }
 
+  for (const accepted of [false, true]) {
+    const path = resolve(target, `.fixture-review-guidance-${accepted}.json`);
+    const review = structuredResult(accepted ? reviewResponse({}) : "No review evidence.", {
+      evidence_status: { missing: ["unconfirmed runtime behavior"] },
+      stop_reason: { status: "human_decision", details: ["pending choice"], stop_if: ["boundary unresolved"], human_decision_required: ["choose a boundary"] },
+      next_action: "compare alternatives",
+    });
+    writeFileSync(path, JSON.stringify(review));
+    const preview = runNode([
+      runner, "--target", target, "--prompt", "skill-review.md", "--mode", "review", "--gates-observed",
+      "--codex-bin", fakeCodex, "--output", `.agents/runs/review-guidance-${accepted}.md`,
+    ], { cwd: target, env: { ASK_FAKE_RESULT_PATH: path } });
+    assert.notEqual(preview.status, 0);
+    if (accepted) {
+      assert.match(preview.stdout, /Sensor status: pass/u);
+      assert.match(preview.stdout, /Decision needed: choose a boundary/u);
+      assert.match(preview.stdout, /Unverified: unconfirmed runtime behavior/u);
+      assert.match(preview.stdout, /Next: compare alternatives/u);
+    } else {
+      assert.match(preview.stdout, /ask-sensors rejected output/u);
+      assert.doesNotMatch(preview.stdout, /pending choice|choose a boundary|compare alternatives|unconfirmed runtime behavior/u);
+    }
+  }
+
   const generatedCommands = readFileSync(resolve(target, ".agents/commands/codex-exec.md"), "utf8");
   const generatedReviewCommand = generatedCommands
     .split("\n")
@@ -1335,6 +1359,7 @@ cp "$ASK_FAKE_RESULT_PATH" "$output"
   assert.equal(reviewStop.emission_class, "inline_required");
   assert.equal(reviewStop.envelope.stop_reason.status, "capability_missing");
   assert.ok(reviewStop.envelope.evidence_status.missing.includes("selected capability adr-review"));
+  assert.match(reviewStop.envelope.next_action, /organizational.*approval/u);
   assert.equal(reviewStop.envelope.review_decision, undefined, "a preflight stop is not a review decision");
   const preview = runNode([...reviewArgs, "--dry-run"], reviewOptions);
   assert.notEqual(preview.status, 0);
