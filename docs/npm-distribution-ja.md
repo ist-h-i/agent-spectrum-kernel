@@ -1,17 +1,17 @@
 # npm配布
 
 npmパッケージは、ASKのCLI・標準スキル・自己改善の実行処理を配布します。
-`npm install`の途中で利用者のプロジェクトを書き換える処理はありません。
+`npm install` はパッケージを追加します。この時点では、AIへの指示やスキルは利用先に配置されません。
 この手順の対象は `@hiroshi.inoue/agent-spectrum-kernel@1.1.0`、ライセンスは[MIT](../LICENSE)です。
 パッケージ版と、manifestの資産版、過去のpersonal-v1公開タグは区別します。
 
 ## 導入と保存先
 
-Node.js 24.x を用意し、利用先のプロジェクトで次の2行を実行します。ワークスペースには新しいディレクトリを指定してください。
+Node.js 24.x を用意し、利用先のプロジェクトのルートで次の2行を実行します。ワークスペースはプロジェクトの外に作ります。下の例では、プロジェクトと同じ親ディレクトリに新しいフォルダを作ります。導入元と導入先が入れ子になっていると適用できません。
 
 ```sh
 npm install @hiroshi.inoue/agent-spectrum-kernel@1.1.0
-npx --no-install ask init --workspace ./my-ask
+npx --no-install ask init --workspace ../my-ask
 ```
 
 ASK本体を変更して配布物を試す場合は、開発用チェックアウトで `npm pack` を実行し、生成した `.tgz` を別プロジェクトにインストールできます。
@@ -22,10 +22,34 @@ ASK本体を変更して配布物を試す場合は、開発用チェックア�
 既存の保存先は上書きしません。npmのキャッシュやnode_modulesから独立しているため、
 npmの更新やキャッシュ削除によって途中の評価や採用資産は消えません。
 
-アプリへの導入には、`ask --workspace /absolute/path/my-ask setup plan` で計画を作り、
-確認後に `setup apply` を使います。具体的なオプションとコマンドは
-[英語版の導入例](npm-distribution.md#plan-and-apply-installation)を参照してください。
-`ask doctor` は導入先を診断します。
+## プロジェクトに適用する
+
+通常の設計・開発・調査・文書作成・レビュー・検証には **`daily`** が向いています。知識の蓄積やスキルの評価、チームの開発手順の改善も行うなら **`organizational`** を選べます。毎回使うのは、依頼に必要な機能だけです。
+
+**初回導入**では、引き続き利用先のルートで実行します。Claude Codeを使う場合は `codex` を `claude-code` に置き換えてください。知識の蓄積や比較評価も行う場合は、`daily` を `organizational` に置き換えます。次の例ではnpm 1.1.0向けに `--profile daily` を明示しています。開発版のパッケージから初期化した場合、この指定を省けます。ASKの導入記録がなく、選んだツールが対応していれば、`daily` が候補になります。`setup recommend --target . --adapter codex` で候補だけを確認できます。
+
+```sh
+npx --no-install ask --workspace ../my-ask setup plan --target . \
+  --adapter codex --profile daily --output ../my-ask/state/setup-plan.json
+npx --no-install ask --workspace ../my-ask setup check --target . \
+  --plan ../my-ask/state/setup-plan.json
+npx --no-install ask --workspace ../my-ask setup apply --target . \
+  --plan ../my-ask/state/setup-plan.json --dry-run
+```
+
+上の3コマンドは利用先を変更しません。保存した計画で、構成、変更するファイル、保護する内容、利用できない機能を確認します。計画が古い場合、必須機能が使えない場合、手元の変更と競合する場合は、原因を解消してから利用先の外に別名で計画を作り直します。**内容を承認する場合だけ、次の2コマンドを実行してください。** 最初の `apply` が、指定した計画を書き込む承認になります。
+
+```sh
+npx --no-install ask --workspace ../my-ask setup apply --target . \
+  --plan ../my-ask/state/setup-plan.json
+npx --no-install ask --workspace ../my-ask doctor --target .
+```
+
+選んだツールで利用先を開き、「保存に失敗しても読み込み中の表示が消えない。直して」と依頼してみてください。[目的別の依頼例](prompt-recipes-ja.md#目的から選ぶ)もあります。`doctor` で導入状態を確認できても、AIが実際にスキルを読んだか、テストを実行したかは別に確認が必要です。
+
+**更新や個別設定**では、同じツールの選択を維持する場合、`--profile` と `--purpose` を両方省きます。個別に選んだスキルも引き継ぎます。計画には新しいファイル名を使い、以降のコマンドでも同じ名前を指定します。構成を明示すると、選択の変更を依頼したことになります。
+
+別のツールを追加する場合や導入状態が不明な場合は、`setup inspect --target .` で現状を調べ、必要に応じて対応する構成を明示します。[Codex](../adapters/codex/README.md)と[Claude Code](../adapters/claude-code/README.md)の個別インストーラーでは、従来の初期設定や `--skills` が使えます。個別指定には必要な依存先も含めてください。`--adapter kernel-only` はツール別の設定を含めず、共通部分を導入する計画を作ります。構成を選ぶこと、適用を承認すること、知識の保存を許可することは別々に判断します。
 
 ## 自己改善・共有・更新
 

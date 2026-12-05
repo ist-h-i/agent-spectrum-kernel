@@ -1,21 +1,24 @@
 # Agent Spectrum Kernel
 
-**Agent Spectrum Kernel (ASK) is a self-improvement platform for AI-driven development environments.** It helps you turn problems you encounter during development into evals for the skills and prompts your coding agents use.
+Agent Spectrum Kernel (ASK) helps coding agents choose how to investigate, implement and verify a change from your request and the project itself. Ask **“Fix the spinner that keeps running after a failed save.”** Look for the cause, the change, a check that reproduces the failure and any gaps. A button label change needs much less work.
 
-Suppose your agent reviews a change and misses a loading indicator that never clears. With finding intake enabled, you can save that observation, revise the review prompt, and choose a frontend state review from ASK’s **35 simulated engineering tasks**. The [eval catalog](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/docs/evaluation-task-catalog.md) also covers work such as diagnosing flaky CI and planning data migrations.
-
-Run the current and revised prompts on the same task with the same scoring criteria. Inspect what each review caught or missed, then decide which version to carry into the next real task.
+[Choose a task and see what to ask](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/docs/workflow-examples.md#choose-a-task) · [日本語](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/README.ja.md)
 
 ## Get started
 
-With Node.js 24.x, run these commands in your project:
+Choose **daily** for everyday design, development, investigation, documentation, review and verification. Choose **organizational** to also retain lessons across tasks, evaluate skills or improve team workflows. For a narrower setup or an explicit selection, see the [Codex](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/adapters/codex/README.md) and [Claude Code](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/adapters/claude-code/README.md) options.
+
+With Node.js 24.x, run these commands from the root of your project. Use a new workspace **outside** the project.
 
 ```sh
 npm install @hiroshi.inoue/agent-spectrum-kernel@1.1.0
-npx --no-install ask init --workspace ./my-ask
-npx --no-install ask --workspace ./my-ask evaluate task-list
+npx --no-install ask init --workspace ../my-ask
 ```
 
-[Set up your coding agent](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/docs/npm-distribution.md#plan-and-apply-installation) · [Run an improvement cycle](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/docs/supervised-instruction-loop.md) · [Example reports](https://github.com/ist-h-i/agent-spectrum-kernel/tree/main/docs/ai/reports/examples/) · [Japanese guide](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/README.ja.md)
+[Plan, check and approve the installation](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/docs/npm-distribution.md#plan-and-apply-installation) before starting a session in your project. Installing the npm package alone leaves your agent’s instructions unchanged. For a first installation, npm 1.1.0 needs an explicit profile. The development version proposes `daily` for a new Codex or Claude Code installation. On updates, omit the profile and purpose to retain your selection.
 
-Version 1.1.0 adds skills for mapping architecture and writing technical guides. The [worked example](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/docs/architecture/README.md) traces skill selection to the installation plan, source and tests. To regenerate the example, use a Git checkout with the referenced history.
+## Go further when it matters
+
+If two customers can book the last seat, ask **“Compare the two designs. Check for conflicting reservations in a model and in the running code. Leave the implementation unchanged.”** You can select methods, combine them and limit the scope. The [worked architecture example](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/docs/architecture/README.md) traces design decisions to code and tests. The [development examples](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/docs/engineering-experiments-ja.md) include the last-seat checks and repeated performance measurements.
+
+If reviews keep missing a failure, [compare a revised review skill](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/docs/supervised-instruction-loop.md) on the same [evaluation tasks](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/docs/evaluation-task-catalog.md). Inspect what each version caught or missed. You decide which cases to run and whether to apply a change. [Example reports](https://github.com/ist-h-i/agent-spectrum-kernel/tree/main/docs/ai/reports/examples/)

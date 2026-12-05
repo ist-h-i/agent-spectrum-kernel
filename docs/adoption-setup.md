@@ -19,12 +19,21 @@ Mac / Codex の使い捨て repository で導入・更新・復旧を確認す�
 
 ## 基本操作
 
-対象リポジトリは `--target` で明示します。
+ASKのチェックアウトから、別のリポジトリを `--target` に指定します。npmから導入するときは[パッケージの手順](npm-distribution-ja.md)を参照してください。
+
+| 目的 | 選び方 |
+| --- | --- |
+| 普段の設計・実装・調査・レビュー・検証 | 開発版では、初回に `--adapter codex` または `--adapter claude-code` を指定すると、対応していれば `daily` が候補になります。 |
+| 知識の蓄積、スキルの評価、組織での改善 | `--profile organizational` を指定します。記録や評価の実行には、それぞれの許可が必要です。 |
+| 用途の限定、個別の選択 | `inspect` で対応する構成を確認します。個別の `--skills` 指定は[Codex](../adapters/codex/README.md)または[Claude Code](../adapters/claude-code/README.md)のインストーラーで行います。 |
+
+既存の構成と個別の選択を維持するには、同じツールを指定し、`--profile` と `--purpose` は両方省きます。すでに共通部分や別のツールがある場合、追加するツールの構成は明示してください。状態が不明なときは `inspect` で現状を確認し、初回と決めつけて導入しないでください。
+
+次は日常の開発を始める例です。候補の確認と計画の作成では、利用先は変わりません。
 
 ```bash
 node scripts/ask-setup.mjs inspect --target /path/to/project
-node scripts/ask-setup.mjs recommend --target /path/to/project --adapter codex --purpose implementation
-node scripts/ask-setup.mjs plan --target /path/to/project --adapter codex --profile implementation --json
+node scripts/ask-setup.mjs recommend --target /path/to/project --adapter codex
 ```
 
 plan を保存する場合、出力先は対象リポジトリの外側を指定してください。既存ファイルは上書きしません。
@@ -33,16 +42,17 @@ plan を保存する場合、出力先は対象リポジトリの外側を指定
 node scripts/ask-setup.mjs plan \
   --target /path/to/project \
   --adapter codex \
-  --profile implementation \
-  --output /tmp/ask-adoption-plan.json
+  --output /outside/project/ask-adoption-plan.json
 
 node scripts/ask-setup.mjs check \
   --target /path/to/project \
   --adapter codex \
-  --plan /tmp/ask-adoption-plan.json
+  --plan /outside/project/ask-adoption-plan.json
 ```
 
-Claude Code も同じ adoption-plan モデルを使います。adapter ごとの変更内容は既存 installer の projection から取得します。
+保存した計画の変更内容を確認し、[書き込み前の確認と適用](adoption-apply.md)に進みます。適用後に `doctor` で導入状態を確認したら、[普段の言葉で依頼](prompt-recipes-ja.md#目的から選ぶ)できます。
+
+Claude Codeでも同じ手順です。次の例では、用途をレビューに限定しています。
 
 ```bash
 node scripts/ask-setup.mjs recommend --target /path/to/project --adapter claude-code --purpose review
