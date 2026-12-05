@@ -36,10 +36,12 @@ A reminder to the author or a checksum alone cannot constrain both callers.
 ## Is any instruction still needed?
 
 Review one claim at a time, including steps that consume it. If the ASK CLI is
-available, list only the files in scope. This read-only command needs no intake.
+available, list only selected files that exist in the project. This example
+uses a Codex installation. For Claude Code use `.claude/skills/` and for the
+ASK source checkout use `skills/`. The read-only command needs no intake.
 
 ```sh
-printf '%s\n' '["AGENTS.md","skills/requirement-grill/SKILL.md"]' |
+printf '%s\n' '[".agents/skills/review-code-health/SKILL.md"]' |
   ask findings audit --project . --selection -
 ```
 
