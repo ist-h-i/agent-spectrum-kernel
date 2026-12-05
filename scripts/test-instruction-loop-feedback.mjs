@@ -107,3 +107,49 @@ test('case identity preserves existing long catalog labels and the summary byte 
   assert.equal(s.report_digest,canonicalDigest(oversized));assert.ok(Buffer.byteLength(JSON.stringify(s))<=32768);
   for(const id of ['', 'has space', 'path/label', 'a\nb', '非ASCII'])assert.throws(()=>feedbackModule.summarizeInstructionLoopEvaluation(reference(id)));
 });
+
+test('classification is one label at intake and when replaying saved feedback', () => {
+  const malformed = finding(1, ['instruction_gap']);
+  assert.throws(() => buildInstructionLoopFeedback({findings: [malformed]}), /unknown finding kind/);
+  const {feedback_digest, ...body} = buildInstructionLoopFeedback({findings: [finding(1)]});
+  const candidate = body.candidates[0];
+  candidate.kind = malformed.kind;
+  body.selected_id = candidate.id = canonicalDigest({kind: candidate.kind, summary: candidate.summary});
+  assert.throws(() => projectInstructionLoopObservation({...body, feedback_digest: canonicalDigest(body)}),
+    /unknown finding kind/);
+});
+
+test('B: structural work stays out of authoring; D: only verified simplifications enter comparison', () => {
+  const entry = (id, kind, status) => {
+    const item = finding(id, kind);
+    const {observation_id, repository_id, task_ids, evidence_refs, privacy} = item.observation;
+    item.observation = buildPersonalEvolutionObservation({
+      observation_id, repository_id, task_ids, evidence_refs, privacy, evidence_status: status,
+      correction: 'Keep one contract template in the output section.',
+      intended_mechanism: 'Remove duplicate fields in the process section.',
+      applicability: 'Requirement template only.', non_applicability: ['Owner approvals and verification.'],
+    });
+    return item;
+  };
+  const technical = ['refactor','replace_with_check','deterministic_failure','human_decision','protected_constraint']
+    .map((kind, i) => entry(i, kind, 'Verified'));
+  const work = buildInstructionLoopFeedback({findings: technical});
+  assert.equal(work.selected_id, null);
+  assert.deepEqual(Object.fromEntries(work.candidates.map(c => [c.kind, c.destination])), {
+    refactor:'backlog', replace_with_check:'check', deterministic_failure:'check',
+    human_decision:'human_review', protected_constraint:'preserve'
+  });
+  for (const kind of ['instruction_removal','instruction_consolidation']) {
+    const good = entry(10, kind, 'Verified');
+    const mixed = buildInstructionLoopFeedback({findings: [good, entry(11,kind,'Unknown')]});
+    assert.equal(mixed.selected_id, null);
+    assert.throws(() => projectInstructionLoopObservation(mixed), /no instruction candidate/);
+    const feedback = buildInstructionLoopFeedback({findings:[...technical,good]});
+    const projected = projectInstructionLoopObservation(feedback);
+    assert.equal(projected.selected.kind, kind);
+    assert.equal(feedback.authority_implied, false);
+    const {feedback_digest, ...body} = structuredClone(feedback);
+    body.candidates.find(c => c.id === body.selected_id).evidence[0].evidence_status = 'Hypothesis';
+    assert.throws(() => projectInstructionLoopObservation({...body, feedback_digest:canonicalDigest(body)}));
+  }
+});

@@ -63,3 +63,28 @@ test('an authored no-op ends the bounded operation without inventing an evaluati
   assert.equal(s.operation_status,'completed');assert.equal(s.final.outcome,'no_change');assert.equal(s.pending_gate,null);
   assert.equal(s.completed_trials,0);assert.equal(existsSync(f.profile.candidateRoot),false);assert.equal(existsSync(f.profile.practical.root),false);
 });
+
+test('result-only ablation shows unknown exposure even when both checks pass, and can be deferred', async t => {
+  const f = componentLoopFixture(t), profile = f.profile;
+  profile.normal.target = profile.policy.normal_target = null;
+  profile.candidate = { composition: { excludedStableIds: [f.rootAsset.stable_id] } };
+  profile.practical.ablation = { asset: f.rootComponent.files[0].target, change: 'remove', decision_rule: 'Hold without read evidence.' };
+  writeFileSync(f.profilePath, JSON.stringify(profile));
+  writeFileSync(f.configPath, JSON.stringify(createComponentInstructionLoopConfiguration(f.profilePath)));
+  const options = { root: join(f.workspaceRoot, 'operation'), profilePath: f.profilePath, configPath: f.configPath, maxCycles: 1 };
+  const run = extra => advanceInstructionLoopOperation({ ...options, ...extra });
+  const pending = await run();
+  await assert.rejects(run({ ablationRecord: {} }), /pending ablation/);
+  const result = await run({ decision: approve(pending) });
+  assert.equal(result.status, 'awaiting_result_review');
+  const review = result.pending_gate.packet.ablation_review;
+  assert.equal(review.ablation.decision_rule, profile.practical.ablation.decision_rule);
+  assert.deepEqual(review.attempts.map(a => a.reported_outcome), ['pass', 'pass']);
+  assert.deepEqual(review.pairs[0].outcomes, ['unknown', 'unknown']);
+  assert.equal(review.cases[0].matched_pairs, 0);
+  const checked = await run({ ablationRecord: { items: [] } });
+  assert.deepEqual(checked.pending_gate, result.pending_gate);
+  const deferred = await run({ decision: { ...approve(checked), disposition: 'deferred', reason: 'No read evidence.' } });
+  assert.deepEqual(deferred.pending_gate, result.pending_gate);
+  assert.equal(deferred.application, null);
+});

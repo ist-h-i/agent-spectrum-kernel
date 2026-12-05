@@ -75,9 +75,8 @@ export function retainAdapterSelection(args, state, profiles, manifest) {
 // closure so a route can never select itself in an older or custom installation.
 export function optionalDeliveryRoutes(manifest, selectedSkills, fixtures) {
   if (!selectedSkills.includes("skill-router")) return [];
-  const ids = ["architecture_model", "engineering_documentation", "code_and_design_visualization", "executable_spec_setup"];
   return manifest.routing.default_routes
-    .filter(route => ids.includes(route.id) && !fixtures.some(fixture => fixture.id === route.id))
+    .filter(route => route.optional_delivery === true && !fixtures.some(fixture => fixture.id === route.id))
     .map(({ id, primary, signals }) => {
       const available = selectedSkills.includes(primary);
       return {

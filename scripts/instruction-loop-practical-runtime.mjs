@@ -18,7 +18,7 @@ import {fullInstructionInventory,compareFullInstructionContext} from './instruct
 import {selectInstructionLoopCases} from './instruction-loop-case-selection.mjs';
 import {projectInstructionLoopObservation} from './instruction-loop-feedback.mjs';
 import {createPracticalEvaluationCommandRuntime} from './instruction-loop-command-runtime.mjs';
-import {advancePracticalEvaluation,inspectPracticalEvaluation} from './practical-evaluation-runner.mjs';
+import {advancePracticalEvaluation,inspectPracticalEvaluation,validatePracticalAblation} from './practical-evaluation-runner.mjs';
 import {readRunJournal} from './instruction-run-journal.mjs';
 import {assertIsolatedEvaluationJob} from './practical-isolated-grade-continuation.mjs';
 import {inspectSourceApplication,readSourceApplicationRequest,claimSourceApplication,completeSourceApplication,validateSourceApplicationOwner,verifyRetainedSourceApplication} from './instruction-loop-source-application.mjs';
@@ -27,7 +27,7 @@ const stages=['generate','register','select','plan','apply','version','cleanup',
 const sourceNames=['instruction-source-version.mjs','instruction-loop-measured-adoption.mjs','practical-challenge-worker.mjs','practical-challenge-evaluation.mjs','practical-session-usage.mjs','instruction-projection-paths.mjs','instruction-loop-reference-preparation.mjs','instruction-loop-reference-evidence.mjs','practical-grade-report-revision.mjs','practical-retained-grade-report.mjs','practical-grade-supplement.mjs','practical-grade-source-binding.mjs','instruction-loop-host-scoring.mjs','instruction-loop-reference-scoring-runtime.mjs','instruction-loop-artifact.mjs','instruction-loop-fixed-scoring.mjs','instruction-loop-fixed-scoring.py','instruction-loop-provider-policy.mjs','instruction-loop-practical-runtime.mjs','practical-reporting-grader.mjs','practical-primary-grading.mjs','practical-host-reporting-policy.mjs','practical-reporting-policy.mjs','practical-saved-command-observation.mjs','instruction-loop-native-host.mjs','instruction-loop-full-candidate.mjs','instruction-loop-retained-authoring.mjs','ask-benchmark-stable-file.mjs','ask-benchmark-atomic-publication.mjs','practical-codex-adapter.mjs','ask-user-comparison.mjs',
   'instruction-loop-feedback.mjs','instruction-loop-result-disposition.mjs','ask-personal-evolution-observation.mjs','instruction-loop-case-selection.mjs','instruction-loop-normal-owner-worker.mjs',
   'instruction-loop-assets.mjs','instruction-loop-source-binding.mjs','instruction-loop-source-application.mjs','instruction-environment.mjs','instruction-environment-compiler.mjs',
-  'practical-evaluation-runner.mjs','practical-initialization-clearance.mjs','practical-quality-observation.mjs','practical-evaluation-worker.mjs','practical-evaluation-assessor.mjs','instruction-evaluation-recovery.mjs',
+  'practical-ablation.mjs','practical-evaluation-runner.mjs','practical-initialization-clearance.mjs','practical-quality-observation.mjs','practical-evaluation-worker.mjs','practical-evaluation-assessor.mjs','instruction-evaluation-recovery.mjs',
   'practical-isolated-grade-continuation.mjs','practical-isolated-grade-continuation-cli.mjs','instruction-loop-command-runtime.mjs','instruction-run-journal.mjs','ask-pragmatic-evaluation-report.mjs','content-addressed-store.mjs','asset-registry.mjs','codex-exec-runner.mjs'];
 const pin=path=>({path,digest:hash(readStableBytes(path,'practical runtime input',16*1024*1024))});
 export function fullPracticalControllerPins(){return [...new Map([...new Set([...sourceNames,'supervised-instruction-loop.mjs'])].map(name=>pin(join(import.meta.dirname,name))).concat(practicalReportingGraderPins()).map(p=>[p.path,p])).values()];}
@@ -63,6 +63,61 @@ function checkedProfile(definition){
 }
 function save(path,value){writeCanonicalJsonNoReplace({outputPath:path,artifact:value,label:'Full practical lifecycle result',maximumBytes:16*1024*1024});}
 function selectionPath(p){return join(p.stateRoot,'practical-selection.json');}
+// Called after compareFullInstructionContext and exact environment verification.
+// Keep every file in the actual trial, including regenerated Full bindings.
+function checkAblationInputs(p, conditions, cases) {
+  const { ablation, conditions: configured } = p.practical;
+  validatePracticalAblation({ ablation, conditions });
+  assert.ok(!cases.some(c => c.challenge), 'ablation requires a single task trace, staged challenges are unsupported');
+  assert.equal(canonicalDigest(configured.baseline), canonicalDigest(configured.candidate), 'ablation requires the same task invocation');
+  const full = p.kind === 'full_practical_instruction_loop_profile_v1';
+  const canonical = path => full ? path.replace(/^\.agents\/skills\//u, 'skills/') : path;
+  const asset = canonical(ablation.asset);
+  if (full) {
+    assert.equal(ablation.change, 'simplify', 'use Component for Skill removal');
+    assert.ok(p.generator.skills.some(id => asset === 'skills/' + id || asset.startsWith('skills/' + id + '/')),
+      'Full ablation needs a selected Skill');
+  }
+  const target = path => canonical(path) === asset || canonical(path).startsWith(asset + '/');
+  const inventories = conditions.map(c => c.files.map(({target, digest, mode}) => ({target, digest, mode})));
+  const [before, after] = inventories.map(files => files.filter(f => target(f.target)));
+  assert.ok(before.length && (ablation.change === 'remove' ? !after.length
+    : after.length && canonicalDigest(before) !== canonicalDigest(after)), 'ablation target missing, unchanged or wrong operation');
+  if (full) for (const files of [before, after]) {
+    const projection = prefix => files.filter(f => f.target.startsWith(prefix)).map(f => [canonical(f.target), f.digest]);
+    assert.deepEqual(projection('skills/'), projection('.agents/skills/'), 'Full ablation Skill mirrors differ');
+  }
+  const derived = path => full && (path.startsWith('.agents/prompts/')
+    || ['.agent-spectrum-kernel/install-state.json', '.agent-spectrum-kernel/codex-install-state.json'].includes(path));
+  const [left, right] = inventories.map(files => files.filter(f => !target(f.target) && !derived(f.target)));
+  assert.deepEqual(left, right, 'ablation changed unrelated instruction files');
+
+  // Reporting commands also pin public files. Check their private inputs
+  // separately, before the command mixes both sets of pins.
+  const withheld = new Set();
+  for (const c of cases) {
+    for (const pin of c.grader?.pins ?? []) withheld.add(pin.digest);
+    if (c.reporting_grader) for (const key of ['requirements', 'evidence_map', 'verification_contract']) {
+      withheld.add(c.reporting_grader.config[key].digest);
+    }
+  }
+  for (const files of inventories) assert.ok(files.every(f => !withheld.has(f.digest)),
+    'ablation public input contains a grader pin in the instruction environment');
+
+  // A changed instruction cannot remain under a different name in the
+  // opposite arm. Unchanged helpers can legitimately belong to several Skills.
+  for (const [arm, other] of [[before, inventories[1]], [after, inventories[0]]]) {
+    const byPath = new Map(other.map(f => [f.target, f.digest]));
+    const exposed = new Set(byPath.values());
+    for (const {target, digest} of arm) {
+      withheld.add(digest);
+      if (byPath.get(target) !== digest) assert.ok(!exposed.has(digest), 'ablation target content copied across conditions');
+    }
+  }
+  for (const c of cases) assert.ok(c.files.every(f => !target(f.target) && !withheld.has(f.digest)),
+    'ablation public input contains the target or a grader pin');
+}
+
 export function prepareFullPracticalInstructionSelection(p,job){
   assert.ok(p.kind==='full_practical_instruction_loop_profile_v1'||!p.practical.cases.some(c=>c.reporting_grader),'reporting grader requires Full practical profile');
   const fairness=p.kind==='full_practical_instruction_loop_profile_v1'?compareFullInstructionContext({baselineRoot:p.practical.baselineRoot,candidateRoot:job.input.candidate.full_root,skills:p.generator.skills,reviewFindingContract:p.generator.reviewFindingContract}):
@@ -84,6 +139,7 @@ export function prepareFullPracticalInstructionSelection(p,job){
   });
   const cases=selected.case_ids.map(id=>{const spec=p.practical.cases.find(c=>c.id===id),catalog=job.input.catalog.find(c=>c.id===id);assert.ok(spec,'selected case missing public local configuration');
     assert.equal(canonicalDigest(spec.files.map(({target,digest})=>({target,digest}))),catalog.public_input_digest,'case file inventory differs from approved catalog');return spec;});
+  if (p.practical.ablation !== undefined) checkAblationInputs(p, conditions, cases);
   const worker=join(import.meta.dirname,'practical-evaluation-worker.mjs'),settingsPath=join(p.stateRoot,'practical-worker-settings.json');
   const gradedCases=cases.map((c,index)=>c.reporting_grader?{...c,grader:createPracticalReportingGraderCommand({
     settingsPath:join(p.stateRoot,'reporting-grader-'+index+'-settings.json'),spec:c,conditions,evidenceKind:p.practical.evidence_kind})}:c);
@@ -104,6 +160,7 @@ export function prepareFullPracticalInstructionSelection(p,job){
     const assessor=join(import.meta.dirname,'practical-evaluation-assessor.mjs'),settingsPin=pin(settings);
     runtime.commands.assess={argv:[process.execPath,assessor,settings,settingsPin.digest],pins:[settingsPin,pin(assessor),...providerPins],model_calls:p.practical.assessor.kind!=='fixture'};}
   const plan={kind:'practical_evaluation_plan_v1',id:p.policy.id,goal:feedback.goal,runtime_digest:canonicalDigest(runtime),evidence_kind:p.practical.evidence_kind,
+    ...(p.practical.ablation === undefined ? {} : {ablation:p.practical.ablation}),
     conditions:conditions.map(({id,context})=>({id,context})),cases:cases.map(({id,task_ref,input_ref,success_criteria_ref})=>({id,task_ref,input_ref,success_criteria_ref,
       public_input_digest:job.input.catalog.find(c=>c.id===id).public_input_digest})),repetitions:p.policy.repetitions,recovery:p.practical.recovery,global_context:p.practical.global_context};
   const value={...selected,source_request_digest:canonicalDigest(job),source_profile_digest:canonicalDigest(p),full_context_comparison:fairness,practical_plan:plan,practical_plan_digest:canonicalDigest(plan),

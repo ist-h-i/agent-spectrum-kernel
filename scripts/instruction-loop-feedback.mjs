@@ -8,10 +8,22 @@ import {fixedPointReferenceSummary,validateFixedPointReferenceSummary} from './i
 import { validatePersonalEvolutionObservation } from './ask-personal-evolution-observation.mjs';
 
 const destinations = {
-  instruction_gap: 'instruction', deterministic_failure: 'check',
+  instruction_gap: 'instruction', instruction_removal: 'instruction', instruction_consolidation: 'instruction',
+  deterministic_failure: 'check', replace_with_check: 'check',
+  human_decision: 'human_review', protected_constraint: 'preserve',
   project_fact: 'context', design_decision: 'adr', documentation_gap: 'documentation',
   one_off: 'task_local', accepted_risk: 'accepted_risk', refactor: 'backlog',
 };
+function destinationFor(kind) {
+  assert.ok(typeof kind === 'string' && Object.hasOwn(destinations, kind), 'unknown finding kind');
+  return destinations[kind];
+}
+// Keep an unverified simplification visible for investigation, outside authoring.
+// The existing instruction_gap route may still propose a hypothesis for testing.
+function canProposeInstruction(candidate) {
+  return candidate.destination === 'instruction' && (candidate.kind === 'instruction_gap'
+    || candidate.evidence.every(e => e.evidence_status === 'Verified'));
+}
 export function assertPublicInstructionSummary(value) {
   assert.ok(typeof value === 'string' && value.trim() && value.length <= 8192
     && !/(?:\b(?:token|secret|password|credential)[\w-]*\s*[=:]|\/(?:Users|home|private|var\/folders)\/|file:\/\/)/iu.test(value),
@@ -25,14 +37,14 @@ export function buildInstructionLoopFeedback({ findings }) {
     assert.deepEqual(Object.keys(f).sort(), ['kind', 'observation', 'severity', 'tags']);
     const o = validatePersonalEvolutionObservation(f.observation);
     assert.ok(!seen.has(o.observation_digest), 'duplicate observation'); seen.add(o.observation_digest);
-    assert.ok(Object.hasOwn(destinations, f.kind), 'unknown finding kind');
+    const destination = destinationFor(f.kind);
     assert.ok(Number.isSafeInteger(f.severity) && f.severity >= 1 && f.severity <= 3);
     assert.ok(Array.isArray(f.tags) && f.tags.length <= 32 && new Set(f.tags).size === f.tags.length);
     for (const tag of f.tags) assert.match(tag, /^[a-zA-Z0-9._-]{1,80}$/u);
     const summary = { correction: o.correction, intended_mechanism: o.intended_mechanism,
       applicability: o.applicability, non_applicability: o.non_applicability };
     const key = canonicalDigest({ kind: f.kind, summary });
-    const group = groups.get(key) ?? { id: key, kind: f.kind, destination: destinations[f.kind], summary,
+    const group = groups.get(key) ?? { id: key, kind: f.kind, destination, summary,
       evidence: [], tags: [], severity: 0, occurrences: 0 };
     group.evidence.push({ observation_digest: o.observation_digest, evidence_status: o.evidence_status,
       evidence_digests: o.evidence_refs.map(r => r.digest).sort() });
@@ -43,7 +55,7 @@ export function buildInstructionLoopFeedback({ findings }) {
   const candidates = [...groups.values()].sort((a, b) => b.severity - a.severity
     || b.occurrences - a.occurrences || a.id.localeCompare(b.id));
   for (const c of candidates) c.evidence.sort((a, b) => a.observation_digest.localeCompare(b.observation_digest));
-  const selected = candidates.find(c => c.destination === 'instruction') ?? null;
+  const selected = candidates.find(canProposeInstruction) ?? null;
   const body = { kind: 'instruction_loop_feedback_v1', candidates, selected_id: selected?.id ?? null,
     goal: selected ? selected.summary.correction : 'No instruction change selected; route the listed work to its narrowest destination.',
     tags: selected?.tags ?? [], raw_logs_included: false, authority_implied: false };
@@ -139,7 +151,7 @@ export function projectInstructionLoopObservation(observation) {
     const ids = new Set();
     for (const c of body.candidates) {
       assert.deepEqual(Object.keys(c).sort(), ['destination', 'evidence', 'id', 'kind', 'occurrences', 'severity', 'summary', 'tags']);
-      assert.ok(Object.hasOwn(destinations, c.kind)); assert.equal(c.destination, destinations[c.kind]);
+      assert.equal(c.destination, destinationFor(c.kind));
       assert.deepEqual(Object.keys(c.summary).sort(), ['applicability', 'correction', 'intended_mechanism', 'non_applicability']);
       for (const k of ['applicability', 'correction', 'intended_mechanism']) assertPublicInstructionSummary(c.summary[k]);
       assert.ok(Array.isArray(c.summary.non_applicability) && c.summary.non_applicability.length > 0 && c.summary.non_applicability.length <= 32);
@@ -165,7 +177,7 @@ export function projectInstructionLoopObservation(observation) {
     const selected = body.candidates.find(c => c.id === body.selected_id);
     assert.equal(selected?.destination, 'instruction');
     const ordered = [...body.candidates].sort((a, b) => b.severity - a.severity || b.occurrences - a.occurrences || a.id.localeCompare(b.id));
-    assert.equal(body.selected_id, ordered.find(c => c.destination === 'instruction').id, 'feedback selection drift');
+    assert.equal(body.selected_id, ordered.find(canProposeInstruction)?.id, 'feedback selection drift');
     assert.equal(body.goal, selected.summary.correction); assert.equal(canonicalDigest(body.tags), canonicalDigest(selected.tags));
     assertPublicInstructionSummary(body.goal);
     for (const v of [selected.summary.correction, selected.summary.intended_mechanism, selected.summary.applicability,

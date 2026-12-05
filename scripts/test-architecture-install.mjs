@@ -224,3 +224,38 @@ test('requesting an expanded profile preserves disabled runtime surfaces and set
     verifySettings();
   }
 });
+
+test('experiment routes are optional and follow the actual selection on both adapters', async () => {
+  const manifest = JSON.parse(readFileSync(new URL('../manifest.json', import.meta.url)));
+  const routes = {
+    problem_framing: 'requirement-grill', prototype_comparison: 'grill-design',
+    model_or_runtime_check: 'test-first-verification', measured_iteration: 'doubt-driven-development',
+  };
+  for (const build of [(await import('./install-codex-adapter.mjs')).buildCodexProjectionPlan,
+    (await import('./install-claude-adapter.mjs')).buildClaudeProjectionPlan]) {
+    const review = build({ profileName: 'review' });
+    const skills = [...new Set([...(review.skills ?? review.selectedSkills), 'skill-router'])];
+    for (const profileName of ['review','daily','organizational']) {
+      const plan = build(profileName === 'review' ? { profileName, skills } : { profileName });
+      const selected = plan.skills ?? plan.selectedSkills;
+      for (const [id, skill] of Object.entries(routes)) {
+        const route = manifest.routing.default_routes.find(r => r.id === id);
+        assert.equal(route?.primary, skill);
+        assert.ok(route.signals.some(s => /[ぁ-ん]/u.test(s)));
+        assert.ok(selected.includes('skill-router'));
+        if (profileName === 'review') assert.equal(selected.includes(skill), skill === 'test-first-verification');
+        const fixture = plan.routingFixtures.find(r => r.id === id);
+        assert.equal(fixture?.outcome, selected.includes(skill) ? 'available' : 'capability_missing', id);
+        if (!selected.includes(skill)) {
+          assert.deepEqual(fixture.requiredSkills ?? fixture.required_skills, []);
+          assert.equal(fixture.recommendedProfile ?? fixture.recommended_profile, 'daily');
+          assert.ok(manifest.projection_packs.daily_delivery.skills.includes(skill));
+        }
+      }
+      if (profileName === 'daily') {
+        assert.ok(!selected.includes('skill-effectiveness-evaluation'));
+        assert.ok(!selected.includes('review-finding-compiler'));
+      }
+    }
+  }
+});

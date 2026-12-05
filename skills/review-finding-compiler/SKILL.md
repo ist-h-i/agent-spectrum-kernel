@@ -34,14 +34,14 @@ This skill sits after review gates. It does not replace `review-router`, `review
 
 2. Classify the finding.
    - Review layer: domain, architecture, design, logic, output quality, verification, maintainability, mechanical, adversarial risk, evidence.
-   - Trigger signal and repeat pattern.
+   - Group independent incidents, corrections and findings by the broken promise and admitting boundary. Keep the trigger, valid exception and repeat pattern.
    - False-positive risk and suppression condition.
 
 3. Route by prevention target.
    - Domain/business rules -> `review-to-rule-compiler`.
    - Implementation shape -> `engineering-pattern-ledger`.
    - Evidence expectation -> `verification-pattern-ledger`.
-   - Mechanically detectable issue -> validation script, lint, test, or CI check proposal.
+   - For technical prevention, weigh a single owner/data shape, a narrower type or API, a static check, then a behavioral test against change and maintenance cost. Give the selected owner an action, historical failure and valid control. Use guidance for residual judgment.
    - Non-blocking work -> `improvement-ledger`.
    - Review guidance -> `review-rule-ledger` or `review-context-generation`.
 
@@ -50,7 +50,7 @@ This skill sits after review gates. It does not replace `review-router`, `review
    - Record human authority and rule lifecycle/conflict in separate fields.
    - Do not promote `Hypothesis` to a rule or check.
 
-5. Write or update the review rule entry with current blocker policy, suppression, staleness trigger, and owner.
+5. Propose only the selected follow-up. Write a review rule only when authorized and still needed. Retire duplicate guidance only after the active check rejects the old failure and accepts the valid control.
 
 ## Output
 

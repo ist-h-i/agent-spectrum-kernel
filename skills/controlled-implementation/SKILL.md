@@ -111,7 +111,7 @@ Use `test-first-verification` when behavior needs proof or a bug/regression is i
 
 5. Run focused checks.
 
-Run the narrowest relevant check first. Then run broader checks proportional to risk.
+Start with the discriminating check. For a prevention change, replay the previous violation and a valid neighbor, then verify the active path before removing covered reminders. Broaden checks with risk.
 
 6. Complete the Implementation Contract with implementation-only facts, then inspect the final diff.
 

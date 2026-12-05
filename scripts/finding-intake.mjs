@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {existsSync,mkdirSync,readdirSync,realpathSync,readFileSync,readSync,writeFileSync} from 'node:fs';
 import {resolve,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {canonicalDigest,assertNoSymlinkPathSegments,readJsonFileStrict,writeCanonicalJsonNoReplace,parseJsonRejectDuplicateKeys} from './content-addressed-store.mjs';
+import {readStableBytes,canonicalDigest,assertNoSymlinkPathSegments,readJsonFileStrict,writeCanonicalJsonNoReplace,parseJsonRejectDuplicateKeys} from './content-addressed-store.mjs';
 import {assertPublicInstructionSummary,buildInstructionLoopFeedback} from './instruction-loop-feedback.mjs';
 import {buildPersonalEvolutionObservation} from './ask-personal-evolution-observation.mjs';
 const MAX=32768, DIGEST=/^sha256:[a-f0-9]{64}$/u;
@@ -99,12 +99,43 @@ export function captureReviewFindings(project,result,executionId){
   evidence_status:'Hypothesis',disposition:'open',related_to:[],supersedes:null}));
  return {status:'recorded',events:events.map(e=>({status:e.status,event_id:e.record.event_id}))};
 }
+// Explicit file list only. A repeated paragraph is a review lead, never authority
+// to edit either source. Keep the text (including examples) out of the report.
+export function auditInstructions(project, paths) {
+  assert.ok(Array.isArray(paths) && paths.length && paths.length <= 64
+    && new Set(paths).size === paths.length, 'select 1–64 distinct instruction files');
+  const root = realpathSync(resolve(project));
+  const blocks = new Map();
+  for (const path of paths) {
+    assert.ok(typeof path === 'string' && /\.(?:md|mdc|txt)$/iu.test(path)
+      && !/[\\:\x00-\x1f]/u.test(path) && path.split('/').every(p => p && p !== '.' && p !== '..'),
+      'expected a project-relative instruction file');
+    const bytes = readStableBytes(join(root, path), 'instruction source', 256 * 1024);
+    const lines = new TextDecoder('utf-8', { fatal: true }).decode(bytes).split(/\r?\n/u);
+    let start = 0;
+    for (let i = 0; i <= lines.length; i++) {
+      if (i < lines.length && lines[i].trim() && !/^\s*(?:```|~~~)/u.test(lines[i])) continue;
+      const block = lines.slice(start, i).join('\n').trim();
+      if (block.length >= 24) {
+        const digest = canonicalDigest(block);
+        if (!blocks.has(digest)) blocks.set(digest, []);
+        blocks.get(digest).push({ path, line: start + 1 });
+      }
+      start = i + 1;
+    }
+  }
+  const duplicates = [...blocks].filter(([,locations]) => locations.length > 1)
+    .map(([digest, locations]) => ({ digest, locations }));
+  return { kind: 'ask_instruction_overlap_v1', duplicates, authority_implied: false };
+}
+
 export function runFindingIntake(args){
  const [command,...rest]=args,flags={};assert.equal(rest.length%2,0,'named options required');
  for(let i=0;i<rest.length;i+=2){assert.ok(['--project','--repository-id','--event','--selection','--output'].includes(rest[i])&&!Object.hasOwn(flags,rest[i]),'unknown or duplicate option');flags[rest[i]]=rest[i+1];}
- const expected={init:['--project','--repository-id'],capture:['--project','--event'],list:['--project'],feedback:['--project','--selection','--output']}[command];assert.ok(expected,'expected init|capture|list|feedback');assert.deepEqual(Object.keys(flags).sort(),expected.sort(),'invalid command options');
+ const expected={audit:['--project','--selection'],init:['--project','--repository-id'],capture:['--project','--event'],list:['--project'],feedback:['--project','--selection','--output']}[command];assert.ok(expected,'expected audit|init|capture|list|feedback');assert.deepEqual(Object.keys(flags).sort(),expected.sort(),'invalid command options');
  const input=p=>{if(p!=='-')return readJsonFileStrict(resolve(p),'finding input',MAX);const data=Buffer.alloc(MAX+1);let total=0,n;while(total<data.length&&(n=readSync(0,data,total,data.length-total,null))>0)total+=n;assert.ok(total<=MAX,'input too large');return parseJsonRejectDuplicateKeys(data.subarray(0,total),'finding input');};
  let result;
+ if(command==='audit')result=auditInstructions(flags['--project'],input(flags['--selection']));
  if(command==='init')result=initializeFindingIntake(flags['--project'],flags['--repository-id']);
  if(command==='capture')result=captureFinding(flags['--project'],input(flags['--event']));
  if(command==='list')result={kind:'ask_finding_inventory_v1',events:listFindings(flags['--project'])};

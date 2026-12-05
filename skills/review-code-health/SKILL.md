@@ -73,11 +73,7 @@ Security boundary: this skill can identify evidence-backed vulnerability and sec
    - Unsupported safety, readiness, performance, or reliability claims are downgraded inline. Select `evidence-ledger` only when the shared contract activates a formal audit.
    - Risky external action requires `risk-gate`.
 
-7. Produce AI-rule feedback only when evidence supports it.
-   - Name whether the finding should become an AI implementation rule, review checklist item, validation check, lint/test/check, project overlay update, or no rule.
-   - Prefer validation/lint/test/check for mechanically detectable patterns.
-   - Prefer project overlay for project-specific patterns.
-   - Prefer Skill or review checklist updates for reusable agent behavior.
+7. For recurring corrections, costly failures or an explicit audit of agent instructions and workflow steps, use [prevention and simplification](references/prevention.md). Prefer removing the cause at its owner. Preserve human decisions and required checks. A small local repair needs no extra workflow.
 
 ## Output
 

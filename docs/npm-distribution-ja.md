@@ -15,6 +15,7 @@ npx --no-install ask init --workspace ./my-ask
 ```
 
 ASK本体を変更して配布物を試す場合は、開発用チェックアウトで `npm pack` を実行し、生成した `.tgz` を別プロジェクトにインストールできます。
+[設計・検証・改善の実行例](engineering-experiments-ja.md)は、この変更を含む開発版で試せます。
 
 作成されるフォルダには、実行コードと標準資産の `source/`、候補・評価・版管理のための
 `state/`、版と保存先を記録した `.ask-workspace.json` が入ります。GitやGitHubアカウントは不要です。

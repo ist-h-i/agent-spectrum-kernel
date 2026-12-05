@@ -1278,14 +1278,13 @@ function assertCodexInstallClosed(name, target) {
     }
   }
 
-  // These optional delivery capabilities are available in daily. Knowledge,
-  // adoption and observability still require the organizational profile.
-  const dailyRoutes = new Map([
-    ["architecture_model", "architecture-modeling"],
-    ["engineering_documentation", "engineering-documentation-generation"],
-    ["code_and_design_visualization", "code-visualization"],
-    ["executable_spec_setup", "spec-driven-development"],
-  ]);
+  // Verify the recommended pack actually supplies the declared target.
+  // Knowledge, adoption and observability still require organizational.
+  const manifest = JSON.parse(readFileSync(resolve(repoRoot, "manifest.json"), "utf8"));
+  const dailySkills = new Set(manifest.projection_packs.daily_delivery.skills);
+  const dailyRoutes = new Map(manifest.routing.default_routes
+    .filter(route => route.optional_delivery && dailySkills.has(route.primary))
+    .map(route => [route.id, route.primary]));
   for (const fixture of state.skill_closure?.routing_fixtures ?? []) {
     if (fixture.outcome === "capability_missing") {
       const dailySkill = dailyRoutes.get(fixture.id);

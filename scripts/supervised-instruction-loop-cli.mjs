@@ -20,6 +20,12 @@ try{
   while(args.length){const key=args.shift();assert.match(key,/^--[a-z-]+$/u);assert.equal(options[key],undefined,'duplicate argument');
     options[key]=['--allow-model-calls','--request-restore'].includes(key)?true:args.shift();}
   assert.ok(options['--root']||command==='readiness');const root=options['--root']?resolve(options['--root']):null;
+  let ablationRecord = null;
+  if (Object.hasOwn(options, '--ablation-record')) {
+    assert.ok(['advance', 'operate'].includes(command) && options['--ablation-record'], 'expected a private ablation record path');
+    ablationRecord = readInstructionLoopJson(resolve(options['--ablation-record']));
+    assert.ok(ablationRecord && typeof ablationRecord === 'object' && !Array.isArray(ablationRecord), 'expected a private ablation record');
+  }
   if(command==='readiness'){
     assert.deepEqual(Object.keys(options),['--profile']);assert.ok(options['--profile'],'--profile required');
     console.log(JSON.stringify(inspectInstructionLoopReadiness(resolve(options['--profile'])),null,2));
@@ -107,12 +113,13 @@ try{
     console.log(JSON.stringify({...s,pending_packet_digest:s.pending_gate?canonicalDigest(s.pending_gate):null},null,2));
   }
   else if(command==='operate'){
-    assert.ok(Object.keys(options).every(k=>['--root','--profile','--config','--cycles','--allow-model-calls','--request-restore','--decision','--packet','--reason','--assessment','--feedback','--report-revision'].includes(k)));
+    assert.ok(Object.keys(options).every(k=>['--root','--profile','--config','--cycles','--allow-model-calls','--request-restore','--decision','--packet','--reason','--assessment','--feedback','--report-revision','--ablation-record'].includes(k)));
     assert.ok(options['--profile']&&options['--config']);
     const decision=options['--decision']?{disposition:options['--decision'],packet_digest:options['--packet'],reason:options['--reason']}:null;
     assert.ok(decision||(!options['--packet']&&!options['--reason']));
     const result=await advanceInstructionLoopOperation({root,profilePath:options['--profile'],configPath:options['--config'],maxCycles:Number(options['--cycles']),
       modelCallsAuthorized:options['--allow-model-calls']===true,decision,requestRestore:options['--request-restore']===true,
+      ablationRecord,
       assessment:options['--assessment']?readJsonFileStrict(resolve(options['--assessment'])):null,
       reportRevision:options['--report-revision']?readInstructionLoopJson(resolve(options['--report-revision'])):null,
       feedback:options['--feedback']?readJsonFileStrict(resolve(options['--feedback'])):null});
@@ -163,7 +170,7 @@ try{
   }
   else{
     assert.equal(command,'advance');assert.ok(options['--config']);
-    assert.ok(Object.keys(options).every(k=>['--root','--config','--allow-model-calls','--request-restore','--decision','--packet','--reason','--import','--assessment','--report-revision','--reference-evidence'].includes(k)));
+    assert.ok(Object.keys(options).every(k=>['--root','--config','--allow-model-calls','--request-restore','--decision','--packet','--reason','--import','--assessment','--report-revision','--reference-evidence','--ablation-record'].includes(k)));
     const config=readInstructionLoopJson(resolve(options['--config']));
     assert.equal(config.policy.runtime_digest,canonicalDigest(config.runtime));
     const runtime=createConfiguredInstructionLoopRuntime({definition:config.runtime,modelCallsAuthorized:options['--allow-model-calls']===true});
@@ -171,6 +178,7 @@ try{
     assert.ok(decision||(!options['--packet']&&!options['--reason']));
     const result=await advanceSupervisedInstructionLoop({root,policy:config.policy,runtime,decision,
       requestRestore:options['--request-restore']===true,
+      ablationRecord,
       assessment:options['--assessment']?readJsonFileStrict(resolve(options['--assessment'])):null,
       reportRevision:options['--report-revision']?readInstructionLoopJson(resolve(options['--report-revision'])):null,
       referenceEvidence:options['--reference-evidence']?readInstructionLoopJson(resolve(options['--reference-evidence'])):null,

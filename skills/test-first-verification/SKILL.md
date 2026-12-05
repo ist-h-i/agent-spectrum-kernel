@@ -37,7 +37,7 @@ Proof:
 
 For `formal_verification_contract`, read `docs/lifecycle-artifact-contract.md` and produce the existing Verification Contract before or alongside implementation planning. When evidence will support a merge, release, performance, security, reliability, broad no-regression, or other stable-trace claim, use `docs/lifecycle-traceability-contract.md` to assign stable obligation and evidence IDs, retain the observed upstream revision, and map each evidence item to its exact supported items.
 
-Use available repository context for commands, existing coverage, and test patterns. If a stack or project overlay supplies verification supplements, apply it without hard-coding stack-specific rules into this skill.
+Reuse repository checks and applicable stack supplements. For a safety invariant that depends on event order or a recurring user journey with no reliable check, see [state exploration and runtime checks](references/engineering-checks.md). The Formal Verification Contract does not require a mathematical proof.
 
 When the project explicitly adopts the executable-spec method, read its `docs/ai/executable-spec-profile.md` (or recorded equivalent) and `spec-driven-development`'s `references/verification-selection.md`. Select checks from specification items, source dependencies, shared rules, and runtime boundaries; stale or incomplete indexes must widen investigation, not silently shrink verification. This supplement never replaces the proof policy above or required CI/merge/release checks. Do not force method setup on unadopted projects.
 
