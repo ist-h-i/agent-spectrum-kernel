@@ -64,9 +64,7 @@ This skill starts after detection. It classifies, prioritizes, records, and refr
    - Scope: `generic`, `project_specific`, `stack_specific`, `review_only`, or `validation_only`.
    - Prevention decision: `convert`, `defer`, `reject`, or `needs_more_evidence`.
    - Apply `ask.claim-evidence-status@1.0.0` inline. Require evidence before proposing durable rules or checks; `Hypothesis` or `Unknown` cannot be converted without more investigation. Use formal `evidence-ledger` only for a closed audit trigger.
-   - Prefer validation scripts, lint, tests, or CI checks for mechanically detectable patterns.
-   - Prefer project overlays or review/implementation context for project-specific or local operating knowledge.
-   - Prefer Skill or review checklist updates for reusable workflow behavior.
+   - Use a refactor task for ownership or API changes, a check for mechanically detectable mistakes, and scoped guidance for remaining judgment. A recommendation may remove or consolidate an instruction or step. Name the surviving owner, protected obligations and evidence needed to retire it.
    - Use `AGENTS.md` only for always-on rules that should apply even to one-line typo fixes. Use `CUSTOM_INSTRUCTIONS.md` only when the condensed fallback instructions must mirror an always-on rule.
    - Do not edit the selected prevention target from this skill unless the user explicitly asks for that follow-up change.
 
@@ -83,12 +81,12 @@ This skill starts after detection. It classifies, prioritizes, records, and refr
    - Move entries to `stale` when evidence, owner, urgency, prevention target, or status no longer matches current reality.
    - Conversion entries need a close condition that names the accepted rule, overlay, Skill, checklist, context, validation script, lint, test, or CI change.
 
-10. Use local automation when appropriate.
+9. Use local automation when appropriate.
    - `scripts/ai-ledger-refresh.mjs` can dry-run ledger status counts, stale candidates, and debt movement metrics.
    - With explicit `--write`, it can append non-blocking candidates or mark overdue rows stale.
    - Keep current-PR blockers out of candidate files or mark them as blockers so the script skips them.
 
-9. Route follow-up without mixing responsibilities.
+10. Route follow-up without mixing responsibilities.
    - Rule/check implementation details can be handled later by the selected prevention target follow-up.
    - Refactor implementation belongs to refactor implementation workflow.
    - Final review output integration belongs to the final merge gate workflow.
@@ -139,31 +137,9 @@ Recommended action:
 Prevention target:
 - AGENTS.md | CUSTOM_INSTRUCTIONS.md | project overlay | SKILL.md | review checklist | validation script | lint/test/check | implementation context | review context | refactor task | no prevention needed
 
-Prevention-rule feedback:
-
-Finding:
-- What should be prevented
-
-Repeat pattern:
-- one-off | repeated | likely_repeated | high_impact_single_case
-
-Prevention target:
-- AGENTS.md | CUSTOM_INSTRUCTIONS.md | project overlay | SKILL.md | review checklist | validation script | lint/test/check | implementation context | review context
-
-Proposed rule or check:
-- Concrete rule, checklist item, context note, validation, lint, test, or CI check
-
-Why this target:
-- Why this belongs there instead of the always-on kernel or another layer
-
-Evidence:
-- Source evidence and evidence status
-
-Scope:
-- generic | project_specific | stack_specific | review_only | validation_only
-
-Decision:
-- convert | defer | reject | needs_more_evidence
+Prevention-rule feedback when applicable:
+- Repeat pattern, scope, proposed intervention, why this target, decision (step 6).
+- Reference the finding, evidence and prevention target above. Record only differences.
 
 Owner / status:
 - owner if known

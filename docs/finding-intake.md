@@ -163,3 +163,35 @@ The usual evaluation-case and adoption decisions remain human responsibilities.
   refusal, dispatch and installed package execution, and existing feedback regression.
 - Limitations: tests prove capture when events are emitted; they do not prove an AI
   always recognizes corrections, guarantees privacy, or improves future work.
+
+## Feedback destinations
+
+`ask findings audit --project . --selection paths.json` locates repeated blocks
+in an explicit JSON array of 1–64 distinct project-relative Markdown, MDC or
+text files (UTF-8, up to 256 KiB each). Use `-` for stdin. Blank lines and code
+fences delimit blocks. Trimmed matches of at least 24 UTF-16 code units yield
+a digest and starting lines. It reads no event store, infers no semantic
+equivalence, and writes nothing. See the [worked decision guide](../skills/review-code-health/references/prevention.md).
+
+For `feedback`, use a single string as the selection's `kind`. The current
+correction, owning boundary, action and valid exception belong in the existing
+summary fields. Keep a check's red/green evidence with the implementation.
+
+- `refactor` routes to backlog. `deterministic_failure` and `replace_with_check`
+  route to checks. Both routes stay outside instruction generation.
+- `project_fact`, `design_decision`, `documentation_gap`, `one_off` and
+  `accepted_risk` retain their context, ADR, documentation, local and risk destinations.
+  `human_decision` and `protected_constraint` route to human review and preservation.
+- `instruction_gap` can propose an experiment. For `instruction_removal` and
+  `instruction_consolidation`, only groups with all observations marked
+  `Verified` are eligible. Evidence refers to the observed problem. It neither
+  certifies an edit nor authenticates an approval. If nothing qualifies,
+  `selected_id` is null. Review the remaining candidates separately.
+
+For example, use the selection above with kind `instruction_consolidation`,
+the event ID of a checked duplication and correction “Keep one Requirement
+template in Output”. Set the mechanism to “Replace the duplicate in Process
+with a local reference”. Applicability is the shared template in one Skill.
+Exclude authority and approval fields. Compare the revised Skill in its whole
+environment before a human adoption decision. Excluding an entire Skill uses
+the existing component workflow and requires a removable, dependency-safe root.

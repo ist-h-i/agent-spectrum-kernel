@@ -86,3 +86,23 @@ test('disable and resume preserve records and unrelated project files',t=>{
  assert.deepEqual(listFindings(root),[first]);assert.equal(captureFinding(root,event()).status,'duplicate');
  assert.equal(readFileSync(untouched,'utf8'),'keep');
 });
+
+test('audit locates duplicated instruction blocks without copying prose, collecting events or deciding to delete', t => {
+ const root=fixture(t), section='Do not publish without approval.\nKeep the original owner.';
+ writeFileSync(join(root,'AGENTS.md'),section+'\n\nUnique material.\n\n'+section);
+ writeFileSync(join(root,'SKILL.md'),'# Guidance\r\n\r\n'+section.replace('\n','\r\n'));
+ const audit=paths=>spawnSync(process.execPath,['scripts/finding-intake.mjs','audit','--project',root,'--selection','-'],
+   {encoding:'utf8',input:JSON.stringify(paths)});
+ const result=audit(['AGENTS.md','SKILL.md']);
+ assert.equal(result.status,0,result.stderr);
+ assert.ok(!result.stdout.includes('publish'));
+ const {duplicates,authority_implied}=JSON.parse(result.stdout);
+ assert.equal(authority_implied,false);
+ assert.deepEqual(duplicates.map(d=>d.locations),[[
+   {path:'AGENTS.md',line:1},{path:'AGENTS.md',line:6},{path:'SKILL.md',line:3}
+ ]]);
+ assert.throws(()=>listFindings(root),/not enabled/);
+ symlinkSync(join(root,'SKILL.md'),join(root,'linked.md'));
+ for(const paths of [['../outside.md'],['linked.md'],['AGENTS.md','AGENTS.md'],['./AGENTS.md'],['.env'],[]])
+   assert.notEqual(audit(paths).status,0);
+});

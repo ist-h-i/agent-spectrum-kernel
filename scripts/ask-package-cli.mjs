@@ -17,7 +17,7 @@ Usage:
   ask [--workspace <directory>] assets <preview|export|receive|plan|apply> <input.json>
   ask [--workspace <directory>] evaluate <command> [options]
   ask [--workspace <directory>] rules <prepare|status|review> [options]
-  ask [--workspace <directory>] findings <init|capture|list|feedback> [options]
+  ask [--workspace <directory>] findings <init|capture|list|audit|feedback> [options]
   ask [--workspace <directory>] verification <prepare|coverage|review> [options]
   ask --version
 
