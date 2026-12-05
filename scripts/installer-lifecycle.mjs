@@ -71,21 +71,30 @@ export function retainAdapterSelection(args, state, profiles, manifest) {
   }
 }
 
-// These delivery routes are optional capabilities. Describe them after dependency
-// closure so a route can never select itself in an older or custom installation.
-export function optionalDeliveryRoutes(manifest, selectedSkills, fixtures) {
-  if (!selectedSkills.includes("skill-router")) return [];
-  return manifest.routing.default_routes
-    .filter(route => route.optional_delivery === true && !fixtures.some(fixture => fixture.id === route.id))
-    .map(({ id, primary, signals }) => {
-      const available = selectedSkills.includes(primary);
-      return {
-        id, signal: signals[0], router: "skill-router", selectedRoute: primary,
-        outcome: available ? "available" : "capability_missing",
-        recommendedProfile: available ? null : "daily",
-        requiredSkills: available ? [primary] : [],
-      };
-    });
+// Describe optional routes only after dependency closure. A daily override
+// can add individual capabilities without adopting the organizational pack.
+export function optionalRoutingFixtures(manifest, selectedSkills, fixtures, profileName) {
+  const routes = manifest.routing.default_routes
+    .filter(route => route.optional_delivery && !fixtures.some(fixture => fixture.id === route.id))
+    .map(({ id, primary, signals }) => ({ id, signal: signals[0], router: "skill-router", selectedRoute: primary }));
+  if (profileName === "daily") {
+    // Preserve the original fixture IDs. Only outcome describes availability.
+    routes.push(
+      { id: "daily_knowledge_capability_missing", signal: "Explicit knowledge promotion", router: "skill-router", selectedRoute: "review-finding-compiler" },
+      { id: "daily_adoption_capability_missing", signal: "Adoption request", router: "operating-mode-router", selectedRoute: "project-adoption-pack-generation" },
+      { id: "daily_observability_capability_missing", signal: "Observability request", router: "operating-mode-router", selectedRoute: "skill-effectiveness-evaluation" },
+    );
+  }
+  return routes.filter(route => selectedSkills.includes(route.router)).map(route => {
+    const available = selectedSkills.includes(route.selectedRoute);
+    const daily = manifest.projection_packs.daily_delivery.skills.includes(route.selectedRoute);
+    return {
+      ...route,
+      outcome: available ? "available" : "capability_missing",
+      recommendedProfile: available ? null : daily ? "daily" : manifest.routing.adapter_capability_gate.daily_upgrade_profile,
+      requiredSkills: available ? [route.selectedRoute] : [],
+    };
+  });
 }
 
 export function coreImmutableAssetKind(asset) {

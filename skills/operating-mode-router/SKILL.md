@@ -42,11 +42,11 @@ This skill prevents ordinary delivery work from being polluted by adoption, metr
 1. Apply the active adapter capability gate before delegating.
    - Read the relevant active adapter state at `.agent-spectrum-kernel/claude-install-state.json` or `.agent-spectrum-kernel/codex-install-state.json` when present, and treat `selected_skills` as the available route set. `installed_skills` may include retained stale files and never authorizes routing.
    - Before selecting a Skill destination, verify that the destination exists in `selected_skills`.
-   - If the destination is absent, emit an Execution Envelope with `stop_reason.status: capability_missing`, name the missing Skill, and recommend the profile or explicit closed `--skills` override that provides it. For knowledge, adoption, and observability destinations omitted by `daily`, recommend `organizational`.
-   - Do not infer, reproduce, or continue the procedure of a missing Skill. Continue only after adapter state proves that the capability is selected.
+   - If a required or explicitly requested destination is absent, emit an Execution Envelope with `stop_reason.status: capability_missing`, name the missing Skill, and recommend the profile or explicit closed `--skills` override that provides it. For knowledge, adoption, and observability destinations omitted by `daily`, recommend `organizational`.
+   - Do not infer, reproduce, or continue the procedure of a missing Skill. Hold only dependent work until selection is verified. Omit missing optional aids. Explain the affected outcome, continue independent authorized work and describe how to check and approve a supported setup change. Never enable it automatically.
    - If no adapter state applies, use the capabilities exposed by the current environment. If availability cannot be established, report insufficient evidence instead of assuming the route exists.
 
-2. Classify the operating mode.
+2. Classify by the intended result, using repository facts and explicit constraints. For mixed requests, separate independent outcomes and respect dependencies. Do not repeat a resolved choice for explicit methods or fixed entries. A valuable optional comparison may be offered once with its concrete decision and cost. It grants no authority to start evaluation or alter configuration.
 
 | Mode | Use when | Delegate to |
 |---|---|---|
@@ -101,7 +101,7 @@ User-facing route text should explain the work path in these terms. Skill names 
 
 ## Output
 
-Emit one shared `Execution Envelope` following `docs/execution-envelope-contract.md`. Do not emit a second copy of its route, evidence, stop, or next-action fields in this skill output.
+Report results, material gaps, approvals and decisions in work terms. Keep the Routing Decision internal unless requested or required. Emit one shared `Execution Envelope` following `docs/execution-envelope-contract.md`. Do not emit a second copy of its route, evidence, stop, or next-action fields in this skill output.
 
 Execution Envelope:
 ```json

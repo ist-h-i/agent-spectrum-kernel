@@ -128,7 +128,7 @@ Legacy full workflow projection:
 
 Claude Code project skills load from `.claude/skills/<skill-name>/SKILL.md` and can be invoked as `/skill-name`.
 
-The Requirement-to-Rule Loop and full-layer intelligence skills are projected by default so teams can move from candidate discovery to Requirement Contract, Work Package, domain review, reusable implementation/verification/review/documentation/architecture memory, and capability evaluation without copying extra skill files manually. Projection only makes skills available; routing still loads them only when relevant.
+For a new [setup plan](../../docs/adoption-setup.md), `daily` is the usual development choice. The standalone installer keeps its existing first-install default of `full`. Check `selected_skills` before each use, including a direct invocation. A missing optional aid does not stop independent work. A missing required skill blocks its dependent outcome until an approved change is applied and verified.
 
 `evidence-ledger` follows the same availability/activation boundary. Ordinary commands apply `ask.claim-evidence-status@1.0.0` inline. A separate formal ledger is selected only when an explicit audit, multiple material claims, high-stakes readiness, cross-artifact synthesis, or stable claim IDs triggers it. Claude commands remain explicit `inline_required` Execution Envelope compatibility because the Stop collector consumes `last_assistant_message`; the project and plugin must not advertise a runner-owned sidecar.
 
@@ -137,7 +137,7 @@ The Requirement-to-Rule Loop and full-layer intelligence skills are projected by
 The project adapter installs local command templates for common daily workflows:
 
 - `/skill-review`: PR or diff review through one `review-ai-quality` baseline, exact-signal additional gates, and `review-final-merge-gate` only when a final decision is requested.
-- `/skill-implement`: scoped implementation through `skill-router`, `test-first-verification`, and `controlled-implementation`.
+- `/skill-implement`: scoped implementation directly through `controlled-implementation` with verification and risk checks.
 - `/skill-investigate`: bug, regression, performance, or unknown-root-cause work through `doubt-driven-development` and verification.
 - `/skill-verify`: focused verification and evidence classification before readiness or correctness claims.
 - `/skill-handoff`: executable next-task handoff through `handoff-generation`.

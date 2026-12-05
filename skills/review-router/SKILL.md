@@ -59,13 +59,14 @@ Do not create another signal map in prose or in an adapter.
 4. Run the baseline semantic review first.
    - review-ai-quality covers logic, local design, state/error boundaries, types/contracts, compatibility, observability, concurrency, performance signals, test adequacy, maintainability, and scope.
    - Specialized signals discovered by baseline are routed; baseline does not decide domain, architecture, output, adversarial, risk, ADR, release, approval, or final merge questions.
-   - A missing baseline capability stops as capability_missing. Heavy gates never substitute for it.
+   - Check availability before baseline, additional and final gates. A missing baseline capability stops as capability_missing. Heavy gates never substitute for it.
 
 5. Select additional gates.
    - Map exact observed signals through signal_to_gates.
    - Deduplicate gates and order them by signal_selected_gates.
    - Run no heavy gate merely because it exists or because the change is important.
    - Apply the active adapter capability gate against selected_skills. Missing required capability remains explicit and blocks any dependent final judgment.
+   - On capability_missing, name the missing gate and a verified profile or closed override. Explain which judgment must wait and how to check a proposed change before approval. Never simulate it. Continue independent authorized work. A declined optional suggestion cannot suppress a required gate.
 
 6. Compile one finding inventory.
    - Follow ask.review-finding@1.0.0 in docs/review-finding-contract.md.

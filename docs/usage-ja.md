@@ -18,13 +18,11 @@ AIに期待する動作は次です。
 
 行数や変更ファイル数が少ないことだけでは、単純な実装とは判断しません。既存の責務・契約・利用先を確認し、必要な検証を保った選択肢の中から、理解・変更・検証・運用にかかる継続的な負担が小さいものを選びます。変更によって不要になった経路や設定は、利用先を調べてから整理します。利用状況が不明なものを推測で削除したり、必要な整理を範囲外として残したりしません。
 
-## 最初に読むもの
+## 初めて使うとき
 
-- `docs/quickstart-ja.md`: 初回導入と最初の依頼文。
-- `docs/prompt-recipes-ja.md`: common workflow のcopy-paste依頼文。
-- `docs/glossary-ja.md`: Kernel、Skill、Gate、overlay、context、contractの用語。
+[導入手順](quickstart-ja.md)で、普段の開発には `daily`、知識の蓄積やスキルの評価には `organizational` を選びます。[目的別の依頼例](prompt-recipes-ja.md)から、得られる結果と詳しい指定方法を確認できます。以下は個別のインストーラーやスキルを使う場合の説明です。
 
-## まず入れるもの
+## 個別に導入する場合
 
 最低限は `AGENTS.md` だけでよいです。
 
@@ -113,22 +111,9 @@ Optional plugin はproject adapterと併用できます。plugin hooksは `${CLA
 
 実行時の上位ルーティング正本は `skills/operating-mode-router/SKILL.md` です。通常のdelivery/quality作業では `skills/skill-router/SKILL.md` が正本です。`manifest.json.routing` は正本ではなく、machine-readable defaults / validation mirror です。このガイドの例は、その導線を説明するためのものです。
 
-### Skill名を知らない通常依頼
+### 普段の依頼
 
-普段はSkill名ではなく、作業意図で依頼します。
-
-```text
-この作業を適切なルートで進めてください。
-```
-
-または:
-
-```text
-この依頼を、必要なルートを選んで進めてください。
-既存のdocs、repo、domain rules、context、ledgerで判断できるものは吸収し、
-人間判断が必要なものだけ明示してください。
-作業が進められる場合は、次に必要な実装・検証・レビュー・ドキュメント作成まで案内してください。
-```
+「保存に失敗すると入力内容が消える。直して」のように、起きたことと希望を伝えます。スキル名や手順の指定は不要です。
 
 | やりたいこと | こう言う | User-facing work mode |
 |---|---|---|
@@ -140,7 +125,7 @@ Optional plugin はproject adapterと併用できます。plugin hooksは `${CLA
 | 状態を整理する | この状態を整理して | ドキュメント整理 |
 | 指摘を次回に活かす | この指摘を次に活かして | 知識蓄積 |
 
-期待する出力は、`Selected work mode`、`User-facing route`、`Internal route`、`Route confidence`、`Evidence checked`、`Missing evidence`、`Human decision required`、`Next action` です。`Internal route` はSkill名を出してよいですが、`User-facing route` と `Next action` は作業用語で書きます。
+通常は結果、検証の根拠、未確認事項と必要な判断を確認します。詳しく知りたいときは「どの方法を選び、何を実行したか教えて」と頼めます。選択の記録だけでは、実行したかどうかは分かりません。[実行記録](execution-envelope-contract.md)は、管理ランナーでの通常実行時に別のファイルに保存します。直接実行や承認待ち、引き継ぎでは回答に一度だけ含めます。
 
 ### Operating mode routing
 

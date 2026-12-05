@@ -50,7 +50,7 @@ Codex documentation supports `AGENTS.md`, repo-scoped skills under `.agents/skil
 
 ## Workflow Profiles
 
-Use profiles instead of arbitrary partial skill sets for normal installs:
+For a new [setup plan](../../docs/adoption-setup.md), `daily` is the usual development choice. The standalone installer keeps its existing first-install default. Both paths retain the current selection on an unqualified refresh.
 
 | Profile | Intended use |
 |---|---|
@@ -73,6 +73,8 @@ Pack profiles are strict projection boundaries. When changing from `full` or `or
 Named implementation and investigation profiles are compact explicit-entry projections: they install the primary workflow and critical verification/evidence/risk/handoff contracts without upper routers. `daily`, `organizational`, `adoption`, `observability`, and `full` retain routers where the entry intent is broader. Review retains `review-router`, always projects one `review-ai-quality` baseline, and lets exact observed signals select only additional gates. `review-final-merge-gate` runs last only with `--final-decision`. Durable domain-rule work requires an explicit knowledge-plane profile or advanced override.
 
 Use `--skills <csv>` only as an advanced override. The override must include unconditional prompt/command requirements and dependencies of the specified skills. A conditional fixed-entry capability may be omitted; install state records it as `capability_missing`, and execution stops only if that trigger is selected. Other invalid combinations fail before any files are written.
+
+The runner prints a short status with important gaps and stops. `--json` retains the complete evidence breakdown. `--diagnostic-envelope` requests the detailed stages and one inline record. A missing required gate stops this invocation before Codex starts. Independent work can proceed separately. Review a supported profile change before approving it, then verify `selected_skills`. An optional aid that is unavailable can simply be omitted.
 
 ## Prompt Templates
 

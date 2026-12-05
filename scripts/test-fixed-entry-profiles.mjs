@@ -24,6 +24,15 @@ const controlIds = ["scope", "verification", "risk_approval", "evidence", "missi
 const exactRefFields = ["asset_type", "stable_id", "version", "record_digest", "content_digest"];
 
 function assertSufficientScope(content, label) {
+  for (const clause of [
+    /explicit limits and compatible methods in dependency order/u,
+    /selected_skills.*never from files/u,
+    /Skip missing optional aids/u,
+    /explain impact and approved setup options/u,
+    /Offer only decision-changing extras once.*cost/u,
+    /results, checks, gaps and decisions/u,
+    /Selection does not prove use/u,
+  ]) assert.match(content, clause, label);
   const scope = content.match(/^- \[scope\] (.+)$/mu)?.[1];
   assert.ok(scope, `${label} must expose its generated scope control`);
   for (const [meaning, clause] of [

@@ -22,11 +22,11 @@
         "adapters/claude-code/project/.claude/hooks/hooks.json",
         "scripts/install-claude-adapter.mjs"
       ],
-      "subject_digest": "sha256:bfc4429633582552293ae227ba2855d98649ea00e260e49ecf7347eb354ca851",
+      "subject_digest": "sha256:68beef9395fe77d44c68bf555de4e11ed1ab236605a185ce2c2fb7c4d48015bc",
       "scope": "profile_projection",
       "profile_id": "claude-code-local-observed-v1",
       "renderer_profile": "observability",
-      "profile_fingerprint": "sha256:a3a3d495021375647d04d81f51481ef3197d22199fedd11d11ef41815de1e9da"
+      "profile_fingerprint": "sha256:ce843eac8d0a1bd2bd2d50e7c7e163a9cb642760ad0dce7f86afdf8c9b3cae04"
     },
     {
       "record_id": "codex-projection-manifest",
@@ -50,11 +50,11 @@
         "adapters/codex/commands/codex-exec.md",
         "scripts/install-codex-adapter.mjs"
       ],
-      "subject_digest": "sha256:012939f9e3b70d6bfba5c80dad37fa0f73e45d58396f53040c3778e294efb6c0",
+      "subject_digest": "sha256:3f8cd7b0f0874aeb63df8969431d39fcef3131564c21a9024caf9714384912d3",
       "scope": "profile_projection",
       "profile_id": "codex-local-projection-v1",
       "renderer_profile": "implementation",
-      "profile_fingerprint": "sha256:db60986ed7f775b5947d1674050bd04c3eb2e8100df2bdf3865c620f8d3398bf"
+      "profile_fingerprint": "sha256:8875df562e1edbe495fa633af04210003a5262cb7dffc2a4315c9c142f2b9206"
     },
     {
       "record_id": "claude-canonical-metrics-collector",
@@ -86,7 +86,7 @@
         "scripts/test-adapter-runtime-event.mjs",
         "scripts/test-claude-metrics-collector.mjs"
       ],
-      "subject_digest": "sha256:33b48d5df288f78619159a8fb244b81b1a783d20aad3fa7d093c6085d310e1b4",
+      "subject_digest": "sha256:3748623b57056466e6deeaa2d56a2d5f3d8936cc5b1b278aeb8896fc0bd77118",
       "verification": {
         "verifier_path": "scripts/test-claude-metrics-collector.mjs",
         "fixture_id": "claude-canonical-metrics-collector",

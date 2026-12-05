@@ -1313,6 +1313,34 @@ cp "$ASK_FAKE_RESULT_PATH" "$output"
   assert.equal(capabilityMissingReport.normalized_adapter_event?.stop?.status, "capability_missing");
   assert.equal(readFileSync(dailyInvocationPath, "utf8"), invocationsBeforeCapabilityStop, "capability_missing must stop before Codex invocation");
 
+  const missingRecord = capabilityMissingReport.execution_envelope_record;
+  assert.equal(missingRecord.emission_class, "inline_required");
+  assert.match(missingRecord.envelope.next_action, /organizational.*setup plan.*setup check.*approval.*setup apply/u);
+  const message = readFileSync(resolve(dailyTarget, capabilityMissingReport.output_path), "utf8");
+  assert.equal(message.split("Execution Envelope:").length, 2);
+  assert.match(message.split("Execution Envelope:")[0], /domain-rule-ledger.*independent work/su);
+  assert.equal(capabilityMissingReport.execution_evidence.runtime_loaded_contracts.evidence_level, "none");
+  assert.doesNotMatch(capabilityBlockedRiskReport.execution_envelope_record.envelope.next_action, /organizational|daily/u,
+    "an arbitrary required gate has no known providing pack");
+
+  const reviewArgs = [
+    dailyRunner, "--target", dailyTarget, "--prompt", "skill-review.md", "--mode", "review",
+    "--sandbox", "read-only", "--observed-signal", "architecture_decision", "--final-decision",
+    "--codex-bin", dailyFakeCodex, "--output", ".agents/runs/daily-review.md",
+  ];
+  const reviewOptions = { cwd: dailyTarget, env: { ASK_FAKE_RESULT_PATH: dailyResultPath, ASK_FAKE_INVOCATION_PATH: dailyInvocationPath } };
+  const unavailableReview = runNode([...reviewArgs, "--json"], reviewOptions);
+  assert.notEqual(unavailableReview.status, 0);
+  const reviewStop = JSON.parse(unavailableReview.stdout).execution_envelope_record;
+  assert.equal(reviewStop.emission_class, "inline_required");
+  assert.equal(reviewStop.envelope.stop_reason.status, "capability_missing");
+  assert.ok(reviewStop.envelope.evidence_status.missing.includes("selected capability adr-review"));
+  assert.equal(reviewStop.envelope.review_decision, undefined, "a preflight stop is not a review decision");
+  const preview = runNode([...reviewArgs, "--dry-run"], reviewOptions);
+  assert.notEqual(preview.status, 0);
+  assert.match(preview.stdout, /adr-review.*setup plan.*approval/u);
+  assert.equal(readFileSync(dailyInvocationPath, "utf8"), invocationsBeforeCapabilityStop);
+
   const selectedProjectionPath = resolve(dailyTarget, ".agents/skills/controlled-implementation/SKILL.md");
   const selectedProjectionContent = readFileSync(selectedProjectionPath, "utf8");
   rmSync(selectedProjectionPath);

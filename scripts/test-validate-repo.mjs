@@ -4696,6 +4696,14 @@ EOF
     throw new Error(`codex runner should capture output and report executed evidence\n${passResult.stdout}\n${passResult.stderr}`);
   }
   if (readFileSync(resolve(target, "codex-output.md"), "utf8").includes("Execution Envelope:")) throw new Error("ordinary managed implementation output must not serialize the runner-owned Envelope");
+  if (passResult.stdout.includes("Requested contracts:") || !passResult.stdout.includes("Gate classification was not observed")) {
+    throw new Error("ordinary output must surface the missing classification without dumping internal stages");
+  }
+  const stageResult = runRepoScript([
+    targetRunnerScript, "--target", target, "--prompt", "skill-implement.md", "--mode", "implementation",
+    "--codex-bin", fakeCodex, "--output", "codex-diagnostic.md", "--diagnostic-envelope",
+  ]);
+  assertRuntimePass("codex runner exposes stages on explicit diagnosis", stageResult);
   for (const expected of [
     "Requested contracts: 3",
     "Projected contracts evidence: projected",
@@ -4706,7 +4714,7 @@ EOF
     "Risk/approval contract application evidence: none",
     "Verification contract application evidence: none",
   ]) {
-    if (!passResult.stdout.includes(expected)) throw new Error(`codex runner must distinguish execution evidence stage: ${expected}\n${passResult.stdout}`);
+    if (!stageResult.stdout.includes(expected)) throw new Error(`codex runner must distinguish execution evidence stage: ${expected}\n${stageResult.stdout}`);
   }
 
   const jsonResult = runRepoScript([

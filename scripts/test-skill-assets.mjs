@@ -184,3 +184,25 @@ test("installed Codex decision strategy resolves its walkthrough and executes th
   assert.match(output, /(?:^|\s)pass [1-9]\d*\s/u); // An empty discovery is not a worked example.
   run(source, ["scripts/install-codex-adapter.mjs", "--target", target, "--profile", "daily", "--check"]);
 });
+
+test("both adapters distinguish current prevention from durable reuse, even under a daily override", async () => {
+  const { projection_packs } = JSON.parse(readFileSync(new URL("../manifest.json", import.meta.url)));
+  const daily = projection_packs.daily_delivery.skills;
+  const { buildCodexProjectionPlan } = await import("./install-codex-adapter.mjs");
+  const { buildClaudeProjectionPlan } = await import("./install-claude-adapter.mjs");
+  for (const build of [buildCodexProjectionPlan, buildClaudeProjectionPlan]) {
+    for (const skills of [daily, [...daily, "review-finding-compiler"], projection_packs.organizational_intelligence.skills]) {
+      const plan = build({ profileName: "daily", skills });
+      assert.deepEqual([...(plan.selectedSkills ?? plan.skills)].sort(), [...skills].sort());
+      for (const name of ["review-finding-compiler", "project-adoption-pack-generation", "skill-effectiveness-evaluation",
+        "review-code-health", "grill-design", "test-first-verification", "doubt-driven-development", "requirement-grill"]) {
+        const route = plan.routingFixtures.find(f => f.router !== "compact-profile-direct-trigger" && (f.selectedRoute ?? f.selected_route) === name);
+        assert.ok(route, name);
+        const available = skills.includes(name);
+        assert.equal(route.outcome, available ? "available" : "capability_missing", name);
+        assert.equal(route.recommended_profile ?? route.recommendedProfile ?? null, available ? null : "organizational", name);
+        assert.equal(plan.routerReachableSkills.includes(name), available, name);
+      }
+    }
+  }
+});

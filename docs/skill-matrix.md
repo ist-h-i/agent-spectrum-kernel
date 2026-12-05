@@ -16,7 +16,7 @@ Start from what the user wants to do. The internal route can name skills, but th
 | Document or hand off state | この状態を整理して | ドキュメント整理 | documentation / handoff route |
 | Preserve a review lesson | この指摘を次に活かして | 知識蓄積 | finding / ledger / documentation route |
 
-Route outputs should include `Selected work mode`, `User-facing route`, `Internal route`, `Route confidence`, `Evidence checked`, `Missing evidence`, `Human decision required`, and a work-term `Next action`.
+Use the [workflow examples](workflow-examples.md#choose-a-task) to start from a goal. Explain results, evidence, limitations and required decisions in work terms. Keep internal route detail in the [shared record](execution-envelope-contract.md) and show diagnostics on request. Preserve required inline output.
 
 ## Responsibility Plane Matrix
 
