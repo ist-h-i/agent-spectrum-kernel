@@ -7,7 +7,7 @@
       "adapter_id": "claude_code",
       "canonical_contract": {
         "revision": "ask-3.0.0",
-        "source_digest": "sha256:30dff4fb417368146aec62a4cf10912170648a764a46a65babca4dba054f007c",
+        "source_digest": "sha256:eaad7e7aa67a414368a534729d996ed2d128ea5252515dae4c9ae62ae91c1580",
         "source_paths": [
           "AGENTS.md",
           "docs/adapter-runtime-boundary-contract.md",
@@ -47,9 +47,16 @@
           "skills/scope-control/SKILL.md",
           "skills/skill-adoption-metrics/SKILL.md",
           "skills/skill-effectiveness-evaluation/SKILL.md",
+          "skills/skill-effectiveness-evaluation/references/ablation.md",
           "skills/skill-effectiveness-evaluation/references/practical-evaluation.md",
           "skills/skill-router/SKILL.md",
-          "skills/test-first-verification/SKILL.md"
+          "skills/test-first-verification/SKILL.md",
+          "skills/test-first-verification/references/engineering-checks.md",
+          "skills/test-first-verification/references/last-seat/acceptance.json",
+          "skills/test-first-verification/references/last-seat/booking.mjs",
+          "skills/test-first-verification/references/last-seat/model.mjs",
+          "skills/test-first-verification/references/runtime-check.mjs",
+          "skills/test-first-verification/references/state-space.mjs"
         ]
       },
       "capabilities": [
@@ -64,7 +71,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:08b86902a0f1366034a205b16ee1c09ea56ec46934f6848139df68cbb8dc9513"
+              "artifact_digest": "sha256:183bfe10e37f72ebb8666083235f6debd2f7c584701a0152a149fe625823fa1b"
             }
           ],
           "limitations": [
@@ -83,7 +90,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:08b86902a0f1366034a205b16ee1c09ea56ec46934f6848139df68cbb8dc9513"
+              "artifact_digest": "sha256:183bfe10e37f72ebb8666083235f6debd2f7c584701a0152a149fe625823fa1b"
             }
           ],
           "limitations": [
@@ -102,7 +109,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:08b86902a0f1366034a205b16ee1c09ea56ec46934f6848139df68cbb8dc9513"
+              "artifact_digest": "sha256:183bfe10e37f72ebb8666083235f6debd2f7c584701a0152a149fe625823fa1b"
             }
           ],
           "limitations": [
@@ -121,7 +128,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:08b86902a0f1366034a205b16ee1c09ea56ec46934f6848139df68cbb8dc9513"
+              "artifact_digest": "sha256:183bfe10e37f72ebb8666083235f6debd2f7c584701a0152a149fe625823fa1b"
             }
           ],
           "limitations": [
@@ -140,7 +147,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:08b86902a0f1366034a205b16ee1c09ea56ec46934f6848139df68cbb8dc9513"
+              "artifact_digest": "sha256:183bfe10e37f72ebb8666083235f6debd2f7c584701a0152a149fe625823fa1b"
             }
           ],
           "limitations": [
@@ -169,7 +176,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:08b86902a0f1366034a205b16ee1c09ea56ec46934f6848139df68cbb8dc9513"
+              "artifact_digest": "sha256:183bfe10e37f72ebb8666083235f6debd2f7c584701a0152a149fe625823fa1b"
             }
           ],
           "limitations": [
@@ -188,7 +195,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "behavior_verified",
-              "artifact_digest": "sha256:08b86902a0f1366034a205b16ee1c09ea56ec46934f6848139df68cbb8dc9513"
+              "artifact_digest": "sha256:183bfe10e37f72ebb8666083235f6debd2f7c584701a0152a149fe625823fa1b"
             }
           ],
           "limitations": [
@@ -207,7 +214,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:08b86902a0f1366034a205b16ee1c09ea56ec46934f6848139df68cbb8dc9513"
+              "artifact_digest": "sha256:183bfe10e37f72ebb8666083235f6debd2f7c584701a0152a149fe625823fa1b"
             }
           ],
           "limitations": [
@@ -312,7 +319,7 @@
             {
               "path": "manifest.json",
               "role": "manifest",
-              "digest": "sha256:7e45b99d7b87f3918ab8e39cc2c9af0958ccf44ac8f483581ec5c8eff0cd5893"
+              "digest": "sha256:be217f9664e2153ad30043d5cfc4553013c79917f3ac54a3376c210f3dad5374"
             },
             {
               "path": "schemas/adapter-runtime-event.schema.json",
@@ -407,7 +414,7 @@
             {
               "path": "skills/improvement-ledger/SKILL.md",
               "role": "skill",
-              "digest": "sha256:8750a9ffad280309171e08785f7549a61ea59a365978092edee6929938e16c04"
+              "digest": "sha256:46b809b54db9755d1263c0ea4019a38b5da58a1b78e368934576e4625e591ed0"
             },
             {
               "path": "skills/operating-mode-router/SKILL.md",
@@ -432,7 +439,12 @@
             {
               "path": "skills/skill-effectiveness-evaluation/SKILL.md",
               "role": "skill",
-              "digest": "sha256:628c74dd9f2f9bb299bc8b8d8c90f57bf63d99e13937eec02750ba42c9593a5b"
+              "digest": "sha256:c52394d55f82fd44bbecc91d4b5f2187238919d106da580255cb4934e0013c4f"
+            },
+            {
+              "path": "skills/skill-effectiveness-evaluation/references/ablation.md",
+              "role": "skill",
+              "digest": "sha256:c34d3d1ae8883033c1d10c2a6c4f803de552687693cf6131d7ca8f433c6453b7"
             },
             {
               "path": "skills/skill-effectiveness-evaluation/references/practical-evaluation.md",
@@ -442,12 +454,42 @@
             {
               "path": "skills/skill-router/SKILL.md",
               "role": "skill",
-              "digest": "sha256:3550aa59dc5f9ac90e7f006c6b36ec6d4b63e1b841278f54fb05ac77baacb0b5"
+              "digest": "sha256:95357bb5b3f9f779b1b0dba67db11fa9ea2da46df669702db0641f2c44053033"
             },
             {
               "path": "skills/test-first-verification/SKILL.md",
               "role": "skill",
-              "digest": "sha256:a2177a8784f7574baa32d191def07eec6e99cfabc6117c270eea01e507f5f308"
+              "digest": "sha256:7b42bfc1b9cc3cceb8469d9c40c4e22be9c63352c6866a42d5d85d8bd4ce2a58"
+            },
+            {
+              "path": "skills/test-first-verification/references/engineering-checks.md",
+              "role": "skill",
+              "digest": "sha256:7ff55b7bc69c1f6235b0966dcc256622530b198729e4b640bbf199e6cfbb1caa"
+            },
+            {
+              "path": "skills/test-first-verification/references/last-seat/acceptance.json",
+              "role": "skill",
+              "digest": "sha256:182332c5ff7a1382cf811553e40f904117e58c07a0b5cabaf756835427915487"
+            },
+            {
+              "path": "skills/test-first-verification/references/last-seat/booking.mjs",
+              "role": "skill",
+              "digest": "sha256:15df48ea22dd8e4f0cae3fcfe219fcf3a1d9d02abbf2c4b0f6cfb1cba8517f0e"
+            },
+            {
+              "path": "skills/test-first-verification/references/last-seat/model.mjs",
+              "role": "skill",
+              "digest": "sha256:b413c7b928f50186c3b361e94018a83192106eeda5864e782be5fe690518dd3d"
+            },
+            {
+              "path": "skills/test-first-verification/references/runtime-check.mjs",
+              "role": "skill",
+              "digest": "sha256:9ab0b307749b108289ef95b3ca50ffd19cea3f0fbd7daf8dee64d7e947cb8231"
+            },
+            {
+              "path": "skills/test-first-verification/references/state-space.mjs",
+              "role": "skill",
+              "digest": "sha256:2774ba0367e3b64fb3cb7509e9748acd67a68c81022a76d3d868751de544a700"
             }
           ],
           "adapter_owned": [
@@ -589,7 +631,7 @@
             {
               "path": "scripts/installer-lifecycle.mjs",
               "role": "runtime_source",
-              "digest": "sha256:ef1aab34dbff0b300d834f74c51458e66173068ed826a813603065b4ddd8a339"
+              "digest": "sha256:3fcd5a8db5b1c51e6df90a304ac5c40a291421e614f879741687b00579adcf3e"
             },
             {
               "path": "scripts/observability-paths.mjs",
@@ -654,9 +696,9 @@
               }
             ],
             "canonical_revision": "ask-3.0.0",
-            "canonical_source_digest": "sha256:30dff4fb417368146aec62a4cf10912170648a764a46a65babca4dba054f007c",
-            "profile_fingerprint": "sha256:a40fa6f382bdbe22cc87b250aa1f298fb43f59a29f3c712970ef7be707b65215",
-            "rendered_sha256": "sha256:00320aec62e081f62e3c012f92cff934dc3b632c1256c4412988459cb3033919",
+            "canonical_source_digest": "sha256:eaad7e7aa67a414368a534729d996ed2d128ea5252515dae4c9ae62ae91c1580",
+            "profile_fingerprint": "sha256:a53a1cadcae962b21b962cc1a8ba7ec648839ab2ed0d236193f17c4ea3ce6a07",
+            "rendered_sha256": "sha256:6fac8f9d39ee3e58eb28fb1a6557b143a85360ca1787bb409a2585d8d5a5ab9d",
             "rendered_bytes": 3343
           },
           {
@@ -698,9 +740,9 @@
               }
             ],
             "canonical_revision": "ask-3.0.0",
-            "canonical_source_digest": "sha256:30dff4fb417368146aec62a4cf10912170648a764a46a65babca4dba054f007c",
-            "profile_fingerprint": "sha256:a40fa6f382bdbe22cc87b250aa1f298fb43f59a29f3c712970ef7be707b65215",
-            "rendered_sha256": "sha256:4b576f1dd98df28f85f51bea588a3f639862b9149646101c9ccabd2b4808cf69",
+            "canonical_source_digest": "sha256:eaad7e7aa67a414368a534729d996ed2d128ea5252515dae4c9ae62ae91c1580",
+            "profile_fingerprint": "sha256:a53a1cadcae962b21b962cc1a8ba7ec648839ab2ed0d236193f17c4ea3ce6a07",
+            "rendered_sha256": "sha256:5c68c9e61f6d2e44c7ecccbe42042b183086a0366a3404821d54bb159cfc8dce",
             "rendered_bytes": 3115
           }
         ]
@@ -793,6 +835,12 @@
             "inventory_source_ref": "scripts/install-claude-adapter.mjs"
           },
           {
+            "path": ".claude/skills/skill-effectiveness-evaluation/references/ablation.md",
+            "asset_kind": "skills",
+            "ownership_mode": "full_file",
+            "inventory_source_ref": "scripts/install-claude-adapter.mjs"
+          },
+          {
             "path": ".claude/skills/skill-effectiveness-evaluation/references/practical-evaluation.md",
             "asset_kind": "skills",
             "ownership_mode": "full_file",
@@ -806,6 +854,42 @@
           },
           {
             "path": ".claude/skills/test-first-verification/SKILL.md",
+            "asset_kind": "skills",
+            "ownership_mode": "full_file",
+            "inventory_source_ref": "scripts/install-claude-adapter.mjs"
+          },
+          {
+            "path": ".claude/skills/test-first-verification/references/engineering-checks.md",
+            "asset_kind": "skills",
+            "ownership_mode": "full_file",
+            "inventory_source_ref": "scripts/install-claude-adapter.mjs"
+          },
+          {
+            "path": ".claude/skills/test-first-verification/references/last-seat/acceptance.json",
+            "asset_kind": "skills",
+            "ownership_mode": "full_file",
+            "inventory_source_ref": "scripts/install-claude-adapter.mjs"
+          },
+          {
+            "path": ".claude/skills/test-first-verification/references/last-seat/booking.mjs",
+            "asset_kind": "skills",
+            "ownership_mode": "full_file",
+            "inventory_source_ref": "scripts/install-claude-adapter.mjs"
+          },
+          {
+            "path": ".claude/skills/test-first-verification/references/last-seat/model.mjs",
+            "asset_kind": "skills",
+            "ownership_mode": "full_file",
+            "inventory_source_ref": "scripts/install-claude-adapter.mjs"
+          },
+          {
+            "path": ".claude/skills/test-first-verification/references/runtime-check.mjs",
+            "asset_kind": "skills",
+            "ownership_mode": "full_file",
+            "inventory_source_ref": "scripts/install-claude-adapter.mjs"
+          },
+          {
+            "path": ".claude/skills/test-first-verification/references/state-space.mjs",
             "asset_kind": "skills",
             "ownership_mode": "full_file",
             "inventory_source_ref": "scripts/install-claude-adapter.mjs"
@@ -943,7 +1027,7 @@
         "schemas/adapter-runtime-event.schema.json",
         "schemas/metrics-event.schema.json"
       ],
-      "profile_fingerprint": "sha256:a40fa6f382bdbe22cc87b250aa1f298fb43f59a29f3c712970ef7be707b65215"
+      "profile_fingerprint": "sha256:a53a1cadcae962b21b962cc1a8ba7ec648839ab2ed0d236193f17c4ea3ce6a07"
     },
     {
       "schema_version": "1.2.0",
@@ -951,7 +1035,7 @@
       "adapter_id": "codex",
       "canonical_contract": {
         "revision": "ask-3.0.0",
-        "source_digest": "sha256:801fd4c69507d19d279d51c842d56af09649168160851d186ff1db2cc9bd3721",
+        "source_digest": "sha256:e05950092fadc01d7077d356fec574af72fdcc24ae4085dc43cadb5b3692cbd3",
         "source_paths": [
           "AGENTS.md",
           "docs/adapter-runtime-boundary-contract.md",
@@ -995,6 +1079,10 @@
           "skills/domain-rule-ledger/SKILL.md",
           "skills/evidence-ledger/SKILL.md",
           "skills/grill-design/SKILL.md",
+          "skills/grill-design/references/batch.mjs",
+          "skills/grill-design/references/once.mjs",
+          "skills/grill-design/references/prototype.md",
+          "skills/grill-design/references/prototype.mjs",
           "skills/grill-with-docs/SKILL.md",
           "skills/handoff-generation/SKILL.md",
           "skills/planning-with-files/SKILL.md",
@@ -1002,6 +1090,12 @@
           "skills/risk-gate/SKILL.md",
           "skills/scope-control/SKILL.md",
           "skills/test-first-verification/SKILL.md",
+          "skills/test-first-verification/references/engineering-checks.md",
+          "skills/test-first-verification/references/last-seat/acceptance.json",
+          "skills/test-first-verification/references/last-seat/booking.mjs",
+          "skills/test-first-verification/references/last-seat/model.mjs",
+          "skills/test-first-verification/references/runtime-check.mjs",
+          "skills/test-first-verification/references/state-space.mjs",
           "skills/ui-ux-design/SKILL.md",
           "skills/ui-ux-design/references/anti-patterns.md",
           "skills/ui-ux-design/references/decision-patterns.md",
@@ -1022,7 +1116,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:08b86902a0f1366034a205b16ee1c09ea56ec46934f6848139df68cbb8dc9513"
+              "artifact_digest": "sha256:183bfe10e37f72ebb8666083235f6debd2f7c584701a0152a149fe625823fa1b"
             }
           ],
           "limitations": [
@@ -1041,7 +1135,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:08b86902a0f1366034a205b16ee1c09ea56ec46934f6848139df68cbb8dc9513"
+              "artifact_digest": "sha256:183bfe10e37f72ebb8666083235f6debd2f7c584701a0152a149fe625823fa1b"
             }
           ],
           "limitations": [
@@ -1060,7 +1154,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:08b86902a0f1366034a205b16ee1c09ea56ec46934f6848139df68cbb8dc9513"
+              "artifact_digest": "sha256:183bfe10e37f72ebb8666083235f6debd2f7c584701a0152a149fe625823fa1b"
             }
           ],
           "limitations": [
@@ -1079,7 +1173,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:08b86902a0f1366034a205b16ee1c09ea56ec46934f6848139df68cbb8dc9513"
+              "artifact_digest": "sha256:183bfe10e37f72ebb8666083235f6debd2f7c584701a0152a149fe625823fa1b"
             }
           ],
           "limitations": [
@@ -1098,7 +1192,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:08b86902a0f1366034a205b16ee1c09ea56ec46934f6848139df68cbb8dc9513"
+              "artifact_digest": "sha256:183bfe10e37f72ebb8666083235f6debd2f7c584701a0152a149fe625823fa1b"
             }
           ],
           "limitations": [
@@ -1117,7 +1211,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:08b86902a0f1366034a205b16ee1c09ea56ec46934f6848139df68cbb8dc9513"
+              "artifact_digest": "sha256:183bfe10e37f72ebb8666083235f6debd2f7c584701a0152a149fe625823fa1b"
             }
           ],
           "limitations": [
@@ -1136,7 +1230,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:08b86902a0f1366034a205b16ee1c09ea56ec46934f6848139df68cbb8dc9513"
+              "artifact_digest": "sha256:183bfe10e37f72ebb8666083235f6debd2f7c584701a0152a149fe625823fa1b"
             }
           ],
           "limitations": [
@@ -1155,7 +1249,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:08b86902a0f1366034a205b16ee1c09ea56ec46934f6848139df68cbb8dc9513"
+              "artifact_digest": "sha256:183bfe10e37f72ebb8666083235f6debd2f7c584701a0152a149fe625823fa1b"
             }
           ],
           "limitations": [
@@ -1174,7 +1268,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:08b86902a0f1366034a205b16ee1c09ea56ec46934f6848139df68cbb8dc9513"
+              "artifact_digest": "sha256:183bfe10e37f72ebb8666083235f6debd2f7c584701a0152a149fe625823fa1b"
             }
           ],
           "limitations": [
@@ -1257,7 +1351,7 @@
             {
               "path": "manifest.json",
               "role": "manifest",
-              "digest": "sha256:7e45b99d7b87f3918ab8e39cc2c9af0958ccf44ac8f483581ec5c8eff0cd5893"
+              "digest": "sha256:be217f9664e2153ad30043d5cfc4553013c79917f3ac54a3376c210f3dad5374"
             },
             {
               "path": "schemas/adapter-runtime-event.schema.json",
@@ -1402,7 +1496,7 @@
             {
               "path": "skills/controlled-implementation/SKILL.md",
               "role": "skill",
-              "digest": "sha256:6547b7c55cff17dffa5d14e8b5ad8aa39102c678c6dbe683872901869fa9b88a"
+              "digest": "sha256:c370edd0ea03d482f32ce76048a73e6f0e04b48677ecfd7f6519a80888d04c3b"
             },
             {
               "path": "skills/domain-rule-ledger/SKILL.md",
@@ -1417,7 +1511,27 @@
             {
               "path": "skills/grill-design/SKILL.md",
               "role": "skill",
-              "digest": "sha256:7d66aad010e56bafe510e072c55d8c89f49e96a436b52d40af5b50f42843b0a9"
+              "digest": "sha256:dd4605660567c9612fede822e5886d6ec960ff243f4e49960f6c4d656dfeb47e"
+            },
+            {
+              "path": "skills/grill-design/references/batch.mjs",
+              "role": "skill",
+              "digest": "sha256:0f5927ddf9c0ad3abee8fe67cada33d3cb003f0a28ba36ee223a194d05078160"
+            },
+            {
+              "path": "skills/grill-design/references/once.mjs",
+              "role": "skill",
+              "digest": "sha256:d2875abef6ab1e784e45ebf80724e3595745b1e97015c30d314b468e8c4b90af"
+            },
+            {
+              "path": "skills/grill-design/references/prototype.md",
+              "role": "skill",
+              "digest": "sha256:72bc292664fb057107f1bea6efa33b111a05492d4a7104f541be8dc469fc4348"
+            },
+            {
+              "path": "skills/grill-design/references/prototype.mjs",
+              "role": "skill",
+              "digest": "sha256:cf7e2dfbf8ac951512b22845f6943630a72ccfc2947daf8ba4796a5d58a757e9"
             },
             {
               "path": "skills/grill-with-docs/SKILL.md",
@@ -1452,7 +1566,37 @@
             {
               "path": "skills/test-first-verification/SKILL.md",
               "role": "skill",
-              "digest": "sha256:a2177a8784f7574baa32d191def07eec6e99cfabc6117c270eea01e507f5f308"
+              "digest": "sha256:7b42bfc1b9cc3cceb8469d9c40c4e22be9c63352c6866a42d5d85d8bd4ce2a58"
+            },
+            {
+              "path": "skills/test-first-verification/references/engineering-checks.md",
+              "role": "skill",
+              "digest": "sha256:7ff55b7bc69c1f6235b0966dcc256622530b198729e4b640bbf199e6cfbb1caa"
+            },
+            {
+              "path": "skills/test-first-verification/references/last-seat/acceptance.json",
+              "role": "skill",
+              "digest": "sha256:182332c5ff7a1382cf811553e40f904117e58c07a0b5cabaf756835427915487"
+            },
+            {
+              "path": "skills/test-first-verification/references/last-seat/booking.mjs",
+              "role": "skill",
+              "digest": "sha256:15df48ea22dd8e4f0cae3fcfe219fcf3a1d9d02abbf2c4b0f6cfb1cba8517f0e"
+            },
+            {
+              "path": "skills/test-first-verification/references/last-seat/model.mjs",
+              "role": "skill",
+              "digest": "sha256:b413c7b928f50186c3b361e94018a83192106eeda5864e782be5fe690518dd3d"
+            },
+            {
+              "path": "skills/test-first-verification/references/runtime-check.mjs",
+              "role": "skill",
+              "digest": "sha256:9ab0b307749b108289ef95b3ca50ffd19cea3f0fbd7daf8dee64d7e947cb8231"
+            },
+            {
+              "path": "skills/test-first-verification/references/state-space.mjs",
+              "role": "skill",
+              "digest": "sha256:2774ba0367e3b64fb3cb7509e9748acd67a68c81022a76d3d868751de544a700"
             },
             {
               "path": "skills/ui-ux-design/SKILL.md",
@@ -1584,7 +1728,7 @@
             {
               "path": "scripts/installer-lifecycle.mjs",
               "role": "runtime_source",
-              "digest": "sha256:ef1aab34dbff0b300d834f74c51458e66173068ed826a813603065b4ddd8a339"
+              "digest": "sha256:3fcd5a8db5b1c51e6df90a304ac5c40a291421e614f879741687b00579adcf3e"
             },
             {
               "path": "scripts/observability-paths.mjs",
@@ -1657,9 +1801,9 @@
               }
             ],
             "canonical_revision": "ask-3.0.0",
-            "canonical_source_digest": "sha256:801fd4c69507d19d279d51c842d56af09649168160851d186ff1db2cc9bd3721",
-            "profile_fingerprint": "sha256:739c6585f5238c4b3694e3784bf513e2e55d64700519c6baa3dbe51444da44d2",
-            "rendered_sha256": "sha256:d3fe8464e10d12c4fef99afebb5fd879b6d56ff35301e854a76a5c04e25c8a08",
+            "canonical_source_digest": "sha256:e05950092fadc01d7077d356fec574af72fdcc24ae4085dc43cadb5b3692cbd3",
+            "profile_fingerprint": "sha256:a253a0003e404f50a5357fe7a2b1e8cf9c824e7b9f22513aae3cec8419da72a5",
+            "rendered_sha256": "sha256:3986bc41ad93a1d5c342dec929a96b86bd70b5089a3daaa6081ad55fd0674d65",
             "rendered_bytes": 3636
           },
           {
@@ -1701,9 +1845,9 @@
               }
             ],
             "canonical_revision": "ask-3.0.0",
-            "canonical_source_digest": "sha256:801fd4c69507d19d279d51c842d56af09649168160851d186ff1db2cc9bd3721",
-            "profile_fingerprint": "sha256:739c6585f5238c4b3694e3784bf513e2e55d64700519c6baa3dbe51444da44d2",
-            "rendered_sha256": "sha256:51d7c2eb328a7da48516456e5010cbaa220b0b1de319871ba9c8dd42fc88ba50",
+            "canonical_source_digest": "sha256:e05950092fadc01d7077d356fec574af72fdcc24ae4085dc43cadb5b3692cbd3",
+            "profile_fingerprint": "sha256:a253a0003e404f50a5357fe7a2b1e8cf9c824e7b9f22513aae3cec8419da72a5",
+            "rendered_sha256": "sha256:10d1a5d826a4fe164e3526c9660ecbd1e5991d67f879d50906d2e79c3d1ef58f",
             "rendered_bytes": 3353
           },
           {
@@ -1745,9 +1889,9 @@
               }
             ],
             "canonical_revision": "ask-3.0.0",
-            "canonical_source_digest": "sha256:801fd4c69507d19d279d51c842d56af09649168160851d186ff1db2cc9bd3721",
-            "profile_fingerprint": "sha256:739c6585f5238c4b3694e3784bf513e2e55d64700519c6baa3dbe51444da44d2",
-            "rendered_sha256": "sha256:9b9bc49295895fa48f6390e7ef7ba6addbfceced66446ff60b1018d0e61a2032",
+            "canonical_source_digest": "sha256:e05950092fadc01d7077d356fec574af72fdcc24ae4085dc43cadb5b3692cbd3",
+            "profile_fingerprint": "sha256:a253a0003e404f50a5357fe7a2b1e8cf9c824e7b9f22513aae3cec8419da72a5",
+            "rendered_sha256": "sha256:6302c6b4665d990d7a618330de80172b22dd5f38662aeea8bb4eb9c61f6dffb5",
             "rendered_bytes": 2998
           }
         ]
@@ -1870,6 +2014,30 @@
             "inventory_source_ref": "scripts/install-codex-adapter.mjs"
           },
           {
+            "path": ".agents/skills/grill-design/references/batch.mjs",
+            "asset_kind": "skills",
+            "ownership_mode": "full_file",
+            "inventory_source_ref": "scripts/install-codex-adapter.mjs"
+          },
+          {
+            "path": ".agents/skills/grill-design/references/once.mjs",
+            "asset_kind": "skills",
+            "ownership_mode": "full_file",
+            "inventory_source_ref": "scripts/install-codex-adapter.mjs"
+          },
+          {
+            "path": ".agents/skills/grill-design/references/prototype.md",
+            "asset_kind": "skills",
+            "ownership_mode": "full_file",
+            "inventory_source_ref": "scripts/install-codex-adapter.mjs"
+          },
+          {
+            "path": ".agents/skills/grill-design/references/prototype.mjs",
+            "asset_kind": "skills",
+            "ownership_mode": "full_file",
+            "inventory_source_ref": "scripts/install-codex-adapter.mjs"
+          },
+          {
             "path": ".agents/skills/grill-with-docs/SKILL.md",
             "asset_kind": "skills",
             "ownership_mode": "full_file",
@@ -1907,6 +2075,42 @@
           },
           {
             "path": ".agents/skills/test-first-verification/SKILL.md",
+            "asset_kind": "skills",
+            "ownership_mode": "full_file",
+            "inventory_source_ref": "scripts/install-codex-adapter.mjs"
+          },
+          {
+            "path": ".agents/skills/test-first-verification/references/engineering-checks.md",
+            "asset_kind": "skills",
+            "ownership_mode": "full_file",
+            "inventory_source_ref": "scripts/install-codex-adapter.mjs"
+          },
+          {
+            "path": ".agents/skills/test-first-verification/references/last-seat/acceptance.json",
+            "asset_kind": "skills",
+            "ownership_mode": "full_file",
+            "inventory_source_ref": "scripts/install-codex-adapter.mjs"
+          },
+          {
+            "path": ".agents/skills/test-first-verification/references/last-seat/booking.mjs",
+            "asset_kind": "skills",
+            "ownership_mode": "full_file",
+            "inventory_source_ref": "scripts/install-codex-adapter.mjs"
+          },
+          {
+            "path": ".agents/skills/test-first-verification/references/last-seat/model.mjs",
+            "asset_kind": "skills",
+            "ownership_mode": "full_file",
+            "inventory_source_ref": "scripts/install-codex-adapter.mjs"
+          },
+          {
+            "path": ".agents/skills/test-first-verification/references/runtime-check.mjs",
+            "asset_kind": "skills",
+            "ownership_mode": "full_file",
+            "inventory_source_ref": "scripts/install-codex-adapter.mjs"
+          },
+          {
+            "path": ".agents/skills/test-first-verification/references/state-space.mjs",
             "asset_kind": "skills",
             "ownership_mode": "full_file",
             "inventory_source_ref": "scripts/install-codex-adapter.mjs"
@@ -2085,7 +2289,7 @@
       "normalized_event_schema_refs": [
         "schemas/adapter-runtime-event.schema.json"
       ],
-      "profile_fingerprint": "sha256:739c6585f5238c4b3694e3784bf513e2e55d64700519c6baa3dbe51444da44d2"
+      "profile_fingerprint": "sha256:a253a0003e404f50a5357fe7a2b1e8cf9c824e7b9f22513aae3cec8419da72a5"
     }
   ]
 }

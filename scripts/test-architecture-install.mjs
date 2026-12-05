@@ -224,3 +224,31 @@ test('requesting an expanded profile preserves disabled runtime surfaces and set
     verifySettings();
   }
 });
+
+test('experiment routes are optional and follow the actual selection on both adapters', async () => {
+  const manifest = JSON.parse(readFileSync(new URL('../manifest.json', import.meta.url)));
+  const routes = {
+    problem_framing: 'requirement-grill', prototype_comparison: 'grill-design',
+    model_or_runtime_check: 'test-first-verification', measured_iteration: 'doubt-driven-development',
+  };
+  for (const build of [(await import('./install-codex-adapter.mjs')).buildCodexProjectionPlan,
+    (await import('./install-claude-adapter.mjs')).buildClaudeProjectionPlan]) {
+    for (const profileName of ['investigation','daily','organizational']) {
+      const plan = build({profileName});
+      const selected = plan.skills ?? plan.selectedSkills;
+      for (const [id, skill] of Object.entries(routes)) {
+        const route = manifest.routing.default_routes.find(r => r.id === id);
+        assert.equal(route?.primary, skill);
+        assert.ok(route.signals.some(s => /[ぁ-ん]/u.test(s)));
+        if (!selected.includes('skill-router')) continue;
+        const fixture = plan.routingFixtures.find(r => r.id === id);
+        assert.equal(fixture?.outcome, selected.includes(skill) ? 'available' : 'capability_missing', id);
+        if (!selected.includes(skill)) assert.deepEqual(fixture.requiredSkills ?? fixture.required_skills, []);
+      }
+      if (profileName === 'daily') {
+        assert.ok(!selected.includes('skill-effectiveness-evaluation'));
+        assert.ok(!selected.includes('review-finding-compiler'));
+      }
+    }
+  }
+});

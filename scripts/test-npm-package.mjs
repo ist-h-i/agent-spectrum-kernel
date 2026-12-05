@@ -21,7 +21,10 @@ test('actual npm archive: linked CLI, Gitless persistent workspace and adoption'
     const published=pack.files.map(f=>f.path);
     assert.ok(published.includes('LICENSE'));assert.ok(published.includes('dist/LICENSE'));
     assert.ok(published.includes('dist/docs/npm-distribution.md'));assert.ok(published.includes('dist/docs/npm-distribution-ja.md'));
-    for (const asset of ['schemas/architecture-model.schema.json', 'skills/architecture-modeling/references/architecture-model.mjs',
+    for (const asset of ['scripts/practical-ablation.mjs', 'skills/review-code-health/references/prevention.md',
+      'skills/grill-design/references/prototype.mjs', 'skills/doubt-driven-development/references/measure.mjs',
+      'skills/test-first-verification/references/state-space.mjs', 'skills/test-first-verification/references/runtime-check.mjs',
+      'skills/test-first-verification/references/last-seat/acceptance.json', 'schemas/architecture-model.schema.json', 'skills/architecture-modeling/references/architecture-model.mjs',
       'skills/architecture-modeling/references/views.mjs', 'skills/engineering-documentation-generation/references/diagram-selection.md',
       'skills/code-visualization/references/design-preview.mjs', 'skills/spec-driven-development/references/examples/javascript/candidate-preview.mjs']) {
       assert.ok(published.includes('dist/'+asset),asset);
@@ -57,6 +60,15 @@ test('actual npm archive: linked CLI, Gitless persistent workspace and adoption'
     const applied=JSON.parse(okay(invoke(['setup','apply','--target',target,'--plan',plan,'--json'])));
     assert.equal(applied.status,'applied');
     assert.equal(managedSetupIdentities(target)[0].source_revision,created.source_revision);
+    const source=join(workspace,'source');
+    const audit=JSON.parse(okay(run(process.execPath,[linked,'--workspace',workspace,'findings','audit',
+      '--project',source,'--selection','-'],{env,input:'["skills/requirement-grill/SKILL.md"]'})));
+    assert.equal(audit.authority_implied,false);
+    for(const script of ['grill-design/references/prototype.mjs','doubt-driven-development/references/measure.mjs',
+      'test-first-verification/references/last-seat/model.mjs']) {
+      const out=okay(run(process.execPath,[join(source,'skills',script)],{env,cwd:app}));
+      assert.ok(out.trim(),script);
+    }
     const challenges=JSON.parse(okay(invoke(['evaluate','task-list'])));
     assert.equal(challenges.length, new Set(challenges.map(task=>task.catalog_id)).size);
     assert.ok(challenges.some(task=>task.id==='hi-financial-state-integrity' && task.catalog_id==='ASK-003' && task.difficulty==='hard'));

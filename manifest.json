@@ -655,6 +655,7 @@
       },
       {
         "id": "architecture_model",
+        "optional_delivery": true,
         "signals": ["Explain the system and its boundaries", "Update the architecture diagram", "システム全体の構成と役割を教えて", "構成図を更新して"],
         "task_class": "design",
         "primary": "architecture-modeling",
@@ -662,6 +663,7 @@
       },
       {
         "id": "engineering_documentation",
+        "optional_delivery": true,
         "signals": ["Write a technical guide", "Update the feature specification from approved sources", "機能仕様書を作成して", "設計書を更新して"],
         "task_class": "design",
         "primary": "engineering-documentation-generation",
@@ -669,6 +671,7 @@
       },
       {
         "id": "code_and_design_visualization",
+        "optional_delivery": true,
         "signals": ["Visualize the code path or PR changes", "Compare proposed designs for the same input", "このPRの処理を図で見せて", "同じ入力で設計案の動作を比較して"],
         "task_class": "design",
         "primary": "code-visualization",
@@ -683,9 +686,42 @@
       },
       {
         "id": "executable_spec_setup",
+        "optional_delivery": true,
         "signals": ["executable-spec method setup", "specification test conventions", "specification index setup", "AI context retrieval setup", "verification selection rules", "specification scenario visualization", "unit-test scenario animation", "Compare proposed acceptance scenarios", "仕様候補の違いを同じシナリオで見せて"],
         "task_class": "design",
         "primary": "spec-driven-development",
+        "secondary": []
+      },
+      {
+        "id": "problem_framing",
+        "optional_delivery": true,
+        "signals": ["Identify the problem behind this request", "この要望の背景にある問題を切り分けて"],
+        "task_class": "design",
+        "primary": "requirement-grill",
+        "secondary": []
+      },
+      {
+        "id": "prototype_comparison",
+        "optional_delivery": true,
+        "signals": ["Prototype and compare alternatives", "設計案を試作して比較して"],
+        "task_class": "design",
+        "primary": "grill-design",
+        "secondary": []
+      },
+      {
+        "id": "model_or_runtime_check",
+        "optional_delivery": true,
+        "signals": ["Check an invariant or prepare a reusable runtime check", "不変条件の反例を探して", "実動作の確認手順を再利用できるようにして"],
+        "task_class": "investigation",
+        "primary": "test-first-verification",
+        "secondary": []
+      },
+      {
+        "id": "measured_iteration",
+        "optional_delivery": true,
+        "signals": ["Measure isolated and combined improvements", "改善案を個別に測り、組み合わせも検証して"],
+        "task_class": "investigation",
+        "primary": "doubt-driven-development",
         "secondary": []
       },
       {
