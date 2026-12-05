@@ -105,11 +105,14 @@ function checkAblationInputs(p, conditions, cases) {
 
   // A changed instruction cannot remain under a different name in the
   // opposite arm. Unchanged helpers can legitimately belong to several Skills.
-  const [original, revised] = [before, after].map(files => new Set(files.map(f => f.digest)));
-  for (const [files, other, own] of [[inventories[0], revised, original], [inventories[1], original, revised]]) {
-    assert.ok(files.every(f => !other.has(f.digest) || own.has(f.digest)), 'ablation target content copied across conditions');
+  for (const [arm, other] of [[before, inventories[1]], [after, inventories[0]]]) {
+    const byPath = new Map(other.map(f => [f.target, f.digest]));
+    const exposed = new Set(byPath.values());
+    for (const {target, digest} of arm) {
+      withheld.add(digest);
+      if (byPath.get(target) !== digest) assert.ok(!exposed.has(digest), 'ablation target content copied across conditions');
+    }
   }
-  for (const digest of [...original, ...revised]) withheld.add(digest);
   for (const c of cases) assert.ok(c.files.every(f => !target(f.target) && !withheld.has(f.digest)),
     'ablation public input contains the target or a grader pin');
 }

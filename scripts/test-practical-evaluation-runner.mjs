@@ -462,7 +462,7 @@ test('a final message or another name for its bytes is not a trace, even without
   assert.equal(report.cases[0].matched_pairs,0);
 });
 
-test('ablation without a judge cannot use an arbitrary provider answer as the execution log', async t => {
+async function unjudgedAudit(t, artifacts) {
   const f = fixture(t);
   const {judge, trace_artifact, ...unjudged} = ablation;
   f.plan.ablation = unjudged;
@@ -470,8 +470,7 @@ test('ablation without a judge cannot use an arbitrary provider answer as the ex
   f.runtime.trial = async job => {
     const result = await trial(job);
     result.output.context_integrity = 'preserved';
-    const path = job.input.row.condition === 'baseline' ? 'answer.txt' : 'custom-response.md';
-    result.output.task = {provider_observation:{artifacts:[{path, digest:hash(Buffer.from('I checked.'))}]}};
+    result.output.task = {provider_observation:{artifacts:artifacts(job.input.row)}};
     return result;
   };
   const end = await f.run({decision:approve(await f.run())});
@@ -480,9 +479,29 @@ test('ablation without a judge cannot use an arbitrary provider answer as the ex
       access:a.row.condition === 'baseline' ? 'loaded' : 'not_loaded', leakage:'none_observed'}}));
   const path = join(f.dir,'review.json');
   writeFileSync(path, JSON.stringify({items}));
-  const result = audit(f.root,'--record',path);
+  return audit(f.root,'--record',path);
+}
+
+test('ablation without a judge cannot use an arbitrary provider answer as the execution log', async t => {
+  const result = await unjudgedAudit(t, row => [{
+    path:row.condition === 'baseline' ? 'answer.txt' : 'custom-response.md', digest:hash(Buffer.from('I checked.'))
+  }]);
   assert.equal(result.status,0,result.stderr);
   const report = JSON.parse(result.stdout);
   assert.deepEqual(report.pairs[0].outcomes, ['unknown','unknown']);
   assert.ok(report.attempts.every(a => a.access === 'unknown'));
+});
+
+test('standalone ablation requires an unambiguous recorded digest for the planned log', async t => {
+  const path = 'task-codex.stdout.jsonl';
+  const valid = {path, digest:canonicalDigest('execution evidence')};
+  for (const artifacts of [[{path}], [{path,digest:null}], [{path,digest:''}], [{path,digest:hash(Buffer.alloc(0))}],
+    [valid, {path,digest:canonicalDigest('conflicting receipt')}]]) {
+    const result = await unjudgedAudit(t, () => artifacts);
+    assert.notEqual(result.status,0);
+    assert.match(result.stderr, /unbound task trace/);
+  }
+  const matched = await unjudgedAudit(t, row => [{path, digest:canonicalDigest(row)}]);
+  assert.equal(matched.status,0,matched.stderr);
+  assert.equal(JSON.parse(matched.stdout).pairs[0].matched,true);
 });

@@ -16,6 +16,13 @@ function index(rows, key, allowed) {
   return map;
 }
 
+function boundArtifact(artifacts, path, digest) {
+  if (typeof path !== 'string' || !path || typeof digest !== 'string'
+    || !/^sha256:[a-f0-9]{64}$/u.test(digest) || digest === instructionBytesDigest(Buffer.alloc(0))) return false;
+  const matches = artifacts.filter(ref => ref.path === path);
+  return matches.length === 1 && matches[0].digest === digest;
+}
+
 function observedAttempt(a, item, spec) {
   const output = a.original_result.output ?? {};
   const artifacts = output.task?.provider_observation?.artifacts ?? [];
@@ -23,7 +30,7 @@ function observedAttempt(a, item, spec) {
   let access = 'unknown', leakage = 'unknown';
   if (item?.trace) {
     const trace = item.trace;
-    assert.ok(artifacts.some(ref => ref.path === trace.artifact?.path && ref.digest === trace.artifact.digest), 'unbound task trace');
+    assert.ok(boundArtifact(artifacts, trace.artifact?.path, trace.artifact?.digest), 'unbound task trace');
     assert.ok(['loaded', 'used', 'not_loaded', 'unknown'].includes(trace.access));
     assert.ok(['observed', 'none_observed', 'unknown'].includes(trace.leakage));
     // Only the planned execution log counts. Reject renamed copies of
@@ -35,7 +42,7 @@ function observedAttempt(a, item, spec) {
   if (item?.text !== undefined) {
     assert.ok(spec.judge && typeof item.text === 'string' && item.text.trim(), 'unexpected or empty answer');
     const digest = instructionBytesDigest(Buffer.from(item.text));
-    assert.ok(artifacts.some(ref => ref.path === spec.judge.artifact && ref.digest === digest), 'unbound judge answer');
+    assert.ok(boundArtifact(artifacts, spec.judge.artifact, digest), 'unbound judge answer');
   }
   const expectAbsent = spec.change === 'remove' && a.row.condition === 'candidate';
   const integrity = output.context_integrity ?? 'unverified';

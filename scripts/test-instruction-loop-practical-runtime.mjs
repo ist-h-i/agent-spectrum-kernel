@@ -221,7 +221,7 @@ import {fullInstructionInventory, registerFullInstructionCandidate} from './inst
 import {captureRetainedInstructionLayout} from './retained-instruction-layout.mjs';
 import {prepareFullPracticalInstructionSelection} from './instruction-loop-practical-runtime.mjs';
 
-function fullAblation(t, changed = true, alias = false) {
+function fullAblation(t, changed = true, alias = null) {
   const {root, p, profile, baseFull, candidate} = fullPartialFixture(t, {changed});
   const layout = sourceRoot => {
     const expectedFiles = fullInstructionInventory(sourceRoot);
@@ -229,7 +229,11 @@ function fullAblation(t, changed = true, alias = false) {
       expectedInventoryDigest:canonicalDigest(expectedFiles)}).object_digest;
   };
   for (const [dir, revision] of [[baseFull,'a'], [p.fullRoot,'b']]) {
-    if (alias) writeFileSync(join(dir,'AGENTS.md'), readFileSync(join(baseFull,'skills/alpha/SKILL.md')));
+    const original = readFileSync(join(baseFull,'skills/alpha/SKILL.md'));
+    if (alias === 'outside') writeFileSync(join(dir,'AGENTS.md'), original);
+    if (alias === 'inside' && dir === p.fullRoot) {
+      for (const prefix of ['skills', '.agents/skills']) writeFileSync(join(dir, prefix, 'alpha/references/old.md'), original);
+    }
     mkdirSync(join(dir,'.agents/prompts'));
     writeFileSync(join(dir,'.agents/prompts/run.md'), 'Bound revision ' + revision.repeat(64));
     writeFileSync(join(dir,'.agent-spectrum-kernel/install-state.json'), JSON.stringify({revision}));
@@ -304,6 +308,8 @@ test('ablation excludes private grader pins from both projected instruction inve
 });
 
 test('ablation rejects a retained copy of the original instruction in another file', t => {
-  const {select} = fullAblation(t, true, true);
-  assert.throws(select, /ablation target content/);
+  for (const location of ['inside', 'outside']) {
+    const {select} = fullAblation(t, true, location);
+    assert.throws(select, /ablation target content/);
+  }
 });
