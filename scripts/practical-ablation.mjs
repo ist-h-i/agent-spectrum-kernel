@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { canonicalDigest } from './content-addressed-store.mjs';
 import { instructionBytesDigest } from './instruction-environment.mjs';
 import { readRunJournal } from './instruction-run-journal.mjs';
-import { ablationTracePath, validatePracticalAblation } from './practical-evaluation-runner.mjs';
+import { ablationTracePath, practicalEvaluationRows, validatePracticalAblation } from './practical-evaluation-runner.mjs';
 
 function index(rows, key, allowed) {
   assert.ok(Array.isArray(rows), 'expected a list of ablation observations');
@@ -86,9 +86,15 @@ export function inspectAblation(root, record = {}, judge) {
   const { state } = readRunJournal(root);
   assert.ok(state?.status === 'completed' && state.report?.kind === 'practical_evaluation_run_report_v1',
     'need a completed practical Eval journal');
-  const { plan, report } = state;
   assert.equal(state.evaluation_decision?.disposition, 'approved', 'ablation cases were not approved');
+  return analyzeAblation(state.plan, state.report, record, judge);
+}
+
+// The supervised gate uses its approved plan and retained report, including
+// any admitted grade revision. Never reopen a mutable external run by path.
+export function analyzeAblation(plan, report, record = {}, judge) {
   assert.ok(plan.ablation, 'ablation must be declared before case approval');
+  const assignments = practicalEvaluationRows(plan);
   validatePracticalAblation(plan);
   assert.ok(record && !Array.isArray(record) && typeof record === 'object'
     && Object.keys(record).every(k => ['items', 'votes'].includes(k)), 'invalid private ablation record');
@@ -113,7 +119,7 @@ export function inspectAblation(root, record = {}, judge) {
   const votes = index(record.votes ?? [], 'id', ids);
   for (const v of votes.values()) assert.ok(['A', 'B', 'tie', null].includes(v.choice), 'invalid blind preference');
   const cases = plan.cases.map(c => {
-    const blocks = new Set(state.rows.filter(r => r.case_id === c.id).map(r => r.block_id));
+    const blocks = new Set(assignments.filter(r => r.case_id === c.id).map(r => r.block_id));
     const rows = pairs.filter(p => blocks.has(p.block_id));
     const values = rows.flatMap(p => p.outcomes);
     const saturation = rows.length < 2 || values.includes('unknown') ? null
@@ -122,7 +128,7 @@ export function inspectAblation(root, record = {}, judge) {
   });
   return { evidence_kind: plan.evidence_kind, plan_digest: canonicalDigest(plan), ablation: plan.ablation,
     unknown_context: report.pragmatic.blocks[0].contrasts[0].unknown_fields,
-    assigned: state.rows.length, attempts, cases, pairs: pairs.map(({ orders, ...pair }) => {
+    assigned: assignments.length, attempts, cases, pairs: pairs.map(({ orders, ...pair }) => {
       const winner = preference(orders, votes);
       const [left, right] = pair.answer_bytes;
       const longer = left === right ? null : left > right ? 'baseline' : 'candidate';

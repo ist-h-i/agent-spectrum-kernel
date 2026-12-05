@@ -32,6 +32,8 @@ Put this object at `practical.ablation` (Full or Component) or `plan.ablation`
 }
 ```
 
+Use single-stage tasks. Supervised selection rejects staged `challenge` cases
+because their separate logs cannot establish one task observation.
 Use `baseline` then `candidate`. For a custom provider set `trace_artifact`
 to its independent execution log before approval. The default is the Codex
 JSONL log shown above. An unplanned file or a renamed copy of another
@@ -105,6 +107,22 @@ its anonymous packets. Record each returned vote as
 order-sensitive, a missing vote remains unknown. Compare answer byte lengths
 and inspect whether longer answers win without clearer decisions. Do not
 combine these preferences with automated grades.
+
+In a supervised run, read `pending_gate.packet.ablation_review` at the result
+or change decision. The original grades remain visible. Without a trace review,
+even two passes give zero matched pairs. Attach the private record to the
+pending cycle separately from the decision.
+
+```sh
+ask loop advance --root CYCLE --config CONFIG.json --ablation-record HOST.json
+```
+
+For a bounded operation add the same flag to the existing `ask loop operate`
+command instead. The host rechecks the record against the retained report and
+stores the comparison without answer text. Use the returned packet digest for
+the human decision. Changed evidence invalidates the previous digest. Recheck
+annotations after any grade revision. Record what supports the decision or why
+evidence is missing in `--reason`. Use `deferred` when the rule calls for a hold.
 
 Read all assignments, exclusions, unsuccessful attempts and costs first.
 Then compare matched pairs with observed adherence. An all-pass or all-fail

@@ -1,6 +1,7 @@
 // Composition of existing generation, Registry, runner, reporting and setup
 // operations. Human decisions enter through the host, never through a worker.
 import assert from 'node:assert/strict';
+import {analyzeAblation} from './practical-ablation.mjs';
 import { existsSync, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { canonicalDigest, assertNoSymlinkPathSegments, readJsonFileStrict,
@@ -43,6 +44,7 @@ function summary(state){
     pending_authoring:state.authoring_progress??null,
     pending_source_application:state.pending&&['apply','restore'].includes(state.pending.kind)?state.source_application_progress??null:null,
     ...(state.reference_evidence?{reference_evidence:copy(state.reference_evidence)}:{}),
+    ...(state.ablation_review && !state.gate ? {ablation_review:state.ablation_review} : {}),
     ...(state.report_revision?{report_revision:copy(state.report_revision)}:{}),
     pending_recovery:state.evaluation_progress?.pending_recovery??null,
     pending_recovery_digest:state.evaluation_progress?.pending_recovery_digest??null,
@@ -66,6 +68,12 @@ function selectedTrials(s,selection){
       rows.push({id:`${s.policy.id}-${String(rows.length+1).padStart(3,'0')}`,case:c,condition,repetition:r});
   assert.ok(rows.length<=s.policy.max_trials,'selection exceeds authorized trial reservation');
   return rows;
+}
+function reviewEvidence(s) {
+  const plan = s.outputs.select.practical_plan;
+  if (!plan?.ablation || s.reference_evidence) return {};
+  s.ablation_review ??= analyzeAblation(plan, s.outputs.report);
+  return { ablation_review: s.ablation_review };
 }
 function next(s){
   const p=s.policy,o=s.outputs;
@@ -108,14 +116,14 @@ function next(s){
   }
   if(p.normal_target===null){
     if(!s.result_decision){
-      s.gate={kind:'result',packet:{candidate:o.register,report:o.report,normal_target:null,
+      s.gate={kind:'result',packet:{candidate:o.register,report:o.report,...reviewEvidence(s),normal_target:null,
         application_available:false,candidate_disposition:'retain',...(s.reference_evidence?{reference_evidence:s.reference_evidence,reference_decision:s.reference_decision}:{}),...(s.report_revision?{report_revision:s.report_revision}:{}),formal_admission_implied:false}};return null;
     }
     return `result_${s.result_decision.disposition}_retained`;
   }
   if(!o.plan)return schedule(s,'plan','plan',{candidate:o.register,report:o.report,target:p.normal_target});
   if(!s.change_decision){
-    s.gate={kind:'change',packet:{candidate:o.register,report:o.report,plan:o.plan,
+    s.gate={kind:'change',packet:{candidate:o.register,report:o.report,...reviewEvidence(s),plan:o.plan,
       ...(s.reference_evidence?{reference_evidence:s.reference_evidence,reference_decision:s.reference_decision}:{}),...(s.report_revision?{report_revision:s.report_revision}:{}),post_approval:['exact_normal_apply','activate_version','clean_owned_staging','final_report'],
       rejection:['retire_candidate','clean_owned_staging','final_report'],formal_admission_implied:false}};return null;
   }
@@ -164,7 +172,7 @@ function accept(s,job,result){
 /** runtime is a host-owned capability, not data loaded from model output/CAS.
  * Every operation must have durable inspect(job) evidence. An unknown consumed
  * operation is a safety stop, not permission to repeat it. */
-export async function advanceSupervisedInstructionLoop({root,policy,runtime,decision=null,requestRestore=false,completedImport=null,assessment=null,reportRevision=null,referenceEvidence=null}){
+export async function advanceSupervisedInstructionLoop({root,policy,runtime,decision=null,requestRestore=false,completedImport=null,assessment=null,reportRevision=null,referenceEvidence=null,ablationRecord=null}){
   root=resolve(root);if(runtime.validateCoordinatorRoot)await runtime.validateCoordinatorRoot(root);
   assertNoSymlinkPathSegments(root,'loop root',{allowMissingLeaf:true});
   if(!existsSync(root))mkdirSync(root,{mode:0o700});
@@ -191,6 +199,16 @@ export async function advanceSupervisedInstructionLoop({root,policy,runtime,deci
       append(root,completedImport?'historical_import':'created',s);
     }else assert.equal(completedImport,null,'historical import is initialization only');
     assert.ok(same(s.policy,policy),'resume cannot change policy');
+    if (ablationRecord !== null) {
+      assert.ok(!decision && !assessment && !reportRevision && !referenceEvidence && !requestRestore && !completedImport,
+        'review ablation evidence separately from a decision or report change');
+      assert.ok(s.gate?.packet.ablation_review && ['result', 'change'].includes(s.gate.kind),
+        'ablation review requires a pending ablation result or change');
+      s.ablation_review = analyzeAblation(s.outputs.select.practical_plan, s.outputs.report, ablationRecord);
+      s.gate.packet.ablation_review = s.ablation_review;
+      append(root, 'ablation_review_received', s);
+      return summary(s);
+    }
     if(referenceEvidence||s.reference_evidence){assert.equal(typeof runtime.validateReferenceEvidence,'function','runtime has no reference evidence capability');await runtime.validateReferenceEvidence();}
     if(referenceEvidence){
       assert.equal(decision,null,'review reference evidence before submitting a human decision');assert.equal(assessment,null);assert.equal(reportRevision,null);assert.equal(requestRestore,false);
@@ -223,6 +241,7 @@ export async function advanceSupervisedInstructionLoop({root,policy,runtime,deci
         const index=(s.report_revision?.index??0)+1;assert.ok(index<=256,'bounded report revision history');
         if(s.report_revision){s.report_revision_history??=[];s.report_revision_history.push({reference:copy(s.report_revision.reference),gate_digest:canonicalDigest(s.gate),report_digest:canonicalDigest(s.outputs.report)});}
         if(s.outputs.plan){s.outputs.report_revision_plans??=[];s.outputs.report_revision_plans.push({report_digest:canonicalDigest(s.outputs.report),plan:copy(s.outputs.plan)});delete s.outputs.plan;}
+        delete s.ablation_review;
         s.outputs.original_report??=copy(s.outputs.report);s.outputs.report=copy(revised.report);
         s.report_revision={reference:copy(reportRevision),provenance:{...revised.provenance,human_decision_scope:'explicit_revised_packet'},index,previous_gate_digest:canonicalDigest(s.gate)};
         s.gate=null;s.status='advancing';append(root,'report_revision_received',s);

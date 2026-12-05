@@ -71,7 +71,9 @@ ASK の Formal Verification Contract は何を確認するかを定めます。�
 
 ## D　スキルを外して比較し、元に戻す
 
-[比較の設定例](../skills/skill-effectiveness-evaluation/references/ablation.md)に従い、評価の承認前に対象と変更内容、判定基準を決めます。スキル全体を外す場合は Component、選択済みのスキルを簡素化する場合は Full または Component を使います。完了した実用評価の記録は `ask evaluate ablation --root RUN` で確認します。採点者には対応表を渡さず、表示順を入れ替えた回答を別々に提示します。
+[比較の設定例](../skills/skill-effectiveness-evaluation/references/ablation.md)に従い、評価の承認前に対象と変更内容、判定基準を決めます。スキル全体を外す場合は Component、選択済みのスキルを簡素化する場合は Full または Component を使います。完了した実用評価の記録は `ask evaluate ablation --root RUN` で確認します。採点者には対応表を渡さず、表示順を入れ替えた回答を別々に提示します。段階式の課題は、各段階のログをまとめて照合できないため、比較の対象から外してください。
+
+結果の確認や変更の承認を待っているときに、`ask loop advance --root CYCLE --config CONFIG.json --ablation-record HOST.json` で照合記録を反映できます。`CYCLE` は改善サイクルのディレクトリで、評価記録の `RUN` とは異なります。両条件でテストが通っても、読み込みの裏付けがなければ比較できた組は0件です。`pending_gate.packet.ablation_review` で判定基準と照合結果を読み、採否を決めます。根拠が足りない場合は、理由を記して判断を保留できます。
 
 ```sh
 node --experimental-test-module-mocks --test --test-name-pattern='ablation|a final message|blind pairs' \

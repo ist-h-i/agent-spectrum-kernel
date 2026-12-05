@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync,renameSync,rmSync} from 'node:fs';
 import {join} from 'node:path';
@@ -121,6 +122,8 @@ test('a supervised ablation removes exactly one Skill, keeps unknown use separat
   assert.equal(report.assigned, 2);
   assert.ok(report.attempts.every(a => a.access === 'unknown' && a.reported_outcome === 'pass'));
   assert.equal(report.cases[0].matched_pairs, 0);
+  assert.deepEqual(s.pending_gate.packet.ablation_review, report);
+  const unreviewed = approve(s);
   const items = s.report.all_attempts.map(a => {
     const output = a.original_result.output, root = output.evidence_root;
     const { loaded } = JSON.parse(readFileSync(join(root, 'trace.json')));
@@ -133,6 +136,30 @@ test('a supervised ablation removes exactly one Skill, keeps unknown use separat
   const reviewed = inspectAblation(profile.practical.root, { items, votes });
   assert.equal(reviewed.pairs[0].preference, 'candidate');
   assert.equal(reviewed.cases[0].saturation, null, 'one repetition cannot establish saturation');
+  assert.ok(existsSync(target));
+  await assert.rejects(run({ decision: unreviewed, ablationRecord: { items, votes } }), /separately/);
+  const invalid = structuredClone(items);
+  invalid[0].trace.artifact.digest = canonicalDigest('wrong log');
+  await assert.rejects(run({ ablationRecord: { items: invalid } }), /unbound task trace/);
+  const leaked = structuredClone(items);
+  leaked[0].trace.leakage = 'observed';
+  const blocked = await run({ ablationRecord: { items: leaked } });
+  assert.equal(blocked.pending_gate.packet.ablation_review.attempts[0].adherence, 'violated');
+  assert.equal(blocked.pending_gate.packet.ablation_review.cases[0].matched_pairs, 0);
+  const configPath = join(f.workspaceRoot, 'config-ablation.json'), recordPath = join(f.workspaceRoot, 'private-review.json');
+  writeFileSync(configPath, JSON.stringify(config));
+  writeFileSync(recordPath, JSON.stringify({ items, votes }));
+  const res = spawnSync(process.execPath, [join(import.meta.dirname, 'supervised-instruction-loop-cli.mjs'), 'advance',
+    '--root', f.root, '--config', configPath, '--ablation-record', recordPath], {encoding: 'utf8'});
+  assert.equal(res.status, 0, res.stderr);
+  const packet = JSON.parse(res.stdout).pending_gate.packet;
+  assert.deepEqual(packet.ablation_review, reviewed);
+  assert.equal(packet.ablation_review.cases[0].matched_pairs, 1);
+  assert.ok(!JSON.stringify(packet.ablation_review).includes(items[0].text));
+  s = await run();
+  assert.deepEqual(s.pending_gate.packet, packet);
+  await assert.rejects(run({decision: unreviewed}), /different packet/);
+  await assert.rejects(run({decision: approve(blocked)}), /different packet/);
   assert.ok(existsSync(target));
   s = await run({ decision: approve(s) });
   assert.equal(s.final.outcome, 'applied');

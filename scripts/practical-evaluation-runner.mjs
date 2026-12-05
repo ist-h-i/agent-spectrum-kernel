@@ -56,6 +56,7 @@ function checkedPlan(p){
   validateInstructionRecoveryPolicy(p.recovery);
   assert.ok(p.global_context&&['unknown','observed','not_observed'].includes(p.global_context.ask_presence)&&['unknown','observed','none_observed'].includes(p.global_context.change_status));
 }
+export { rows as practicalEvaluationRows };
 function rows(p){
   const result=[];
   for(const c of p.cases)for(let i=0;i<p.repetitions;i++)for(const condition of i%2?[...p.conditions].reverse():p.conditions)

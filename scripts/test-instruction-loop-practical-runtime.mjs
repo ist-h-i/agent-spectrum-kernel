@@ -313,3 +313,9 @@ test('ablation rejects a retained copy of the original instruction in another fi
     assert.throws(select, /ablation target content/);
   }
 });
+
+test('Full ablation rejects staged challenges before approving a run with no single task trace', t => {
+  const { select, spec } = fullAblation(t);
+  spec.challenge = { id: 'RC01' };
+  assert.throws(select, /ablation.*challenge/);
+});
