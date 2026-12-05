@@ -246,7 +246,11 @@ test('experiment routes are optional and follow the actual selection on both ada
         if (profileName === 'review') assert.equal(selected.includes(skill), skill === 'test-first-verification');
         const fixture = plan.routingFixtures.find(r => r.id === id);
         assert.equal(fixture?.outcome, selected.includes(skill) ? 'available' : 'capability_missing', id);
-        if (!selected.includes(skill)) assert.deepEqual(fixture.requiredSkills ?? fixture.required_skills, []);
+        if (!selected.includes(skill)) {
+          assert.deepEqual(fixture.requiredSkills ?? fixture.required_skills, []);
+          assert.equal(fixture.recommendedProfile ?? fixture.recommended_profile, 'daily');
+          assert.ok(manifest.projection_packs.daily_delivery.skills.includes(skill));
+        }
       }
       if (profileName === 'daily') {
         assert.ok(!selected.includes('skill-effectiveness-evaluation'));
