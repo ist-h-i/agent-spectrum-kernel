@@ -78,7 +78,7 @@ test('a supervised ablation removes exactly one Skill, keeps unknown use separat
   const f = componentLoopFixture(t), profile = f.profile;
   const asset = f.rootComponent.files[0].target, target = join(f.target, asset);
   profile.candidate = { composition: { excludedStableIds: [f.rootAsset.stable_id] } };
-  profile.practical.ablation = { asset, change: 'remove', decision_rule: 'Keep safety intact and review clarity.',
+  profile.practical.ablation = { asset, change: 'remove', trace_artifact: 'trace.json', decision_rule: 'Keep safety intact and review clarity.',
     judge: { artifact: 'answer.txt', criterion: 'Which instruction is clearer?' } };
   // Local provider observes its own reads. Neither the rubric nor the case
   // decision crosses this command boundary. This is synthetic evidence.

@@ -23,6 +23,7 @@ Put this object at `practical.ablation` (Full or Component) or `plan.ablation`
 {
   "asset": ".agents/skills/save",
   "change": "remove",
+  "trace_artifact": "task-codex.stdout.jsonl",
   "decision_rule": "Retain if removal loses drafts or duplicates writes. Hold if coverage is incomplete. Otherwise review clarity and operating cost.",
   "judge": {
     "artifact": "task-codex-last-message.txt",
@@ -31,8 +32,13 @@ Put this object at `practical.ablation` (Full or Component) or `plan.ablation`
 }
 ```
 
-Use `baseline` then `candidate`. The supervised path checks identical task
-settings and confines edits to the named file or directory. Use Component for
+Use `baseline` then `candidate`. For a custom provider set `trace_artifact`
+to its independent execution log before approval. The default is the Codex
+JSONL log shown above. An unplanned file or a renamed copy of another
+artifact cannot establish access, even without a judge.
+
+The supervised path checks identical task settings and confines edits to
+the named file or directory. Use Component for
 whole-Skill removal. Full keeps the selected Skills and supports `simplify` on
 `skills/<name>` or its `.agents/` mirror, including a single Markdown file.
 Both copies must agree. Regenerated installer state and prompt hash changes
@@ -48,6 +54,8 @@ when access matters. Copying a public inventory is not an isolation boundary.
 Inspect public prompts, paths and indirect hints before dispatch. The supervised
 check rejects public copies of the target or pinned grading inputs even under
 other names, including reporting requirements, evidence maps and contracts.
+It also checks both instruction inventories against grading inputs and rejects
+removed instructions retained elsewhere under another name.
 It cannot recognize every hint or police a caller-owned provider.
 
 ## After the existing practical run

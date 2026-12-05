@@ -93,13 +93,23 @@ function checkAblationInputs(p, conditions, cases) {
 
   // Reporting commands also pin public files. Check their private inputs
   // separately, before the command mixes both sets of pins.
-  const withheld = new Set([...before, ...after].map(f => f.digest));
+  const withheld = new Set();
   for (const c of cases) {
     for (const pin of c.grader?.pins ?? []) withheld.add(pin.digest);
     if (c.reporting_grader) for (const key of ['requirements', 'evidence_map', 'verification_contract']) {
       withheld.add(c.reporting_grader.config[key].digest);
     }
   }
+  for (const files of inventories) assert.ok(files.every(f => !withheld.has(f.digest)),
+    'ablation public input contains a grader pin in the instruction environment');
+
+  // A changed instruction cannot remain under a different name in the
+  // opposite arm. Unchanged helpers can legitimately belong to several Skills.
+  const [original, revised] = [before, after].map(files => new Set(files.map(f => f.digest)));
+  for (const [files, other, own] of [[inventories[0], revised, original], [inventories[1], original, revised]]) {
+    assert.ok(files.every(f => !other.has(f.digest) || own.has(f.digest)), 'ablation target content copied across conditions');
+  }
+  for (const digest of [...original, ...revised]) withheld.add(digest);
   for (const c of cases) assert.ok(c.files.every(f => !target(f.target) && !withheld.has(f.digest)),
     'ablation public input contains the target or a grader pin');
 }

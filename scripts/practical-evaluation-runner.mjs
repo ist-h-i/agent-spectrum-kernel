@@ -17,19 +17,24 @@ const metrics=['duration_ms','human_review_minutes','rework_minutes','input_toke
 const labels=['cli_version','model','reasoning','platform','global_context_ref'];
 const rowKey=r=>JSON.stringify([r.block_id,r.condition]);
 const resource=values=>{const known=values.filter(v=>Number.isFinite(v)&&v>=0);return {known_total:known.length?known.reduce((a,b)=>a+b,0):null,observed_count:known.length,unknown_count:values.length-known.length};};
+export const ablationTracePath = spec => spec.trace_artifact === undefined
+  ? 'task-codex.stdout.jsonl' : instructionPath(spec.trace_artifact);
+
 // Only a declared two-arm ablation requires matched settings. Ordinary
 // practical comparisons can still describe different models and environments.
 export function validatePracticalAblation(plan) {
   const spec = plan.ablation;
   if (spec === undefined) return;
   assert.ok(spec && ['remove', 'simplify'].includes(spec.change), 'invalid ablation change');
-  assert.ok(Object.keys(spec).every(key => ['asset', 'change', 'decision_rule', 'judge'].includes(key)), 'unknown ablation field');
+  assert.ok(Object.keys(spec).every(key => ['asset', 'change', 'decision_rule', 'judge', 'trace_artifact'].includes(key)), 'unknown ablation field');
   instructionPath(spec.asset);
   const text = value => typeof value === 'string' && value.trim() && value.length <= 2048;
   assert.ok(text(spec.decision_rule), 'ablation needs a decision rule');
   assert.deepEqual(plan.conditions.map(c => c.id), ['baseline', 'candidate'], 'ablation requires baseline then candidate');
   const [before, after] = plan.conditions.map(c => c.context);
   assert.ok(labels.every(key => before[key] === after[key]), 'ablation context mismatch');
+  const trace = ablationTracePath(spec);
+  assert.ok(trace !== 'task-codex-last-message.txt' && trace !== spec.judge?.artifact, 'ablation trace must be distinct from the answer');
   if (spec.judge !== undefined) {
     assert.ok(spec.judge && text(spec.judge.criterion), 'ablation needs a blind criterion');
     assert.deepEqual(Object.keys(spec.judge).sort(), ['artifact', 'criterion']);

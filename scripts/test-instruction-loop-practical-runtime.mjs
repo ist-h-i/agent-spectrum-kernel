@@ -221,7 +221,7 @@ import {fullInstructionInventory, registerFullInstructionCandidate} from './inst
 import {captureRetainedInstructionLayout} from './retained-instruction-layout.mjs';
 import {prepareFullPracticalInstructionSelection} from './instruction-loop-practical-runtime.mjs';
 
-function fullAblation(t, changed = true) {
+function fullAblation(t, changed = true, alias = false) {
   const {root, p, profile, baseFull, candidate} = fullPartialFixture(t, {changed});
   const layout = sourceRoot => {
     const expectedFiles = fullInstructionInventory(sourceRoot);
@@ -229,6 +229,7 @@ function fullAblation(t, changed = true) {
       expectedInventoryDigest:canonicalDigest(expectedFiles)}).object_digest;
   };
   for (const [dir, revision] of [[baseFull,'a'], [p.fullRoot,'b']]) {
+    if (alias) writeFileSync(join(dir,'AGENTS.md'), readFileSync(join(baseFull,'skills/alpha/SKILL.md')));
     mkdirSync(join(dir,'.agents/prompts'));
     writeFileSync(join(dir,'.agents/prompts/run.md'), 'Bound revision ' + revision.repeat(64));
     writeFileSync(join(dir,'.agent-spectrum-kernel/install-state.json'), JSON.stringify({revision}));
@@ -289,4 +290,20 @@ test('ablation rejects public copies of the treatment and each reporting authori
     assert.throws(select, /ablation public input/);
   }
   assert.equal(existsSync(join(profile.stateRoot,'practical-worker-settings.json')), false);
+});
+
+test('ablation excludes private grader pins from both projected instruction inventories', t => {
+  const {select, spec, profile} = fullAblation(t);
+  for (const [dir, name] of [[profile.practical.baselineRoot, 'beta'], [profile.generator.fullRoot, 'alpha']]) {
+    const path = join(profile.stateRoot, 'private-check.md');
+    writeFileSync(path, readFileSync(join(dir, 'skills', name, 'SKILL.md')));
+    spec.grader = {pins:[{path, digest:hash(readFileSync(path))}]};
+    assert.throws(select, /ablation public input/);
+  }
+  assert.equal(existsSync(join(profile.stateRoot,'practical-worker-settings.json')), false);
+});
+
+test('ablation rejects a retained copy of the original instruction in another file', t => {
+  const {select} = fullAblation(t, true, true);
+  assert.throws(select, /ablation target content/);
 });

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { canonicalDigest } from './content-addressed-store.mjs';
 import { instructionBytesDigest } from './instruction-environment.mjs';
 import { readRunJournal } from './instruction-run-journal.mjs';
-import { validatePracticalAblation } from './practical-evaluation-runner.mjs';
+import { ablationTracePath, validatePracticalAblation } from './practical-evaluation-runner.mjs';
 
 function index(rows, key, allowed) {
   assert.ok(Array.isArray(rows), 'expected a list of ablation observations');
@@ -26,11 +26,11 @@ function observedAttempt(a, item, spec) {
     assert.ok(artifacts.some(ref => ref.path === trace.artifact?.path && ref.digest === trace.artifact.digest), 'unbound task trace');
     assert.ok(['loaded', 'used', 'not_loaded', 'unknown'].includes(trace.access));
     assert.ok(['observed', 'none_observed', 'unknown'].includes(trace.leakage));
-    // A solver's own final message is not execution evidence. Another name
-    // for the same bytes does not make it an independent access observation.
-    const answer = artifacts.some(ref => (ref.path === 'task-codex-last-message.txt' || ref.path === spec.judge?.artifact)
-      && ref.digest === trace.artifact.digest);
-    if (!answer) ({ access, leakage } = trace);
+    // Only the planned execution log counts. Reject renamed copies of
+    // another artifact even if a custom provider did not identify its answer.
+    const planned = ablationTracePath(spec);
+    const alias = artifacts.some(ref => ref.path !== planned && ref.digest === trace.artifact.digest);
+    if (trace.artifact.path === planned && !alias) ({ access, leakage } = trace);
   }
   if (item?.text !== undefined) {
     assert.ok(spec.judge && typeof item.text === 'string' && item.text.trim(), 'unexpected or empty answer');

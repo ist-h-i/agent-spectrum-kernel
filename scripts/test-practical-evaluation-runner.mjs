@@ -356,7 +356,7 @@ test('the actual worker retains closed partial artifacts and rejects quality fro
  }}finally{if(before===undefined)delete process.env.ASK_LOOP_MODEL_CALLS_AUTHORIZED;else process.env.ASK_LOOP_MODEL_CALLS_AUTHORIZED=before;}
 });
 
-const ablation={asset:'.agents/skills/save/SKILL.md',change:'remove',
+const ablation={asset:'.agents/skills/save/SKILL.md',change:'remove',trace_artifact:'trace.jsonl',
   decision_rule:'Keep only if it prevents duplicate saves without losing drafts.',
   judge:{artifact:'answer.txt',criterion:'Which answer explains recovery more clearly?'}};
 const audit=(root,...args)=>spawnSync(process.execPath,[join(import.meta.dirname,'practical-evaluation-cli.mjs'),
@@ -365,6 +365,10 @@ test('ablation is optional, fixed before approval and does not expose the decisi
   const f=fixture(t);
   f.plan.ablation={...ablation,change:'bogus'};
   await assert.rejects(f.run(),/ablation/);
+  for (const trace_artifact of ['answer.txt', 'task-codex-last-message.txt', '../trace']) {
+    f.plan.ablation = {...ablation, trace_artifact};
+    await assert.rejects(f.run());
+  }
   f.plan.ablation=ablation;
   const pending=await f.run();assert.deepEqual(pending.pending_gate.packet.plan.ablation,ablation);
   f.plan.ablation={...ablation,decision_rule:'Shift the goal'};
@@ -456,4 +460,29 @@ test('a final message or another name for its bytes is not a trace, even without
   const report = JSON.parse(result.stdout);
   assert.ok(report.attempts.every(a => a.adherence === 'unknown' && a.access === 'unknown'));
   assert.equal(report.cases[0].matched_pairs,0);
+});
+
+test('ablation without a judge cannot use an arbitrary provider answer as the execution log', async t => {
+  const f = fixture(t);
+  const {judge, trace_artifact, ...unjudged} = ablation;
+  f.plan.ablation = unjudged;
+  const trial = f.runtime.trial;
+  f.runtime.trial = async job => {
+    const result = await trial(job);
+    result.output.context_integrity = 'preserved';
+    const path = job.input.row.condition === 'baseline' ? 'answer.txt' : 'custom-response.md';
+    result.output.task = {provider_observation:{artifacts:[{path, digest:hash(Buffer.from('I checked.'))}]}};
+    return result;
+  };
+  const end = await f.run({decision:approve(await f.run())});
+  const items = end.report.all_attempts.map(a => ({attempt_id:a.id, result_digest:a.result_digest,
+    trace:{artifact:a.original_result.output.task.provider_observation.artifacts[0],
+      access:a.row.condition === 'baseline' ? 'loaded' : 'not_loaded', leakage:'none_observed'}}));
+  const path = join(f.dir,'review.json');
+  writeFileSync(path, JSON.stringify({items}));
+  const result = audit(f.root,'--record',path);
+  assert.equal(result.status,0,result.stderr);
+  const report = JSON.parse(result.stdout);
+  assert.deepEqual(report.pairs[0].outcomes, ['unknown','unknown']);
+  assert.ok(report.attempts.every(a => a.access === 'unknown'));
 });
