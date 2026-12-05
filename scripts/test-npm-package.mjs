@@ -21,7 +21,7 @@ test('actual npm archive: linked CLI, Gitless persistent workspace and adoption'
     const published=pack.files.map(f=>f.path);
     assert.ok(published.includes('LICENSE'));assert.ok(published.includes('dist/LICENSE'));
     assert.ok(published.includes('dist/docs/npm-distribution.md'));assert.ok(published.includes('dist/docs/npm-distribution-ja.md'));
-    for (const asset of ['scripts/practical-ablation.mjs', 'skills/review-code-health/references/prevention.md',
+    for (const asset of ['docs/engineering-experiments-ja.md', 'scripts/practical-ablation.mjs', 'skills/review-code-health/references/prevention.md',
       'skills/grill-design/references/prototype.mjs', 'skills/doubt-driven-development/references/measure.mjs',
       'skills/test-first-verification/references/state-space.mjs', 'skills/test-first-verification/references/runtime-check.mjs',
       'skills/test-first-verification/references/last-seat/acceptance.json', 'schemas/architecture-model.schema.json', 'skills/architecture-modeling/references/architecture-model.mjs',
