@@ -164,12 +164,12 @@ When `.agent-spectrum-kernel/findings/config.json` exists in the current project
 
 ## 8. Skill routing
 
-`skills/operating-mode-router/SKILL.md` is the top-level routing source when a request may be delivery, adoption, observability, or operation work. `skills/skill-router/SKILL.md` is the canonical delivery/quality router. `AGENTS.md` only decides whether to stay in the kernel, invoke the mode router, invoke the delivery router, or honor an explicitly requested relevant skill.
+Choose by the requested outcome, constraints and repository evidence. No special phrasing is needed. `skills/operating-mode-router/SKILL.md` resolves mode ambiguity. `skills/skill-router/SKILL.md` owns delivery selection.
 
 | Situation | Route |
 |---|---|
 | Trivial localized edit | `AGENTS.md` only |
-| User explicitly names a relevant skill | Use that skill; use `skill-router` only if the requested route conflicts with observed risk |
+| Explicit methods, skills or fixed entry | Combine compatible requests in dependency order within scope. Skip redundant routing. Explain any conflict with required gates. |
 | Non-trivial request with possible delivery/adoption/observability/operation ambiguity | `operating-mode-router` |
 | Non-trivial delivery/quality, design, investigation, review, risk-gated, or handoff work | `skill-router` |
 | Vague business intent, success condition, responsibility boundary, or durable domain rule impact | `skill-router` -> `requirement-grill` / `work-package-compiler` / `domain-rule-ledger` as appropriate |
@@ -178,7 +178,7 @@ When `.agent-spectrum-kernel/findings/config.json` exists in the current project
 Stack implementation overlays:
 After generic workflow selection, use a matching stack overlay only when stack-specific implementation signals apply. Stack overlays supplement `controlled-implementation` with implementation constraints and `test-first-verification` with verification supplements; they do not replace the generic workflow.
 
-Do not load every skill “to be safe.” Context overload reduces quality.
+Even for direct calls, check the active adapter’s `selected_skills` before use. Never infer access from files. Skip unavailable optional aids. For a missing required skill, report `capability_missing`, explain the affected work and how to add it with approval, and continue independent work.
 
 Risk overlay:
 If any task involves destructive, external, production, auth, secret, dependency, migration, billing, email, or infra impact, run `risk-gate` before the selected workflow proceeds to action.
@@ -199,6 +199,8 @@ Reject these shortcuts:
 Every non-trivial change needs evidence proportional to risk.
 
 ## 10. Output contracts
+
+Lead with the result, evidence, material gaps, stops and decisions. Expand rationale or internal detail on request from actual records. Keep required artifacts and transport intact.
 
 Evidence overlay:
 Apply the five claim statuses inline for ordinary work. Use `evidence-ledger` only when `ask.claim-evidence-status@1.0.0` selects `formal_ledger` for an explicit audit, multiple material claims, high-stakes readiness, cross-artifact synthesis, or stable claim IDs.

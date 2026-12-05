@@ -23,8 +23,12 @@ Usage:
 
 init creates a persistent file-based source and state directory, without Git.
 Use --workspace for a loop so npm updates/cache cleanup cannot change its runtime.
-setup plan is read-only; setup apply needs an exact saved plan. The human approves
-both evaluation cases and adoption. Installation never edits your projects.
+Start with ask setup recommend --target <project> --adapter codex (or claude-code).
+For a new project, daily covers development, design, investigation, review and tests.
+Choose --profile organizational for shared knowledge and skill evaluation.
+To keep an existing selection, omit --profile and --purpose on refresh.
+setup plan previews changes. Only setup apply --plan <file> applies a reviewed plan.
+The human approves evaluation cases and adoption. npm installation leaves projects unchanged.
 assets receive/plan/apply imports candidates, not trusted approvals or activation.
 Use 'ask setup --help' for installer options. See docs/npm-distribution.md in the
 package for the loop configuration and external model/tool prerequisites.

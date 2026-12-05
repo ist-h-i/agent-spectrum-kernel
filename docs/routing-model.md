@@ -1,6 +1,8 @@
 # Agent Spectrum Kernel Routing Model
 
-Agent Spectrum Kernel routes in two layers:
+Start with the [outcome you need](workflow-examples.md#choose-a-task). A local copy edit with no behavioral impact stays in the Kernel. For a resolved explicit request, combine available methods in dependency order within the stated limits. Fixed commands enter their primary contract directly. These shortcuts retain all required risk, review, verification and approval conditions.
+
+When the choice is open, Agent Spectrum Kernel routes in two layers.
 
 ```text
 operating-mode-router
@@ -39,6 +41,14 @@ These are delivery tasks even in a project that has never adopted ASK. Use ordin
 For a decision, keep the original requirements or design conversation in charge. Use only the selected visual aids that clarify the choice. A PR review still follows `review-router`. A rollout enters `adoption_bootstrap` only when requested. Ordinary edits can use an existing current reference without invoking another skill.
 
 The current `daily` and `organizational` profiles include both modeling and documentation. An adapter refresh without `--profile` or `--skills` keeps the previous selection. The core installer similarly retains its previous `--skills` set. To adopt the expanded pack, check the current setup plan for the intended profile and explicitly apply that plan. Preserve a custom set with its closed `--skills` override. Stale installed files never grant access. An explicitly requested missing route reports `capability_missing` for that part. When an optional aid is missing, continue the primary task with source inspection, ordinary prose or a small table.
+
+## Choosing when to offer more
+
+Use the same evidence standard at every entry. Perform required authorized checks. Use a small aid directly when it improves understanding within scope. For an optional step that adds meaningful time, cost, scope or a human decision, explain the observed problem and what the extra work would decide. Usually offer one option when it becomes relevant. Skip unrelated, already requested or declined suggestions and keep working on independent tasks.
+
+For example, a change to the last-seat label needs a label check. If two clients can both pass the seat check before either commits, establish the success limit and losing client’s response. Check the actual interleaving. A bounded model can reveal a missed order. If testing competing designs needs a separate environment, explain that cost before proposing the comparison. A user can request both methods or restrict the work to a comparison without authorizing an implementation.
+
+In ordinary prose lead with results, important checks, uncertainty and decisions. For detail, trace the choices to requirements, code and tests. For diagnostics, separate what the records show was selected, loaded, run and verified. Leave missing evidence unknown. See [output ownership](execution-envelope-contract.md#emission-classes).
 
 ## Machine-Readable Routing Manifest
 
@@ -234,13 +244,13 @@ Both packs keep `knowledge_write_policy: explicit_only`. Claude and Codex expose
 
 ## Adapter Capability Gate
 
-When an active Claude or Codex adapter state exists, routers use its `selected_skills` as the available route set. `installed_skills` reports physical discovery state and may be broader only for non-pack legacy/profile selections; it never authorizes a route. Before delegation, the router checks the intended Skill destination. An absent destination stops with `capability_missing`, names the missing Skill, and recommends the required profile or a closed explicit override. It does not guess the missing procedure.
+With an active adapter, use its `selected_skills` for every required or optional destination. Neither `installed_skills` nor retained files grant access. Check runtime support separately. If an optional aid is absent, omit it and continue. Never reconstruct the missing procedure.
 
-For `daily`, ordinary implementation and review fixtures are available. Knowledge promotion, adoption, and observability fixtures intentionally stop with `capability_missing` and recommend `organizational`.
+A required or explicitly requested gap stops the dependent work with `capability_missing`. Name the missing skill and supported remedy in the Envelope. For example, a standard `daily` user can fix and verify a recurring defect, but saving a reusable review lesson requires a selected knowledge capability. Explain what can finish now and what remains blocked. For knowledge, adoption or evaluation, [plan and check](adoption-setup.md) an `organizational` change, or use the installer’s closed `--skills` override to preserve custom choices. Apply only with explicit approval and verify selection before resuming. A managed run with a missing required gate cannot start. Independent work can proceed separately.
 
 ## Routing Rules
 
-- Normal development tasks route to `delivery_quality` and then to `skill-router`.
+- Unresolved non-trivial development tasks route to `delivery_quality` and then to `skill-router`.
 - First-time rollout tasks route to `adoption_bootstrap` and then to `project-adoption-pack-generation`.
 - One-task retrospective questions route to `observability_metrics` and then to `skill-effectiveness-evaluation`.
 - Explicit practical instruction-environment comparisons and their recovery use that Skill's practical Eval mode. Ordinary application tests remain delivery verification.

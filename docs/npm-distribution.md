@@ -9,19 +9,18 @@ The package version is not the `manifest.json` asset version or the historical
 
 ## Install and create a persistent workspace
 
-With Node.js 24.x, run these commands in your project using a new directory for the workspace.
+With Node.js 24.x, run these commands from the root of your application. Choose a new workspace outside it, such as the sibling directory below. Setup rejects overlapping source and target trees.
 
 ```sh
 npm install @hiroshi.inoue/agent-spectrum-kernel@1.1.0
-npx --no-install ask init --workspace /absolute/path/my-ask
+npx --no-install ask init --workspace ../my-ask
 ```
 
-To test a modified checkout locally, run `npm pack` there, then run the install and initialization commands in a separate project.
+To test a modified checkout locally, run `npm pack` there first. In a separate project, install the archive and initialize a new workspace.
 
 ```sh
-npm pack
 npm install /absolute/path/hiroshi.inoue-agent-spectrum-kernel-1.1.0.tgz
-npx --no-install ask init --workspace /absolute/path/my-ask
+npx --no-install ask init --workspace ../my-ask
 ```
 
 The new directory contains:
@@ -39,23 +38,30 @@ renaming the directory. Share individual assets using export/import instead.
 
 ## Plan and apply installation
 
+Choose **daily** for ordinary design, development, investigation, documentation, review and testing. Use **organizational** to also retain knowledge across tasks, evaluate skills or improve team workflows. These profiles make capabilities available. Each request uses only the relevant ones.
+
+**First installation.** Run from the application root. For Claude Code replace `codex` with `claude-code`. For knowledge management or skill evaluation replace `daily` with `organizational`. The example explicitly selects `daily` for npm 1.1.0. In a workspace initialized from a build of this development version, omit `--profile daily` and `setup plan` proposes it when ASK has no existing installation state and the adapter supports it. `setup recommend --target . --adapter codex` previews the choice without saving a plan.
+
 ```sh
-npx --no-install ask --workspace /absolute/path/my-ask setup plan \
-  --target /absolute/path/application --adapter codex --profile daily \
-  --output /absolute/path/my-ask/state/setup-plan.json --json
-npx --no-install ask --workspace /absolute/path/my-ask setup check \
-  --target /absolute/path/application \
-  --plan /absolute/path/my-ask/state/setup-plan.json --json
-npx --no-install ask --workspace /absolute/path/my-ask setup apply \
-  --target /absolute/path/application \
-  --plan /absolute/path/my-ask/state/setup-plan.json --json
-npx --no-install ask --workspace /absolute/path/my-ask doctor \
-  --target /absolute/path/application --json
+npx --no-install ask --workspace ../my-ask setup plan --target . \
+  --adapter codex --profile daily --output ../my-ask/state/setup-plan.json
+npx --no-install ask --workspace ../my-ask setup check --target . \
+  --plan ../my-ask/state/setup-plan.json
+npx --no-install ask --workspace ../my-ask setup apply --target . \
+  --plan ../my-ask/state/setup-plan.json --dry-run
 ```
 
-Read the plan before `apply`; the command applies exactly that saved plan. A
-stale or changed plan must be rebuilt, not silently accepted. `setup --help`
-lists the same options as the existing setup CLI.
+Review the saved plan’s profile, file changes, preserved content and capability limits. These commands leave the target unchanged. If the plan is stale, a required capability is unavailable or local changes conflict, resolve the issue and save a new plan under a fresh name outside the target. **Run the next block only if you approve those changes.** The first command authorizes that exact plan.
+
+```sh
+npx --no-install ask --workspace ../my-ask setup apply --target . \
+  --plan ../my-ask/state/setup-plan.json
+npx --no-install ask --workspace ../my-ask doctor --target .
+```
+
+Open your project in the selected tool and ask “Fix the spinner that keeps running after a failed save.” See [more examples by goal](workflow-examples.md#choose-a-task). A successful installation check cannot establish that the agent loaded a skill or ran a test.
+
+**Update or customize.** To refresh the same adapter and retain its selected skills, including custom choices, omit both `--profile` and `--purpose` and use a fresh plan filename throughout. An explicit profile requests a new selection. When adding a different adapter, or when state is unclear, inspect the current setup first with `setup inspect --target .`. Select a supported profile explicitly when needed. The [Codex](../adapters/codex/README.md) and [Claude Code](../adapters/claude-code/README.md) installers retain their own defaults and advanced `--skills` option. Include all required dependencies. `--adapter kernel-only` plans the core without either tool adapter. Changing profiles, applying a plan and authorizing a knowledge write are separate decisions.
 
 ## Improvement, sharing and recovery
 

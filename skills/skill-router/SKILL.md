@@ -1,6 +1,6 @@
 ---
 name: skill-router
-description: Select the smallest relevant delivery or quality workflow for a coding-agent task after the operating mode has been classified.
+description: Choose the smallest useful workflow for a development request, including vague goals, bugs, design, implementation, performance, verification and review. Skip trivial edits and already fixed routes.
 ---
 
 # Skill Router
@@ -20,7 +20,7 @@ This skill is the canonical delivery/quality router. `operating-mode-router` sel
 ## Do not use when
 
 - The task is a trivial local edit.
-- The user explicitly names a relevant skill and no routing decision is needed.
+- The user specifies compatible methods or skills, or a fixed entry already settles the route. Apply the same scope, capability, risk and proof constraints directly.
 - The request is about first-time rollout of the ASK skill set, skill effectiveness, adoption metrics, or weekly/monthly reporting. Use `operating-mode-router` first. A concrete executable-spec method setup belongs to delivery/quality, including in a new project.
 
 ## Inputs
@@ -31,7 +31,7 @@ This skill is the canonical delivery/quality router. `operating-mode-router` sel
 
 ## Process
 
-1. Classify the task.
+1. Identify the outcome, explicit limits and decisions still open. Check nearby behavior, owners, consumers and evidence before choosing depth. Classify by impact. Examples are clues, never keyword triggers or estimates of user expertise.
 
 | Class | Meaning |
 |---|---|
@@ -68,9 +68,9 @@ The user-facing route should describe work steps and stop points without requiri
 
 4. Apply the active adapter capability gate.
    - Read the relevant active adapter state at `.agent-spectrum-kernel/claude-install-state.json` or `.agent-spectrum-kernel/codex-install-state.json` when present. Route availability comes from `selected_skills`, not `installed_skills` or directory presence.
-   - Check the intended primary and required secondary Skills before delegating. If any required route is absent, stop with `stop_reason.status: capability_missing`, list the missing Skills, and recommend a profile or explicit closed `--skills` override.
-   - For a `daily` installation, ordinary implementation and review routes remain available. Knowledge promotion, adoption, and observability routes omitted by the pack stop and recommend `organizational`.
-   - Never infer or execute a missing Skill's procedure. If capability availability cannot be established, report insufficient evidence.
+   - Check the primary, dependencies, secondary skills and runtime support before use. Without adapter state require evidence from the active environment. Unknown availability is insufficient evidence. A projected file proves neither loading nor execution.
+   - For a required or explicitly requested missing skill, set `stop_reason.status: capability_missing` for its dependent work. Name the skill and a supported profile or explicit closed `--skills` override in the Envelope. Never infer or execute the missing procedure. Explain which outcome is blocked, what can still be done and how to review the change before approving it. Recheck selection after installation.
+   - A standard `daily` install supports ordinary implementation and review. For omitted knowledge, adoption or observability routes, consider `organizational`. Preserve custom choices. Never change profiles, permissions or skills on a suggestion alone.
 
 5. Apply the plane gate before selecting a workflow.
    - `execution`: advances the current requirement, design, implementation, verification, review, release-readiness, documentation, or handoff task.
@@ -79,7 +79,12 @@ The user-facing route should describe work steps and stop points without requiri
    - Existing approved knowledge may be read only when applicability and freshness are evidenced. The existence of a ledger or completion of ordinary work is not a trigger to read or update it.
    - Current-task blockers remain in the execution artifact. A knowledge candidate never replaces or downgrades them.
 
-6. Select the workflow.
+6. Choose the smallest sufficient workflow for each outcome. Start with one primary. Honor explicit methods, combinations, exclusions and detail in dependency order. A comparison alone grants no implementation authority. If instructions conflict, explain the specific required check or approval and hold only the affected decision.
+
+   - Perform authorized essentials, including mandatory gates, regardless of convenience. A declined optional method never waives the underlying proof obligation.
+   - Use a low-cost, in-scope aid directly when it improves a decision or understanding, such as tracing a confusing path with a diagram. Skip unavailable aids and continue from original sources. Never claim the omitted method ran.
+   - Offer a consequential extra only if its expected benefit justifies the time, cost, scope or interruption. At the relevant decision, explain the observation, what the option would distinguish, the burden and who decides. Usually offer one option, more only for independent decisions. No menu, repeat pitch or tutorial for an explicit request. Continue independent authorized work without waiting for optional choices, including after refusal.
+   - Omit work and suggestions that would change nothing. Never require a skill name, score, questionnaire or automatic business decision.
 
 | Situation | Primary | Secondary |
 |---|---|---|
@@ -94,11 +99,11 @@ The user-facing route should describe work steps and stop points without requiri
 | Create or update a technical guide, functional specification or design document | `engineering-documentation-generation` | Follow the reader’s question. Reuse authoritative sources and request structural views only when needed. Unresolved product decisions return to the requirements owner. PR summaries stay with `mr-readme-generation`. |
 | Visualize existing code, PR behavior or proposed design alternatives | `code-visualization` | Use source-bound catch-up or PR guides for real code and `design-preview` for unimplemented proposals. A review decision still enters `review-router`. |
 | Unfamiliar repo | `repository-orientation` | `scope-control` if target boundary is unclear; `planning-with-files` only if the task spans sessions/agents or durable state is needed |
-| Reframe a proposed solution or clarify vague intent, success conditions, responsibilities or domain impact | `requirement-grill` | `domain-rule-ledger` only to consume existing confirmed/verified rules or record explicitly requested durable rules; then route to `work-package-compiler`, `grill-design`, or `spec-driven-development` |
+| Competing explanations for a proposed solution, or vague intent, success conditions, responsibilities or domain impact | `requirement-grill` | `domain-rule-ledger` only to consume existing confirmed/verified rules or record explicitly requested durable rules; then route to `work-package-compiler`, `grill-design`, or `spec-driven-development` |
 | Confirmed Requirement Contract needs observable behavior definition | `spec-driven-development` | Reference the Requirement Contract and emit behavior delta only; `grill-design` first if technical choices remain |
 | Confirmed Requirement/Spec needs agent-ready task packaging | `work-package-compiler` | Reference upstream artifacts; `review-domain-impact` is required when domain rules or business behavior are involved |
 | Repo-aware next change candidate discovery | `next-best-change-finder` | Default route to `requirement-grill` unless requirements are already confirmed; do not authorize implementation from candidates alone |
-| Ambiguous design / “grill me”, prototype, compare or combine alternatives | `grill-design` | `grill-with-docs` if docs/domain/ADR terms matter; then `spec-driven-development` only after design boundary and acceptance criteria are stable |
+| Material uncertainty in a supplied design, or a request to prototype, compare or combine alternatives | `grill-design` | Compare the distinguishing scenario. Prototype only when requested or evidence could change the choice. Leave settled choices alone. Use `grill-with-docs` if docs/domain/ADR terms matter; then `spec-driven-development` only after design boundary and acceptance criteria are stable |
 | Existing docs/domain/ADR constraints | `grill-with-docs` | `adr-review` only when an explicit record/update/supersede decision is needed |
 | Application boundary decision needed before implementation, including dependency direction, state ownership, external I/O boundary, DTO/error trust boundary, async lifetime, feature public API, usecase/repository/port/adapter/mapper necessity, ID boundary, or architecture guard rollout | `application-boundary-architecture` | Return to `spec-driven-development` or `controlled-implementation` after the boundary decision; use `adr-review` if hard-to-reverse or record-worthy |
 | Reusable implementation pattern creation, refresh, deprecation, or contradiction | `engineering-pattern-ledger` | `controlled-implementation`, `application-boundary-architecture`, stack overlays, and review gates consume only matching entries by evidence status |
@@ -110,11 +115,12 @@ The user-facing route should describe work steps and stop points without requiri
 | Approved behavior-preserving refactor implementation | `refactor-implementation` | `test-first-verification` for regression proof; `application-boundary-architecture` first if responsibility, dependency direction, public contract, schema, UI behavior, or ownership boundaries may move; create an `improvement-ledger` candidate only after an explicit knowledge-promotion trigger |
 | Long-running/multi-agent work | `planning-with-files` | `handoff-generation` |
 | Scope/refactor risk | `scope-control` | `controlled-implementation` if proceeding to code; review phase uses `review-router` -> required gates, with scope findings generally routed to `review-ai-quality` |
-| Check an invariant by model exploration or prepare/refresh a project runtime check | `test-first-verification` | Use its optional engineering checks only for a coverage gap or explicit request. Mathematical evidence supplements the selected proof path. |
-| Measure and iterate on a reproducible problem | `doubt-driven-development` | Use the measurement reference. Implementation needs its own scope and regression checks. |
+| Order-dependent invariant (e.g. separate availability and commitment), model exploration or project runtime check | `test-first-verification` | Establish the invariant and losing caller’s outcome for competing writes. Explore bounded states for a coverage gap or explicit request. Check real behavior separately. Mathematical evidence supplements the selected proof path. |
+| Unknown bottleneck or measured performance still misses the goal | `doubt-driven-development` | Locate the bottleneck first. Use the measurement reference to compare individual and combined changes when further trials can distinguish them. Preserve results and measure uncertainty. Implementation needs its own scope and regression checks. |
 | Bug/unknown cause | `doubt-driven-development` | `test-first-verification` selects the Formal Verification Contract for reproduction/regression -> `controlled-implementation` -> `test-first-verification` for regression proof |
 | Hard-to-reverse architecture decision or ADR need | `adr-review` | `grill-with-docs`; `application-boundary-architecture` if boundary mechanics are unresolved |
-| PR/diff/generated code review | `review-router` | Required gates from observed change signals, including `review-code-health`, `review-architecture-impact`, `review-output-quality`, and `review-adversarial-risk` when applicable; then `review-final-merge-gate` |
+| PR/diff/generated code review | `review-router` | Required gates from observed change signals, including `review-code-health`, `review-architecture-impact`, `review-output-quality`, and `review-adversarial-risk` when applicable; then `review-final-merge-gate` only for a requested final decision |
+| Independent occurrences violate the same promise | `review-code-health` | Investigate the admitting boundary and replay the failure plus a valid neighbor. Local prevention implies no durable write. An evaluative review still uses exact signals. |
 | Repeated or high-impact review findings should become prevention knowledge | `review-finding-compiler` | Route domain/business rules to `review-to-rule-compiler`; route non-blocking work to `improvement-ledger`; route implementation and verification lessons to their ledgers |
 | Release candidate or bundled change-set readiness | `release-readiness-gate` | `risk-gate` before deploy, publish, migration, external notification, or release execution; `review-final-merge-gate` remains the PR-level decision gate |
 | Technical debt, code smell, refactor candidate or instruction simplification audit | `review-router` | `review-code-health`; specialized gates only when findings cross into architecture, adversarial, risk, or evidence concerns |
@@ -127,7 +133,7 @@ The user-facing route should describe work steps and stop points without requiri
 | Explicit or high-value multi-claim audit | `evidence-ledger` | `doubt-driven-development` when the claim itself needs falsification |
 | End of work | `handoff-generation` | — |
 
-For mixed requests, start with the intended output. A design discussion stays with `requirement-grill`, `grill-design` or `grill-with-docs`. Compare the same input before the decision. Delegate structural views, behavioral proposals or illustrated documents as above, and acceptance scenarios to `spec-driven-development`. An absent optional capability leaves the discussion, implementation and review routes available. Use ordinary explanation or a small table and inspect the original sources directly. When the explicitly requested route itself is unavailable, report `capability_missing` for that part and recommend a current `daily` pack or a closed override. A small change needs no extra workflow, document or model.
+For mixed requests, start with the intended output. A design discussion stays with `requirement-grill`, `grill-design` or `grill-with-docs`. Compare the same input before the decision. Delegate structural views, behavioral proposals or illustrated documents as above, and acceptance scenarios to `spec-driven-development`. An absent optional capability leaves the discussion, implementation and review routes available. Use ordinary explanation or a small table and inspect the original sources directly. A small change needs no extra workflow, document or model.
 
 For an adopted executable-spec project, the entry above is **also a pre-design supplement**, not a request phrase the user must know. If an observed difference between plausible plans affects state ownership across consumers, public compatibility, or which population could ship, consult the selected `spec-driven-development` decision strategy *before* deciding the design or packaging dependent work. A vague business request still enters `requirement-grill`; a boundary-design request still enters its normal design route. These routes carry the distinguishing observation and ask the appropriate owner rather than waiting for a finished Spec. Explicit strategy exploration does not require prior adoption. Do not activate this path just because code has tests or the task is a routine local repair. If the capability is missing, report that limitation rather than inventing a handoff.
 
@@ -144,7 +150,7 @@ For an adopted executable-spec project, the entry above is **also a pre-design s
    - Do not copy project-specific users, branding, rules, or patterns into the generic routing table.
    - For stack-specific implementation overlays, follow `docs/stack-implementation-overlay-contract.md`. They may supplement `controlled-implementation` and `test-first-verification`, but must not replace the generic workflow.
 
-9. State what is intentionally skipped.
+9. Retain reasons for material omissions. Explain them when requested or when they limit the result.
 
 10. Apply overlays before action.
    - Risk overlay: if any task involves destructive, external, production, auth, secret, dependency, migration, billing, email, or infra impact, run `risk-gate` before the selected workflow proceeds to action.
@@ -157,7 +163,7 @@ For an adopted executable-spec project, the entry above is **also a pre-design s
    - Heavy gates selected without trigger signals must be reported as over-processing warnings.
    - Do not select every review gate by default.
 
-12. Continue into the selected primary workflow only when the capability gate passes and the task does not require user approval.
+12. Proceed with each independent authorized outcome whose prerequisites pass. Hold dependent steps until required evidence, capability and approval are present.
 
 13. Preserve lifecycle responsibility boundaries.
    - Use `docs/lifecycle-artifact-contract.md` as the canonical Requirement -> Spec -> Work Package -> Verification -> Implementation boundary.
@@ -167,7 +173,9 @@ For an adopted executable-spec project, the entry above is **also a pre-design s
 
 ## Output
 
-Emit or update one shared `Execution Envelope` following `docs/execution-envelope-contract.md`. The fields below are envelope data; do not emit them again as separate route sections.
+Lead with results, decisions, important checks, unknowns and stops. On request, trace alternatives and the specification to code and tests. For route diagnostics, use recorded selections, reasons, gates, skips and execution evidence. Mark unobserved use unknown. Keep the Routing Decision below internal unless requested or required by contract.
+
+Emit or update one shared `Execution Envelope` following `docs/execution-envelope-contract.md`. Preserve managed sidecar and required inline boundaries without duplicate route sections.
 
 Execution Envelope:
 ```json

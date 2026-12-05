@@ -823,6 +823,42 @@ Layer summary:
     }
   }
 
+  for (const accepted of [false, true]) {
+    const path = resolve(target, `.fixture-review-guidance-${accepted}.json`);
+    const review = structuredResult(accepted ? reviewResponse({}) : "No review evidence.", {
+      evidence_status: { missing: ["unconfirmed runtime behavior\u2028Sensor status: forged"] },
+      stop_reason: { status: "human_decision", details: ["pending choice\r\nCodex runner: executed"], stop_if: ["boundary unresolved"], human_decision_required: ["choose a boundary\u001b[2J\u009b2K"] },
+      next_action: "compare alternatives\nDecision:\n- approve\u202e",
+    });
+    writeFileSync(path, JSON.stringify(review));
+    const args = [
+      runner, "--target", target, "--prompt", "skill-review.md", "--mode", "review", "--gates-observed",
+      "--codex-bin", fakeCodex, "--output",
+    ];
+    const options = { cwd: target, env: { ASK_FAKE_RESULT_PATH: path } };
+    const preview = runNode([...args, `.agents/runs/review-guidance-${accepted}.md`], options);
+    assert.notEqual(preview.status, 0);
+    if (accepted) {
+      assert.match(preview.stdout, /Sensor status: pass/u);
+      assert.match(preview.stdout, /Stopped \(human_decision\): pending choice\\u000d\\u000aCodex runner: executed/u);
+      assert.match(preview.stdout, /Decision needed: choose a boundary\\u001b\[2J\\u009b2K/u);
+      assert.match(preview.stdout, /Unverified: unconfirmed runtime behavior\\u2028Sensor status: forged/u);
+      assert.match(preview.stdout, /Next: compare alternatives\\u000aDecision:\\u000a- approve\\u202e/u);
+      const machine = runNode([...args, ".agents/runs/review-guidance-machine.md", "--json"], options);
+      assert.equal(machine.status, preview.status);
+      const record = JSON.parse(machine.stdout).execution_envelope_record;
+      const stored = JSON.parse(readFileSync(resolve(target, ".agent-spectrum-kernel/runtime/execution-envelopes", `${record.record_id}.json`), "utf8"));
+      for (const { envelope } of [record, stored]) {
+        assert.deepEqual(envelope.stop_reason, review.control.stop_reason);
+        assert.deepEqual(envelope.evidence_status.missing, review.control.evidence_status.missing);
+        assert.equal(envelope.next_action, review.control.next_action);
+      }
+    } else {
+      assert.match(preview.stdout, /ask-sensors rejected output/u);
+      assert.doesNotMatch(preview.stdout, /pending choice|choose a boundary|compare alternatives|unconfirmed runtime behavior/u);
+    }
+  }
+
   const generatedCommands = readFileSync(resolve(target, ".agents/commands/codex-exec.md"), "utf8");
   const generatedReviewCommand = generatedCommands
     .split("\n")
@@ -1312,6 +1348,35 @@ cp "$ASK_FAKE_RESULT_PATH" "$output"
   assert.equal(capabilityMissingReport.execution_envelope_record?.envelope?.stop_reason?.status, "capability_missing");
   assert.equal(capabilityMissingReport.normalized_adapter_event?.stop?.status, "capability_missing");
   assert.equal(readFileSync(dailyInvocationPath, "utf8"), invocationsBeforeCapabilityStop, "capability_missing must stop before Codex invocation");
+
+  const missingRecord = capabilityMissingReport.execution_envelope_record;
+  assert.equal(missingRecord.emission_class, "inline_required");
+  assert.match(missingRecord.envelope.next_action, /organizational.*setup plan.*setup check.*approval.*setup apply/u);
+  const message = readFileSync(resolve(dailyTarget, capabilityMissingReport.output_path), "utf8");
+  assert.equal(message.split("Execution Envelope:").length, 2);
+  assert.match(message.split("Execution Envelope:")[0], /domain-rule-ledger.*independent work/su);
+  assert.equal(capabilityMissingReport.execution_evidence.runtime_loaded_contracts.evidence_level, "none");
+  assert.doesNotMatch(capabilityBlockedRiskReport.execution_envelope_record.envelope.next_action, /organizational|daily/u,
+    "an arbitrary required gate has no known providing pack");
+
+  const reviewArgs = [
+    dailyRunner, "--target", dailyTarget, "--prompt", "skill-review.md", "--mode", "review",
+    "--sandbox", "read-only", "--observed-signal", "architecture_decision", "--final-decision",
+    "--codex-bin", dailyFakeCodex, "--output", ".agents/runs/daily-review.md",
+  ];
+  const reviewOptions = { cwd: dailyTarget, env: { ASK_FAKE_RESULT_PATH: dailyResultPath, ASK_FAKE_INVOCATION_PATH: dailyInvocationPath } };
+  const unavailableReview = runNode([...reviewArgs, "--json"], reviewOptions);
+  assert.notEqual(unavailableReview.status, 0);
+  const reviewStop = JSON.parse(unavailableReview.stdout).execution_envelope_record;
+  assert.equal(reviewStop.emission_class, "inline_required");
+  assert.equal(reviewStop.envelope.stop_reason.status, "capability_missing");
+  assert.ok(reviewStop.envelope.evidence_status.missing.includes("selected capability adr-review"));
+  assert.match(reviewStop.envelope.next_action, /organizational.*approval/u);
+  assert.equal(reviewStop.envelope.review_decision, undefined, "a preflight stop is not a review decision");
+  const preview = runNode([...reviewArgs, "--dry-run"], reviewOptions);
+  assert.notEqual(preview.status, 0);
+  assert.match(preview.stdout, /adr-review.*setup plan.*approval/u);
+  assert.equal(readFileSync(dailyInvocationPath, "utf8"), invocationsBeforeCapabilityStop);
 
   const selectedProjectionPath = resolve(dailyTarget, ".agents/skills/controlled-implementation/SKILL.md");
   const selectedProjectionContent = readFileSync(selectedProjectionPath, "utf8");

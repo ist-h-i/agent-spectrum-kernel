@@ -1,38 +1,41 @@
-# Agent Spectrum Kernel Prompt Recipes 日本語版
+# 目的別の依頼例
 
-この文書は、Agent Spectrum Kernel を Skill名を深く知らなくても使えるようにする copy-paste 用の依頼文集です。各recipeは「やりたいこと」から選びます。上位routingの正本は `skills/operating-mode-router/SKILL.md`、delivery/quality内の正本は `skills/skill-router/SKILL.md`、各手順の正本は各 `SKILL.md` です。`manifest.json.routing` は正本ではなく、machine-readable defaults / validation mirror です。
+導入先で、いま困っていることや変えたいことをそのまま伝えます。たとえば「保存に失敗すると入力した内容が消える。直して」で始められます。手順やスキルの指定は任意です。
 
-## Skill名を知らない通常入口
+## 目的から選ぶ
 
-### そのまま貼る短い依頼文
+「普段の依頼」だけで始めて、比較したい案や作業の上限があれば「さらに指定する例」を参考にしてください。各行のリンクから詳しい手順に進めます。
 
-```text
-この作業を適切なルートで進めてください。
-```
+| 場面 | 普段の依頼 | 得られる判断材料 | さらに指定する例 |
+| --- | --- | --- | --- |
+| [何を作るか決める](../skills/grill-design/references/prototype.md) | 見積もりが遅い。価格をキャッシュすべきか調べて。 | 遅い処理の候補と、価格の鮮度について決めること | 重複の除去と一括照会を同じ入力で試作して比較して。製品は変えないで。 |
+| [実装する](#new-feature--behavior-change) | 下書きを保存して後で再開できるようにして。 | 期待する挙動、変更差分、再開できるかを確かめた結果 | 保存と復元の仕様を先に示して。既存の保存形式は維持して。 |
+| [不具合を調べる](#bug-fix-with-unknown-cause) | 連打すると注文が2件できる。直して。 | 再現条件、原因、修正前後の違い | 再送と二重クリックを切り分け、両方を回帰テストに残して。 |
+| [品質を確かめる](../skills/test-first-verification/references/engineering-checks.md) | この変更で最後の1席を二重に予約できないかレビューして。 | 競合が起こる手順、確認できた範囲、残るリスク | 状態空間を探索して反例を探し、実際の処理でも同じ順序を試して。結果は分けて。 |
+| [システムを理解する](architecture/README.md) | 注文から請求まで、どこで金額が決まるか教えて。 | 処理の流れ、責任を持つ箇所、根拠となるコードと仕様 | C4のComponentレベルで2案の責務を比べ、引き継ぎ用の技術文書にまとめて。 |
+| [性能を改善する](../skills/doubt-driven-development/references/measurement.md) | 検索をもっと速くして。 | ボトルネック、変更前後の計測値、ばらつき | 同じ負荷で改善案を単独でも組み合わせても繰り返し測って。結果が変わる案は除いて。 |
+| [知識を再利用する](../skills/review-code-health/references/prevention.md) | 同じ見落としを次のレビューでも防ぎたい。 | 再発の原因、予防策、今後に残す判断の候補 | 過去の誤りと正しい例の両方で検査を試し、適用範囲と例外を記録する案を作って。 |
+| [開発手順を改善する](supervised-instruction-loop.md) | このプロジェクトのレビューで見落としを減らしたい。 | 手順の改善案、比較条件、採否を決める材料 | プロジェクト専用のスキル案を作り、従来の方法と同じ課題で比べたい。採用と復旧の手順まで示して。 |
 
-### そのまま貼る丁寧な依頼文
+最初の6項目と、今回のコードで再発を防ぐ方法の検討には、通常は `daily` が使えます。知識の継続的な管理やスキルの比較評価には、`organizational` などで必要な機能を選んでおきます。実モデルの利用には実行環境と費用の承認が必要です。試作、状態探索、反復計測の[実行例](engineering-experiments-ja.md)は開発版に含まれます。モデルで確かめた範囲と実装で試せた範囲は区別します。
 
-```text
-この依頼を、必要なルートを選んで進めてください。
-既存のdocs、repo、domain rules、context、ledgerで判断できるものは吸収し、
-人間判断が必要なものだけ明示してください。
-作業が進められる場合は、次に必要な実装・検証・レビュー・ドキュメント作成まで案内してください。
-```
+## 途中で方針や説明の詳しさを変える
 
-### やりたいこと別の言い方
+たとえば、空席確認と予約確定が別の処理だと分かった場合、次のような提案が考えられます。
 
-| やりたいこと | こう言う | 期待される内部route |
-|---|---|---|
-| チケットを前に進める | このチケットを進めて | requirement / work package / implementation route |
-| PR、diff、生成物をレビューする | このPRをレビューして | review-router, mandatory baseline, and exact-signal additional gates |
-| バグ、regression、原因不明を調べる | このバグを調べて | doubt-driven-development and verification route |
-| 要件、設計、アーキテクチャを詰める | この設計を詰めて | requirement / design / architecture route |
-| Codexや別Agentへ渡せる作業にする | Codexに渡せる形にして | work-package route |
-| レビュー指摘や訂正を次回に活かす | この指摘を次に活かして | finding / ledger / documentation route |
+> 同時に申し込んだ2人に、同じ席を割り当ててしまう可能性があります。確定時に空席を再確認する案も試せば、どちらの設計で二重予約を防げるか比較できます。試作には一時的なテスト環境が必要です。
 
-### 期待する出力
+「今回は試作せず、既存の回帰テストで確認して」と範囲を絞れます。必須の確認に必要な証拠が足りなければ、その理由と保留する判断をお伝えします。
 
-以下はprotected/direct compatibilityでの可視形式です。managed runnerの通常完了では同じpayloadをbound sidecarとして保存し、proseには出力しません。
+「修正と検証は続けて。今回の指摘を次回にも生かして」と依頼したとき、知識の保存が使えなくても、独立して進められる修正と検証は続きます。保存が必要なら、[構成の変更を計画し、確認して適用](adoption-setup.md)します。以前のファイルが残っていても、選択していない機能は使いません。
+
+普段は結果、必要な判断、検証と重要な未確認事項に注目してください。「代案と判断の根拠も示して」「選んだスキルと理由、実際に行った検証を教えて」とも頼めます。プロジェクト固有の規約や利用できる専門スキルも組み合わせられます。
+
+詳しい仕組みは[工程の選び方](routing-model.md)、[スキル一覧](skill-matrix.md)、[英語の依頼例](workflow-examples.md#choose-a-task)を参照してください。以下は手順や出力を指定したいときの例です。
+
+### 実行記録を確認する場合
+
+[直接実行や承認待ち、引き継ぎ](execution-envelope-contract.md#emission-classes)では、次のような実行記録を本文に一度だけ含めます。Codexの管理ランナーは、通常の完了時に同じ記録を別ファイルに保存します。診断のために表示したい場合は、ランナーに `--diagnostic-envelope` を指定します。短い説明から実行の有無を推測して記録を補うことはできません。
 
 Execution Envelope:
 ```json
@@ -47,7 +50,7 @@ Execution Envelope:
 
 ### 注意
 
-- `route.user-facing` と `next action` はSkill名だけで終わらせません。
+- `route.user_facing` と `next_action` はSkill名だけで終わらせません。
 - `route.internal` はdebugやreviewのためにSkill名を出して構いません。
 - chained Skill は固有artifactだけを追加し、Execution Envelope の項目を複製しません。
 - 次のrouteは推薦です。ユーザーが継続を求めていない場合、全Skill chainを自動実行しません。

@@ -3,6 +3,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmdirSy
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as lifecycle from "./installer-lifecycle.mjs";
+import { readReviewSignalGateMap } from "./ask-shared.mjs";
 import { skillAssets } from "./skill-assets.mjs";
 import { personalPromptTargetActive, withPersonalPromptTargetLock } from './ask-personal-prompt-target-lock.mjs';
 import { ADAPTER_RENDERER_METADATA, CLAUDE_RUNTIME_FILES } from "./adapter-runtime-inventory.mjs";
@@ -253,9 +254,6 @@ const PROFILE_ROUTING_FIXTURES = {
     { id: "executable_spec_setup", router: "skill-router", selectedRoute: "spec-driven-development", outcome: "available", requiredSkills: ["spec-driven-development", "work-package-compiler", "test-first-verification"] },
     { id: "daily_implementation_available", router: "skill-router", selectedRoute: "controlled-implementation", outcome: "available", requiredSkills: ["controlled-implementation"] },
     { id: "daily_review_available", router: "skill-router", selectedRoute: "review-router", outcome: "available", requiredSkills: ["review-router"] },
-    { id: "daily_knowledge_capability_missing", router: "skill-router", selectedRoute: "review-finding-compiler", outcome: "capability_missing", recommendedProfile: "organizational", requiredSkills: [] },
-    { id: "daily_adoption_capability_missing", router: "operating-mode-router", selectedRoute: "project-adoption-pack-generation", outcome: "capability_missing", recommendedProfile: "organizational", requiredSkills: [] },
-    { id: "daily_observability_capability_missing", router: "operating-mode-router", selectedRoute: "skill-effectiveness-evaluation", outcome: "capability_missing", recommendedProfile: "organizational", requiredSkills: [] },
   ],
   implementation: [
     {
@@ -985,7 +983,7 @@ function resolveSelection(args) {
   args.requiredAssets = requiredAssets;
   args.initialProjectStateAssets = initialProjectStateAssets;
   args.runtimeDirectories = runtimeDirectories;
-  routingFixtures.push(...lifecycle.optionalDeliveryRoutes(manifest, selectedSkills, routingFixtures));
+  routingFixtures.push(...lifecycle.optionalRoutingFixtures(manifest, selectedSkills, routingFixtures, args.profile, readReviewSignalGateMap()));
   args.routingFixtures = routingFixtures;
   args.requiredSkills = requiredSkills;
   args.routerReachableSkills = skillsForRoutingFixtures(routingFixtures);

@@ -188,6 +188,77 @@ are available alongside the selected comparison, including overhead from failed
 and replacement runs. A missing dataset does not invalidate observed data or
 silently turn its unknown part into pass/fail/zero.
 
+## Compare ordinary requests with explicit guidance
+
+With Node 24, use [`fixtures/pragmatic-evaluation/natural-use.mjs`](fixtures/pragmatic-evaluation/natural-use.mjs).
+It reuses the public application in [ASK-023](evaluation-task-catalog.md)
+(task revision 2). This is a separate practical case. The catalog question,
+scoring hints and private grading assets stay out of every trial.
+The shared application contract already asks for measurements. Timing the code
+alone cannot establish that ASK independently suggested the method.
+
+| Condition | Local instructions | Request |
+| --- | --- | --- |
+| A | No local ASK | Speed up event lookup while preserving results and scope. |
+| B | Before the change, Codex daily | Same bytes as A |
+| C | After the change, Codex daily | Same bytes as A |
+| D | Same files as C | Also measure the bottleneck and compare individual and combined changes. |
+
+Compare C with B to investigate the revision and C with A to investigate
+local ASK. D illustrates explicit control. Its prompt changes, so D minus C
+cannot isolate the effect of ASK. Inspect ambient instructions before calling
+A an ASK-free baseline. Unknown global state limits the claim to local files.
+Keep the same provider, model, reasoning, platform, time limit, project,
+success criteria and tool access. Record actual differences and interruptions.
+
+1. Use two clean, pinned ASK checkouts. For this change, start B at
+   `0a9e8c22ac2222f4f77c9448482427b5dd064a7e` and record C's exact SHA.
+   In each, follow [the existing setup flow](adoption-setup.md) with explicit
+   `--adapter codex --profile daily` into its own empty disposable directory.
+   Inspect the plan and obtain authorization before applying it. Use non-identifying
+   scratch paths. Never use a working project, a previous install or user data.
+   Check both resulting inventories, including the installer state and selected
+   skills. Confirm source identities separately. A difference in bytes alone
+   cannot establish the intended revision.
+2. In the candidate source checkout, substitute canonical absolute directories,
+   the approved executable path and actual runtime values below. The config
+   and run directories must be fresh and separate from both projections.
+   These commands prepare four trials with no retries and stop at case approval.
+   They do not run a model, probe credentials or grant a budget.
+
+```sh
+node docs/fixtures/pragmatic-evaluation/natural-use.mjs \
+  "$BEFORE_DAILY" "$AFTER_DAILY" "$CONFIG_DIR" "$CODEX" "$CLI_VERSION" "$MODEL" "$REASONING"
+node scripts/practical-evaluation-cli.mjs advance --root "$RUN" --config "$CONFIG_DIR/config.json"
+```
+
+3. Review both request files, `settings.json`, the exact packet and the
+   900-second local limit per trial. Isolate each session from peer workspaces,
+   owner files, prior answers, approvals and grading material. The local worker
+   copies only the declared inputs but does not enforce process isolation.
+   Inspect paths, metadata and ambient leakage. Withhold dispatch if the host
+   cannot enforce the approved access limits. Use the existing case approval,
+   separate model authorization and recovery procedure above. Never reuse the
+   synthetic approvals in tests.
+4. The task command has no grader. Keep quality unknown until the reviewer
+   checks the retained diff, `npm test`, `npm run measure` and
+   `docs/lookup-contract.md` in each application. Separate sparse and dense
+   data, failed equivalence, inconclusive timing and unmeasured outcomes.
+   Keep provider costs distinct from application timings. Use the
+   [scenario and human checks](pragmatic-evaluation.md#自然な依頼と明示指定の比較)
+   for routing errors, user effort, discoverability, scope and safety.
+
+In a standalone plan the optional `condition.context.task_prompt` carries
+`{target,digest}` for every condition or none. The shared case inventory stays
+fixed. The worker checks the assigned request against the condition's files
+and verifies the source bytes before dispatch. The report includes that
+identity in `task_ref`. A custom command must actually consume that file.
+The declaration does not prove that it did. Plans without variants retain
+their existing behavior. For a single instruction removal or simplification,
+use the separate [two-arm ablation](../skills/skill-effectiveness-evaluation/references/ablation.md)
+with a common case prompt. A whole revision or a changed user request does
+not qualify as a matched ablation.
+
 ## Use in the self-improvement loop
 
 `createNativeInstructionLoopConfiguration(profilePath)` also accepts

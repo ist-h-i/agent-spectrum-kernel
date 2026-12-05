@@ -695,7 +695,7 @@
       {
         "id": "problem_framing",
         "optional_delivery": true,
-        "signals": ["Identify the problem behind this request", "この要望の背景にある問題を切り分けて"],
+        "signals": ["Identify the problem behind this request", "この要望の背景にある問題を切り分けて", "Competing explanations for the proposed fix imply different outcomes"],
         "task_class": "design",
         "primary": "requirement-grill",
         "secondary": []
@@ -703,7 +703,7 @@
       {
         "id": "prototype_comparison",
         "optional_delivery": true,
-        "signals": ["Prototype and compare alternatives", "設計案を試作して比較して"],
+        "signals": ["Prototype and compare alternatives", "設計案を試作して比較して", "Plausible designs differ at an unresolved responsibility boundary"],
         "task_class": "design",
         "primary": "grill-design",
         "secondary": []
@@ -711,7 +711,7 @@
       {
         "id": "model_or_runtime_check",
         "optional_delivery": true,
-        "signals": ["Check an invariant or prepare a reusable runtime check", "不変条件の反例を探して", "実動作の確認手順を再利用できるようにして"],
+        "signals": ["Check an invariant or prepare a reusable runtime check", "不変条件の反例を探して", "実動作の確認手順を再利用できるようにして", "Existing checks miss an order-dependent invariant"],
         "task_class": "investigation",
         "primary": "test-first-verification",
         "secondary": []
@@ -719,9 +719,17 @@
       {
         "id": "measured_iteration",
         "optional_delivery": true,
-        "signals": ["Measure isolated and combined improvements", "改善案を個別に測り、組み合わせも検証して"],
+        "signals": ["Measure isolated and combined improvements", "改善案を個別に測り、組み合わせも検証して", "A measured bottleneck remains and alternatives may interact"],
         "task_class": "investigation",
         "primary": "doubt-driven-development",
+        "secondary": []
+      },
+      {
+        "id": "recurring_correction",
+        "optional_delivery": true,
+        "signals": ["Investigate prevention at the boundary admitting repeated failures", "同じ不具合が繰り返される原因と防ぎ方を調べて"],
+        "task_class": "investigation",
+        "primary": "review-code-health",
         "secondary": []
       },
       {

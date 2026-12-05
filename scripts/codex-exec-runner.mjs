@@ -820,7 +820,7 @@ function reviewDecision(args, responseMarkdown) {
   return matches.length === 1 ? matches[0].toLowerCase().replace(/\s+/gu, "_") : null;
 }
 
-function envelopeForControl(args, compactProfile, control, { riskApproval = null, responseMarkdown = "" } = {}) {
+function envelopeForControl(args, compactProfile, control, { riskApproval = null, responseMarkdown = "", dynamicFieldsSource } = {}) {
   const contract = CODEX_PROMPT_CONTRACTS[args.prompt];
   const secondary = (compactProfile.requested_contracts ?? []).filter((item) => item !== compactProfile.primary_contract);
   const internal = {
@@ -828,7 +828,8 @@ function envelopeForControl(args, compactProfile, control, { riskApproval = null
     ...(secondary.length > 0 ? { secondary } : {}),
   };
   const parsedReviewDecision = reviewDecision(args, responseMarkdown);
-  if (args.mode === "review" && args.finalDecision && !parsedReviewDecision) throw new Error("final review output must contain exactly one closed Decision value");
+  const blockedBeforeReview = dynamicFieldsSource === "runner_observation" && control.stop_reason.status === "capability_missing";
+  if (args.mode === "review" && args.finalDecision && !blockedBeforeReview && !parsedReviewDecision) throw new Error("final review output must contain exactly one closed Decision value");
   return {
     schema_version: "1.0.0",
     route: {
@@ -846,7 +847,7 @@ function envelopeForControl(args, compactProfile, control, { riskApproval = null
 }
 
 function recordForControl(args, compactProfile, responseMarkdown, control, { dynamicFieldsSource, controlInputSha256 = null, riskApproval = null } = {}) {
-  const envelope = envelopeForControl(args, compactProfile, control, { riskApproval, responseMarkdown });
+  const envelope = envelopeForControl(args, compactProfile, control, { riskApproval, responseMarkdown, dynamicFieldsSource });
   const envelopeErrors = validateExecutionEnvelope(envelope);
   if (envelopeErrors.length > 0) throw new Error(`structured control cannot produce a canonical Execution Envelope: ${envelopeErrors.join("; ")}`);
   const emissionClass = selectExecutionEnvelopeEmission({
@@ -1085,37 +1086,72 @@ function resultStatus({ preflightResult, codexResult, sensorResult, dryRun, appr
   return { status: "insufficient_evidence", evidenceLevel: "executed" };
 }
 
-function printResult(report, json) {
+function capabilityGuidance(state, missing) {
+  // A caller can supply arbitrary gate IDs. Only name an upgrade when the
+  // installed routing evidence identifies one provider for every missing gate.
+  const fixtures = state.skill_closure?.routing_fixtures ?? [];
+  const providers = missing.map(id => fixtures.find(f =>
+    f.selected_route === id && f.outcome === "capability_missing")?.recommended_profile);
+  const profile = providers[0];
+  const choice = ["daily", "organizational"].includes(profile) && providers.every(p => p === profile)
+    ? `Consider the ${profile} profile or a closed installer --skills selection that preserves existing choices.`
+    : "Check whether a supported profile or a closed installer --skills selection can supply all missing capabilities.";
+  return `Independent work can continue with the current selection. ${choice} For a profile change, review setup plan and setup check. Only after approval run setup apply. Verify the selection before retrying.`;
+}
+
+// Keep untrusted values inside their labelled line, without changing machine records.
+function terminalLine(value) {
+  return String(value).replace(/[\p{Cc}\p{Zl}\p{Zp}\p{Bidi_Control}]/gu,
+    char => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`);
+}
+
+function printResult(report, json, diagnostic) {
   if (json) {
     console.log(JSON.stringify(report, null, 2));
     return;
   }
   console.log(`Codex runner: ${report.status}`);
   console.log(`Evidence level: ${report.evidence_level}`);
-  console.log(`Output: ${report.output_path ?? "not written"}`);
-  console.log(`Envelope emission: ${report.execution_envelope_record?.emission_class ?? "not available"}`);
-  console.log(`Envelope record: ${report.execution_envelope_record?.logical_path ?? "not persisted"}`);
+  console.log(`Output: ${terminalLine(report.output_path ?? "not written")}`);
   console.log(`Sensor status: ${report.sensor_status ?? "not run"}`);
-  console.log(`Requested contracts: ${report.execution_evidence.requested_contracts.contracts.length}`);
-  console.log(`Required gates evidence: ${report.execution_evidence.required_gates.evidence_level}`);
-  console.log(`Projected contracts evidence: ${report.execution_evidence.projected_contracts.evidence_level}`);
-  console.log(`Runtime-detected compact output profile evidence: ${report.execution_evidence.runtime_detected_profile.evidence_level}`);
-  console.log(`Runtime-loaded contracts evidence: ${report.execution_evidence.runtime_loaded_contracts.evidence_level}`);
-  console.log(`Applied output contracts evidence: ${report.execution_evidence.applied_output_contracts.evidence_level}`);
-  console.log(`Workflow contract application evidence: ${report.execution_evidence.workflow_contract_application.evidence_level}`);
-  console.log(`Risk/approval contract application evidence: ${report.execution_evidence.risk_approval_contract_application.evidence_level}`);
-  console.log(`Verification contract application evidence: ${report.execution_evidence.verification_contract_application.evidence_level}`);
+  // A candidate rejected by sensors or publication is not user guidance.
+  const record = report.execution_envelope_record;
+  const envelope = record?.persisted || record?.authority.dynamic_fields_source === "runner_observation" ? record.envelope : null;
+  if (envelope && !["none", "completed"].includes(envelope.stop_reason.status)) {
+    console.log(`Stopped (${envelope.stop_reason.status}): ${terminalLine(envelope.stop_reason.details.join(" "))}`);
+    for (const decision of envelope.stop_reason.human_decision_required) console.log(`Decision needed: ${terminalLine(decision)}`);
+    console.log(`Next: ${terminalLine(envelope.next_action)}`);
+  }
+  for (const gap of envelope?.evidence_status.missing ?? []) {
+    if (!envelope.stop_reason.details.some(detail => detail.includes(gap))) console.log(`Unverified: ${terminalLine(gap)}`);
+  }
+  if (report.execution_evidence.required_gates.missing_evidence.includes("required_gate_observation")) {
+    console.log("Gate classification was not observed. Required checks remain unconfirmed.");
+  }
+  if (diagnostic) {
+    console.log(`Envelope emission: ${report.execution_envelope_record?.emission_class ?? "not available"}`);
+    console.log(`Envelope record: ${terminalLine(report.execution_envelope_record?.logical_path ?? "not persisted")}`);
+    console.log(`Requested contracts: ${report.execution_evidence.requested_contracts.contracts.length}`);
+    console.log(`Required gates evidence: ${report.execution_evidence.required_gates.evidence_level}`);
+    console.log(`Projected contracts evidence: ${report.execution_evidence.projected_contracts.evidence_level}`);
+    console.log(`Runtime-detected compact output profile evidence: ${report.execution_evidence.runtime_detected_profile.evidence_level}`);
+    console.log(`Runtime-loaded contracts evidence: ${report.execution_evidence.runtime_loaded_contracts.evidence_level}`);
+    console.log(`Applied output contracts evidence: ${report.execution_evidence.applied_output_contracts.evidence_level}`);
+    console.log(`Workflow contract application evidence: ${report.execution_evidence.workflow_contract_application.evidence_level}`);
+    console.log(`Risk/approval contract application evidence: ${report.execution_evidence.risk_approval_contract_application.evidence_level}`);
+    console.log(`Verification contract application evidence: ${report.execution_evidence.verification_contract_application.evidence_level}`);
+  }
   console.log("Boundary: ask-sensors is report-only and does not prove business correctness.");
   if (report.failures.length > 0) {
     console.log("Failures:");
     for (const failure of report.failures) {
-      console.log(`- ${failure}`);
+      console.log(`- ${terminalLine(failure)}`);
     }
   }
   if (report.warnings.length > 0) {
     console.log("Warnings:");
     for (const warning of report.warnings) {
-      console.log(`- ${warning}`);
+      console.log(`- ${terminalLine(warning)}`);
     }
   }
 }
@@ -1166,6 +1202,9 @@ try {
       approvalBlocked = riskApproval.status !== "approved";
     }
     command = `${args.codexBin} exec --sandbox ${args.sandbox} --output-schema scripts/codex-runner-result.schema.json --output-last-message <temporary-json> <stdin-prompt>`;
+    if (args.dryRun && capabilityBlocked) {
+      preflightResult.warnings.push(`Unavailable: ${preflightResult.capabilityMissing.join(", ")}. ${capabilityGuidance(preflightResult.state, preflightResult.capabilityMissing)}`);
+    }
     if (!args.dryRun) {
       if (approvalBlocked) {
         const rejected = riskApproval?.status === "rejected";
@@ -1187,8 +1226,8 @@ try {
           status: "capability_missing",
           details: missing.map((item) => `${item} is unavailable in the installed profile`),
           missing,
-          nextAction: `install or explicitly select a profile containing ${preflightResult.capabilityMissing.join(", ")}`,
-          responseMarkdown: "Codex runner stopped before execution because a required capability is unavailable.\n",
+          nextAction: capabilityGuidance(preflightResult.state, preflightResult.capabilityMissing),
+          responseMarkdown: `This ${args.mode} run did not start. It requires ${preflightResult.capabilityMissing.join(", ")}, unavailable in the current selection. You can continue independent work separately with the current setup. No settings were changed.\n`,
           riskApproval,
         });
         envelopeRecord = stop.record;
@@ -1473,10 +1512,10 @@ try {
     projectRoot: args.target, attempted: !args.dryRun && codexResult !== null,
     boundary: { ...metricsBoundary, occurred_at: new Date().toISOString() },
   });
-  printResult(report, args.json);
+  printResult(report, args.json, args.diagnosticEnvelope);
   process.exit(normalized.status === "executed" ? 0 : normalized.status === "execution_failed" ? 1 : 2);
 } catch (error) {
-  console.error(`codex-exec-runner failed: ${error.message}`);
+  console.error(`codex-exec-runner failed: ${terminalLine(error.message)}`);
   process.exit(1);
 }
 }

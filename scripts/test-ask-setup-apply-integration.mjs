@@ -6,7 +6,7 @@ import { devNull, tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createAdoptionPlan, planDigestPayload, verifySavedPlan } from "./ask-setup.mjs";
-import { jsonDigest } from "./ask-setup-inputs.mjs";
+import { jsonDigest, sha256 } from "./ask-setup-inputs.mjs";
 import { skillAssets } from "./skill-assets.mjs";
 import { applyAdoptionPlan } from "./ask-setup-apply.mjs";
 import { captureApplyTarget, managedSetupIdentities, setupChildEnvironment } from "./ask-setup-apply-state.mjs";
@@ -116,6 +116,23 @@ export async function runSetupApplyIntegrationTests() {
       assert.equal(stale.status, "blocked");
       assert.equal(stale.mutation_attempted, false);
       assert.deepEqual(captureApplyTarget(target).binding, drifted);
+      if (adapter === "claude-code") {
+        const health = run(["doctor", "--target", target]);
+        assert.equal(health.setup_interpretation.installed.status, "pass", health.warnings.join("\n"));
+        assert.equal(health.setup_interpretation.operational.status, "insufficient_evidence");
+        const command = ".claude/commands/skill-implement.md";
+        const bytes = readFileSync(resolve(target, command), "utf8") + "\nold renderer output\n";
+        put(target, command, bytes);
+        const mismatch = run(["doctor", "--target", target], 1);
+        assert.ok(mismatch.failures.some((detail) => detail.includes("hash mismatch: " + command)));
+        // An intact earlier projection must still be distinguished from current output.
+        const statePath = ".agent-spectrum-kernel/claude-install-state.json";
+        const state = JSON.parse(readFileSync(resolve(target, statePath), "utf8"));
+        state.managed_files[command].sha256 = sha256(bytes);
+        put(target, statePath, JSON.stringify(state));
+        const older = run(["doctor", "--target", target]);
+        assert.ok(older.warnings.some((detail) => detail.includes("stale relative to this ASK checkout: " + command)));
+      }
       scenarios += 1;
     }
 

@@ -26,7 +26,8 @@ Core rules:
 - Non-trivial request with possible delivery/adoption/observability/operation ambiguity: `operating-mode-router`.
 - Non-trivial delivery/quality, design, investigation, review, risk-gated, or handoff work: `skill-router`.
 - Vague business intent, success condition, responsibility boundary, or durable domain rule impact: `skill-router` -> `requirement-grill`, `work-package-compiler`, or `domain-rule-ledger` as appropriate.
-- User explicitly names a relevant skill: use that skill; use `skill-router` only if the requested route conflicts with observed risk.
+- Honor explicit methods and limits in dependency order without redundant routing. Preserve mandatory gates. Use the active adapter’s `selected_skills` or, outside adapters, evidenced capabilities. Never simulate missing skills. A required gap stops only dependent work with `capability_missing`. Explain what remains possible and how to add support with approval.
+- Choose by outcome and observed uncertainty. Use inexpensive in-scope aids when helpful. Offer a costly option once only when a concrete decision justifies the burden. Explain evidence, benefit and cost. Continue independent work if declined.
 - First-time project rollout or adoption pack: `operating-mode-router` -> `project-adoption-pack-generation`.
 - Skill effectiveness retrospective: `operating-mode-router` -> `skill-effectiveness-evaluation`.
 - Adoption maturity or multi-task adoption metrics: `operating-mode-router` -> `skill-adoption-metrics`.
@@ -55,6 +56,8 @@ Risk overlay: if any task involves destructive, external, production, auth, secr
 Evidence overlay: apply the five statuses inline for ordinary work. Use `evidence-ledger` only when the shared contract selects `formal_ledger` for an explicit audit, multiple material claims, high-stakes readiness, cross-artifact synthesis, or stable claim IDs.
 
 ## Completion format
+
+Start with results, evidence, material gaps, stops and decisions. Explain alternatives or route details on request using actual records. Keep required outputs.
 
 For implementation, use the canonical implementation artifact. The managed runner owns ordinary Execution Envelope state as a sidecar; direct/unmanaged use follows the explicit inline compatibility in `docs/execution-envelope-contract.md`.
 

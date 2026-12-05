@@ -77,11 +77,25 @@ import './test-general-outcome-guidance.mjs';
 
 // Reconstruct the exact previous source, including the original paragraph break.
 const traceRule = " For material decisions, trace the relevant promise through its owner and implementation to the checks actually run. Inspect primary sources and withhold claims affected by gaps. A map is optional.";
-const revision5 = Buffer.from(source.toString().replace(traceRule, ""));
+// Sections 8 and 10 were unchanged from revision 4 through revision 6.
+const historical = readFileSync(new URL("./fixtures/kernel-principles-agents-v4.md", import.meta.url), "utf8");
+const revision6 = Buffer.from(source.toString().split("## 8. Skill routing")[0] + historical.slice(historical.indexOf("## 8. Skill routing")));
+const revision5 = Buffer.from(revision6.toString().replace(traceRule, ""));
+
+test("routing and reporting stay outside the sealed principles condition", () => {
+  const prior = renderKernelPrinciples(revision6);
+  const current = renderKernelPrinciples(source);
+  assert.equal(prior.generation.renderer_revision, 6);
+  assert.equal(current.generation.renderer_revision, 7);
+  assert.notEqual(current.generation.source_digest, prior.generation.source_digest);
+  assert.equal(current.body, prior.body);
+  assert.deepEqual(current.generation.included, prior.generation.included);
+  assert.deepEqual(current.generation.excluded, prior.generation.excluded);
+});
 
 test("source tracing is a dependency-free principle and keeps revision 5 replayable", () => {
   const previous = renderKernelPrinciples(revision5);
-  const current = renderKernelPrinciples(source);
+  const current = renderKernelPrinciples(revision6);
   assert.equal(previous.generation.source_digest, "sha256:6e28a7f89a1fb1f2454014f3ef38b89c076de9a68e9ec63b340655bebf7ed9f3");
   assert.equal(previous.generation.generated_digest, "sha256:746ac13aff6836a535f05cc99617e9c1432969e4b732b63f1dbbee84a2590369");
   assert.equal(current.generation.renderer_revision, 6);

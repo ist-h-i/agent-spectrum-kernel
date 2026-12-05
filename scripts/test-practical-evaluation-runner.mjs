@@ -505,3 +505,70 @@ test('standalone ablation requires an unambiguous recorded digest for the planne
   assert.equal(matched.status,0,matched.stderr);
   assert.equal(JSON.parse(matched.stdout).pairs[0].matched,true);
 });
+
+test('ordinary and explicit requests stay distinct from approval through Codex stdin and reporting', async t => {
+  const f = fixture(t);
+  const { prepareNaturalUseExample } = await import('../docs/fixtures/pragmatic-evaluation/natural-use.mjs');
+  const { executePracticalEvaluationWorker } = await import('./practical-evaluation-worker.mjs');
+  const { buildAgentsBlock, hashText } = await import('./installer-lifecycle.mjs');
+  const before = join(f.dir, 'old'), after = join(f.dir, 'new'), out = join(f.dir, 'config');
+  for (const dir of [before, after]) {
+    mkdirSync(dir);
+    mkdirSync(join(dir, '.agent-spectrum-kernel'));
+    const agents = buildAgentsBlock(dir === before ? 'Previous rules' : 'Current rules');
+    writeFileSync(join(dir, 'AGENTS.md'), agents);
+    for (const prefix of ['', 'codex-']) {
+      const state = { installer: prefix ? 'agent-spectrum-codex-adapter' : 'agent-spectrum-kernel', install_status: 'installed',
+        selection_mode: 'projection_pack', selected_projection_pack: 'daily_delivery', rollback: { files: {}, blocks: {} },
+        managed_blocks: { 'AGENTS.md#agent-spectrum-kernel': { sha256: hashText(agents.trimEnd()) } },
+        selected_profile: prefix ? 'daily' : 'core', selected_skills: ['skill-router'], managed_files: {}, previous_successful_state: null };
+      writeFileSync(join(dir, '.agent-spectrum-kernel', prefix + 'install-state.json'), JSON.stringify(state));
+    }
+  }
+  const fake = join(f.dir, 'fake-codex');
+  writeFileSync(fake, '#!' + process.execPath + '\n' + `
+    const fs = require('node:fs');
+    const text = fs.readFileSync(0, 'utf8');
+    const rules = fs.existsSync('AGENTS.md') ? fs.readFileSync('AGENTS.md', 'utf8') : null;
+    fs.writeFileSync(process.argv[process.argv.indexOf('--output-last-message') + 1], JSON.stringify({text, rules}));
+    console.log(JSON.stringify({type:'turn.completed',usage:{input_tokens:7,output_tokens:3}}));
+  `, { mode: 0o700 });
+  prepareNaturalUseExample([before, after, out, fake, 'fixture', 'synthetic', 'low'], 'synthetic');
+  const { plan, runtime: definition } = JSON.parse(readFileSync(join(out, 'config.json')));
+  const settings = JSON.parse(readFileSync(join(out, 'settings.json')));
+  assert.ok(settings.cases.lookup.files.every(file => !/task\.md|rubric|scoring/iu.test(file.target)));
+  assert.deepEqual(settings.conditions.C.files.slice(0, -1), settings.conditions.D.files.slice(0, -1));
+  assert.equal(settings.conditions.A.files.length, 1);
+  const runtime = createPracticalEvaluationCommandRuntime({ definition, modelCallsAuthorized: true });
+  const run = extra => advancePracticalEvaluation({ root: f.root, plan, runtime, ...extra });
+  const start = await run();
+  assert.equal(start.status, 'awaiting_evaluation_approval');
+  assert.equal(start.attempts, 0);
+  const swapped = structuredClone(plan);
+  swapped.conditions[3].context.task_prompt = swapped.conditions[0].context.task_prompt;
+  await assert.rejects(run({ plan: swapped, decision: approve(start) }), /change approved plan/);
+  const wrong = { input: { row: start.pending_gate.packet.planned_rows[0], condition_context: plan.conditions[3].context } };
+  await assert.rejects(executePracticalEvaluationWorker(settings, wrong, join(f.dir, 'result.json')), /prompt/);
+  const end = await run({ decision: approve(start) });
+  assert.equal(end.status, 'completed', JSON.stringify(end.pending_recovery));
+  const observed = end.report.all_attempts.map(a => JSON.parse(readFileSync(join(a.original_result.output.evidence_root, 'task-codex-last-message.txt'))));
+  const [natural, advanced] = [0, 1].map(i => readFileSync(join(out, 'request-' + i + '.md'), 'utf8'));
+  assert.doesNotMatch(natural, /ASK|skill|eval|router/iu);
+  assert.ok(advanced.startsWith(natural) && advanced.length > natural.length);
+  assert.deepEqual(observed.map(item => item.text), [natural, natural, natural, advanced]);
+  assert.deepEqual(observed.map(item => item.rules), [null, ...['Previous rules', 'Current rules', 'Current rules'].map(buildAgentsBlock)]);
+  const { trials, contrasts } = end.report.pragmatic.blocks[0];
+  assert.ok(trials.every(row => row.outcome === 'unknown'), 'a completed task is not a quality grade');
+  assert.deepEqual(contrasts.filter(pair => pair.task_and_criteria_match).map(pair => pair.contrast), ['B-A', 'C-A', 'C-B']);
+  assert.ok(contrasts.filter(pair => pair.contrast.startsWith('D-')).every(pair => pair.differences.some(d => d.field === 'task_ref')));
+});
+
+test('prompt variants cannot silently enter a matched ablation or leave a condition unspecified', async t => {
+  const f = fixture(t);
+  f.plan.conditions[0].context = { ...context, task_prompt: { target: 'task.md', digest: hash('one') } };
+  await assert.rejects(f.run(), /prompt/);
+  f.plan.conditions[1].context = { ...context, task_prompt: { target: 'task.md', digest: hash('two') } };
+  f.plan.ablation = ablation;
+  await assert.rejects(f.run(), /ablation/);
+  assert.equal(f.calls.length, 0);
+});

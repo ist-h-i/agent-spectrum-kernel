@@ -1,5 +1,30 @@
 # Agent Spectrum Kernel Workflow Examples
 
+## Choose a task
+
+In your project, start with a problem like “When a save fails I lose my draft. Fix it.” Use the last column when you want to pick a method or limit the scope. Follow the first column for details.
+
+| When you want to… | Start with | Look for | To go further |
+| --- | --- | --- | --- |
+| [Decide what to build](../skills/grill-design/references/prototype.md) | Quotes are slow. Should we cache prices? | Where the time goes and who decides how fresh a price must be | Prototype deduplication and batching on the same inputs. Compare only. Leave product code unchanged. |
+| [Implement a feature](#2-new-feature) | Let me save a draft and pick up where I left off. | Expected behavior, a patch and evidence that resuming works | Show the save and restore scenarios first. Preserve the existing storage format. |
+| [Investigate a bug](#3-bug-with-unknown-root-cause) | Clicking twice creates duplicate orders. Fix it. | Reproduction, cause and behavior before and after the fix | Separate retries from double clicks. Cover both with regression tests. |
+| [Check quality](../skills/test-first-verification/references/engineering-checks.md) | Review this change for double booking of the last seat. | Any conflicting sequence found, coverage and remaining risks | Search the state space for counterexamples. Replay the sequence against the implementation and report the two results separately. |
+| [Understand a system](architecture/README.md) | Where is the amount determined between order and invoice? | A path through the code, owners and supporting specifications | Compare two responsibility boundaries at C4 Component level. Write a guide for the next maintainer. |
+| [Improve performance](../skills/doubt-driven-development/references/measurement.md) | Make search faster. | Bottleneck, before and after measurements, variation | Repeat each change alone and in combination under the same load. Reject variants that change the results. |
+| [Reuse knowledge](../skills/review-code-health/references/prevention.md) | Help us catch this recurring issue in our next review. | Cause, prevention options and a lesson worth retaining | Test a guard against past violations and valid examples. Propose a record of its scope and exceptions. |
+| [Improve how you develop](supervised-instruction-loop.md) | Our project reviews keep missing problems. How can we improve? | A candidate, comparison conditions and evidence for an adoption decision | Draft a project-specific skill, plan a comparison with our current method on identical tasks and show how to adopt or restore it. |
+
+**What you need.** Start with `daily` for the first six rows and for investigating prevention in the current code. For durable knowledge or skill evaluation, select the relevant capabilities with `organizational` or a custom installation. Model runs need a configured provider and spending authorization. The prototype, state exploration and repeated measurement examples use the development version. A model check covers only the modeled conditions. Check the implementation separately.
+
+**Keep control.** If the code checks availability before it confirms the booking, comparing two prototypes might show which design prevents duplicates. The agent can explain the extra test environment needed at that point. You can decline that experiment, ask for existing regression tests only and still get independent work done. Required safety and verification checks remain in force. If the available tests fall short, expect the reason and the affected conclusion.
+
+**Missing a capability?** With `daily`, a fix and its tests can proceed even if a separate request to save a lesson for future reviews must wait. To add that capability, [plan the change, review it and explicitly apply it](npm-distribution.md#plan-and-apply-installation). Retained files do not enable unselected skills.
+
+**Ask for detail when useful.** Expect results, decisions, important checks, limitations and any approval needed. Ask “Which alternatives did you compare, and why?” or “Which skills did you select, and which checks actually ran?” Selection alone is no evidence of execution. You can combine selected skills with available project-specific guidance and specialist tools.
+
+For implementation details see the [Skill Matrix](skill-matrix.md), [Routing Model](routing-model.md) and [Japanese recipes](prompt-recipes-ja.md#目的から選ぶ). The examples below show the underlying workflows and output contracts.
+
 ## Responsibility-plane example
 
 ```text
@@ -32,7 +57,9 @@ then the smallest selected workflow
 
 Expected output shape:
 
-The following is the visible protected/direct-compatibility form. A managed ordinary runner boundary persists the same payload as a bound sidecar and omits this block from prose.
+In this example the ticket leaves a business choice open, and the selected installation includes the referenced domain ledger. If the ticket already defines the outcome, proceed within scope. A ticket alone never requires a knowledge write.
+
+[Direct execution and protected stops](execution-envelope-contract.md#emission-classes) require one inline record. For an ordinary completion the managed Codex runner saves the validated record as a sidecar. Use `--diagnostic-envelope` on that runner for an explicit diagnostic view. A concise summary cannot replace a required record or supply missing execution evidence.
 
 Execution Envelope:
 ```json

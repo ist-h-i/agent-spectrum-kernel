@@ -67,6 +67,7 @@ async function unitTests() {
   }
 
   const baseInspection = {
+    snapshot: { entries: [] },
     ask: {
       active_adapters: [],
       codex: { selected_profile: null },
@@ -90,6 +91,33 @@ async function unitTests() {
   const undecided = recommendFromFacts({ inspection: baseInspection });
   assert.equal(undecided.adapter, null);
   assert.ok(undecided.human_decisions.some((entry) => entry.id === "adapter"));
+
+  const first = recommendFromFacts({ inspection: baseInspection, adapter: "claude-code" });
+  assert.equal(first.profile, "daily");
+  assert.deepEqual(first.human_decisions, []);
+  const restricted = { inspection: baseInspection, adapter: "claude-code", requiredCapabilities: ["unknown-capability"] };
+  assert.equal(recommendFromFacts(restricted).profile, null, "do not suggest a pack when required support is unknown");
+  assert.equal(recommendFromFacts({ ...restricted, profile: "daily" }).profile, "daily", "keep explicit requests visible");
+  const unavailableDaily = recommendFromFacts({ inspection: baseInspection, adapter: "codex" });
+  assert.equal(unavailableDaily.profile, null);
+  assert.deepEqual(unavailableDaily.human_decisions[0].options, ["implementation", "full"]);
+  assert.equal(recommendFromFacts({ inspection: baseInspection, adapter: "claude-code", purpose: "organizational" }).profile, "organizational");
+  assert.throws(() => recommendFromFacts({ inspection: baseInspection, adapter: "other" }), /Unknown adapter/);
+  for (const path of ["install-state.json", "codex-install-state.json", "claude-install-state.json", "install-state.json.in-progress.json", "install-state.json/"]) {
+    const inspection = structuredClone(baseInspection);
+    inspection.snapshot.entries.push({ path: ".agent-spectrum-kernel/" + path });
+    assert.equal(recommendFromFacts({ inspection, adapter: "claude-code" }).profile, null, path);
+  }
+  const existing = structuredClone(baseInspection);
+  existing.ask.active_adapters = ["claude-code"];
+  existing.ask.claude = { present: true, valid: true, selected_profile: "organizational", install_status: "installed" };
+  existing.snapshot.entries.push({ path: ".agent-spectrum-kernel/claude-install-state.json" });
+  assert.equal(recommendFromFacts({ inspection: existing }).profile, "organizational");
+  for (const state of [{ valid: false }, { install_status: "detached" }]) {
+    const inspection = structuredClone(existing);
+    Object.assign(inspection.ask.claude, state);
+    assert.equal(recommendFromFacts({ inspection, adapter: "claude-code" }).profile, null);
+  }
 
   const codex = recommendFromFacts({ inspection: baseInspection, adapter: "codex", purpose: "implementation" });
   assert.equal(codex.profile, "implementation");
@@ -122,6 +150,21 @@ async function integrationTests() {
     const before = snapshotDigest(target);
     const fullBefore = auditFixtureTree(target);
 
+    for (const adapter of ["codex", "claude-code"]) {
+      const candidate = await createAdoptionPlan({ target, adapter });
+      assert.deepEqual(candidate.selection, { adapter, profile: "daily" });
+      assert.equal(candidate.readiness.installed, "planned_not_applied");
+      assert.deepEqual(auditFixtureTree(target), fullBefore);
+      assert.equal((await verifySavedPlan(candidate, { target })).valid, true);
+    }
+    await assert.rejects(() => createAdoptionPlan({ target, adapter: "codex", requiredCapabilities: ["not-a-runtime-capability"] }), /unsupported or unknown/);
+    const unsupported = runNode(ASK_SETUP, ["recommend", "--target", target, "--adapter", "codex", "--require-capability", "lifecycle_hooks"]);
+    assert.match(unsupported.stdout, /lifecycle_hooks.*unsupported/u);
+    assert.doesNotMatch(unsupported.stdout, /daily/u);
+    for (const suffix of [["--purpose"], ["--purpose", ""], ["--purpose", "--json"], ["--adapter"]]) {
+      const result = runNode(ASK_SETUP, ["plan", "--target", target, "--adapter", "codex", ...suffix], { expected: [1] });
+      assert.match(result.stderr, /requires an explicit/);
+    }
     const first = await createAdoptionPlan({ target, adapter: "codex", profile: "minimal" });
     assert.equal(snapshotDigest(target), before, "plan generation must not change the target repository");
     assert.deepEqual(auditFixtureTree(target), fullBefore, "all target bytes must be unchanged, including paths outside the setup snapshot");

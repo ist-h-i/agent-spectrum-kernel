@@ -32,7 +32,7 @@ Read `docs/ai/implementation-context.md` when it exists. Check `context_status` 
 - `initialized`: use recorded commands, implementation patterns, boundaries, generated-file policy, and stop conditions according to their evidence status.
 - `stale`: refresh affected context or downgrade affected claims to `insufficient evidence` before relying on them.
 
-If implementation context is missing or `template` but the task is small and local, proceed from nearby repository evidence instead of forcing context generation. If it is missing, `template`, or `stale` for repeated or non-trivial work, recommend `implementation-context-generation`.
+Use nearby repository evidence when context is missing, a template or stale. Suggest context generation only when repeated setup has an observed cost and the selected capability would reduce it.
 
 When the project explicitly adopts `docs/ai/executable-spec-profile.md` (or a recorded equivalent), use its current source locations and the applicable `spec-driven-development` references for context retrieval and test writing. Read the actual test bodies and applicable current ADRs; a generated index alone is not sufficient context. Carry the profile reference through the existing contract instead of creating another report. Do not impose setup or migration on projects that have not adopted the method.
 
