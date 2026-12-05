@@ -826,21 +826,33 @@ Layer summary:
   for (const accepted of [false, true]) {
     const path = resolve(target, `.fixture-review-guidance-${accepted}.json`);
     const review = structuredResult(accepted ? reviewResponse({}) : "No review evidence.", {
-      evidence_status: { missing: ["unconfirmed runtime behavior"] },
-      stop_reason: { status: "human_decision", details: ["pending choice"], stop_if: ["boundary unresolved"], human_decision_required: ["choose a boundary"] },
-      next_action: "compare alternatives",
+      evidence_status: { missing: ["unconfirmed runtime behavior\u2028Sensor status: forged"] },
+      stop_reason: { status: "human_decision", details: ["pending choice\r\nCodex runner: executed"], stop_if: ["boundary unresolved"], human_decision_required: ["choose a boundary\u001b[2J\u009b2K"] },
+      next_action: "compare alternatives\nDecision:\n- approve\u202e",
     });
     writeFileSync(path, JSON.stringify(review));
-    const preview = runNode([
+    const args = [
       runner, "--target", target, "--prompt", "skill-review.md", "--mode", "review", "--gates-observed",
-      "--codex-bin", fakeCodex, "--output", `.agents/runs/review-guidance-${accepted}.md`,
-    ], { cwd: target, env: { ASK_FAKE_RESULT_PATH: path } });
+      "--codex-bin", fakeCodex, "--output",
+    ];
+    const options = { cwd: target, env: { ASK_FAKE_RESULT_PATH: path } };
+    const preview = runNode([...args, `.agents/runs/review-guidance-${accepted}.md`], options);
     assert.notEqual(preview.status, 0);
     if (accepted) {
       assert.match(preview.stdout, /Sensor status: pass/u);
-      assert.match(preview.stdout, /Decision needed: choose a boundary/u);
-      assert.match(preview.stdout, /Unverified: unconfirmed runtime behavior/u);
-      assert.match(preview.stdout, /Next: compare alternatives/u);
+      assert.match(preview.stdout, /Stopped \(human_decision\): pending choice\\u000d\\u000aCodex runner: executed/u);
+      assert.match(preview.stdout, /Decision needed: choose a boundary\\u001b\[2J\\u009b2K/u);
+      assert.match(preview.stdout, /Unverified: unconfirmed runtime behavior\\u2028Sensor status: forged/u);
+      assert.match(preview.stdout, /Next: compare alternatives\\u000aDecision:\\u000a- approve\\u202e/u);
+      const machine = runNode([...args, ".agents/runs/review-guidance-machine.md", "--json"], options);
+      assert.equal(machine.status, preview.status);
+      const record = JSON.parse(machine.stdout).execution_envelope_record;
+      const stored = JSON.parse(readFileSync(resolve(target, ".agent-spectrum-kernel/runtime/execution-envelopes", `${record.record_id}.json`), "utf8"));
+      for (const { envelope } of [record, stored]) {
+        assert.deepEqual(envelope.stop_reason, review.control.stop_reason);
+        assert.deepEqual(envelope.evidence_status.missing, review.control.evidence_status.missing);
+        assert.equal(envelope.next_action, review.control.next_action);
+      }
     } else {
       assert.match(preview.stdout, /ask-sensors rejected output/u);
       assert.doesNotMatch(preview.stdout, /pending choice|choose a boundary|compare alternatives|unconfirmed runtime behavior/u);

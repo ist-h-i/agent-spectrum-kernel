@@ -1099,6 +1099,12 @@ function capabilityGuidance(state, missing) {
   return `Independent work can continue with the current selection. ${choice} For a profile change, review setup plan and setup check. Only after approval run setup apply. Verify the selection before retrying.`;
 }
 
+// Keep untrusted values inside their labelled line, without changing machine records.
+function terminalLine(value) {
+  return String(value).replace(/[\p{Cc}\p{Zl}\p{Zp}\p{Bidi_Control}]/gu,
+    char => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`);
+}
+
 function printResult(report, json, diagnostic) {
   if (json) {
     console.log(JSON.stringify(report, null, 2));
@@ -1106,25 +1112,25 @@ function printResult(report, json, diagnostic) {
   }
   console.log(`Codex runner: ${report.status}`);
   console.log(`Evidence level: ${report.evidence_level}`);
-  console.log(`Output: ${report.output_path ?? "not written"}`);
+  console.log(`Output: ${terminalLine(report.output_path ?? "not written")}`);
   console.log(`Sensor status: ${report.sensor_status ?? "not run"}`);
   // A candidate rejected by sensors or publication is not user guidance.
   const record = report.execution_envelope_record;
   const envelope = record?.persisted || record?.authority.dynamic_fields_source === "runner_observation" ? record.envelope : null;
   if (envelope && !["none", "completed"].includes(envelope.stop_reason.status)) {
-    console.log(`Stopped (${envelope.stop_reason.status}): ${envelope.stop_reason.details.join(" ")}`);
-    for (const decision of envelope.stop_reason.human_decision_required) console.log(`Decision needed: ${decision}`);
-    console.log(`Next: ${envelope.next_action}`);
+    console.log(`Stopped (${envelope.stop_reason.status}): ${terminalLine(envelope.stop_reason.details.join(" "))}`);
+    for (const decision of envelope.stop_reason.human_decision_required) console.log(`Decision needed: ${terminalLine(decision)}`);
+    console.log(`Next: ${terminalLine(envelope.next_action)}`);
   }
   for (const gap of envelope?.evidence_status.missing ?? []) {
-    if (!envelope.stop_reason.details.some(detail => detail.includes(gap))) console.log(`Unverified: ${gap}`);
+    if (!envelope.stop_reason.details.some(detail => detail.includes(gap))) console.log(`Unverified: ${terminalLine(gap)}`);
   }
   if (report.execution_evidence.required_gates.missing_evidence.includes("required_gate_observation")) {
     console.log("Gate classification was not observed. Required checks remain unconfirmed.");
   }
   if (diagnostic) {
     console.log(`Envelope emission: ${report.execution_envelope_record?.emission_class ?? "not available"}`);
-    console.log(`Envelope record: ${report.execution_envelope_record?.logical_path ?? "not persisted"}`);
+    console.log(`Envelope record: ${terminalLine(report.execution_envelope_record?.logical_path ?? "not persisted")}`);
     console.log(`Requested contracts: ${report.execution_evidence.requested_contracts.contracts.length}`);
     console.log(`Required gates evidence: ${report.execution_evidence.required_gates.evidence_level}`);
     console.log(`Projected contracts evidence: ${report.execution_evidence.projected_contracts.evidence_level}`);
@@ -1139,13 +1145,13 @@ function printResult(report, json, diagnostic) {
   if (report.failures.length > 0) {
     console.log("Failures:");
     for (const failure of report.failures) {
-      console.log(`- ${failure}`);
+      console.log(`- ${terminalLine(failure)}`);
     }
   }
   if (report.warnings.length > 0) {
     console.log("Warnings:");
     for (const warning of report.warnings) {
-      console.log(`- ${warning}`);
+      console.log(`- ${terminalLine(warning)}`);
     }
   }
 }
@@ -1509,7 +1515,7 @@ try {
   printResult(report, args.json, args.diagnosticEnvelope);
   process.exit(normalized.status === "executed" ? 0 : normalized.status === "execution_failed" ? 1 : 2);
 } catch (error) {
-  console.error(`codex-exec-runner failed: ${error.message}`);
+  console.error(`codex-exec-runner failed: ${terminalLine(error.message)}`);
   process.exit(1);
 }
 }
