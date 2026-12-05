@@ -205,3 +205,19 @@ test('A → C: reuse a project probe for a library behind an in-process HTTP han
   assert.equal(broken.status, 1);
   assert.equal(JSON.parse(broken.stderr).failed, 'six-lines');
 });
+
+test('C: a probe cannot silently change signed zero or decode invalid output as a replacement character', t => {
+  const { read, write, prepare, run, tool } = project(t);
+  const recipe = JSON.parse(read('acceptance.json'));
+  const raw = (input, expected) => JSON.stringify({ ...recipe, cases: [{ name: 'protocol', input, expected }] });
+  write('booking.mjs', "import {readFileSync} from 'node:fs'; console.log(Object.is(JSON.parse(readFileSync(0, 'utf8')), -0))");
+  write('acceptance.json', raw('negative-zero', false).replace('"negative-zero"', '-0'));
+  assert.equal(tool('prepare', 'acceptance.json').status, 2);
+  write('acceptance.json', raw(null, '\uFFFD'));
+  write('booking.mjs', 'process.stdout.write(Buffer.from([34, 255, 34]))');
+  prepare();
+  assert.equal(run().status, 1);
+  write('booking.mjs', 'console.log(JSON.stringify("\\uFFFD"))');
+  prepare();
+  assert.equal(run().status, 0);
+});

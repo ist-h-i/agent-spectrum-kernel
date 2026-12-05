@@ -33,6 +33,8 @@ export async function measure({ workload, unit, direction, minimumGain, rounds, 
   // structuredClone retains shared backing stores. The base serializer refuses
   // them even inside typed views, collections and cyclic graphs.
   new Serializer().writeValue(fixture);
+  // A lossy clone would give the trial and its oracle the same wrong input.
+  assert.ok(isDeepStrictEqual(fixture, workload), 'Cloning changes the workload. Use plain data.');
   const results = [...byId.values()];
   for (let round = 0; round < rounds; round++) {
     for (let offset = 0; offset < plan.length; offset++) {

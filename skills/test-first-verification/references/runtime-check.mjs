@@ -11,7 +11,9 @@ const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const text = value => typeof value === 'string' && value.trim().length > 0;
 
 function parseData(bytes) {
-  return JSON.parse(bytes, (_, value) => {
+  const json = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+  return JSON.parse(json, (_, value) => {
+    if (Object.is(value, -0)) throw new Error('JSON transport cannot preserve negative zero');
     if (typeof value === 'number' && (!Number.isFinite(value) ||
         (Number.isInteger(value) && !Number.isSafeInteger(value)))) {
       throw new Error('Use strings for large or exact numeric values');
@@ -59,7 +61,7 @@ function drive({ asset, files, cases }) {
       const result = spawnSync(process.execPath, [
         '--permission', '--allow-fs-read=' + cwd, join(cwd, asset.entry),
       ], {
-        cwd, env: {}, encoding: 'utf8', input: JSON.stringify(input) + '\n',
+        cwd, env: {}, input: JSON.stringify(input) + '\n',
         timeout: 5000, killSignal: 'SIGKILL', maxBuffer: 1024 * 1024,
       });
       if (result.error || result.signal) throw new Error('Incomplete execution: ' + name);

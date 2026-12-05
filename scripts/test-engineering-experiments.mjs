@@ -111,3 +111,19 @@ test('E: shared memory cannot change later runs, the caller or the independent o
   const result = await measure({ ...trials, workload: { bytes: new Uint8Array([7]) }, variants, check });
   assert.equal(result.results[1].verdict, 'regression');
 });
+
+test('E: reject inputs whose cloned representation would change both the trial and its oracle', async () => {
+  let calls = 0;
+  const variants = [
+    variant('decode', b => { calls++; return { value: 2, output: b.toString() }; }),
+    variant('join', b => ({ value: 1, output: Array.from(b).join(',') })),
+  ];
+  const check = ({ output }, b) => output === b.toString();
+  const bytes = Buffer.from('A');
+  assert.equal(check(variants[1].run(bytes), bytes), false);
+  class Quote { price = 7; }
+  for (const workload of [bytes, { bytes }, new Quote()]) {
+    await assert.rejects(measure({ ...trials, direction: 'min', minimumGain: 1, workload, variants, check }), /workload/);
+  }
+  assert.equal(calls, 0);
+});
