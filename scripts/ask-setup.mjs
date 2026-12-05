@@ -303,34 +303,42 @@ function assessCapabilities(adapter, requiredCapabilities) {
   });
 }
 
+function firstSetup(inspection) {
+  // The snapshot includes incomplete, unreadable and detached installs, even
+  // when their summaries cannot identify an active adapter or profile.
+  return inspection.snapshot?.entries?.every(({ path }) => !MANAGED_STATE_PATHS.includes(path.replace(/\/$/u, ""))) === true;
+}
+
 export function recommendFromFacts({ inspection, adapter = null, purpose = null, profile = null, risk = "normal", requiredCapabilities = [] }) {
   if (!new Set(["normal", "high"]).has(risk)) throw new Error(`Unknown risk: ${risk}`);
-  if (purpose && !Object.hasOwn(PURPOSE_TO_PROFILE, purpose)) throw new Error(`Unknown purpose: ${purpose}`);
+  if (purpose !== null && !Object.hasOwn(PURPOSE_TO_PROFILE, purpose)) throw new Error(`Unknown purpose: ${purpose}`);
   const decisions = [];
   let selectedAdapter = adapter;
   if (!selectedAdapter) {
     const active = inspection.ask.active_adapters;
     if (active.length === 1) selectedAdapter = active[0];
-    else if (active.length === 0) decisions.push({ id: "adapter", question: "利用するadapterを選択してください。", options: ["codex", "claude-code", "kernel-only"] });
-    else decisions.push({ id: "adapter", question: "複数adapterが導入済みです。今回計画するadapterを選択してください。", options: [...active, "kernel-only"] });
+    else if (active.length === 0) decisions.push({ id: "adapter", question: "利用環境を --adapter で指定してください。", options: ["codex", "claude-code", "kernel-only"] });
+    else decisions.push({ id: "adapter", question: "複数の環境に導入済みです。今回の対象を --adapter で指定してください。", options: [...active, "kernel-only"] });
   }
   if (selectedAdapter && !ADAPTERS.includes(selectedAdapter)) throw new Error(`Unknown adapter: ${selectedAdapter}`);
 
+  const available = selectedAdapter ? (inspection.profiles[selectedAdapter] ?? []).map((entry) => entry.profile) : [];
   let selectedProfile = profile;
   if (selectedAdapter === "kernel-only") {
     if (profile !== null && profile !== "kernel-only") throw new Error(`Unknown kernel-only profile: ${profile}`);
     selectedProfile = "kernel-only";
   }
-  if (!selectedProfile && purpose) selectedProfile = PURPOSE_TO_PROFILE[purpose] ?? null;
-  if (!selectedProfile && selectedAdapter && selectedAdapter !== "kernel-only") {
+  if (selectedProfile === null && purpose) selectedProfile = PURPOSE_TO_PROFILE[purpose];
+  if (selectedProfile === null && selectedAdapter) {
     const installed = selectedAdapter === "codex" ? inspection.ask.codex : inspection.ask.claude;
-    if (installed.selected_profile) selectedProfile = installed.selected_profile;
+    if (installed.valid && installed.install_status === "installed" && installed.selected_profile) {
+      selectedProfile = installed.selected_profile;
+    } else if (firstSetup(inspection) && available.includes("daily")) {
+      selectedProfile = "daily";
+    } else {
+      decisions.push({ id: "purpose", question: "構成を自動で選べません。inspect で導入状態を確認し、--profile で構成を指定してください。", options: available });
+    }
   }
-  if (!selectedProfile && selectedAdapter && selectedAdapter !== "kernel-only") {
-    decisions.push({ id: "purpose", question: "導入目的を選択してください。", options: ["daily", "implementation", "investigation", "review", "adoption", "observability", "organizational"] });
-  }
-
-  const available = selectedAdapter ? (inspection.profiles[selectedAdapter] ?? []).map((entry) => entry.profile) : [];
   if (selectedProfile && selectedAdapter && !available.includes(selectedProfile)) {
     const suggested = selectedProfile === "adoption" && available.includes("organizational") ? "organizational" : null;
     decisions.push({ id: "profile_unavailable", question: `profile '${selectedProfile}' は ${selectedAdapter} で未登録です。${suggested ? ` '${suggested}' への明示的な切替` : "別profileの選択"}が必要です。`, options: suggested ? [suggested] : available });
@@ -356,7 +364,7 @@ export function recommendFromFacts({ inspection, adapter = null, purpose = null,
     basis: {
       source: "current_adapter_projection_and_runtime_capability_contracts",
       effectiveness_proven: false,
-      note: "機能要件を満たす導入候補であり、未完了の比較実験や効果実測の勝敗を推奨根拠にしていません。",
+      note: "現在の導入状態と対応状況に基づく候補です。効果の実測結果や適用の承認を示すものではありません。",
     },
     capabilities,
     human_decisions: decisions,
@@ -450,7 +458,7 @@ export async function createAdoptionPlan({ target, adapter, profile, purpose = n
   const applyBefore = captureApplyTarget(root);
   assertNoSetupInProgress(root);
   const recommendation = recommendFromFacts({ inspection: beforeInspection, adapter, purpose, profile, risk, requiredCapabilities });
-  if (!recommendation.profile) throw new Error(`Plan requires resolved profile. Outstanding decisions: ${recommendation.human_decisions.map((entry) => entry.id).join(", ")}`);
+  if (!recommendation.profile) throw new Error(`Plan requires resolved profile. Outstanding decisions: ${recommendation.human_decisions.map((entry) => entry.id).join(", ")}. Run recommend or inspect before choosing --profile.`);
   if (recommendation.human_decisions.some((entry) => entry.id.startsWith("capability:"))) throw new Error(`Required capability is unsupported or unknown: ${recommendation.human_decisions.filter((entry) => entry.id.startsWith("capability:")).map((entry) => entry.id.slice("capability:".length)).join(", ")}`);
 
   const installed = beforeInspection.ask[adapter === "kernel-only" ? "core" : adapter === "codex" ? "codex" : "claude"];
@@ -627,13 +635,12 @@ function parseArgs(argv) {
   for (let i = 0; i < rest.length; i += 1) {
     const token = rest[i];
     if (token === "--target") args.target = resolve(rest[++i]);
-    else if (token === "--adapter") args.adapter = rest[++i];
-    else if (token === "--profile") {
+    else if (["--adapter", "--profile", "--purpose"].includes(token)) {
+      const key = token.slice(2);
       const value = rest[++i];
-      if (!value?.trim() || value.startsWith("--")) throw new Error("--profile requires an explicit profile name.");
-      args.profile = value;
+      if (!value?.trim() || value.startsWith("--")) throw new Error(`${token} requires an explicit ${key} name.`);
+      args[key] = value;
     }
-    else if (token === "--purpose") args.purpose = rest[++i];
     else if (token === "--risk") args.risk = rest[++i];
     else if (token === "--require-capability") args.requiredCapabilities.push(rest[++i]);
     else if (token === "--portfolio-reference") args.portfolio = resolve(rest[++i]);
@@ -648,7 +655,32 @@ function parseArgs(argv) {
 }
 
 function help() {
-  console.log(`Usage: node scripts/ask-setup.mjs <inspect|recommend|plan|check|doctor|apply> [options]\n\nOptions:\n  --target <path>                 Target repository (default: cwd)\n  --adapter <codex|claude-code|kernel-only>\n  --profile <name>                Exact existing installer profile\n  --purpose <name>                daily|organizational|implementation|investigation|review|adoption|observability\n  --risk <normal|high>            Recommendation guard only; does not invent project policy\n  --require-capability <id>       Repeatable adapter capability requirement\n  --portfolio-reference <path>    Exact exported Portfolio reference JSON\n  --output <path>                 Save a plan outside the target repository\n  --plan <path>                   Exact saved plan for check/apply\n  --dry-run                       Validate apply without writing the target\n  --json                          Machine-readable output\n\ninspect/recommend/plan/check/doctor never write the target. Explicit 'apply --plan' authorizes the exact plan; 'apply --plan ... --dry-run' only validates. Apply results are printed (use --json); --output remains plan-only. No first workflow is executed.`);
+  console.log(`Usage: ask setup <inspect|recommend|plan|check|doctor|apply> [options]
+       node scripts/ask-setup.mjs <command> [options]
+
+Run recommend --adapter codex or --adapter claude-code with --target <path>.
+On first use, daily covers development, design, investigation, review and testing.
+Choose --profile organizational for shared knowledge and skill evaluation.
+For a refresh, omit --profile and --purpose to retain your current selection.
+Use inspect to see supported profiles. Individual --skills lists belong to the installers.
+
+Options:
+  --target <path>                 Target repository (default: cwd)
+  --adapter <codex|claude-code|kernel-only>
+  --profile <name>                Exact existing installer profile
+  --purpose <name>                Adapter-specific (see inspect): daily|organizational|implementation|investigation|review|adoption|observability
+  --risk <normal|high>            Guard profile recommendations
+  --require-capability <id>       Repeatable adapter capability requirement
+  --portfolio-reference <path>    Exact exported Portfolio reference JSON
+  --output <path>                 Save a plan outside the target repository
+  --plan <path>                   Exact saved plan for check/apply
+  --dry-run                       Validate apply without writing the target
+  --json                          Machine-readable output
+
+inspect/recommend/plan/check/doctor never write the target. Save a plan with
+plan --output <path> and verify it with check --plan <path>. Review the changes.
+Only explicit apply --plan <path> authorizes that plan. Adding --dry-run only
+validates it. Use --json for apply results. No first workflow is executed.`);
 }
 
 function writePlan(path, target, plan) {
@@ -680,22 +712,32 @@ function writePlan(path, target, plan) {
   return candidate;
 }
 
-function printHuman(command, value) {
+function printHuman(command, value, firstProfiles = []) {
   if (command === "inspect") {
     console.log(`ASK導入状態: core=${value.ask.core.install_status ?? "未導入"}, adapters=${value.ask.active_adapters.join(", ") || "なし"}`);
     console.log(`利用可能profile: Codex=${value.profiles.codex.map((entry) => entry.profile).join(", ") || "なし"} / Claude=${value.profiles["claude-code"].map((entry) => entry.profile).join(", ") || "なし"}`);
     return;
   }
   if (command === "recommend") {
-    console.log(`提案: adapter=${value.adapter ?? "未決"}, profile=${value.profile ?? "未決"}`);
-    for (const decision of value.human_decisions) console.log(`- 要判断: ${decision.question}`);
+    console.log(`導入候補: ${value.adapter ?? "利用環境は未選択"} / ${value.profile ?? "構成は未選択"}`);
+    if (firstProfiles.length && value.profile === "daily" && !value.human_decisions.length) {
+      console.log("通常の開発、設計、調査、レビュー、検証には daily をお勧めします。");
+      if (firstProfiles.some(({ profile }) => profile === "organizational")) {
+        console.log("知識の共有やスキルの評価も行う場合は --profile organizational を指定できます。");
+      }
+      console.log("用途別の構成は inspect で確認できます。");
+    }
+    for (const decision of value.human_decisions) console.log(`- 要判断: ${decision.question} ${decision.options.join(" / ")}`);
     for (const capability of value.capabilities) console.log(`- capability ${capability.capability_id}: ${capability.support} / ${capability.evidence_level}`);
+    if (!value.human_decisions.length) console.log("対象は変更していません。plan で変更内容を確認し、承認した計画だけを apply --plan で適用してください。");
     return;
   }
   if (command === "plan") {
     console.log(`導入計画: ${value.selection.adapter}/${value.selection.profile}`);
     console.log(`変更予定: ${value.operations.filter((entry) => entry.action !== "preserve").length}件 / plan=${value.plan_digest}`);
-    console.log("対象repositoryへの書き込みは行っていません。適用には apply --plan が必要です。実workflow確認は別途必要です。");
+    if (value.selection.retain_current) console.log("既存のスキル選択を維持します。");
+    console.log("対象は変更していません。計画の保存には --output で対象の外にある新規ファイルを指定します。");
+    console.log("保存した計画を check --plan で確認し、承認後に apply --plan で適用してください。実際の開発での動作は未確認です。");
     return;
   }
   if (command === "apply") {
@@ -715,7 +757,7 @@ function printHuman(command, value) {
 
 async function main(argv = process.argv.slice(2)) {
   const args = parseArgs(argv);
-  if (!args.command || args.command === "help") {
+  if (!args.command || ["help", "--help", "-h"].includes(args.command)) {
     help();
     return;
   }
@@ -752,6 +794,9 @@ async function main(argv = process.argv.slice(2)) {
   } else if (args.command === "recommend") {
     const inspection = await inspectRepository(args.target);
     value = recommendFromFacts({ inspection, adapter: args.adapter, purpose: args.purpose, profile: args.profile, risk: args.risk, requiredCapabilities: args.requiredCapabilities });
+    if (!args.json && !args.profile && !args.purpose && firstSetup(inspection)) {
+      return printHuman("recommend", value, inspection.profiles[value.adapter]);
+    }
   } else if (args.command === "plan") {
     if (!args.adapter) throw new Error("plan requires --adapter after recommendation/human decision.");
     value = await createAdoptionPlan({ target: args.target, adapter: args.adapter, profile: args.profile, purpose: args.purpose, risk: args.risk, requiredCapabilities: args.requiredCapabilities, portfolioPath: args.portfolio });

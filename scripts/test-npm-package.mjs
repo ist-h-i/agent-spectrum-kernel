@@ -41,7 +41,11 @@ test('actual npm archive: linked CLI, Gitless persistent workspace and adoption'
     assert.equal(metadata.license,'MIT');assert.equal(metadata.private,undefined);assert.equal(metadata.publishConfig.access,'public');
     assert.match(readFileSync(join(app,'node_modules','@hiroshi.inoue','agent-spectrum-kernel','LICENSE'),'utf8'),/MIT License/);
     const version=okay(run(process.execPath,[linked,'--version'],{cwd:app})).trim();assert.equal(version,metadata.version);
-    assert.match(okay(run(process.execPath,[linked,'--help'])),/ask init/);
+    const help=okay(run(process.execPath,[linked,'--help']));
+    assert.match(help,/ask init/);
+    assert.match(help,/daily/);
+    assert.match(help,/organizational/);
+    assert.match(okay(run(process.execPath,[linked,'setup','--help'])),/--profile/);
     assert.notEqual(run(process.execPath,[linked,'does-not-exist']).status,0);
     // No git executable is reachable by the application command. Node uses its
     // absolute path, so this also catches subprocess reliance on shell commands.
@@ -55,8 +59,13 @@ test('actual npm archive: linked CLI, Gitless persistent workspace and adoption'
     const target=join(root,'target');mkdirSync(target);writeFileSync(join(target,'README.md'),'# Target\n');
     const plan=join(workspace,'state','setup-plan.json');
     const invoke=args=>run(process.execPath,[linked,'--workspace',workspace,...args],{env});
-    const planned=JSON.parse(okay(invoke(['setup','plan','--target',target,'--adapter','codex','--profile','minimal','--output',plan,'--json'])));
-    assert.ok(planned);
+    const guidance=okay(invoke(['setup','recommend','--target',target,'--adapter','codex']));
+    assert.match(guidance,/daily/);
+    assert.match(guidance,/organizational/);
+    assert.match(guidance,/apply --plan/);
+    const planned=JSON.parse(okay(invoke(['setup','plan','--target',target,'--adapter','codex','--output',plan,'--json'])));
+    assert.deepEqual(planned.selection,{adapter:'codex',profile:'daily'});
+    assert.equal(existsSync(join(target,'.agent-spectrum-kernel')),false);
     const applied=JSON.parse(okay(invoke(['setup','apply','--target',target,'--plan',plan,'--json'])));
     assert.equal(applied.status,'applied');
     assert.equal(managedSetupIdentities(target)[0].source_revision,created.source_revision);
