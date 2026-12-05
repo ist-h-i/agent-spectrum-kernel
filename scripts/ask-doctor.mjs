@@ -16,6 +16,8 @@ import {
 } from "./ask-shared.mjs";
 import { DEFAULT_RUNTIME_EVENT_STORE, resolveObservabilityPath } from "./observability-paths.mjs";
 import { buildCodexProjectionPlan } from "./install-codex-adapter.mjs";
+import { buildClaudeProjectionPlan } from "./install-claude-adapter.mjs";
+import { FIXED_ENTRY_NAMES } from "./fixed-entry-profile.mjs";
 import { skillAssets } from "./skill-assets.mjs";
 
 const CORE_STATE_PATH = ".agent-spectrum-kernel/install-state.json";
@@ -229,17 +231,16 @@ function checkManagedInstallState({ target, statePath, label, targetSkillsRoot, 
     report.warnings.push(`${label} retained stale managed command projection: ${command}`);
   }
 
-  let currentCodexPrompts = null;
-  if (installerName === "agent-spectrum-codex-adapter") {
+  let currentEntries = null;
+  const codex = installerName === "agent-spectrum-codex-adapter";
+  if (codex || installerName === "agent-spectrum-claude-adapter") {
     try {
       const options = state.projection_plan?.plan_shaping_options ?? {};
-      const projection = buildCodexProjectionPlan({
-        profileName: state.selected_profile,
-        skills: options.skills ?? null,
-        skipPrompts: options.skip_prompts ?? false,
-        skipCommand: options.skip_command ?? false,
-      });
-      currentCodexPrompts = new Map(projection.compactProfileArtifacts.map((artifact) => [artifact.metadata.prompt_name, artifact.content]));
+      const selection = { profileName: state.selected_profile, skills: options.skills ?? null };
+      const projection = codex
+        ? buildCodexProjectionPlan({ ...selection, skipPrompts: options.skip_prompts, skipCommand: options.skip_command })
+        : buildClaudeProjectionPlan({ ...selection, skipHooks: options.skip_hooks, skipRuntime: options.skip_runtime, skipCommands: options.skip_commands });
+      currentEntries = new Map(projection.compactProfileArtifacts.map((artifact) => [artifact.metadata.prompt_name, artifact.content]));
     } catch {
       report.failures.push(`${label} current prompt projection could not be verified`);
     }
@@ -259,9 +260,13 @@ function checkManagedInstallState({ target, statePath, label, targetSkillsRoot, 
       report.failures.push(`${label} managed file hash mismatch: ${managedPath}`);
       continue;
     }
+    // Both adapters expand controls and bind provenance in fixed entries.
+    // Comparing these bytes with an unrendered template always reports drift.
+    const fixedEntry = record.kind === "codex_prompt" ||
+      (record.kind === "claude_command" && FIXED_ENTRY_NAMES.includes(record.command));
     let sourcePath;
     try {
-      sourcePath = sourcePathForManagedRecord(managedPath, record);
+      sourcePath = fixedEntry ? null : sourcePathForManagedRecord(managedPath, record);
     } catch {
       // A previously installed Skill can be absent from the current checkout.
       // Its retained target still has to pass the hash check above.
@@ -269,8 +274,8 @@ function checkManagedInstallState({ target, statePath, label, targetSkillsRoot, 
       findings.push(`${label} managed source asset could not be verified: ${managedPath}`);
       continue;
     }
-    const renderedPrompt = record.kind === "codex_prompt" ? currentCodexPrompts?.get(record.prompt) : null;
-    if (record.kind === "codex_prompt" && currentCodexPrompts && renderedPrompt === undefined) {
+    const renderedPrompt = fixedEntry ? currentEntries?.get(record.kind === "codex_prompt" ? record.prompt : record.command) : null;
+    if (fixedEntry && currentEntries && renderedPrompt === undefined) {
       report.failures.push(`${label} managed prompt is absent from the current selected projection: ${managedPath}`);
     } else if ((renderedPrompt != null && currentHash !== hashText(renderedPrompt))
       || (sourcePath && existsSync(sourcePath) && currentHash !== hashFile(sourcePath))) {
@@ -330,10 +335,6 @@ function sourcePathForManagedRecord(managedPath, record) {
   if (record.kind === "claude_asset" && record.asset) {
     return resolve(REPO_ROOT, record.asset);
   }
-  // Compact prompts contain generated provenance and expanded controls. Their
-  // freshness is compared with the current renderer above, never raw templates.
-  // Retained stale prompts already have explicit stale-inventory warnings.
-  if (["codex_prompt", "stale_codex_prompt"].includes(record.kind)) return null;
   if ((record.kind === "codex_command" || record.kind === "stale_codex_command") && record.generated === true) {
     return null;
   }
