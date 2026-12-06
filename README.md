@@ -11,11 +11,11 @@ Choose **daily** for everyday design, development, investigation, documentation,
 With Node.js 24.x, run these commands from the root of your project. Use a new workspace **outside** the project.
 
 ```sh
-npm install @hiroshi.inoue/agent-spectrum-kernel@1.1.0
+npm install @hiroshi.inoue/agent-spectrum-kernel@1.2.0
 npx --no-install ask init --workspace ../my-ask
 ```
 
-[Plan, check and approve the installation](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/docs/npm-distribution.md#plan-and-apply-installation) before starting a session in your project. Installing the npm package alone leaves your agent’s instructions unchanged. For a first installation, npm 1.1.0 needs an explicit profile. The development version proposes `daily` for a new Codex or Claude Code installation. On updates, omit the profile and purpose to retain your selection.
+[Plan, check and approve the installation](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/docs/npm-distribution.md#plan-and-apply-installation) before starting a session in your project. Installing the npm package alone leaves your agent’s instructions unchanged. ASK proposes `daily` for a new Codex or Claude Code installation. On updates, omit the profile and purpose to retain your selection.
 
 ## Go further when it matters
 

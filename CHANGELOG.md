@@ -1,5 +1,13 @@
 # Changelog
 
+## [npm 1.2.0](docs/npm-release-1.2.0.md) — 2026-12-06
+
+- Preview a daily setup by selecting Codex or Claude Code. Keep existing selections on update.
+- Start with an ordinary request or specify methods and limits. See which work can continue when a capability is missing.
+- Compare prototypes, explore concurrent states, check running behavior and measure performance changes separately and together.
+
+[GitHub Release](https://github.com/ist-h-i/agent-spectrum-kernel/releases/tag/v1.2.0) · [npm](https://www.npmjs.com/package/@hiroshi.inoue/agent-spectrum-kernel/v/1.2.0)
+
 ## [npm 1.1.0](docs/npm-release-1.1.0.md) — 2026-12-04
 
 - Added `architecture-modeling` and `engineering-documentation-generation` to connect technical guides and architecture views to source files, contracts and tests.
