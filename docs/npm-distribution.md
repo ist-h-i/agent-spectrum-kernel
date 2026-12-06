@@ -2,7 +2,7 @@
 
 ASK's npm distribution contains the CLI, standard instruction assets and the
 shared improvement runtime. It does not run an installer during `npm install`.
-The package covered here is `@hiroshi.inoue/agent-spectrum-kernel@1.1.0`, licensed
+The package covered here is `@hiroshi.inoue/agent-spectrum-kernel@1.2.0`, licensed
 under [MIT](../LICENSE).
 The package version is not the `manifest.json` asset version or the historical
 `personal-v1.0.0` milestone.
@@ -12,14 +12,14 @@ The package version is not the `manifest.json` asset version or the historical
 With Node.js 24.x, run these commands from the root of your application. Choose a new workspace outside it, such as the sibling directory below. Setup rejects overlapping source and target trees.
 
 ```sh
-npm install @hiroshi.inoue/agent-spectrum-kernel@1.1.0
+npm install @hiroshi.inoue/agent-spectrum-kernel@1.2.0
 npx --no-install ask init --workspace ../my-ask
 ```
 
 To test a modified checkout locally, run `npm pack` there first. In a separate project, install the archive and initialize a new workspace.
 
 ```sh
-npm install /absolute/path/hiroshi.inoue-agent-spectrum-kernel-1.1.0.tgz
+npm install /absolute/path/hiroshi.inoue-agent-spectrum-kernel-1.2.0.tgz
 npx --no-install ask init --workspace ../my-ask
 ```
 
@@ -40,11 +40,11 @@ renaming the directory. Share individual assets using export/import instead.
 
 Choose **daily** for ordinary design, development, investigation, documentation, review and testing. Use **organizational** to also retain knowledge across tasks, evaluate skills or improve team workflows. These profiles make capabilities available. Each request uses only the relevant ones.
 
-**First installation.** Run from the application root. For Claude Code replace `codex` with `claude-code`. For knowledge management or skill evaluation replace `daily` with `organizational`. The example explicitly selects `daily` for npm 1.1.0. In a workspace initialized from a build of this development version, omit `--profile daily` and `setup plan` proposes it when ASK has no existing installation state and the adapter supports it. `setup recommend --target . --adapter codex` previews the choice without saving a plan.
+**First installation.** Run from the application root. For Claude Code replace `codex` with `claude-code`. For knowledge management or skill evaluation add `--profile organizational`. Without an explicit profile, `setup plan` proposes `daily` when ASK has no existing installation state and the adapter supports it. `setup recommend --target . --adapter codex` previews the choice without saving a plan.
 
 ```sh
 npx --no-install ask --workspace ../my-ask setup plan --target . \
-  --adapter codex --profile daily --output ../my-ask/state/setup-plan.json
+  --adapter codex --output ../my-ask/state/setup-plan.json
 npx --no-install ask --workspace ../my-ask setup check --target . \
   --plan ../my-ask/state/setup-plan.json
 npx --no-install ask --workspace ../my-ask setup apply --target . \

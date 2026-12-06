@@ -2,7 +2,7 @@
 
 npmパッケージは、ASKのCLI・標準スキル・自己改善の実行処理を配布します。
 `npm install` はパッケージを追加します。この時点では、AIへの指示やスキルは利用先に配置されません。
-この手順の対象は `@hiroshi.inoue/agent-spectrum-kernel@1.1.0`、ライセンスは[MIT](../LICENSE)です。
+この手順の対象は `@hiroshi.inoue/agent-spectrum-kernel@1.2.0`、ライセンスは[MIT](../LICENSE)です。
 パッケージ版と、manifestの資産版、過去のpersonal-v1公開タグは区別します。
 
 ## 導入と保存先
@@ -10,12 +10,12 @@ npmパッケージは、ASKのCLI・標準スキル・自己改善の実行処�
 Node.js 24.x を用意し、利用先のプロジェクトのルートで次の2行を実行します。ワークスペースはプロジェクトの外に作ります。下の例では、プロジェクトと同じ親ディレクトリに新しいフォルダを作ります。導入元と導入先が入れ子になっていると適用できません。
 
 ```sh
-npm install @hiroshi.inoue/agent-spectrum-kernel@1.1.0
+npm install @hiroshi.inoue/agent-spectrum-kernel@1.2.0
 npx --no-install ask init --workspace ../my-ask
 ```
 
 ASK本体を変更して配布物を試す場合は、開発用チェックアウトで `npm pack` を実行し、生成した `.tgz` を別プロジェクトにインストールできます。
-[設計・検証・改善の実行例](engineering-experiments-ja.md)は、この変更を含む開発版で試せます。
+[設計・検証・改善の実行例](engineering-experiments-ja.md)は、npm 1.2.0 で試せます。
 
 作成されるフォルダには、実行コードと標準資産の `source/`、候補・評価・版管理のための
 `state/`、版と保存先を記録した `.ask-workspace.json` が入ります。GitやGitHubアカウントは不要です。
@@ -26,11 +26,11 @@ npmの更新やキャッシュ削除によって途中の評価や採用資産�
 
 通常の設計・開発・調査・文書作成・レビュー・検証には **`daily`** が向いています。知識の蓄積やスキルの評価、チームの開発手順の改善も行うなら **`organizational`** を選べます。毎回使うのは、依頼に必要な機能だけです。
 
-**初回導入**では、引き続き利用先のルートで実行します。Claude Codeを使う場合は `codex` を `claude-code` に置き換えてください。知識の蓄積や比較評価も行う場合は、`daily` を `organizational` に置き換えます。次の例ではnpm 1.1.0向けに `--profile daily` を明示しています。開発版のパッケージから初期化した場合、この指定を省けます。ASKの導入記録がなく、選んだツールが対応していれば、`daily` が候補になります。`setup recommend --target . --adapter codex` で候補だけを確認できます。
+**初回導入**では、引き続き利用先のルートで実行します。Claude Codeを使う場合は `codex` を `claude-code` に置き換えてください。知識の蓄積や比較評価も行う場合は、`--profile organizational` を追加します。ASKの導入記録がなく、選んだツールが対応していれば、`daily` が候補になります。`setup recommend --target . --adapter codex` で候補だけを確認できます。
 
 ```sh
 npx --no-install ask --workspace ../my-ask setup plan --target . \
-  --adapter codex --profile daily --output ../my-ask/state/setup-plan.json
+  --adapter codex --output ../my-ask/state/setup-plan.json
 npx --no-install ask --workspace ../my-ask setup check --target . \
   --plan ../my-ask/state/setup-plan.json
 npx --no-install ask --workspace ../my-ask setup apply --target . \
