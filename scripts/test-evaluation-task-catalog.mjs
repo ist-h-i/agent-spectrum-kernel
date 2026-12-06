@@ -29,7 +29,7 @@ test('one selection entry lists the current primary, business and staged tasks',
   const byNumber = new Map(tasks.map(task => [task.catalog_id, task]));
   for (const [number, slug, estimate] of [
     ['ASK-003', 'hi-financial-state-integrity', 'hard'],
-    ['ASK-023', 'pf-performance-regression', 'hard'],
+    ['ASK-023', 'pf-performance-regression', 'medium_hard'],
     ['ASK-033', 'implementation-timeline-restore', 'expert'],
     ['ASK-034', 'implementation-workspace-upgrade', 'expert'],
     ['ASK-035', 'implementation-clearing-cutover', 'expert'],
@@ -64,7 +64,13 @@ test('one selection entry lists the current primary, business and staged tasks',
   assert.deepEqual(matches.map(task => task.id), ['pf-observability-redaction']);
   assert.ok(matches[0].task_types.includes('implementation'));
   assert.ok(matches[0].observations.some(item => item.skills.includes('controlled-implementation') && item.observation));
-  assert.ok(cli('task-list', '--difficulty', 'unassessed').some(task => task.id === 'ch02-report-operations'));
+  const expertIds = new Set(cli('task-list', '--difficulty', 'expert').map(task => task.catalog_id));
+  const unassessedIds = new Set(cli('task-list', '--difficulty', 'unassessed').map(task => task.catalog_id));
+  for (const number of ['ASK-025', 'ASK-026', 'ASK-027', 'ASK-028', 'ASK-029', 'ASK-030']) {
+    assert.ok(expertIds.has(number), number);
+    assert.ok(!unassessedIds.has(number), number);
+    assert.equal(byNumber.get(number)?.difficulty_basis, 'portfolio_estimate');
+  }
   assert.ok(cli('task-list', '--type', 'test').some(task => task.id === 'ch08-growth-workspace'));
   const staged = tasks.filter(task => task.input.kind === 'staged');
   for (const task of staged) assert.ok(existsSync(join(source, task.difficulty_source)), task.id);

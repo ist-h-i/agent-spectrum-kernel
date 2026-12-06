@@ -420,7 +420,7 @@
         "recovery"
       ],
       "domain": "iac_operations",
-      "difficulty": "hard",
+      "difficulty": "medium_hard",
       "difficulty_basis": "portfolio_estimate",
       "task_types": [
         "design"
@@ -510,7 +510,7 @@
         "configuration"
       ],
       "domain": "ci_build",
-      "difficulty": "medium",
+      "difficulty": "easy_medium",
       "difficulty_basis": "portfolio_estimate",
       "task_types": [
         "implementation"
@@ -594,7 +594,7 @@
         "caching"
       ],
       "domain": "testing",
-      "difficulty": "medium",
+      "difficulty": "easy_medium",
       "difficulty_basis": "portfolio_estimate",
       "task_types": [
         "test"
@@ -766,7 +766,7 @@
         "ui"
       ],
       "domain": "frontend",
-      "difficulty": "hard",
+      "difficulty": "medium",
       "difficulty_basis": "portfolio_estimate",
       "task_types": [
         "review"
@@ -912,7 +912,7 @@
         "recovery"
       ],
       "domain": "data_schema",
-      "difficulty": "medium",
+      "difficulty": "medium_hard",
       "difficulty_basis": "portfolio_estimate",
       "task_types": [
         "implementation",
@@ -942,7 +942,7 @@
         "concurrency"
       ],
       "domain": "frontend",
-      "difficulty": "medium_hard",
+      "difficulty": "medium",
       "difficulty_basis": "portfolio_estimate",
       "task_types": [
         "implementation",
@@ -1050,7 +1050,7 @@
         "compatibility"
       ],
       "domain": "performance",
-      "difficulty": "hard",
+      "difficulty": "medium_hard",
       "difficulty_basis": "portfolio_estimate",
       "task_types": [
         "implementation",
@@ -1080,7 +1080,7 @@
         "recovery"
       ],
       "domain": "backend_api",
-      "difficulty": "medium_hard",
+      "difficulty": "hard",
       "difficulty_basis": "portfolio_estimate",
       "task_types": [
         "review"
@@ -1112,8 +1112,8 @@
         "performance"
       ],
       "domain": "inventory_reservation_logistics",
-      "difficulty": "unassessed",
-      "difficulty_basis": "no_difficulty_estimate",
+      "difficulty": "expert",
+      "difficulty_basis": "portfolio_estimate",
       "task_types": [
         "implementation"
       ],
@@ -1157,8 +1157,8 @@
         "recovery"
       ],
       "domain": "durable_compatibility_recovery",
-      "difficulty": "unassessed",
-      "difficulty_basis": "no_difficulty_estimate",
+      "difficulty": "expert",
+      "difficulty_basis": "portfolio_estimate",
       "task_types": [
         "implementation"
       ],
@@ -1198,8 +1198,8 @@
         "recovery"
       ],
       "domain": "live_migration_rollback",
-      "difficulty": "unassessed",
-      "difficulty_basis": "no_difficulty_estimate",
+      "difficulty": "expert",
+      "difficulty_basis": "portfolio_estimate",
       "task_types": [
         "implementation"
       ],
@@ -1238,8 +1238,8 @@
         "privacy"
       ],
       "domain": "authorization_lifetime",
-      "difficulty": "unassessed",
-      "difficulty_basis": "no_difficulty_estimate",
+      "difficulty": "expert",
+      "difficulty_basis": "portfolio_estimate",
       "task_types": [
         "implementation"
       ],
@@ -1281,8 +1281,8 @@
         "recovery"
       ],
       "domain": "stream_reconciliation_space",
-      "difficulty": "unassessed",
-      "difficulty_basis": "no_difficulty_estimate",
+      "difficulty": "expert",
+      "difficulty_basis": "portfolio_estimate",
       "task_types": [
         "implementation"
       ],
@@ -1324,8 +1324,8 @@
         "dependencies"
       ],
       "domain": "build_release_dependencies",
-      "difficulty": "unassessed",
-      "difficulty_basis": "no_difficulty_estimate",
+      "difficulty": "expert",
+      "difficulty_basis": "portfolio_estimate",
       "task_types": [
         "implementation"
       ],
