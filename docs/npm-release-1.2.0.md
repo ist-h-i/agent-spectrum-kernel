@@ -10,12 +10,12 @@
 
 ## Install or upgrade
 
-Use Node.js 24.x and choose a new workspace directory.
+Run from the project root with Node.js 24.x. Choose a new workspace outside the project. If ../my-ask already exists, use a different sibling directory throughout the guide.
 
 ```sh
 npm install @hiroshi.inoue/agent-spectrum-kernel@1.2.0
 npx --no-install ask --version
-npx --no-install ask init --workspace ./my-ask-1.2.0
+npx --no-install ask init --workspace ../my-ask
 ```
 
 Keep your old workspace. Installing the CLI leaves existing projects unchanged. Review the setup plan, check it and apply it only after approval. Omit profile and purpose on updates to retain the installed selection. To roll back the CLI, reinstall `@hiroshi.inoue/agent-spectrum-kernel@1.1.0` and use the previous workspace. Project changes require a separate setup rollback.
