@@ -168,7 +168,7 @@ export function prepareFullPracticalInstructionSelection(p,job){
     return {id,context:{...configured.context,environment_ref:source.digest,projection_inventory_digest:canonicalDigest(inventory)},
       files:inventory.map(f=>({source:join(source.root,f.path),target:f.path,digest:f.sha256,mode:f.mode})),
       command,
-      codex:configured.codex??null,instructionsSupplements:configured.instructionsSupplements??[],
+      codex:configured.codex??null,claudeTask:configured.claude !== undefined,instructionsSupplements:configured.instructionsSupplements??[],
       command_role:configured.codex?'task':configured.command_role??'task',environment_id:environment.environment_id};
   });
   const cases=selected.case_ids.map(id=>{const spec=p.practical.cases.find(c=>c.id===id),catalog=job.input.catalog.find(c=>c.id===id);assert.ok(spec,'selected case missing public local configuration');
@@ -178,7 +178,8 @@ export function prepareFullPracticalInstructionSelection(p,job){
   const gradedCases=cases.map((c,index)=>c.reporting_grader?{...c,grader:createPracticalReportingGraderCommand({
     settingsPath:join(p.stateRoot,'reporting-grader-'+index+'-settings.json'),spec:c,conditions,evidenceKind:p.practical.evidence_kind})}:c);
   const settings={evidence_kind:p.practical.evidence_kind,cases:Object.fromEntries(gradedCases.map(c=>[c.id,{files:c.files,...(c.grader?{grader:c.grader}:{}),...(c.challenge?{challenge:c.challenge}:{})}])),
-    conditions:Object.fromEntries(conditions.map(c=>[c.id,{files:c.files,command:c.command,command_role:c.command_role,codex:c.codex,instructionsSupplements:c.instructionsSupplements}])),
+    conditions:Object.fromEntries(conditions.map(c=>[c.id,{files:c.files,command:c.command,command_role:c.command_role,codex:c.codex,
+      ...(c.claudeTask?{claude_task:true}:{}),instructionsSupplements:c.instructionsSupplements}])),
     ...(p.practical.observation_path===undefined?{}:{observation_path:p.practical.observation_path})};
   save(settingsPath,settings);const settingsPin=pin(settingsPath);
   const runtime={commands:{trial:{argv:[process.execPath,worker,settingsPath,settingsPin.digest,'execute'],inspect_argv:[process.execPath,worker,settingsPath,settingsPin.digest,'inspect'],

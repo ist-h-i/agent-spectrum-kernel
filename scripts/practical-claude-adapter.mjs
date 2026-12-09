@@ -6,7 +6,7 @@ import {dirname, join, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {CLAUDE_NATIVE_KIND, assertNativeClaudeAuthentication, assertNativeClaudeInstructions,
   nativeClaudeCommand, nativeClaudeEnvironment, nativeClaudeProbeEnvironment,
-  readNativeClaudeResultPacket, validateNativeClaudeRuntime} from './claude-native-runtime.mjs';
+  nativeClaudeAuthenticationKeys as authNames, readNativeClaudeResultPacket, validateNativeClaudeRuntime} from './claude-native-runtime.mjs';
 import {assertNoSymlinkPathSegments, canonicalDigest, parseJsonRejectDuplicateKeys, readStableBytes,
   writeCanonicalJsonNoReplace} from './content-addressed-store.mjs';
 import {executeCodexSession} from './codex-exec-runner.mjs';
@@ -15,7 +15,6 @@ import {instructionBytesDigest as hash} from './instruction-environment.mjs';
 import {instructionPath} from './instruction-projection-paths.mjs';
 
 const optionNames = ['executable', 'executable_digest', 'model', 'reasoning', 'task_file', 'timeout_ms'];
-const authNames = ['ANTHROPIC_API_KEY', 'CLAUDE_CODE_OAUTH_TOKEN'];
 const digestPattern = /^sha256:[a-f0-9]{64}$/u;
 const versionTimeout = 5000;
 const workerOverhead = 15000;

@@ -13,6 +13,7 @@ import { instructionPath } from './instruction-projection-paths.mjs';
 import { instructionBytesDigest as hash } from './instruction-environment.mjs';
 import {readStableFile} from './ask-benchmark-stable-file.mjs';
 import {validatePracticalQualityObservation} from './practical-quality-observation.mjs';
+import {nativeClaudeAuthenticationKeys} from './claude-native-runtime.mjs';
 
 function providerObservation(receipt,controlRoot){
  const o=receipt.observation;if(o===undefined)return null;
@@ -53,7 +54,7 @@ function instructionDiscovery(root){
   walk();return {inventory,complete};
 }
 
-async function command(definition,workspace,label,job,frozenFiles=[]){
+async function command(definition,workspace,label,job,frozenFiles=[],env){
   assert.ok(Object.keys(definition).every(k=>['argv','pins','timeout_ms','model_calls','model_terminal_contract','provider_closure_path'].includes(k)),'unsupported command option; use a pinned adapter for additional execution policy');
   assert.ok(Array.isArray(definition.argv)&&definition.argv.length&&definition.argv.every(v=>typeof v==='string'&&!v.includes('\0')));
   assert.equal(resolve(definition.argv[0]),definition.argv[0]);
@@ -81,7 +82,7 @@ async function command(definition,workspace,label,job,frozenFiles=[]){
     const invocation=canonicalDigest({request_digest:canonicalDigest(job),command_digest:canonicalDigest(definition),role:label});
     const values={evaluation_request_digest:canonicalDigest(job),evaluation_command_digest:canonicalDigest(definition),evaluation_control_root:dirname(workspace),evaluation_command_role:label,evaluation_invocation_digest:invocation};
     const argv=definition.argv.map(v=>v.replace(/\{(evaluation_request_digest|evaluation_command_digest|evaluation_control_root|evaluation_command_role|evaluation_invocation_digest)\}/gu,(_,key)=>values[key]));
-    child=spawn(argv[0],argv.slice(1),{cwd:workspace,shell:false,detached:process.platform!=='win32',stdio:['ignore',stdout,stderr]});
+    child=spawn(argv[0],argv.slice(1),{cwd:workspace,env,shell:false,detached:process.platform!=='win32',stdio:['ignore',stdout,stderr]});
     let timedOut=false,killTimer;
     const timer=setTimeout(()=>{timedOut=true;try{if(process.platform!=='win32')process.kill(-child.pid,'SIGTERM');else child.kill('SIGTERM');}catch{}
       killTimer=setTimeout(()=>{try{if(process.platform!=='win32')process.kill(-child.pid,'SIGKILL');else child.kill('SIGKILL');}catch{}},2000);},definition.timeout_ms);
@@ -133,7 +134,11 @@ export async function executePracticalEvaluationWorker(settings,job,resultPath){
   const discoveryBefore=instructionDiscovery(workspace);
   const task=await command(condition.command,workspace,'task',job,frozen);
   let grade=null;
-  if(task.ready_for_next_root&&task.exit_code===0&&!task.timed_out&&spec.grader)grade=await command(spec.grader,workspace,'grade',job,frozen);
+  if(task.ready_for_next_root&&task.exit_code===0&&!task.timed_out&&spec.grader){
+    const env = condition.claude_task ? {...process.env} : undefined;
+    if (env) for (const key of nativeClaudeAuthenticationKeys) delete env[key];
+    grade=await command(spec.grader,workspace,'grade',job,frozen,env);
+  }
   const closed=task.ready_for_next_root&&(!grade||grade.ready_for_next_root);
   const executed=(task.exit_code===0||condition.command_role==='check'&&task.exit_code===1)&&!task.timed_out&&!task.signal;
   const check=grade??(condition.command_role==='check'?task:null);

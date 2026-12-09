@@ -4,14 +4,14 @@ import { existsSync, lstatSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseJsonRejectDuplicateKeys } from './content-addressed-store.mjs';
 export const CLAUDE_NATIVE_KIND = 'claude_code_restricted_v1';
-const authenticationKeys = ['ANTHROPIC_API_KEY', 'CLAUDE_CODE_OAUTH_TOKEN'];
-const environmentKeys = new Set(['PATH', ...authenticationKeys]);
+export const nativeClaudeAuthenticationKeys = Object.freeze(['ANTHROPIC_API_KEY', 'CLAUDE_CODE_OAUTH_TOKEN']);
+const environmentKeys = new Set(['PATH', ...nativeClaudeAuthenticationKeys]);
 const readonlyTools = ['Read', 'Glob', 'Grep', 'Skill'];
 const deniedTools = ['Bash', 'PowerShell', 'Agent', 'Task', 'WebFetch', 'WebSearch', 'NotebookEdit'];
 export const isNativeClaudeRuntime = runtime => runtime.adapter === 'claude' && runtime.claude_cli?.kind === CLAUDE_NATIVE_KIND;
 export function validateNativeClaudeEnvironmentPolicy(runtime) {
   assert.ok(runtime.environment_allowlist.every(key => environmentKeys.has(key)), 'unsupported native Claude environment entry');
-  assert.ok(runtime.environment_value_allowlist.every(key => !authenticationKeys.includes(key)), 'native Claude authentication must remain redacted');
+  assert.ok(runtime.environment_value_allowlist.every(key => !nativeClaudeAuthenticationKeys.includes(key)), 'native Claude authentication must remain redacted');
 }
 export function validateNativeClaudeRuntime(runtime) {
   assert.ok(isNativeClaudeRuntime(runtime), 'explicit native Claude runtime kind required');
@@ -25,7 +25,7 @@ export function validateNativeClaudeRuntime(runtime) {
   validateNativeClaudeEnvironmentPolicy(runtime);
 }
 export function assertNativeClaudeAuthentication(environment) {
-  assert.equal(authenticationKeys.filter(key => typeof environment[key] === 'string' && environment[key].length > 0).length, 1,
+  assert.equal(nativeClaudeAuthenticationKeys.filter(key => typeof environment[key] === 'string' && environment[key].length > 0).length, 1,
     'native_claude_requires_one_explicit_authentication_source');
 }
 export function nativeClaudeSettings(runtime) {

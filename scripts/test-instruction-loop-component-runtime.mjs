@@ -51,7 +51,12 @@ console.log(JSON.stringify({type:'result',subtype:'success',is_error:false,
   const task = join(f.workspaceRoot, 'task.md');
   writeFileSync(task, 'Write the public answer.\n');
   spec.grader = {...f.profile.practical.conditions.baseline.command};
-  writeFileSync(spec.grader.pins[0].path, 'import { readFileSync } from "node:fs"; process.exit(readFileSync("answer.txt", "utf8") === "approved public answer\\n" ? 0 : 1);\n');
+  writeFileSync(spec.grader.pins[0].path, `import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+assert.equal(process.env.CLAUDE_CODE_OAUTH_TOKEN, undefined);
+assert.equal(process.env.ANTHROPIC_API_KEY, undefined);
+process.exit(readFileSync('answer.txt', 'utf8') === 'approved public answer\\n' ? 0 : 1);
+`);
   spec.grader.pins[0].digest = instructionBytesDigest(readFileSync(spec.grader.pins[0].path));
   spec.files = [{source:task,target:'task.md',digest:instructionBytesDigest(readFileSync(task))},
     {source:spec.grader.pins[0].path,target:'check.mjs',digest:spec.grader.pins[0].digest}];
