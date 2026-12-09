@@ -49,6 +49,7 @@ export function validatePracticalTrialPorts(p) {
     assert.ok(c.command === undefined && c.codex === undefined,'choose one practical command or model port');
     assert.ok(c.command_role == null || c.command_role === 'task','Claude CLI completion is task evidence; use a separate grader');
     assert.ok(!(c.instructionsSupplements?.length),'standard Claude trials use the frozen instruction projection');
+    assert.equal(c.context.task_prompt,undefined,'standard Claude trials use the shared public task file');
     validateClaudePracticalOptions(c.claude,c.context.cli_version);
     assert.equal(c.context.model,c.claude.model);
     assert.equal(c.context.reasoning,c.claude.reasoning);

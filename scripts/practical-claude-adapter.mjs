@@ -137,16 +137,19 @@ async function executeClaudeTrial({settings, controlRoot, requestDigest, command
     artifacts.push({path,digest:hash(bytes)});
   }
   const observedModels = packet?.modelUsage && typeof packet.modelUsage === 'object' && !Array.isArray(packet.modelUsage)
-    ? Object.keys(packet.modelUsage).filter(model=>/^claude-[a-z0-9-]{1,121}$/u.test(model)).sort().slice(0,16) : [];
+    ? Object.keys(packet.modelUsage).filter(model=>/^claude-[a-z0-9-]{1,121}$/u.test(model)).sort() : [];
+  const reportedModelIds = observedModels.length ? observedModels.slice(0,16) : null;
+  if (observedModels.length && !observedModels.includes(options.model)) failure = 'configured_model_not_reported';
   const receipt = {kind:'practical_claude_provider_receipt_v1', request_digest:requestDigest, command_digest:commandDigest,
     invocation_digest:invocationDigest, provider_ref:'claude-invocation:'+invocationDigest, evidence_kind:evidenceKind,
-    terminal:!dispatchRequested || failure === null || failure === 'provider_not_started', failure,
+    terminal:!dispatchRequested || Boolean(packet) || failure === 'provider_not_started', failure,
     local:{spawn_observed:result?.spawnObserved ?? (dispatchRequested ? null : false),
       termination_confirmed:result?.terminationConfirmed ?? !dispatchRequested, exit_code:result?.exitCode ?? null,
       timed_out:result?.timedOut ?? false, interrupted:result?.interrupted ?? false, output_limited:result?.outputLimited ?? false},
     declared_model:options.model, cli_version:version,
-    observed_models:observedModels.length ? observedModels : null,
+    observed_models:reportedModelIds,
     observation:{kind:'provider_observation_v1', scope:'claude_result_usage_only', metrics:usageMetrics(packet?.usage), artifacts,
+      requested_model:options.model, reported_model_ids:reportedModelIds, trial_failure:failure,
       provider_duration_ms:result?.durationMs ?? null, complete_cost:null}};
   writeCanonicalJsonNoReplace({outputPath:join(controlRoot,'task-claude-provider.json'),artifact:receipt,label:'Claude provider receipt'});
   return failure === null;

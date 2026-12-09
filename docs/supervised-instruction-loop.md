@@ -124,14 +124,15 @@ such as `claude-sonnet-4-6`.
 }
 ```
 
-Include the task file in every frozen public case inventory. Use single-stage
+Include the shared task file in every frozen public case inventory. The Claude
+port rejects condition-specific task prompts. Use single-stage
 cases whose work can be done with file tools. A separate pinned grader can run
 the case checks after the trial. Keep grader files and expected answers outside
 the public case and projected instructions. Candidate authoring can use the Component
 external-host handoff or existing assets. Run `readiness --profile PROFILE` to
 inspect the route, then use the normal case-approval flow. At execution time the
 host must supply `ANTHROPIC_API_KEY` locally. Bare mode skips subscription login
-and OAuth credentials. [Claude Code authentication](https://code.claude.com/docs/en/authentication#generate-a-long-lived-token)
+and OAuth credentials. [Claude Code bare mode](https://code.claude.com/docs/en/headless#start-faster-with-bare-mode)
 Keep credential values outside the profile and case files. The adapter checks
 the executable digest and version before sending the task. ASK removes these
 Claude credential variables from separate authoring, grading, recovery and
@@ -149,8 +150,10 @@ agents and `CLAUDE.md`. Do not use this route to measure those surfaces or infer
 Skill invocation from the projected files. Live tool enforcement and Skill use
 require separate host evidence. [Bare mode](https://code.claude.com/docs/en/headless#start-faster-with-bare-mode)
 
-The retained provider receipt contains the structured summary and
-available usage. For Claude input totals, ASK adds uncached input, cache writes
+The retained provider receipt contains the structured summary and available
+usage and model IDs. A completed CLI call reporting only models other than the
+configured ID is retained as a closed task failure and skips grading. Missing
+model IDs remain unknown. For Claude input totals, ASK adds uncached input, cache writes
 and cache reads when all three are present. Missing components remain unknown.
 The receipt describes transport completion and the grader supplies quality
 evidence. Reopen the saved run with `status --root RUN` without dispatching a

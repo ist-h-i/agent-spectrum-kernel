@@ -150,6 +150,8 @@ test('Claude task port rejects incompatible adapters, caller commands and unlist
     [p=>{p.practical.conditions.baseline.command={};},/choose one/],
     [p=>{p.practical.conditions.baseline.claude.model='sonnet';},/versioned Claude model ID/],
     [p=>{p.practical.conditions.baseline.claude.task_file='other.md';},/public input inventory/],
+    [p=>{p.practical.conditions.baseline.context.task_prompt={target:'.claude/commands/current.md',digest:canonicalDigest('different prompt')};},
+      /standard Claude trials use the shared public task file/],
     [p=>{const c=p.practical.cases[0];c.files.push({source:c.grader.pins[0].path,target:'renamed.txt',digest:c.grader.pins[0].digest});},
       /public case contains private grader material/],
   ]) {
@@ -210,6 +212,16 @@ test('Claude task dispatch distinguishes preflight refusal and uncertain results
   assert.equal(uncertain.run().status,1);
   assert.equal(readFileSync(uncertain.receipt,'utf8'),retained);
   assert.equal(readFileSync(f.marker,'utf8'),'trial\n');
+
+  const replacementModel='claude-opus-4-6';
+  writeFileSync(f.executable,`#!${process.execPath}\nif(process.argv[2]==='--version'){console.log('2.1.318 (Claude Code)');process.exit(0);}\nrequire('node:fs').readFileSync(0);console.log(JSON.stringify({type:'result',subtype:'success',is_error:false,structured_output:{summary:'Done'},modelUsage:{'${replacementModel}':{outputTokens:3}}}));\n`);
+  const mismatched = invoke('different-model',{...claude,executable_digest:instructionBytesDigest(readFileSync(f.executable))},auth);
+  assert.equal(mismatched.run().status,1);
+  value = JSON.parse(readFileSync(mismatched.receipt));
+  assert.equal(value.terminal,true);
+  assert.equal(value.failure,'configured_model_not_reported');
+  assert.equal(value.local.exit_code,0);
+  assert.deepEqual(value.observation.reported_model_ids,[replacementModel]);
 });
 test('component profiles pin the transitive isolated-grade controller',t=>{
   const f=componentLoopFixture(t),config=createComponentInstructionLoopConfiguration(f.profilePath);
