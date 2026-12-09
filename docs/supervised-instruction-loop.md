@@ -101,7 +101,8 @@ SHA-256 digest. Use the installed undecorated version in `context.cli_version`
 and the same `model` and `reasoning` in the condition context. The baseline and
 candidate environments must declare the same CLI version and model. The example uses
 the repository's minimum supported restricted CLI version. Replace the example
-model, path and digest with the operator's own values.
+model, path and digest with the operator's own values. Use a versioned model ID
+such as `claude-sonnet-4-6`.
 
 ```json
 {
@@ -125,10 +126,12 @@ model, path and digest with the operator's own values.
 
 Include the task file in every frozen public case inventory. Use single-stage
 cases whose work can be done with file tools. A separate pinned grader can run
-the case checks after the trial. Candidate authoring can use the Component
+the case checks after the trial. Keep grader files and expected answers outside
+the public case and projected instructions. Candidate authoring can use the Component
 external-host handoff or existing assets. Run `readiness --profile PROFILE` to
 inspect the route, then use the normal case-approval flow. At execution time the
-host must supply one of `ANTHROPIC_API_KEY` and `CLAUDE_CODE_OAUTH_TOKEN` locally.
+host must supply `ANTHROPIC_API_KEY` locally. Bare mode skips subscription login
+and OAuth credentials. [Claude Code authentication](https://code.claude.com/docs/en/authentication#generate-a-long-lived-token)
 Keep credential values outside the profile and case files. The adapter checks
 the executable digest and version before sending the task. ASK removes these
 Claude credential variables from separate authoring, grading, recovery and
@@ -140,8 +143,13 @@ directory, with file tools and the Skill tool allowlisted, and session persisten
 shell, agents, browser, and MCP disabled. The boundary relies on Claude Code's
 [CLI options](https://code.claude.com/docs/en/cli-reference) and
 [file-tool permissions](https://code.claude.com/docs/en/permissions#block-file-tool-reads-and-writes-outside-the-working-directories).
-Live enforcement and Skill discovery or invocation require separate host
-evidence. The retained provider receipt contains the structured summary and
+With `--add-dir`, bare mode can load Skills from the trial directory, but omits
+the available-Skill reminder and skips automatic loading of custom commands,
+agents and `CLAUDE.md`. Do not use this route to measure those surfaces or infer
+Skill invocation from the projected files. Live tool enforcement and Skill use
+require separate host evidence. [Bare mode](https://code.claude.com/docs/en/headless#start-faster-with-bare-mode)
+
+The retained provider receipt contains the structured summary and
 available usage. For Claude input totals, ASK adds uncached input, cache writes
 and cache reads when all three are present. Missing components remain unknown.
 The receipt describes transport completion and the grader supplies quality

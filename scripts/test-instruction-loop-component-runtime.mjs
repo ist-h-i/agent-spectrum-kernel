@@ -20,7 +20,7 @@ import {createClaudePracticalCommand} from './practical-claude-adapter.mjs';
 const approve=s=>({disposition:'approved',packet_digest:canonicalDigest(s.pending_gate),reason:'Synthetic exact human decision.'});
 
 function claudeTrialFixture(t) {
-  const version = '2.1.318', model = 'claude-sonnet-test';
+  const version = '2.1.318', model = 'claude-sonnet-4-6';
   const f = componentLoopFixture(t,'claude',{cli_version:version,model});
   const executable = join(f.workspaceRoot, 'fake-claude');
   const marker = join(f.workspaceRoot, 'claude-was-started');
@@ -30,18 +30,20 @@ const fs = require('node:fs');
 const args = process.argv.slice(2);
 if (args[0] === '--version') {
   assert.equal(process.env.CLAUDE_CODE_OAUTH_TOKEN, undefined);
+  assert.equal(process.env.ANTHROPIC_API_KEY, undefined);
   console.log('${version} (Claude Code)');
   process.exit(0);
 }
 fs.appendFileSync(${JSON.stringify(marker)}, 'trial\\n');
-assert.equal(process.env.CLAUDE_CODE_OAUTH_TOKEN, 'synthetic-claude-fixture');
+assert.equal(process.env.CLAUDE_CODE_OAUTH_TOKEN, undefined);
+assert.equal(process.env.ANTHROPIC_API_KEY, 'synthetic-claude-fixture');
 assert.ok(args.includes('--restricted') && args.includes('--bare') && args.includes('--no-session-persistence'));
 assert.equal(args[args.indexOf('--tools') + 1], 'Read,Glob,Grep,Skill,Edit,Write');
 assert.ok(args[args.indexOf('--disallowedTools') + 1].split(',').includes('Bash'));
 assert.equal(fs.readFileSync('task.md', 'utf8'), 'Write the public answer.\\n');
 assert.match(fs.readFileSync(0, 'utf8'), /"task.md"/);
 fs.writeFileSync('answer.txt', 'approved public answer\\n');
-const candidate = fs.existsSync('.claude/commands/automatic.md');
+const candidate = fs.readFileSync('.claude/skills/new-local/SKILL.md','utf8').includes('Check the actual boundary.');
 console.log(JSON.stringify({type:'result',subtype:'success',is_error:false,
   structured_output:{summary:'Answer written.'},
   usage:candidate ? {output_tokens:2} : {input_tokens:3,output_tokens:2,cache_creation_input_tokens:5,cache_read_input_tokens:7}}));
@@ -51,6 +53,7 @@ console.log(JSON.stringify({type:'result',subtype:'success',is_error:false,
   const task = join(f.workspaceRoot, 'task.md');
   writeFileSync(task, 'Write the public answer.\n');
   spec.grader = {...f.profile.practical.conditions.baseline.command};
+  spec.grader.argv = [process.execPath,spec.grader.pins[0].path];
   writeFileSync(spec.grader.pins[0].path, `import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 assert.equal(process.env.CLAUDE_CODE_OAUTH_TOKEN, undefined);
@@ -58,8 +61,7 @@ assert.equal(process.env.ANTHROPIC_API_KEY, undefined);
 process.exit(readFileSync('answer.txt', 'utf8') === 'approved public answer\\n' ? 0 : 1);
 `);
   spec.grader.pins[0].digest = instructionBytesDigest(readFileSync(spec.grader.pins[0].path));
-  spec.files = [{source:task,target:'task.md',digest:instructionBytesDigest(readFileSync(task))},
-    {source:spec.grader.pins[0].path,target:'check.mjs',digest:spec.grader.pins[0].digest}];
+  spec.files = [{source:task,target:'task.md',digest:instructionBytesDigest(readFileSync(task))}];
   f.profile.policy.catalog[0].public_input_digest = canonicalDigest(spec.files.map(({target,digest})=>({target,digest})));
   const claude = {executable, executable_digest:instructionBytesDigest(readFileSync(executable)),
     model, reasoning:'low', task_file:'task.md', timeout_ms:5000};
@@ -72,7 +74,7 @@ process.exit(readFileSync('answer.txt', 'utf8') === 'approved public answer\\n' 
 
 test('Claude practical trials dispatch only after case approval, grade output, and reopen saved receipts without replay', async t => {
   const f = claudeTrialFixture(t);
-  const auth = {...process.env, ANTHROPIC_API_KEY:'', CLAUDE_CODE_OAUTH_TOKEN:'synthetic-claude-fixture'};
+  const auth = {...process.env, ANTHROPIC_API_KEY:'synthetic-claude-fixture', CLAUDE_CODE_OAUTH_TOKEN:'unused-synthetic-oauth'};
   const author = join(f.workspaceRoot,'fake-codex-author');
   const {response} = f.profile.candidate.authoring.provider;
   writeFileSync(author, `#!${process.execPath}
@@ -123,7 +125,7 @@ import {canonicalDigest} from ${JSON.stringify(new URL('./content-addressed-stor
 const [action,request,result] = process.argv.slice(2);
 const job = JSON.parse(readFileSync(request));
 const credential = action === 'execute' && job.kind === 'trial' ? 'synthetic-claude-fixture' : undefined;
-assert.equal(process.env.CLAUDE_CODE_OAUTH_TOKEN,credential);
+assert.equal(process.env.ANTHROPIC_API_KEY,credential);
 if (action !== 'execute' || job.persist) writeFileSync(result,JSON.stringify({request_digest:canonicalDigest(job),status:'completed',output:{}}));
 `);
   const runtimeModule = new URL('./instruction-loop-command-runtime.mjs',import.meta.url).href;
@@ -137,7 +139,7 @@ assert.equal((await runtime.assess({kind:'assess',persist:true},{root})).status,
 assert.equal((await runtime.trial({kind:'trial',persist:false},{root})).status,'completed');
 `;
   const r = spawnSync(process.execPath,['--input-type=module','-e',script,path,instructionBytesDigest(readFileSync(path)),f.workspaceRoot],
-    {encoding:'utf8',env:{...process.env,CLAUDE_CODE_OAUTH_TOKEN:'synthetic-claude-fixture'}});
+    {encoding:'utf8',env:{...process.env,ANTHROPIC_API_KEY:'synthetic-claude-fixture'}});
   assert.equal(r.status,0,r.stderr);
 });
 
@@ -146,7 +148,10 @@ test('Claude task port rejects incompatible adapters, caller commands and unlist
   for (const [mutate,error] of [
     [p=>{p.adapter='codex';},/Claude instruction environment/],
     [p=>{p.practical.conditions.baseline.command={};},/choose one/],
+    [p=>{p.practical.conditions.baseline.claude.model='sonnet';},/versioned Claude model ID/],
     [p=>{p.practical.conditions.baseline.claude.task_file='other.md';},/public input inventory/],
+    [p=>{const c=p.practical.cases[0];c.files.push({source:c.grader.pins[0].path,target:'renamed.txt',digest:c.grader.pins[0].digest});},
+      /public case contains private grader material/],
   ]) {
     const p = structuredClone(f.profile);
     mutate(p);
@@ -159,7 +164,7 @@ test('Claude task port rejects incompatible adapters, caller commands and unlist
 test('Claude task dispatch distinguishes preflight refusal and uncertain results, and cannot replay a receipt', t => {
   const f = claudeTrialFixture(t);
   const {claude} = f.profile.practical.conditions.baseline;
-  const invoke = (name, options, {authorized='1', token=''} = {}) => {
+  const invoke = (name, options, {authorized='1', apiKey='', token=''} = {}) => {
     const control = join(f.workspaceRoot,name);
     const workspace = join(control,'workspace');
     mkdirSync(workspace,{recursive:true});
@@ -169,15 +174,15 @@ test('Claude task dispatch distinguishes preflight refusal and uncertain results
     const values = {evaluation_control_root:control,evaluation_request_digest:digest,evaluation_command_digest:digest,
       evaluation_invocation_digest:digest,evaluation_command_role:'task'};
     const [bin,...argv] = command.argv.map(arg => arg.replace(/\{([^}]+)\}/gu,(_,key)=>values[key]));
-    const run = () => spawnSync(bin,argv,{cwd:workspace,encoding:'utf8',env:{...process.env,ANTHROPIC_API_KEY:'',
+    const run = () => spawnSync(bin,argv,{cwd:workspace,encoding:'utf8',env:{...process.env,ANTHROPIC_API_KEY:apiKey,
       CLAUDE_CODE_OAUTH_TOKEN:token,ASK_LOOP_MODEL_CALLS_AUTHORIZED:authorized}});
     return {run,receipt:join(control,'task-claude-provider.json'),summary:join(control,'task-claude-summary.json')};
   };
-  const auth = {token:'synthetic-auth'};
+  const auth = {apiKey:'synthetic-auth'};
   const unauthorized = invoke('unauthorized',claude,{...auth,authorized:'0'});
   assert.equal(unauthorized.run().status,1);
   assert.equal(existsSync(unauthorized.receipt),false);
-  const missing = invoke('missing-auth',claude);
+  const missing = invoke('oauth-only',claude,{token:'unused-synthetic-oauth'});
   assert.equal(missing.run().status,1);
   let value = JSON.parse(readFileSync(missing.receipt));
   assert.equal(value.failure,'authentication_environment_unavailable');
@@ -200,7 +205,7 @@ test('Claude task dispatch distinguishes preflight refusal and uncertain results
   assert.equal(value.terminal,false);
   assert.equal(value.local.exit_code,0);
   assert.equal(value.observation.metrics.input_tokens,null);
-  assert.equal(retained.includes(auth.token),false);
+  assert.equal(retained.includes(auth.apiKey),false);
   assert.equal(existsSync(uncertain.summary),false);
   assert.equal(uncertain.run().status,1);
   assert.equal(readFileSync(uncertain.receipt,'utf8'),retained);

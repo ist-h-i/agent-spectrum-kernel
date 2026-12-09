@@ -6,7 +6,7 @@ import {dirname, join, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {CLAUDE_NATIVE_KIND, assertNativeClaudeAuthentication, assertNativeClaudeInstructions,
   nativeClaudeCommand, nativeClaudeEnvironment, nativeClaudeProbeEnvironment,
-  nativeClaudeAuthenticationKeys as authNames, readNativeClaudeResultPacket, validateNativeClaudeRuntime} from './claude-native-runtime.mjs';
+  readNativeClaudeResultPacket, validateNativeClaudeRuntime} from './claude-native-runtime.mjs';
 import {assertNoSymlinkPathSegments, canonicalDigest, parseJsonRejectDuplicateKeys, readStableBytes,
   writeCanonicalJsonNoReplace} from './content-addressed-store.mjs';
 import {executeCodexSession} from './codex-exec-runner.mjs';
@@ -25,7 +25,7 @@ export const practicalClaudeSources = ['practical-claude-adapter.mjs','claude-na
 function runtime(options, version) {
   return {adapter:'claude', claude_cli:{kind:CLAUDE_NATIVE_KIND}, sandbox_policy:'workspace-write',
     permission_policy:'strict', model:options.model, reasoning_effort:options.reasoning,
-    expected_executable_version:version, environment_allowlist:['PATH', ...authNames], environment_value_allowlist:[]};
+    expected_executable_version:version, environment_allowlist:['PATH','ANTHROPIC_API_KEY'], environment_value_allowlist:[]};
 }
 
 export function validateClaudePracticalOptions(options, version) {
@@ -35,6 +35,7 @@ export function validateClaudePracticalOptions(options, version) {
   assert.match(options.executable_digest, digestPattern, 'pinned Claude executable digest required');
   assert.match(version, /^\d+\.\d+\.\d+$/u, 'undecorated Claude CLI version required');
   validateNativeClaudeRuntime(runtime(options, version));
+  assert.match(options.model,/^claude-(?:[a-z0-9]+-)*[0-9]+$/u,'use an explicit versioned Claude model ID');
   instructionPath(options.task_file);
   assert.ok(Number.isSafeInteger(options.timeout_ms) && options.timeout_ms > 0 && options.timeout_ms <= 86400000-workerOverhead,
     'bounded Claude trial timeout required');
@@ -83,7 +84,8 @@ async function executeClaudeTrial({settings, controlRoot, requestDigest, command
   const dispatchRoot = join(controlRoot,'task-claude-dispatch');
   mkdirSync(dispatchRoot,{mode:0o700});
   const configDirectory = join(dispatchRoot,'config');
-  const auth = Object.fromEntries(authNames.filter(name => process.env[name]).map(name => [name,process.env[name]]));
+  // Bare mode reads the API key and skips OAuth, including subscription tokens.
+  const auth = process.env.ANTHROPIC_API_KEY ? {ANTHROPIC_API_KEY:process.env.ANTHROPIC_API_KEY} : {};
   const pathEnv = process.env.PATH ? {PATH:process.env.PATH} : {};
   let failure = 'authentication_environment_unavailable';
   let dispatchRequested = false;
@@ -134,6 +136,8 @@ async function executeClaudeTrial({settings, controlRoot, requestDigest, command
     const {bytes} = writeCanonicalJsonNoReplace({outputPath:join(controlRoot,path),artifact:{summary},label:'Claude trial summary'});
     artifacts.push({path,digest:hash(bytes)});
   }
+  const observedModels = packet?.modelUsage && typeof packet.modelUsage === 'object' && !Array.isArray(packet.modelUsage)
+    ? Object.keys(packet.modelUsage).filter(model=>/^claude-[a-z0-9-]{1,121}$/u.test(model)).sort().slice(0,16) : [];
   const receipt = {kind:'practical_claude_provider_receipt_v1', request_digest:requestDigest, command_digest:commandDigest,
     invocation_digest:invocationDigest, provider_ref:'claude-invocation:'+invocationDigest, evidence_kind:evidenceKind,
     terminal:!dispatchRequested || failure === null || failure === 'provider_not_started', failure,
@@ -141,6 +145,7 @@ async function executeClaudeTrial({settings, controlRoot, requestDigest, command
       termination_confirmed:result?.terminationConfirmed ?? !dispatchRequested, exit_code:result?.exitCode ?? null,
       timed_out:result?.timedOut ?? false, interrupted:result?.interrupted ?? false, output_limited:result?.outputLimited ?? false},
     declared_model:options.model, cli_version:version,
+    observed_models:observedModels.length ? observedModels : null,
     observation:{kind:'provider_observation_v1', scope:'claude_result_usage_only', metrics:usageMetrics(packet?.usage), artifacts,
       provider_duration_ms:result?.durationMs ?? null, complete_cost:null}};
   writeCanonicalJsonNoReplace({outputPath:join(controlRoot,'task-claude-provider.json'),artifact:receipt,label:'Claude provider receipt'});
