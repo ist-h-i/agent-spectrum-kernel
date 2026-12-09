@@ -10,7 +10,7 @@ import {CLAUDE_NATIVE_KIND, assertNativeClaudeAuthentication, assertNativeClaude
 import {assertNoSymlinkPathSegments, canonicalDigest, parseJsonRejectDuplicateKeys, readStableBytes,
   writeCanonicalJsonNoReplace} from './content-addressed-store.mjs';
 import {executeCodexSession} from './codex-exec-runner.mjs';
-import {readStableFile} from './ask-benchmark-stable-file.mjs';
+import {readStableExecutableFile} from './codex-risk-approval.mjs';
 import {instructionBytesDigest as hash} from './instruction-environment.mjs';
 import {instructionPath} from './instruction-projection-paths.mjs';
 
@@ -53,7 +53,7 @@ export function createClaudePracticalCommand({settingsPath, options, version, ev
   return {argv:[process.execPath, source, settingsPath, settings.digest, '{evaluation_control_root}',
     '{evaluation_request_digest}', '{evaluation_command_digest}', '{evaluation_invocation_digest}', '{evaluation_command_role}'],
     pins:[settings, ...[...practicalClaudeSources,'codex-exec-runner.mjs','content-addressed-store.mjs',
-      'ask-benchmark-stable-file.mjs','ask-benchmark-atomic-publication.mjs',
+      'codex-risk-approval.mjs',
       'instruction-environment.mjs','instruction-projection-paths.mjs'].map(name => pin(join(import.meta.dirname,name)))],
     model_calls:true, timeout_ms:options.timeout_ms+workerOverhead, provider_closure_path:'{evaluation_command_role}-claude-provider.json'};
 }
@@ -66,9 +66,8 @@ function usageMetrics(usage) {
 }
 
 function verifyExecutable(options) {
-  const executable = readStableFile(options.executable,'Claude executable',512*1024*1024,{allowEmpty:false,retainBytes:false});
-  assert.equal(executable.rawByteDigest,options.executable_digest,'Claude executable digest changed');
-  assert.ok(executable.evidence.finalPath.mode & 0o111,'Claude file is not executable');
+  const executable = readStableExecutableFile(options.executable,'Claude executable');
+  assert.equal(executable.file_sha256,options.executable_digest,'Claude executable digest changed');
 }
 
 async function executeClaudeTrial({settings, controlRoot, requestDigest, commandDigest, invocationDigest, role}) {
