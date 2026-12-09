@@ -138,8 +138,10 @@ async function executeClaudeTrial({settings, controlRoot, requestDigest, command
   }
   const observedModels = packet?.modelUsage && typeof packet.modelUsage === 'object' && !Array.isArray(packet.modelUsage)
     ? Object.keys(packet.modelUsage).filter(model=>/^claude-[a-z0-9-]{1,121}$/u.test(model)).sort() : [];
-  const reportedModelIds = observedModels.length ? observedModels.slice(0,16) : null;
-  if (observedModels.length && !observedModels.includes(options.model)) failure = 'configured_model_not_reported';
+  const requestedModelReported = observedModels.includes(options.model);
+  const retainedModels = requestedModelReported ? [options.model,...observedModels.filter(model=>model!==options.model)] : observedModels;
+  const reportedModelIds = retainedModels.length ? retainedModels.slice(0,16) : null;
+  if (reportedModelIds && !requestedModelReported) failure = 'configured_model_not_reported';
   const receipt = {kind:'practical_claude_provider_receipt_v1', request_digest:requestDigest, command_digest:commandDigest,
     invocation_digest:invocationDigest, provider_ref:'claude-invocation:'+invocationDigest, evidence_kind:evidenceKind,
     terminal:!dispatchRequested || Boolean(packet) || failure === 'provider_not_started', failure,

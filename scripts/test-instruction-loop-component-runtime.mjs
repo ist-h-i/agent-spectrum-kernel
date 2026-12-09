@@ -222,6 +222,14 @@ test('Claude task dispatch distinguishes preflight refusal and uncertain results
   assert.equal(value.failure,'configured_model_not_reported');
   assert.equal(value.local.exit_code,0);
   assert.deepEqual(value.observation.reported_model_ids,[replacementModel]);
+
+  const modelUsage=Object.fromEntries([...Array.from({length:16},(_,i)=>'claude-aux-'+i),claude.model].map(model=>[model,{outputTokens:1}]));
+  writeFileSync(f.executable,`#!${process.execPath}\nif(process.argv[2]==='--version'){console.log('2.1.318 (Claude Code)');process.exit(0);}\nrequire('node:fs').readFileSync(0);console.log(JSON.stringify({type:'result',subtype:'success',is_error:false,structured_output:{summary:'Done'},modelUsage:${JSON.stringify(modelUsage)}}));\n`);
+  const manyModels = invoke('many-models',{...claude,executable_digest:instructionBytesDigest(readFileSync(f.executable))},auth);
+  assert.equal(manyModels.run().status,0);
+  value = JSON.parse(readFileSync(manyModels.receipt));
+  assert.equal(value.observation.reported_model_ids.length,16);
+  assert.equal(value.observation.reported_model_ids[0],claude.model);
 });
 test('component profiles pin the transitive isolated-grade controller',t=>{
   const f=componentLoopFixture(t),config=createComponentInstructionLoopConfiguration(f.profilePath);
