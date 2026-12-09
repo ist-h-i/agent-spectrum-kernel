@@ -1,7 +1,7 @@
 // Claude Code task transport for a supervised practical evaluation.
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
-import {mkdirSync, writeFileSync} from 'node:fs';
+import {mkdirSync} from 'node:fs';
 import {dirname, join, resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {CLAUDE_NATIVE_KIND, assertNativeClaudeAuthentication, assertNativeClaudeInstructions,
@@ -130,9 +130,8 @@ async function executeClaudeTrial({settings, controlRoot, requestDigest, command
   if (packet) {
     let summary = packet.structured_output.summary;
     for (const secret of Object.values(auth)) summary = summary.replaceAll(secret,'[REDACTED]');
-    const bytes = Buffer.from(JSON.stringify({summary})+'\n');
     const path = 'task-claude-summary.json';
-    writeFileSync(join(controlRoot,path),bytes,{flag:'wx',mode:0o600});
+    const {bytes} = writeCanonicalJsonNoReplace({outputPath:join(controlRoot,path),artifact:{summary},label:'Claude trial summary'});
     artifacts.push({path,digest:hash(bytes)});
   }
   const receipt = {kind:'practical_claude_provider_receipt_v1', request_digest:requestDigest, command_digest:commandDigest,
