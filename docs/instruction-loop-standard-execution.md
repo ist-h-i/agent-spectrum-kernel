@@ -77,8 +77,10 @@ project-specific task/criterion selection need execution-side inputs; formal
 primary grading still needs its original protected adapter and qualification,
 not a hand-translated practical score. Authenticated actual-model one/repeated
 cycles and owner adoption/restore require acceptance after case/change approval.
-Claude dispatch/authenticated receipt production remains deferred to its supplied
-environment; external-host authoring and host-AI assessment ports are available.
+The Component profile can also run restricted Claude Code task trials. Use the
+existing external-host authoring handoff or a composed candidate and see the
+[Claude trial configuration](supervised-instruction-loop.md#claude-code-practical-trial-configuration)
+for setup and acceptance. The Full profile still uses its Codex projection.
 
 Formal Verification Contract `instruction-loop-standard-execution-verification@1`:
 - S-01: settings preparation starts no provider; source/settings and explicit

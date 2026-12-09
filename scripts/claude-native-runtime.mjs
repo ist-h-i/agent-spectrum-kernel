@@ -89,7 +89,7 @@ export function assertNativeClaudeInstructions(workspace) {
   };
   inspect(join(workspace, '.claude', 'skills')); inspect(join(workspace, '.claude', 'commands'), true);
 }
-export function decodeNativeClaudeResult(stdout) {
+export function readNativeClaudeResultPacket(stdout) {
   const bytes = Buffer.from(stdout ?? '');
   assert.ok(bytes.length > 0 && bytes.length <= 20 * 1024 * 1024, 'native Claude result envelope size refused');
   let text;
@@ -102,6 +102,10 @@ export function decodeNativeClaudeResult(stdout) {
     'native Claude did not return a successful structured result');
   assert.ok(packet.structured_output && typeof packet.structured_output === 'object' && !Array.isArray(packet.structured_output),
     'native Claude structured output missing');
+  return packet;
+}
+export function decodeNativeClaudeResult(stdout) {
+  const packet = readNativeClaudeResultPacket(stdout);
   const output = Buffer.from(JSON.stringify(packet.structured_output) + '\n');
   assert.ok(output.length <= 1024 * 1024, 'native Claude structured output exceeds limit');
   return output;

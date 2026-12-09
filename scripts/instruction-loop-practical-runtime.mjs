@@ -8,6 +8,7 @@ import {readInstructionLoopJson} from './instruction-loop-artifact.mjs';
 import assert from 'node:assert/strict';
 import {inspectInstructionLoopProviderSelection} from './instruction-loop-provider-policy.mjs';
 import {createCodexPracticalCommand,validatePracticalModelConditions} from './practical-codex-adapter.mjs';
+import {createClaudePracticalCommand,practicalClaudeSources,validateClaudePracticalOptions} from './practical-claude-adapter.mjs';
 import {existsSync,mkdirSync} from 'node:fs';
 import {join,resolve,dirname} from 'node:path';
 import {canonicalDigest,readJsonFileStrict,readStableBytes,writeCanonicalJsonNoReplace,assertNoSymlinkPathSegments} from './content-addressed-store.mjs';
@@ -28,12 +29,35 @@ const sourceNames=['instruction-source-version.mjs','instruction-loop-measured-a
   'instruction-loop-feedback.mjs','instruction-loop-result-disposition.mjs','ask-personal-evolution-observation.mjs','instruction-loop-case-selection.mjs','instruction-loop-normal-owner-worker.mjs',
   'instruction-loop-assets.mjs','instruction-loop-source-binding.mjs','instruction-loop-source-application.mjs','instruction-environment.mjs','instruction-environment-compiler.mjs',
   'practical-ablation.mjs','practical-evaluation-runner.mjs','practical-initialization-clearance.mjs','practical-quality-observation.mjs','practical-evaluation-worker.mjs','practical-evaluation-assessor.mjs','instruction-evaluation-recovery.mjs',
-  'practical-isolated-grade-continuation.mjs','practical-isolated-grade-continuation-cli.mjs','instruction-loop-command-runtime.mjs','instruction-run-journal.mjs','ask-pragmatic-evaluation-report.mjs','content-addressed-store.mjs','asset-registry.mjs','codex-exec-runner.mjs'];
+  'practical-isolated-grade-continuation.mjs','practical-isolated-grade-continuation-cli.mjs','instruction-loop-command-runtime.mjs','instruction-run-journal.mjs','ask-pragmatic-evaluation-report.mjs','content-addressed-store.mjs','asset-registry.mjs','codex-exec-runner.mjs',...practicalClaudeSources];
 const pin=path=>({path,digest:hash(readStableBytes(path,'practical runtime input',16*1024*1024))});
 export function fullPracticalControllerPins(){return [...new Map([...new Set([...sourceNames,'supervised-instruction-loop.mjs'])].map(name=>pin(join(import.meta.dirname,name))).concat(practicalReportingGraderPins()).map(p=>[p.path,p])).values()];}
+export function validatePracticalTrialPorts(p) {
+  const conditions = Object.values(p.practical.conditions ?? {});
+  if (!conditions.some(c => c.claude !== undefined)) return validatePracticalModelConditions(p);
+  assert.equal(p.adapter,'claude_code','standard Claude trial requires a Claude instruction environment');
+  assert.ok(p.kind==='component_practical_instruction_loop_profile_v1','standard Claude trial requires a Component practical profile');
+  assert.ok(conditions.length === 2 && p.practical.conditions.baseline?.claude && p.practical.conditions.candidate?.claude,
+    'standard Claude trials require Claude in both conditions');
+  assert.ok(p.practical.cases.every(c => !c.challenge),'standard Claude trials require single-stage public cases');
+  for (const c of conditions) {
+    assert.ok(c.command === undefined && c.codex === undefined,'choose one practical command or model port');
+    assert.ok(c.command_role == null || c.command_role === 'task','Claude CLI completion is task evidence; use a separate grader');
+    assert.ok(!(c.instructionsSupplements?.length),'standard Claude trials use the frozen instruction projection');
+    validateClaudePracticalOptions(c.claude,c.context.cli_version);
+    assert.equal(c.context.model,c.claude.model);
+    assert.equal(c.context.reasoning,c.claude.reasoning);
+    assert.equal(c.context.cli_version,p.runtime.cli_version,'Claude CLI version differs from the candidate environment');
+    assert.equal(c.context.model,p.runtime.model,'Claude model differs from the candidate environment');
+    for (const spec of p.practical.cases) assert.ok(spec.files.some(f => f.target === c.claude.task_file),
+      'Claude task_file must be in every case public input inventory');
+  }
+  assert.equal(canonicalDigest(p.practical.conditions.baseline.claude),canonicalDigest(p.practical.conditions.candidate.claude),
+    'both Claude conditions must use the same executable, task, model, effort and timeout');
+}
 function validateProfilePaths(p){
   inspectInstructionLoopProviderSelection(p);
-  validatePracticalModelConditions(p);
+  validatePracticalTrialPorts(p);
   instructionEnvironmentTrustOptions(p.practical.environmentTrust);
   const evaluation=resolve(p.practical.root);assert.equal(evaluation,p.practical.root,'absolute evaluation root required');
   assertNoSymlinkPathSegments(evaluation,'practical evaluation root',{allowMissingLeaf:true});
@@ -131,9 +155,19 @@ export function prepareFullPracticalInstructionSelection(p,job){
     const inventory=fullInstructionInventory(source.root);
     assert.equal(canonicalDigest(inventory.map(f=>({path:f.path,raw_digest:f.sha256}))),canonicalDigest(files.map(f=>({path:f.path,raw_digest:f.raw_digest}))),'practical source projection drift');
     const configured=p.practical.conditions[id];assert.ok(configured,'both practical conditions required');
+    let command = configured.command;
+    if (configured.codex) command = createCodexPracticalCommand({settingsPath:join(p.stateRoot,'codex-'+id+'-settings.json'),
+      options:configured.codex,evidenceKind:p.practical.evidence_kind});
+    if (configured.claude) {
+      assert.equal(environment.adapter,'claude_code','Claude trial environment adapter drift');
+      assert.equal(environment.runtime.cli_version,configured.context.cli_version,'Claude trial environment version drift');
+      assert.equal(environment.runtime.model,configured.context.model,'Claude trial environment model drift');
+      command = createClaudePracticalCommand({settingsPath:join(p.stateRoot,'claude-'+id+'-settings.json'),
+        options:configured.claude,version:configured.context.cli_version,evidenceKind:p.practical.evidence_kind});
+    }
     return {id,context:{...configured.context,environment_ref:source.digest,projection_inventory_digest:canonicalDigest(inventory)},
       files:inventory.map(f=>({source:join(source.root,f.path),target:f.path,digest:f.sha256,mode:f.mode})),
-      command:configured.codex?createCodexPracticalCommand({settingsPath:join(p.stateRoot,'codex-'+id+'-settings.json'),options:configured.codex,evidenceKind:p.practical.evidence_kind}):configured.command,
+      command,
       codex:configured.codex??null,instructionsSupplements:configured.instructionsSupplements??[],
       command_role:configured.codex?'task':configured.command_role??'task',environment_id:environment.environment_id};
   });

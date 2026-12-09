@@ -6,8 +6,9 @@ import {canonicalDigest} from './content-addressed-store.mjs';
 import {captureInstructionEnvironment,exportInstructionEnvironment,instructionBytesDigest as hash} from './instruction-environment.mjs';
 import {createComponentInstructionLoopConfiguration,createComponentInstructionLoopRuntime} from './instruction-loop-component-runtime.mjs';
 import {advanceSupervisedInstructionLoop,inspectSupervisedInstructionLoop} from './supervised-instruction-loop.mjs';
-export function componentLoopFixture(t,track='codex'){
+export function componentLoopFixture(t,track='codex',runtime=null){
   const f=compiledMembershipFixture(t,track),registry=verifyAssetRegistry({storeRoot:f.storeRoot,snapshotDigest:f.challenger.snapshot_digest});
+  if(runtime) f.options.runtime={...f.options.runtime,...runtime};
   const bundle=registry.assets.find(a=>a.record_digest===f.challenger.asset.record_digest),template=structuredClone(bundle.record);delete template.object_kind;
   const baseline=captureInstructionEnvironment({...f.options,registrySnapshotDigest:f.challenger.snapshot_digest,selectionObjectDigest:null,
     bindings:[{asset:f.challenger.asset,files:bundle.content.files.map(f=>({source:f.path,target:f.path}))}]});
