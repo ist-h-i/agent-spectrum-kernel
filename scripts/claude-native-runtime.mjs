@@ -28,6 +28,9 @@ export function assertNativeClaudeAuthentication(environment) {
   assert.equal(nativeClaudeAuthenticationKeys.filter(key => typeof environment[key] === 'string' && environment[key].length > 0).length, 1,
     'native_claude_requires_one_explicit_authentication_source');
 }
+export function withoutNativeClaudeAuthentication(environment) {
+  return Object.fromEntries(Object.entries(environment).filter(([key]) => !nativeClaudeAuthenticationKeys.includes(key.toUpperCase())));
+}
 export function nativeClaudeSettings(runtime) {
   const editable = runtime.sandbox_policy === 'workspace-write';
   const tools = [...readonlyTools, ...(editable ? ['Edit', 'Write'] : [])];

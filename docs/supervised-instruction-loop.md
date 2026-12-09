@@ -130,8 +130,9 @@ external-host handoff or existing assets. Run `readiness --profile PROFILE` to
 inspect the route, then use the normal case-approval flow. At execution time the
 host must supply one of `ANTHROPIC_API_KEY` and `CLAUDE_CODE_OAUTH_TOKEN` locally.
 Keep credential values outside the profile and case files. The adapter checks
-the executable digest and version before sending the task. The separate grader
-does not inherit either Claude credential variable.
+the executable digest and version before sending the task. ASK removes these
+Claude credential variables from separate authoring, grading, recovery and
+inspection processes in this route.
 
 The Claude provider receives the approved public task and projected instruction
 workspace. ASK requests restricted print mode and a fresh private configuration

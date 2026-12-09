@@ -13,7 +13,7 @@ import { instructionPath } from './instruction-projection-paths.mjs';
 import { instructionBytesDigest as hash } from './instruction-environment.mjs';
 import {readStableFile} from './ask-benchmark-stable-file.mjs';
 import {validatePracticalQualityObservation} from './practical-quality-observation.mjs';
-import {nativeClaudeAuthenticationKeys} from './claude-native-runtime.mjs';
+import {withoutNativeClaudeAuthentication} from './claude-native-runtime.mjs';
 
 function providerObservation(receipt,controlRoot){
  const o=receipt.observation;if(o===undefined)return null;
@@ -135,8 +135,7 @@ export async function executePracticalEvaluationWorker(settings,job,resultPath){
   const task=await command(condition.command,workspace,'task',job,frozen);
   let grade=null;
   if(task.ready_for_next_root&&task.exit_code===0&&!task.timed_out&&spec.grader){
-    const env = condition.claude_task ? {...process.env} : undefined;
-    if (env) for (const key of nativeClaudeAuthenticationKeys) delete env[key];
+    const env = condition.claude_task ? withoutNativeClaudeAuthentication(process.env) : undefined;
     grade=await command(spec.grader,workspace,'grade',job,frozen,env);
   }
   const closed=task.ready_for_next_root&&(!grade||grade.ready_for_next_root);

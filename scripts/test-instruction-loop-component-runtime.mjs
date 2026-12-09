@@ -73,6 +73,20 @@ process.exit(readFileSync('answer.txt', 'utf8') === 'approved public answer\\n' 
 test('Claude practical trials dispatch only after case approval, grade output, and reopen saved receipts without replay', async t => {
   const f = claudeTrialFixture(t);
   const auth = {...process.env, ANTHROPIC_API_KEY:'', CLAUDE_CODE_OAUTH_TOKEN:'synthetic-claude-fixture'};
+  const author = join(f.workspaceRoot,'fake-codex-author');
+  const {response} = f.profile.candidate.authoring.provider;
+  writeFileSync(author, `#!${process.execPath}
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+assert.equal(process.env.ANTHROPIC_API_KEY,undefined);
+assert.equal(process.env.CLAUDE_CODE_OAUTH_TOKEN,undefined);
+const request = JSON.parse(fs.readFileSync(0,'utf8').trim().split('\\n').at(-1));
+fs.writeFileSync(process.argv[process.argv.indexOf('-o')+1],
+  JSON.stringify({...${JSON.stringify(response)},request_digest:request.request_digest}));
+`);
+  chmodSync(author,0o700);
+  f.profile.candidate.authoring.provider = {kind:'codex',executable:author,timeout_ms:5000};
+  writeFileSync(f.profilePath,JSON.stringify(f.profile));
   const config = createComponentInstructionLoopConfiguration(f.profilePath);
   writeFileSync(f.configPath, JSON.stringify(config));
   const cli = join(import.meta.dirname, 'supervised-instruction-loop-cli.mjs');
@@ -98,6 +112,33 @@ test('Claude practical trials dispatch only after case approval, grade output, a
   const reopened = invoke('status');
   assert.deepEqual(reopened.report,completed.report);
   assert.equal(readFileSync(f.marker,'utf8'),'trial\ntrial\n');
+});
+
+test('only the authorized Claude trial worker inherits Claude credentials', t => {
+  const f = componentLoopFixture(t);
+  const path = join(f.workspaceRoot,'credential-worker.mjs');
+  writeFileSync(path, `import assert from 'node:assert/strict';
+import {readFileSync,writeFileSync} from 'node:fs';
+import {canonicalDigest} from ${JSON.stringify(new URL('./content-addressed-store.mjs',import.meta.url).href)};
+const [action,request,result] = process.argv.slice(2);
+const job = JSON.parse(readFileSync(request));
+const credential = action === 'execute' && job.kind === 'trial' ? 'synthetic-claude-fixture' : undefined;
+assert.equal(process.env.CLAUDE_CODE_OAUTH_TOKEN,credential);
+if (action !== 'execute' || job.persist) writeFileSync(result,JSON.stringify({request_digest:canonicalDigest(job),status:'completed',output:{}}));
+`);
+  const runtimeModule = new URL('./instruction-loop-command-runtime.mjs',import.meta.url).href;
+  const script = `import assert from 'node:assert/strict';
+import {createPracticalEvaluationCommandRuntime} from ${JSON.stringify(runtimeModule)};
+const [path, digest, root] = process.argv.slice(1);
+const command = {argv:[process.execPath,path,'execute'],inspect_argv:[process.execPath,path,'inspect'],pins:[{path,digest}],model_calls:true};
+const runtime = createPracticalEvaluationCommandRuntime({definition:{claude_trial_auth:true,commands:{trial:command,assess:command}},modelCallsAuthorized:true});
+assert.equal((await runtime.trial({kind:'trial',persist:true},{root})).status,'completed');
+assert.equal((await runtime.assess({kind:'assess',persist:true},{root})).status,'completed');
+assert.equal((await runtime.trial({kind:'trial',persist:false},{root})).status,'completed');
+`;
+  const r = spawnSync(process.execPath,['--input-type=module','-e',script,path,instructionBytesDigest(readFileSync(path)),f.workspaceRoot],
+    {encoding:'utf8',env:{...process.env,CLAUDE_CODE_OAUTH_TOKEN:'synthetic-claude-fixture'}});
+  assert.equal(r.status,0,r.stderr);
 });
 
 test('Claude task port rejects incompatible adapters, caller commands and unlisted tasks during configuration', t => {
