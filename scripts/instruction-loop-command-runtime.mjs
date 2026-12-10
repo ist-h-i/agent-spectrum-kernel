@@ -8,6 +8,7 @@ import { existsSync, mkdirSync, openSync, closeSync, mkdtempSync, renameSync, rm
 import { join, resolve } from 'node:path';
 import {canonicalDigest,stableCanonicalJson,assertNoSymlinkPathSegments,writeCanonicalJsonNoReplace} from './content-addressed-store.mjs';
 import { instructionBytesDigest } from './instruction-environment.mjs';
+import { withoutNativeClaudeAuthentication } from './claude-native-runtime.mjs';
 
 const kinds=['generate','register','select','trial','report','plan','apply','version','cleanup','restore'];
 function checkedDefinition(definition,requiredKinds){
@@ -27,15 +28,20 @@ export function createInstructionLoopCommandRuntime({definition,modelCallsAuthor
 }
 export function createPracticalEvaluationCommandRuntime({definition,modelCallsAuthorized=false}){
   const requiredKinds=definition.commands.assess?['trial','assess']:['trial'];
-  return createPinnedCommandRuntime({definition,modelCallsAuthorized,requiredKinds});
+  if (definition.claude_trial_auth !== undefined) assert.equal(definition.claude_trial_auth,true);
+  return createPinnedCommandRuntime({definition,modelCallsAuthorized,requiredKinds,claudeTrialAuth:definition.claude_trial_auth});
 }
 export function createReferenceScoringCommandRuntime({definition,modelCallsAuthorized=false}){
   return createPinnedCommandRuntime({definition,modelCallsAuthorized,requiredKinds:['grade']});
 }
-function createPinnedCommandRuntime({definition,modelCallsAuthorized,requiredKinds}){
+function createPinnedCommandRuntime({definition,modelCallsAuthorized,requiredKinds,claudeTrialAuth=false}){
   definition=JSON.parse(JSON.stringify(definition));checkedDefinition(definition,requiredKinds);
   const digest=canonicalDigest(definition);
   const folder=(job,root)=>join(root,'jobs',canonicalDigest(job).slice(7));
+  function workerEnv(job, authorized) {
+    const env={...process.env,ASK_LOOP_MODEL_CALLS_AUTHORIZED:authorized?'1':'0'};
+    return claudeTrialAuth && (job.kind !== 'trial' || !authorized) ? withoutNativeClaudeAuthentication(env) : env;
+  }
   function verifyPins(command){
     for(const p of command.pins)assert.equal(instructionBytesDigest(readStableBytes(p.path,'trusted loop worker')),p.digest,'loop worker source drift');
   }
@@ -50,7 +56,7 @@ function createPinnedCommandRuntime({definition,modelCallsAuthorized,requiredKin
       let code;
       try{
         const child=spawn(command.inspect_argv[0],[...command.inspect_argv.slice(1),join(directory,'request.json'),file],{
-          cwd:directory,shell:false,stdio:['ignore','ignore',err],env:{...process.env,ASK_LOOP_MODEL_CALLS_AUTHORIZED:'0'}});
+          cwd:directory,shell:false,stdio:['ignore','ignore',err],env:workerEnv(job,false)});
         code=await new Promise((done,fail)=>{child.once('error',fail);child.once('close',done);});
       }finally{closeSync(err);}
       if(inspectionDirectory){
@@ -97,7 +103,7 @@ function createPinnedCommandRuntime({definition,modelCallsAuthorized,requiredKin
     const out=openSync(join(directory,'stdout.log'),'wx',0o600),err=openSync(join(directory,'stderr.log'),'wx',0o600);
     try{
       const child=spawn(command.argv[0],[...command.argv.slice(1),request,result],{
-        cwd:directory,shell:false,stdio:['ignore',out,err],env:{...process.env,ASK_LOOP_MODEL_CALLS_AUTHORIZED:command.model_calls&&modelCallsAuthorized?'1':'0'}});
+        cwd:directory,shell:false,stdio:['ignore',out,err],env:workerEnv(job,command.model_calls&&modelCallsAuthorized)});
       if(child.pid)writeCanonicalJsonNoReplace({outputPath:join(directory,'process.json'),artifact:{pid:child.pid,request_digest:canonicalDigest(job)},label:'loop worker process'});
       const closed=await new Promise((done,fail)=>{child.once('error',fail);child.once('close',(exit_code,signal)=>done({exit_code,signal}));});
       writeCanonicalJsonNoReplace({outputPath:join(directory,'transport.json'),artifact:{...closed,request_digest:canonicalDigest(job)},label:'loop worker exit'});

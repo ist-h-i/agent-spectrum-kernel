@@ -2,7 +2,7 @@
 // practical evaluator, with the existing exact environment file lifecycle.
 import assert from 'node:assert/strict';
 import {inspectInstructionLoopProviderSelection} from './instruction-loop-provider-policy.mjs';
-import {validatePracticalModelConditions} from './practical-codex-adapter.mjs';
+import {practicalClaudeSources} from './practical-claude-adapter.mjs';
 import {existsSync,readdirSync,lstatSync,rmSync} from 'node:fs';
 import {join,resolve,dirname} from 'node:path';
 import {canonicalDigest,readStableBytes,readJsonFileStrict,assertNoSymlinkPathSegments} from './content-addressed-store.mjs';
@@ -11,7 +11,7 @@ import {verifyAssetRegistry} from './asset-registry.mjs';
 import {readRunJournal} from './instruction-run-journal.mjs';
 import {transitionInstructionLoopAssets} from './instruction-loop-assets.mjs';
 import {practicalReportingGraderPins} from './practical-reporting-grader.mjs';
-import {createPracticalLifecycleRuntime,prepareFullPracticalInstructionSelection} from './instruction-loop-practical-runtime.mjs';
+import {createPracticalLifecycleRuntime,prepareFullPracticalInstructionSelection,validatePracticalTrialPorts} from './instruction-loop-practical-runtime.mjs';
 import {generateComponentInstructionCandidate,resumeHostComponentInstructionCandidate,componentEnvironmentOptions} from './instruction-loop-component-candidate.mjs';
 import {readHostInstructionAuthoringRequest,claimHostInstructionAuthoring,completeHostInstructionAuthoring} from './instruction-loop-host-authoring.mjs';
 import {supervisedEnvironmentReceipt} from './instruction-loop-environment-approval.mjs';
@@ -23,12 +23,12 @@ const sourceNames=['instruction-loop-reference-evidence.mjs','practical-grade-re
   'practical-ablation.mjs','practical-evaluation-runner.mjs','practical-isolated-grade-continuation.mjs','practical-isolated-grade-continuation-cli.mjs','practical-initialization-clearance.mjs','practical-quality-observation.mjs','practical-evaluation-worker.mjs','practical-evaluation-assessor.mjs','instruction-evaluation-recovery.mjs',
   'instruction-loop-command-runtime.mjs','instruction-loop-feedback.mjs','instruction-loop-result-disposition.mjs','instruction-loop-case-selection.mjs','ask-pragmatic-evaluation-report.mjs',
   'asset-registry.mjs','content-addressed-store.mjs','installer-lifecycle.mjs','ask-setup-apply-state.mjs','ask-personal-prompt-target-lock.mjs',
-  'instruction-projection-paths.mjs','codex-exec-runner.mjs','execution-envelope.mjs','../schemas/instruction-asset-package.schema.json'];
+  'instruction-projection-paths.mjs','codex-exec-runner.mjs','execution-envelope.mjs','../schemas/instruction-asset-package.schema.json',...practicalClaudeSources];
 const pin=path=>({path,digest:hash(readStableBytes(path,'component runtime source',16*1024*1024))});
 function checkedPaths(p){
   assert.notEqual(p.normal?.kind,'ask_source_repository_v1','source application requires the Full practical runtime');
   inspectInstructionLoopProviderSelection(p);
-  validatePracticalModelConditions(p);
+  validatePracticalTrialPorts(p);
   componentEnvironmentOptions(p);
   assert.equal(p.kind,'component_practical_instruction_loop_profile_v1');assert.equal(p.policy.evaluation_mode,'practical_v1');
   assert.equal(p.normal.target,p.policy.normal_target);assert.ok(['codex','claude_code'].includes(p.adapter));

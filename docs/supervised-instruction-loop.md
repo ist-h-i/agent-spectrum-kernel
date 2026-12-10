@@ -92,6 +92,80 @@ The concrete native adapter retains the original control's conservative closure
 flag. A failed root for which that control does not issue readiness remains stopped;
 the adapter does not rewrite its completion record or silently relaunch it.
 
+### Claude Code practical trial configuration
+
+In a `component_practical_instruction_loop_profile_v1` with `adapter` set to
+`claude_code`, replace the caller command in both practical conditions with the
+same `claude` options. Use an absolute path to the trusted CLI binary and pin its
+SHA-256 digest. Use the installed undecorated version in `context.cli_version`
+and the same `model` and `reasoning` in the condition context. The baseline and
+candidate environments must declare the same CLI version and model. The example uses
+the repository's minimum supported restricted CLI version. Replace the example
+model, path and digest with the operator's own values. Use a versioned model ID
+such as `claude-sonnet-4-6`.
+
+```json
+{
+  "context": {
+    "cli_version": "2.1.318",
+    "model": "YOUR_APPROVED_MODEL",
+    "reasoning": "low",
+    "platform": "darwin-arm64",
+    "global_context_ref": null
+  },
+  "claude": {
+    "executable": "/absolute/path/to/claude",
+    "executable_digest": "sha256:REPLACE_WITH_BINARY_SHA256",
+    "model": "YOUR_APPROVED_MODEL",
+    "reasoning": "low",
+    "task_file": "task.md",
+    "timeout_ms": 120000
+  }
+}
+```
+
+Include the shared task file in every frozen public case inventory. The Claude
+port rejects condition-specific task prompts. Use single-stage
+cases whose work can be done with file tools. A separate pinned grader can run
+the case checks after the trial. Keep grader files and expected answers outside
+the public case and projected instructions. Candidate authoring can use the Component
+external-host handoff or existing assets. Run `readiness --profile PROFILE` to
+inspect the route, then use the normal case-approval flow. At execution time the
+host must supply `ANTHROPIC_API_KEY` locally. Bare mode skips subscription login
+and OAuth credentials. [Claude Code bare mode](https://code.claude.com/docs/en/headless#start-faster-with-bare-mode)
+Keep credential values outside the profile and case files. The adapter checks
+the executable digest and version before sending the task. ASK removes these
+Claude credential variables from separate authoring, grading, recovery and
+inspection processes in this route.
+
+The Claude provider receives the approved public task and projected instruction
+workspace. ASK requests restricted print mode and a fresh private configuration
+directory, with file tools and the Skill tool allowlisted, and session persistence,
+shell, agents, browser, and MCP disabled. The boundary relies on Claude Code's
+[CLI options](https://code.claude.com/docs/en/cli-reference) and
+[file-tool permissions](https://code.claude.com/docs/en/permissions#block-file-tool-reads-and-writes-outside-the-working-directories).
+With `--add-dir`, bare mode can load Skills from the trial directory, but omits
+the available-Skill reminder and skips automatic loading of custom commands,
+agents and `CLAUDE.md`. Do not use this route to measure those surfaces or infer
+Skill invocation from the projected files. Live tool enforcement and Skill use
+require separate host evidence. [Bare mode](https://code.claude.com/docs/en/headless#start-faster-with-bare-mode)
+
+The retained provider receipt contains the structured summary and available
+usage and model IDs. A completed CLI call reporting only models other than the
+configured ID is retained as a closed task failure and skips grading. Missing
+model IDs remain unknown. For Claude input totals, ASK adds uncached input, cache writes
+and cache reads when all three are present. Missing components remain unknown.
+The receipt describes transport completion and the grader supplies quality
+evidence. Reopen the saved run with `status --root RUN` without dispatching a
+provider. Initial coverage is the Component task port. Authenticated acceptance
+and automatic Full profile dispatch are tracked in [Issue #315](https://github.com/ist-h-i/agent-spectrum-kernel/issues/315).
+
+Verification contract `claude-component-practical-trial-verification@1`
+covers the supervised case and change approvals, dispatch and independent grading
+in a software fixture, missing usage, pre-dispatch refusal, uncertain closure and
+offline status. Real-host tool behavior and operational acceptance require an
+authenticated run using approved public inputs.
+
 The CLI takes a host-owned config containing `policy` and `runtime`:
 
 ```sh

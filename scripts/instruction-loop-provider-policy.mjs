@@ -2,6 +2,9 @@
 // authorize model calls, or constrain custom trusted runtime implementations.
 import assert from 'node:assert/strict';
 const supported=new Set(['fixture','codex']);
+export function usesClaudePracticalTrials(profile) {
+  return Object.values(profile.practical?.conditions ?? {}).some(condition => condition.claude !== undefined);
+}
 function providerKind(provider,role,externalHost=false){
   assert.ok(provider&&typeof provider==='object'&&!Array.isArray(provider)&&(supported.has(provider.kind)||externalHost&&provider.kind==='external_host'),
     `unsupported ${role} provider; shipped automatic ports support codex or synthetic fixture; Claude app dispatch is not implemented`);
@@ -16,8 +19,10 @@ export function inspectInstructionLoopProviderSelection(p){
   if(native)assert.ok(['model_free_fixture','real_codex'].includes(p.native?.executionKind),'unsupported native trial execution kind');
   const assessor=native?'not_configured':p.practical?.assessor==null?'host_ai':providerKind(p.practical.assessor,'recovery assessor');
   const commands=native?[]:Object.values(p.practical?.conditions??{}),standard=commands.filter(c=>c.codex).length;
+  const trialTransport = native ? 'codex_native_reference' : usesClaudePracticalTrials(p) ? 'standard_claude'
+    : standard === 0 ? 'pinned_commands' : standard === commands.length ? 'standard_codex' : 'mixed_standard_codex_and_pinned_commands';
   return {instruction_adapter:component?p.adapter:'codex',authoring_provider:!component&&p.generator.provider.retainedAuthoring?'retained_codex_response':authoring,
     recovery_assessor:assessor,
-    trial_transport:native?'codex_native_reference':standard===0?'pinned_commands':standard===commands.length?'standard_codex':'mixed_standard_codex_and_pinned_commands',normal_target_configured:p.normal?.target!=null,
+    trial_transport:trialTransport,normal_target_configured:p.normal?.target!=null,
     ...(p.normal?.kind==='ask_source_repository_v1'?{application_transport:'source_publication_external_host'}:{})};
 }

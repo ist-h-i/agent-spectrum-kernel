@@ -6,8 +6,9 @@ import {readInstructionLoopJson} from './instruction-loop-artifact.mjs';
 // Existing Full generation/Registry/normal-owner lifecycle, with the practical
 // Eval engine in place of a private fixed-catalog grading dependency.
 import assert from 'node:assert/strict';
-import {inspectInstructionLoopProviderSelection} from './instruction-loop-provider-policy.mjs';
+import {inspectInstructionLoopProviderSelection,usesClaudePracticalTrials} from './instruction-loop-provider-policy.mjs';
 import {createCodexPracticalCommand,validatePracticalModelConditions} from './practical-codex-adapter.mjs';
+import {createClaudePracticalCommand,practicalClaudeSources,validateClaudePracticalOptions} from './practical-claude-adapter.mjs';
 import {existsSync,mkdirSync} from 'node:fs';
 import {join,resolve,dirname} from 'node:path';
 import {canonicalDigest,readJsonFileStrict,readStableBytes,writeCanonicalJsonNoReplace,assertNoSymlinkPathSegments} from './content-addressed-store.mjs';
@@ -28,12 +29,41 @@ const sourceNames=['instruction-source-version.mjs','instruction-loop-measured-a
   'instruction-loop-feedback.mjs','instruction-loop-result-disposition.mjs','ask-personal-evolution-observation.mjs','instruction-loop-case-selection.mjs','instruction-loop-normal-owner-worker.mjs',
   'instruction-loop-assets.mjs','instruction-loop-source-binding.mjs','instruction-loop-source-application.mjs','instruction-environment.mjs','instruction-environment-compiler.mjs',
   'practical-ablation.mjs','practical-evaluation-runner.mjs','practical-initialization-clearance.mjs','practical-quality-observation.mjs','practical-evaluation-worker.mjs','practical-evaluation-assessor.mjs','instruction-evaluation-recovery.mjs',
-  'practical-isolated-grade-continuation.mjs','practical-isolated-grade-continuation-cli.mjs','instruction-loop-command-runtime.mjs','instruction-run-journal.mjs','ask-pragmatic-evaluation-report.mjs','content-addressed-store.mjs','asset-registry.mjs','codex-exec-runner.mjs'];
+  'practical-isolated-grade-continuation.mjs','practical-isolated-grade-continuation-cli.mjs','instruction-loop-command-runtime.mjs','instruction-run-journal.mjs','ask-pragmatic-evaluation-report.mjs','content-addressed-store.mjs','asset-registry.mjs','codex-exec-runner.mjs',...practicalClaudeSources];
 const pin=path=>({path,digest:hash(readStableBytes(path,'practical runtime input',16*1024*1024))});
 export function fullPracticalControllerPins(){return [...new Map([...new Set([...sourceNames,'supervised-instruction-loop.mjs'])].map(name=>pin(join(import.meta.dirname,name))).concat(practicalReportingGraderPins()).map(p=>[p.path,p])).values()];}
+export function validatePracticalTrialPorts(p) {
+  const conditions = Object.values(p.practical.conditions ?? {});
+  if (!usesClaudePracticalTrials(p)) return validatePracticalModelConditions(p);
+  assert.equal(p.adapter,'claude_code','standard Claude trial requires a Claude instruction environment');
+  assert.ok(p.kind==='component_practical_instruction_loop_profile_v1','standard Claude trial requires a Component practical profile');
+  assert.ok(conditions.length === 2 && p.practical.conditions.baseline?.claude && p.practical.conditions.candidate?.claude,
+    'standard Claude trials require Claude in both conditions');
+  assert.ok(p.practical.cases.every(c => !c.challenge),'standard Claude trials require single-stage public cases');
+  const graderPins=p.practical.cases.flatMap(c=>c.grader?.pins??[]);
+  const graderFiles=new Set(graderPins.map(pin=>resolve(pin.path)));
+  const graderDigests=new Set(graderPins.map(pin=>pin.digest));
+  for (const spec of p.practical.cases) assert.ok(spec.files.every(file=>!graderFiles.has(resolve(file.source))&&!graderDigests.has(file.digest)),
+    'Claude public case contains private grader material');
+  for (const c of conditions) {
+    assert.ok(c.command === undefined && c.codex === undefined,'choose one practical command or model port');
+    assert.ok(c.command_role == null || c.command_role === 'task','Claude CLI completion is task evidence; use a separate grader');
+    assert.ok(!(c.instructionsSupplements?.length),'standard Claude trials use the frozen instruction projection');
+    assert.equal(c.context.task_prompt,undefined,'standard Claude trials use the shared public task file');
+    validateClaudePracticalOptions(c.claude,c.context.cli_version);
+    assert.equal(c.context.model,c.claude.model);
+    assert.equal(c.context.reasoning,c.claude.reasoning);
+    assert.equal(c.context.cli_version,p.runtime.cli_version,'Claude CLI version differs from the candidate environment');
+    assert.equal(c.context.model,p.runtime.model,'Claude model differs from the candidate environment');
+    for (const spec of p.practical.cases) assert.ok(spec.files.some(f => f.target === c.claude.task_file),
+      'Claude task_file must be in every case public input inventory');
+  }
+  assert.equal(canonicalDigest(p.practical.conditions.baseline.claude),canonicalDigest(p.practical.conditions.candidate.claude),
+    'both Claude conditions must use the same executable, task, model, effort and timeout');
+}
 function validateProfilePaths(p){
   inspectInstructionLoopProviderSelection(p);
-  validatePracticalModelConditions(p);
+  validatePracticalTrialPorts(p);
   instructionEnvironmentTrustOptions(p.practical.environmentTrust);
   const evaluation=resolve(p.practical.root);assert.equal(evaluation,p.practical.root,'absolute evaluation root required');
   assertNoSymlinkPathSegments(evaluation,'practical evaluation root',{allowMissingLeaf:true});
@@ -124,6 +154,8 @@ export function prepareFullPracticalInstructionSelection(p,job){
     {comparison:'complete_declared_component_environments',ambient_context:'Unknown',per_asset_causality_implied:false};
   const feedback=projectInstructionLoopObservation(job.input.observation);
   const selected=selectInstructionLoopCases({...p.selection,catalog:job.input.catalog,changedTags:[...new Set([...(p.selection.changedTags??[]),...feedback.tags])]});
+  const claudeTrials=usesClaudePracticalTrials(p);
+  const claudeGraderDigests=claudeTrials?new Set(p.practical.cases.flatMap(c=>(c.grader?.pins??[]).map(pin=>pin.digest))):null;
   const environments={baseline:{root:p.practical.baselineRoot,digest:p.baselineEnvironmentObjectDigest},candidate:{root:job.input.candidate.full_root,digest:job.input.candidate.environment_object_digest}};
   const conditions=Object.entries(environments).map(([id,source])=>{
     const {environment,files}=verifyInstructionEnvironment({storeRoot:p.storeRoot,environmentObjectDigest:source.digest,
@@ -131,10 +163,21 @@ export function prepareFullPracticalInstructionSelection(p,job){
     const inventory=fullInstructionInventory(source.root);
     assert.equal(canonicalDigest(inventory.map(f=>({path:f.path,raw_digest:f.sha256}))),canonicalDigest(files.map(f=>({path:f.path,raw_digest:f.raw_digest}))),'practical source projection drift');
     const configured=p.practical.conditions[id];assert.ok(configured,'both practical conditions required');
+    let command = configured.command;
+    if (configured.codex) command = createCodexPracticalCommand({settingsPath:join(p.stateRoot,'codex-'+id+'-settings.json'),
+      options:configured.codex,evidenceKind:p.practical.evidence_kind});
+    if (configured.claude) {
+      assert.equal(environment.adapter,'claude_code','Claude trial environment adapter drift');
+      assert.equal(environment.runtime.cli_version,configured.context.cli_version,'Claude trial environment version drift');
+      assert.equal(environment.runtime.model,configured.context.model,'Claude trial environment model drift');
+      assert.ok(inventory.every(file=>!claudeGraderDigests.has(file.sha256)),'Claude trial projection contains private grader material');
+      command = createClaudePracticalCommand({settingsPath:join(p.stateRoot,'claude-'+id+'-settings.json'),
+        options:configured.claude,version:configured.context.cli_version,evidenceKind:p.practical.evidence_kind});
+    }
     return {id,context:{...configured.context,environment_ref:source.digest,projection_inventory_digest:canonicalDigest(inventory)},
       files:inventory.map(f=>({source:join(source.root,f.path),target:f.path,digest:f.sha256,mode:f.mode})),
-      command:configured.codex?createCodexPracticalCommand({settingsPath:join(p.stateRoot,'codex-'+id+'-settings.json'),options:configured.codex,evidenceKind:p.practical.evidence_kind}):configured.command,
-      codex:configured.codex??null,instructionsSupplements:configured.instructionsSupplements??[],
+      command,
+      codex:configured.codex??null,claudeTask:configured.claude !== undefined,instructionsSupplements:configured.instructionsSupplements??[],
       command_role:configured.codex?'task':configured.command_role??'task',environment_id:environment.environment_id};
   });
   const cases=selected.case_ids.map(id=>{const spec=p.practical.cases.find(c=>c.id===id),catalog=job.input.catalog.find(c=>c.id===id);assert.ok(spec,'selected case missing public local configuration');
@@ -144,10 +187,12 @@ export function prepareFullPracticalInstructionSelection(p,job){
   const gradedCases=cases.map((c,index)=>c.reporting_grader?{...c,grader:createPracticalReportingGraderCommand({
     settingsPath:join(p.stateRoot,'reporting-grader-'+index+'-settings.json'),spec:c,conditions,evidenceKind:p.practical.evidence_kind})}:c);
   const settings={evidence_kind:p.practical.evidence_kind,cases:Object.fromEntries(gradedCases.map(c=>[c.id,{files:c.files,...(c.grader?{grader:c.grader}:{}),...(c.challenge?{challenge:c.challenge}:{})}])),
-    conditions:Object.fromEntries(conditions.map(c=>[c.id,{files:c.files,command:c.command,command_role:c.command_role,codex:c.codex,instructionsSupplements:c.instructionsSupplements}])),
+    conditions:Object.fromEntries(conditions.map(c=>[c.id,{files:c.files,command:c.command,command_role:c.command_role,codex:c.codex,
+      ...(c.claudeTask?{claude_task:true}:{}),instructionsSupplements:c.instructionsSupplements}])),
     ...(p.practical.observation_path===undefined?{}:{observation_path:p.practical.observation_path})};
   save(settingsPath,settings);const settingsPin=pin(settingsPath);
-  const runtime={commands:{trial:{argv:[process.execPath,worker,settingsPath,settingsPin.digest,'execute'],inspect_argv:[process.execPath,worker,settingsPath,settingsPin.digest,'inspect'],
+  const runtime={...(claudeTrials?{claude_trial_auth:true}:{}),
+    commands:{trial:{argv:[process.execPath,worker,settingsPath,settingsPin.digest,'execute'],inspect_argv:[process.execPath,worker,settingsPath,settingsPin.digest,'inspect'],
     pins:[settingsPin,pin(worker),pin(join(import.meta.dirname,'practical-quality-observation.mjs')),pin(join(import.meta.dirname,'instruction-loop-fixed-scoring.mjs'))],model_calls:conditions.some(c=>c.command.model_calls)||gradedCases.some(c=>c.grader?.model_calls)}}};
   if(cases.some(c=>c.challenge))runtime.commands.trial=createPracticalChallengeCommandDefinition(settingsPath);
   if(p.practical.assessor){const settings=join(p.stateRoot,'practical-assessor-settings.json'),providerPins=[];
