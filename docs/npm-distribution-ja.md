@@ -2,7 +2,7 @@
 
 npmパッケージは、ASKのCLI・標準スキル・自己改善の実行処理を配布します。
 `npm install` はパッケージを追加します。この時点では、AIへの指示やスキルは利用先に配置されません。
-この手順の対象は `@hiroshi.inoue/agent-spectrum-kernel@1.2.0`、ライセンスは[MIT](../LICENSE)です。
+この手順の対象は `@hiroshi.inoue/agent-spectrum-kernel@1.3.0`、ライセンスは[MIT](../LICENSE)です。
 パッケージ版と、manifestの資産版、過去のpersonal-v1公開タグは区別します。
 
 ## 導入と保存先
@@ -10,17 +10,29 @@ npmパッケージは、ASKのCLI・標準スキル・自己改善の実行処�
 Node.js 24.x を用意し、利用先のプロジェクトのルートで次の2行を実行します。ワークスペースはプロジェクトの外に作ります。下の例では、プロジェクトと同じ親ディレクトリに新しいフォルダを作ります。導入元と導入先が入れ子になっていると適用できません。
 
 ```sh
-npm install @hiroshi.inoue/agent-spectrum-kernel@1.2.0
+npm install @hiroshi.inoue/agent-spectrum-kernel@1.3.0
 npx --no-install ask init --workspace ../my-ask
 ```
 
 ASK本体を変更して配布物を試す場合は、開発用チェックアウトで `npm pack` を実行し、生成した `.tgz` を別プロジェクトにインストールできます。
-[設計・検証・改善の実行例](engineering-experiments-ja.md)は、npm 1.2.0 で試せます。
+[設計・検証・改善の実行例](engineering-experiments-ja.md)は、npm 1.3.0 で試せます。
 
 作成されるフォルダには、実行コードと標準資産の `source/`、候補・評価・版管理のための
 `state/`、版と保存先を記録した `.ask-workspace.json` が入ります。GitやGitHubアカウントは不要です。
 既存の保存先は上書きしません。npmのキャッシュやnode_modulesから独立しているため、
 npmの更新やキャッシュ削除によって途中の評価や採用資産は消えません。
+
+## 要求とテストの対応を確認する
+
+導入計画を作る前に、同梱の注文処理の例を試せます。次のコマンドは一時フォルダでサンプルのテストを4件実行します。出力先の `orders.html` には未使用のファイル名を指定してください。
+
+```sh
+node ../my-ask/source/skills/traceability-visualization/references/example/demo.mjs html > ../my-ask/orders.html
+```
+
+ブラウザーで `../my-ask/orders.html` を開き、要求 R-12 を確認します。画面とAPIのテストはそれぞれ成功していますが、両者の連携は未確認です。[自分のプロジェクトでの使い方](../skills/traceability-visualization/references/guide.md)も参照してください。
+
+新規の `daily`、`organizational`、`full` にはこのスキルが含まれます。既存の選択を維持する更新では自動追加されません。追加するには、次の `setup plan` に希望の構成（例 `--profile daily`）を明示し、既存のスキルが外れないか差分を確認してください。
 
 ## プロジェクトに適用する
 
