@@ -384,9 +384,9 @@ export function extractManagedBlock(text) {
 export function replaceOrAppendManagedBlock(existing, block, allowAppend) {
   const current = extractManagedBlock(existing);
   if (current) {
-    const before = existing.slice(0, current.start).replace(/[ \t]*$/u, "");
-    const after = existing.slice(current.end).replace(/^\s*\n?/u, "");
-    return `${before}${before ? "\n\n" : ""}${block}${after ? `\n${after}` : ""}`;
+    // The surrounding bytes belong to the project, including whitespace.
+    // The generated block has a terminal newline; the existing suffix owns it on refresh.
+    return existing.slice(0, current.start) + block.trimEnd() + existing.slice(current.end);
   }
   if (!allowAppend) {
     throw new Error("AGENTS.md already exists. Re-run with --merge-agents to add/update the managed block.");

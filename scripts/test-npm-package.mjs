@@ -7,9 +7,24 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { managedSetupIdentities } from './ask-setup-apply-state.mjs';
 import { buildNpmPackage } from './build-npm-package.mjs';
+import { buildAgentsBlock, replaceOrAppendManagedBlock } from './installer-lifecycle.mjs';
 const ROOT=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const run=(exe,args,options={})=>spawnSync(exe,args,{encoding:'utf8',maxBuffer:8*1024*1024,...options});
 const okay=r=>{assert.equal(r.status,0,r.stderr||r.stdout);return r.stdout;};
+
+test('managed block refresh preserves project-owned boundaries and stays byte-identical', () => {
+  const oldBlock = buildAgentsBlock('Old kernel rules').trimEnd();
+  const nextBlock = buildAgentsBlock('New kernel rules');
+  for (const [before, after] of [
+    ['# Project instructions\n\n', '\n'],
+    ['# Project instructions\r\n\r\n', '\r\n\r\n    Indented project text.\r\n'],
+    ['', ''],
+  ]) {
+    const first = replaceOrAppendManagedBlock(before + oldBlock + after, nextBlock, true);
+    assert.equal(first, before + nextBlock.trimEnd() + after);
+    assert.equal(replaceOrAppendManagedBlock(first, nextBlock, true), first);
+  }
+});
 
 test('actual npm archive: linked CLI, Gitless persistent workspace and adoption', {timeout:120000},()=>{
   const root=realpathSync(mkdtempSync(join(tmpdir(),'ask-package-test-')));
