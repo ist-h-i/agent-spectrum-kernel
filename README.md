@@ -19,6 +19,8 @@ npx --no-install ask init --workspace ../my-ask
 
 ## Go further when it matters
 
+With `traceability-visualization` selected from this source tree, ask **“Which client and API checks depend on this decision?”** The [cross-project example](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/skills/traceability-visualization/references/guide.md) shows how to distinguish reused IDs, stale tests and missing integration evidence.
+
 If two customers can book the last seat, ask **“Compare the two designs. Check for conflicting reservations in a model and in the running code. Leave the implementation unchanged.”** You can select methods, combine them and limit the scope. The [worked architecture example](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/docs/architecture/README.md) traces design decisions to code and tests. The [development examples](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/docs/engineering-experiments-ja.md) include the last-seat checks and repeated performance measurements.
 
 If reviews keep missing a failure, [compare a revised review skill](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/docs/supervised-instruction-loop.md) on the same [evaluation tasks](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/docs/evaluation-task-catalog.md). Inspect what each version caught or missed. You decide which cases to run and whether to apply a change. [Example reports](https://github.com/ist-h-i/agent-spectrum-kernel/tree/main/docs/ai/reports/examples/)

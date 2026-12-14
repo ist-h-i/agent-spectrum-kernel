@@ -21,6 +21,8 @@ npx --no-install ask init --workspace ../my-ask
 
 ## 必要なときに、調べ方や範囲を指定する
 
+「このADRを変更すると、画面とAPIのどの制約・テストに影響するか一覧にして」と依頼できます。[横断レポートの使い方](skills/traceability-visualization/references/guide.md)では、同じIDを持つ2つの制約と、単体テストだけでは確認できない連携を例にしています。この機能は本ソース版の `traceability-visualization` を選択した環境で使えます。
+
 最後の1席を2人が同時に予約できてしまう場合は、「設計を2案比較して。状態遷移のモデルと実際の処理の両方で二重予約が起きるか調べて。実装は変えないで」と依頼できます。[設計をコードとテストまでたどる例](docs/architecture/README.md)や、[設計比較・二重予約の再現・反復計測の例](docs/engineering-experiments-ja.md)を参照してください。
 
 レビューで同じ不具合を見落とす場合は、[同じ課題](docs/evaluation-task-catalog.md)で従来の手順と改善案を比べ、何を発見できたかを確認できます。[自己改善の手順](docs/supervised-instruction-loop.md)では、試す課題と変更の適用を人がそれぞれ承認します。[個人向けの操作ガイド](docs/personal-loop-quickstart-ja.md)と[保存済みの実行例](docs/demos/personal-loop-saved-demo-ja.md)もあります。

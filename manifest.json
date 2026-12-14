@@ -54,6 +54,7 @@
     "skill-router",
     "spec-driven-development",
     "test-first-verification",
+    "traceability-visualization",
     "ui-ux-design",
     "verification-pattern-ledger",
     "work-package-compiler"
@@ -106,6 +107,7 @@
     "skill-router": "control",
     "spec-driven-development": "execution",
     "test-first-verification": "execution",
+    "traceability-visualization": "execution",
     "ui-ux-design": "execution",
     "verification-pattern-ledger": "knowledge",
     "work-package-compiler": "execution"
@@ -151,6 +153,7 @@
         "skill-router",
         "spec-driven-development",
         "test-first-verification",
+        "traceability-visualization",
         "ui-ux-design",
         "work-package-compiler"
       ],
@@ -211,6 +214,7 @@
         "skill-router",
         "spec-driven-development",
         "test-first-verification",
+        "traceability-visualization",
         "ui-ux-design",
         "verification-pattern-ledger",
         "work-package-compiler"
@@ -265,6 +269,7 @@
       "skill-router",
       "spec-driven-development",
       "test-first-verification",
+      "traceability-visualization",
       "ui-ux-design",
       "verification-pattern-ledger",
       "work-package-compiler"
@@ -675,6 +680,14 @@
         "signals": ["Visualize the code path or PR changes", "Compare proposed designs for the same input", "このPRの処理を図で見せて", "同じ入力で設計案の動作を比較して"],
         "task_class": "design",
         "primary": "code-visualization",
+        "secondary": []
+      },
+      {
+        "id": "traceability_visualization",
+        "optional_delivery": true,
+        "signals": ["Show the traceability matrix across repositories", "Which tests depend on this ADR?", "要件と構造テストの対応を一覧にして", "このADRの変更がフロントとバックのどの制約に影響するか調べて"],
+        "task_class": "investigation",
+        "primary": "traceability-visualization",
         "secondary": []
       },
       {

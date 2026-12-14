@@ -26,6 +26,7 @@ test('actual npm archive: linked CLI, Gitless persistent workspace and adoption'
       'skills/test-first-verification/references/state-space.mjs', 'skills/test-first-verification/references/runtime-check.mjs',
       'skills/test-first-verification/references/last-seat/acceptance.json', 'schemas/architecture-model.schema.json', 'skills/architecture-modeling/references/architecture-model.mjs',
       'skills/architecture-modeling/references/views.mjs', 'skills/engineering-documentation-generation/references/diagram-selection.md',
+      'skills/traceability-visualization/SKILL.md', 'skills/traceability-visualization/references/traceability.mjs',
       'skills/code-visualization/references/design-preview.mjs', 'skills/spec-driven-development/references/examples/javascript/candidate-preview.mjs']) {
       assert.ok(published.includes('dist/'+asset),asset);
     }

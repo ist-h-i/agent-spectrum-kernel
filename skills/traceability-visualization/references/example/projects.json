@@ -1,0 +1,8 @@
+{
+  "title": "注文金額の確定（架空の例）",
+  "projects": [
+    { "namespace": "orders", "root": "shared", "adrs": ["price.md"], "records": ["records.json"] },
+    { "namespace": "web", "root": "web", "records": ["rule.json"], "tests": ["boundary.test.mjs"], "inputs": ["order.mjs"] },
+    { "namespace": "api", "root": "api", "records": ["rule.json"], "tests": ["boundary.test.mjs"], "inputs": ["order.mjs"] }
+  ]
+}

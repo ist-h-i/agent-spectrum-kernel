@@ -68,6 +68,7 @@ const DEFAULT_SKILLS = [
   "skill-router",
   "spec-driven-development",
   "test-first-verification",
+  "traceability-visualization",
   "ui-ux-design",
   "verification-pattern-ledger",
   "work-package-compiler",
