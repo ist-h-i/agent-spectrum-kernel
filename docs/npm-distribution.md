@@ -2,7 +2,7 @@
 
 ASK's npm distribution contains the CLI, standard instruction assets and the
 shared improvement runtime. It does not run an installer during `npm install`.
-The package covered here is `@hiroshi.inoue/agent-spectrum-kernel@1.2.0`, licensed
+The package covered here is `@hiroshi.inoue/agent-spectrum-kernel@1.3.0`, licensed
 under [MIT](../LICENSE).
 The package version is not the `manifest.json` asset version or the historical
 `personal-v1.0.0` milestone.
@@ -12,14 +12,14 @@ The package version is not the `manifest.json` asset version or the historical
 With Node.js 24.x, run these commands from the root of your application. Choose a new workspace outside it, such as the sibling directory below. Setup rejects overlapping source and target trees.
 
 ```sh
-npm install @hiroshi.inoue/agent-spectrum-kernel@1.2.0
+npm install @hiroshi.inoue/agent-spectrum-kernel@1.3.0
 npx --no-install ask init --workspace ../my-ask
 ```
 
 To test a modified checkout locally, run `npm pack` there first. In a separate project, install the archive and initialize a new workspace.
 
 ```sh
-npm install /absolute/path/hiroshi.inoue-agent-spectrum-kernel-1.2.0.tgz
+npm install /absolute/path/hiroshi.inoue-agent-spectrum-kernel-1.3.0.tgz
 npx --no-install ask init --workspace ../my-ask
 ```
 
@@ -35,6 +35,18 @@ an existing directory and never edits the target application's instructions.
 Use separate workspaces for unrelated applications or teams. The generated
 configuration contains absolute paths; do not move an active workspace by
 renaming the directory. Share individual assets using export/import instead.
+
+## Trace a requirement to its tests
+
+Before applying a setup plan, try the bundled order example. It runs four example tests in a temporary directory. Choose an unused output filename.
+
+```sh
+node ../my-ask/source/skills/traceability-visualization/references/example/demo.mjs html > ../my-ask/orders.html
+```
+
+Open `../my-ask/orders.html` in a browser and find R-12. The client and API checks pass individually. Their integration still lacks evidence. The [guide in Japanese](../skills/traceability-visualization/references/guide.md) explains how to supply your own projects.
+
+New `daily`, `organizational` and `full` installations include this skill. Updates that preserve your selection do not add it. To opt in, specify the desired profile (for example, `--profile daily`) in the following `setup plan` command and check the plan for any skills it would remove.
 
 ## Plan and apply installation
 

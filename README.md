@@ -11,13 +11,15 @@ Choose **daily** for everyday design, development, investigation, documentation,
 With Node.js 24.x, run these commands from the root of your project. Use a new workspace **outside** the project.
 
 ```sh
-npm install @hiroshi.inoue/agent-spectrum-kernel@1.2.0
+npm install @hiroshi.inoue/agent-spectrum-kernel@1.3.0
 npx --no-install ask init --workspace ../my-ask
 ```
 
 [Plan, check and approve the installation](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/docs/npm-distribution.md#plan-and-apply-installation) before starting a session in your project. Installing the npm package alone leaves your agent’s instructions unchanged. ASK proposes `daily` for a new Codex or Claude Code installation. On updates, omit the profile and purpose to retain your selection.
 
 ## Go further when it matters
+
+New `daily` installations include `traceability-visualization`. Ask **“Which client and API checks depend on this decision?”** The [cross-project example](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/skills/traceability-visualization/references/guide.md) shows how to distinguish reused IDs, stale tests and missing integration evidence.
 
 If two customers can book the last seat, ask **“Compare the two designs. Check for conflicting reservations in a model and in the running code. Leave the implementation unchanged.”** You can select methods, combine them and limit the scope. The [worked architecture example](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/docs/architecture/README.md) traces design decisions to code and tests. The [development examples](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/docs/engineering-experiments-ja.md) include the last-seat checks and repeated performance measurements.
 

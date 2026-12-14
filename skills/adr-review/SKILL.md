@@ -52,6 +52,8 @@ Reversibility:
 
 6. Draft the smallest adequate ADR.
 
+When tests depend on the decision, identify the constraints they actually check. Keep scope, decision date, applicability and explicit replacement here. Reuse the project's stable identifiers. If the project uses `traceability-visualization`, give the ADR a revision for versioned references and inspect the affected checks before replacing it. Preserve earlier decisions and any limits on acceptance.
+
 ## ADR template
 
 ```text

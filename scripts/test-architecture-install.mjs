@@ -5,20 +5,26 @@ import { tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import test from 'node:test';
 
-const understandingSkills = ['architecture-modeling', 'engineering-documentation-generation'];
+const understandingSkills = ['architecture-modeling', 'engineering-documentation-generation', 'traceability-visualization'];
 
 test('implicit updates retain an older daily projection pack in both adapters', async () => {
   const manifest = JSON.parse(readFileSync(new URL('../manifest.json', import.meta.url)));
-  const previous = manifest.projection_packs.daily_delivery.skills.filter((id) => !understandingSkills.includes(id)).sort();
+  const daily = manifest.projection_packs.daily_delivery.skills;
   for (const adapter of ['codex', 'claude']) {
     const { setupProjection } = await import('./install-' + adapter + '-adapter.mjs');
-    const state = { install_status: 'installed', selected_profile: 'daily', selection_mode: 'projection_pack', selected_skills: [...previous] };
-    const plan = setupProjection('daily', state, true);
-    assert.deepEqual(plan.selectedSkills ?? plan.skills, previous, adapter);
+    for (const omitted of [understandingSkills, ['traceability-visualization']]) {
+      const previous = daily.filter((id) => !omitted.includes(id)).sort();
+      const state = { install_status: 'installed', selected_profile: 'daily', selection_mode: 'projection_pack', selected_skills: [...previous] };
+      const plan = setupProjection('daily', state, true);
+      assert.deepEqual(plan.selectedSkills ?? plan.skills, previous, adapter);
+      const route = plan.routingFixtures.find(({ id }) => id === 'traceability_visualization');
+      assert.equal(route?.outcome, 'capability_missing');
+      assert.equal(route.recommended_profile ?? route.recommendedProfile, 'daily');
+    }
   }
 });
 
-test('architecture and documentation routes follow selection without enlarging a closed override', async () => {
+test('architecture, documentation and traceability routes follow selection without enlarging a closed override', async () => {
   const repo = resolve(import.meta.dirname, '..');
   const manifest = JSON.parse(readFileSync(resolve(repo, 'manifest.json'), 'utf8'));
   for (const skill of understandingSkills) {
@@ -55,6 +61,7 @@ test('architecture and documentation routes follow selection without enlarging a
       for (const path of [
         'architecture-modeling/references/architecture-model.mjs',
         'engineering-documentation-generation/references/diagram-selection.md',
+        'traceability-visualization/references/traceability.mjs',
       ]) {
         assert.ok(
           plan.projectedManagedAssets.some((asset) => asset.path === surface + '/skills/' + path),
@@ -158,6 +165,15 @@ test('an implicit refresh preserves pre-model selections, explicit pack expansio
     const view = invoke('render', file);
     assert.equal(view.status, 0, view.stderr);
     assert.match(view.stdout, /unexpected-behavior/);
+    const trace = resolve(target, surface, 'skills/traceability-visualization/references');
+    const report = spawnSync(process.execPath, [
+      resolve(trace, 'traceability.mjs'), resolve(trace, 'example/projects.json'), '--format', 'html',
+    ], { cwd: example, encoding: 'utf8' });
+    assert.equal(report.status, 0, report.stderr);
+    assert.match(report.stdout, /<!doctype html>/i);
+    for (const title of ['金額の算出は注文APIに集約する', '表示のモジュールは料金計算に依存しない', '金額計算の公開入口を一つに限定する']) {
+      assert.ok(report.stdout.includes(title), surface + ' ' + title);
+    }
     run(installer, '--rollback');
     assert.deepEqual(read().selected_skills, oldDaily);
     for (const skill of understandingSkills) {

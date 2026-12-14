@@ -60,6 +60,7 @@ Review architecture impact from repository evidence, not preference. A finding n
    - relevant docs or ADRs when structural intent is documented.
    - `docs/ai/architecture-decision-memory.md` when active architecture memory exists for the affected boundary; treat template or stale memory as insufficient evidence, and route contradictions to `adr-review` or `application-boundary-architecture`.
    - Trace the same input through base and head code, contracts and callers. Where available, compare each side's model at its own revision. Check for unexpected moves in responsibility, dependencies, state ownership, public behavior or failure paths against explicit constraints. An omitted edge is not a prohibition.
+   - For an adopted trace profile with `traceability-visualization` selected, use its `--changed` report on each side to locate cross-project consumers and structural checks. Examine deletions on the base and additions on the head. Follow the actual dependencies when scope or evidence is incomplete. A green unit check on each side does not establish interoperability.
    - Distinguish a violated requirement or decision from a stale guide or model. In the existing finding show the evidence, effect and correct repair target. Missing diagrams alone do not fail review, add a gate or replace direct inspection.
 
 2. Classify architecture impact.

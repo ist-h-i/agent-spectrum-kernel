@@ -36,11 +36,12 @@ These are delivery tasks even in a project that has never adopted ASK. Use ordin
 | “What runs where?” / 「どこで何が動くの？」 | `architecture-modeling` for the system, its boundaries and responsible components |
 | “Update the feature guide” / 「機能仕様書を更新して」 | `engineering-documentation-generation` for a durable explanation with references |
 | “Show me this PR’s behavior” / 「同じ入力で設計案を比べたい」 | `code-visualization` for source-bound behavior or a separate proposed design preview |
+| “Which tests depend on this ADR?” / 「要件と構造テストの対応を一覧にして」 | `traceability-visualization` for a local catalog, cross-repository matrix and missing or stale links |
 | “Compare our acceptance scenarios” / 「仕様候補の違いを見せて」 | `spec-driven-development` for expected behavior and any separately verified observations |
 
 For a decision, keep the original requirements or design conversation in charge. Use only the selected visual aids that clarify the choice. A PR review still follows `review-router`. A rollout enters `adoption_bootstrap` only when requested. Ordinary edits can use an existing current reference without invoking another skill.
 
-The current `daily` and `organizational` profiles include both modeling and documentation. An adapter refresh without `--profile` or `--skills` keeps the previous selection. The core installer similarly retains its previous `--skills` set. To adopt the expanded pack, check the current setup plan for the intended profile and explicitly apply that plan. Preserve a custom set with its closed `--skills` override. Stale installed files never grant access. An explicitly requested missing route reports `capability_missing` for that part. When an optional aid is missing, continue the primary task with source inspection, ordinary prose or a small table.
+The current `daily`, `organizational` and `full` profiles include modeling, documentation and traceability. An adapter refresh without `--profile` or `--skills` keeps the previous selection. The core installer similarly retains its previous `--skills` set. To adopt the expanded pack, check the current setup plan for the intended profile and explicitly apply that plan. Preserve a custom set with its closed `--skills` override. Stale installed files never grant access. An explicitly requested missing route reports `capability_missing` for that part. When an optional aid is missing, continue the primary task with source inspection, ordinary prose or a small table.
 
 ## Choosing when to offer more
 

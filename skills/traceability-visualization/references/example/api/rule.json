@@ -1,0 +1,13 @@
+[
+  {
+    "kind": "architecture_constraint", "artifact_id": "C-01", "item_id": "imports", "revision": 3,
+    "title": "金額計算の公開入口を一つに限定する", "priority": "P0", "owner": "API担当",
+    "status": "active", "applies_to": ["api"], "effective_from": "2026-10-01", "enforcement": "required",
+    "constraint_refs": [{ "namespace": "orders", "kind": "adr", "artifact_id": "ADR-07", "observed_revision": 1 }]
+  },
+  {
+    "kind": "implementation_constraint", "artifact_id": "I-02", "revision": 1,
+    "title": "旧計算関数を経由する", "status": "superseded", "priority": "P2",
+    "effective_until": "2026-10-01", "lifetime": "implementation", "applies_to": ["api"]
+  }
+]

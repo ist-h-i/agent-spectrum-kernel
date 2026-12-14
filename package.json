@@ -1,6 +1,6 @@
 {
   "name": "@hiroshi.inoue/agent-spectrum-kernel",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "A supervised improvement loop and portable instruction assets for coding agents.",
   "type": "module",
   "license": "MIT",
@@ -18,7 +18,7 @@
   "scripts": {
     "build": "node scripts/build-npm-package.mjs",
     "prepack": "npm run build",
-    "test:package": "node --test --test-concurrency=1 scripts/test-npm-package.mjs scripts/test-package-full-loop.mjs scripts/test-review-rule-lifecycle.mjs scripts/test-finding-intake.mjs scripts/test-ask-package-loop-prepare.mjs scripts/test-instruction-source-snapshot.mjs scripts/test-package-verification.mjs scripts/test-verification-host-provider.mjs scripts/test-verification-review-dispatch.mjs scripts/test-code-visualization.mjs scripts/test-architecture-model.mjs scripts/test-architecture-install.mjs scripts/test-engineering-experiments.mjs scripts/test-engineering-verification.mjs scripts/test-instruction-loop-feedback.mjs scripts/test-practical-evaluation-runner.mjs"
+    "test:package": "node --test --test-concurrency=1 scripts/test-npm-package.mjs scripts/test-package-full-loop.mjs scripts/test-review-rule-lifecycle.mjs scripts/test-finding-intake.mjs scripts/test-ask-package-loop-prepare.mjs scripts/test-instruction-source-snapshot.mjs scripts/test-package-verification.mjs scripts/test-verification-host-provider.mjs scripts/test-verification-review-dispatch.mjs scripts/test-code-visualization.mjs scripts/test-architecture-model.mjs scripts/test-architecture-install.mjs scripts/test-traceability.mjs scripts/test-traceability-report.mjs scripts/test-engineering-experiments.mjs scripts/test-engineering-verification.mjs scripts/test-instruction-loop-feedback.mjs scripts/test-practical-evaluation-runner.mjs"
   },
   "repository": {
     "type": "git",

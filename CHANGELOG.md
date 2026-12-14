@@ -1,5 +1,13 @@
 # Changelog
 
+## [npm 1.3.0](docs/npm-release-1.3.0.md) — 2026-12-14
+
+- Trace requirements and architecture decisions across projects. Inspect stale references and missing integration checks in a local report.
+- Run supervised Component trials with a restricted Claude Code configuration and a separate grader.
+- Revised the estimated difficulty of tasks in the evaluation catalog. Recorded scores are unchanged.
+
+[GitHub Release](https://github.com/ist-h-i/agent-spectrum-kernel/releases/tag/v1.3.0) · [npm](https://www.npmjs.com/package/@hiroshi.inoue/agent-spectrum-kernel/v/1.3.0)
+
 ## [npm 1.2.0](docs/npm-release-1.2.0.md) — 2026-12-06
 
 - Preview a daily setup by selecting Codex or Claude Code. Keep existing selections on update.
