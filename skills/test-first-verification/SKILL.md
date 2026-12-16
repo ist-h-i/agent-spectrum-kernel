@@ -23,6 +23,8 @@ Make success observable before declaring the work complete.
 
 ## Process
 
+Reuse a recorded reproduction only for the same revision, inputs, conditions and claim. Run the regression against the changed target. If a public contract or additional consumer appears, revisit proof selection, upgrade to formal proof when required and extend only the affected checks.
+
 1. Read `docs/verification-proof-policy-contract.md` and select exactly one path from `ask.verification-proof-policy@1.0.0` before implementation claims. Use `compact_proof` only when every closed compact-eligibility fact is evidenced and no formal trigger is present; otherwise use `formal_verification_contract`. Record the policy ref, selection evidence, and selected proof ref. The generic lifecycle `compact` artifact, trace exemption, and Codex compact profile are not this selection.
 
 For `compact_proof`, keep the artifact to the exact shape below. The focused check records the exact command. The result records its exact observed result and evidence ref, or explicitly records missing evidence and the next check. Missing or failed evidence cannot support completion.

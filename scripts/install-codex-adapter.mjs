@@ -1090,6 +1090,8 @@ function commandContent(command, promptTemplates) {
 
 Use these examples from an adopting repository after projecting \`AGENTS.md\`, the selected skills, and the selected prompt templates.
 
+Use \`--task-file task.txt\` for the UTF-8 request, including scope and exclusions. Input is inserted once as text. Do not include secrets. Investigation is read-only. For authorized edits, carry the evidence into a separate implementation or verification run.
+
 ${exampleText}
 
 ## Safety Notes
@@ -1109,22 +1111,22 @@ function commandSectionForPrompt(prompt) {
     return `## ${metadata.label}
 
 \`\`\`bash
-node scripts/codex-exec-runner.mjs --prompt ${prompt} --mode ${metadata.execution.mode} --sandbox ${metadata.execution.sandbox} --diff-base origin/main...HEAD --gates-observed --output codex-review.md
+node scripts/codex-exec-runner.mjs --prompt ${prompt} --mode ${metadata.execution.mode} --sandbox ${metadata.execution.sandbox} --diff-base origin/main...HEAD --output codex-review.md
 \`\`\`
 
-When the diff has a mapped signal, remove \`--gates-observed\` and replace it with repeated exact \`--observed-signal <id>\` arguments; the runner derives additional gates from the canonical registry. Never combine \`--gates-observed\` with \`--observed-signal\`. Treat this as diff-only review unless the runner output also provides the checked-out PR head, relevant docs, test results, and context required by the review gates.`;
+Use \`--gates-observed\` only after checking the target and finding no mapped signals. Repeat \`--observed-signal <id>\` for known signals. Never combine \`--gates-observed\` with \`--observed-signal\`. With neither option, the review must supply supported observations or classification remains open. Add \`--final-decision\` only for a requested merge judgment. Treat this as diff-only review unless the runner output also provides the checked-out PR head, relevant docs, test results, and context required by the review gates.`;
   }
   if (prompt === "skill-implement.md") {
     return `## ${metadata.label}
 
 \`\`\`bash
-node scripts/codex-exec-runner.mjs --prompt ${prompt} --mode ${metadata.execution.mode} --sandbox ${metadata.execution.sandbox} --output codex-implementation.md
+node scripts/codex-exec-runner.mjs --prompt ${prompt} --mode ${metadata.execution.mode} --sandbox ${metadata.execution.sandbox} --task-file task.txt --output codex-implementation.md
 \`\`\``;
   }
   return `## ${metadata.label}
 
 \`\`\`bash
-node scripts/codex-exec-runner.mjs --prompt ${prompt} --mode ${metadata.execution.mode} --sandbox ${metadata.execution.sandbox}
+node scripts/codex-exec-runner.mjs --prompt ${prompt} --mode ${metadata.execution.mode} --sandbox ${metadata.execution.sandbox}${prompt === "skill-investigate.md" ? " --task-file task.txt" : ""}
 \`\`\``;
 }
 

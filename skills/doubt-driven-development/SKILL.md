@@ -24,6 +24,8 @@ Find where the current explanation breaks before building on it.
 
 ## Process
 
+For diagnosis alone, report discriminating evidence, uncertainty and the next check, then stop. If a fix is authorized, pass the failing input, expected result, observed result and revision into verification. A need for writes during reproduction requires an authorized verification context.
+
 1. State the current claim or hypothesis.
 
 ```text

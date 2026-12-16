@@ -30,6 +30,7 @@ export const CODEX_RUNTIME_FILES = Object.freeze([
   { name: "execution-envelope.schema.json", source: "schemas/execution-envelope.schema.json", target: "scripts/execution-envelope.schema.json", assetKind: "schemas" },
   { name: "execution-envelope-record.schema.json", source: "schemas/execution-envelope-record.schema.json", target: "scripts/execution-envelope-record.schema.json", assetKind: "schemas" },
   { name: "codex-runner-result.schema.json", source: "schemas/codex-runner-result.schema.json", target: "scripts/codex-runner-result.schema.json", assetKind: "schemas" },
+  { name: "codex-review-result.schema.json", source: "schemas/codex-review-result.schema.json", target: "scripts/codex-review-result.schema.json", assetKind: "schemas" },
   { name: "metrics-event.schema.json", source: "schemas/metrics-event.schema.json", target: "scripts/metrics-event.schema.json", assetKind: "schemas" },
   { name: "adapter-runtime-event.schema.json", source: "schemas/adapter-runtime-event.schema.json", target: "scripts/adapter-runtime-event.schema.json", assetKind: "schemas" },
   { name: "codex-risk-action.schema.json", source: "schemas/codex-risk-action.schema.json", target: "scripts/codex-risk-action.schema.json", assetKind: "schemas" },

@@ -79,6 +79,7 @@ if (compactProfileResult.status !== 0) {
 for (const [label, script] of [
   ["Doctor evidence-boundary overlay", resolve(repoRoot, "scripts/test-doctor-overlay-evidence.mjs")],
   ["Shared fixed-entry profiles", fixedEntryProfileTestScript],
+  ["Conditional routing in an installed project", resolve(repoRoot, "scripts/test-conditional-routing.mjs")],
   ["Normalized adapter runtime event", adapterRuntimeEventTestScript],
   ["Cross-adapter conformance", crossAdapterConformanceTestScript],
   ["Dual-runtime migration", adapterMigrationTestScript],
@@ -556,6 +557,7 @@ function writeAdapterFixture(root) {
     "schemas/execution-envelope.schema.json",
     "schemas/execution-envelope-record.schema.json",
     "schemas/codex-runner-result.schema.json",
+    "schemas/codex-review-result.schema.json",
     "schemas/codex-risk-action.schema.json",
     "schemas/codex-risk-approval-request.schema.json",
     "schemas/codex-risk-approval.schema.json",
@@ -842,7 +844,7 @@ const MANAGED_END = "<!-- agent-spectrum-kernel:end -->";
 const DEFAULT_PROFILE = "implementation";
 const PROMPT_TEMPLATES = ["skill-implement.md"];
 const COMMAND_TEMPLATES = ["codex-exec.md"];
-const CODEX_RUNTIME_SCRIPTS = ["codex-exec-runner.mjs", "ask-sensors.mjs", "ask-shared.mjs", "execution-envelope.mjs", "adapter-runtime-event.mjs", "observability-paths.mjs", "execution-envelope.schema.json", "execution-envelope-record.schema.json", "codex-runner-result.schema.json", "metrics-event.schema.json", "adapter-runtime-event.schema.json"];
+const CODEX_RUNTIME_SCRIPTS = ["codex-exec-runner.mjs", "ask-sensors.mjs", "ask-shared.mjs", "execution-envelope.mjs", "adapter-runtime-event.mjs", "observability-paths.mjs", "execution-envelope.schema.json", "execution-envelope-record.schema.json", "codex-runner-result.schema.json", "codex-review-result.schema.json", "metrics-event.schema.json", "adapter-runtime-event.schema.json"];
 const CODEX_PROFILES = { implementation: { skills: ["operating-mode-router"], prompts: PROMPT_TEMPLATES, commands: COMMAND_TEMPLATES } };
 const PROFILE_ROUTING_FIXTURES = { implementation: [{ id: "unfamiliar_repository", selected_route: "repository-orientation", required_skills: ["repository-orientation"] }] };
 const SKILL_RELATIONSHIPS = { "controlled-implementation": { requires: ["test-first-verification"], recommends: ["evidence-ledger"], incompatibleWith: [] } };
@@ -3782,11 +3784,11 @@ function assertCodexInstallerScripts() {
   const sourceReviewCommand = sourceCommand
     .split("\n")
     .find((line) => line.startsWith("node scripts/codex-exec-runner.mjs --prompt skill-review.md"));
-  if (!sourceReviewCommand?.match(/(?:^|\s)--gates-observed(?:\s|$)/u)) {
-    throw new Error("source Codex review command must record completed gate classification with --gates-observed by default");
+  if (!sourceReviewCommand || /--(?:gates-observed|observed-signal|final-decision)\b/u.test(sourceReviewCommand)) {
+    throw new Error("source Codex review command must not presume classification or a final decision");
   }
-  if (!sourceCommand.includes("remove it and repeat `--observed-signal <id>` for each exact mapped signal") || !sourceCommand.includes("Never combine those forms")) {
-    throw new Error("source Codex review guidance must explain default observation replacement and mutual exclusion");
+  if (!sourceCommand.includes("Use `--gates-observed` only after checking") || !sourceCommand.includes("Never combine `--gates-observed` with `--observed-signal`")) {
+    throw new Error("source Codex review guidance must explain explicit observation options and mutual exclusion");
   }
 
   const freshTarget = resolve(fixtureRoot, "codex-install-fresh");
@@ -3976,11 +3978,11 @@ function assertCodexInstallerScripts() {
       const generatedReviewCommand = generatedCommand
         .split("\n")
         .find((line) => line.startsWith("node scripts/codex-exec-runner.mjs --prompt skill-review.md"));
-      if (!generatedReviewCommand?.match(/(?:^|\s)--gates-observed(?:\s|$)/u)) {
-        throw new Error(`codex ${profile} review command must include --gates-observed by default`);
+      if (!generatedReviewCommand || /--(?:gates-observed|observed-signal|final-decision)\b/u.test(generatedReviewCommand)) {
+        throw new Error(`codex ${profile} review command must leave gate classification and final decision open by default`);
       }
-      if (!generatedCommand.includes("remove `--gates-observed` and replace it with repeated exact `--observed-signal <id>` arguments") || !generatedCommand.includes("Never combine `--gates-observed` with `--observed-signal`")) {
-        throw new Error(`codex ${profile} review guidance must preserve observation replacement and mutual exclusion`);
+      if (!generatedCommand.includes("Use `--gates-observed` only after checking") || !generatedCommand.includes("Never combine `--gates-observed` with `--observed-signal`")) {
+        throw new Error(`codex ${profile} review guidance must preserve explicit observation options and mutual exclusion`);
       }
     }
     assertCodexInstallClosed(`codex installer ${profile} profile`, profileTarget);

@@ -864,11 +864,10 @@ Layer summary:
     .split("\n")
     .find((line) => line.startsWith("node scripts/codex-exec-runner.mjs --prompt skill-review.md"));
   assert.ok(generatedReviewCommand, "generated Codex command template must include the review command");
-  assert.match(generatedReviewCommand, /(?:^|\s)--gates-observed(?:\s|$)/u, "generated review command must record completed gate classification by default");
-  assert.match(generatedCommands, /remove `--gates-observed` and replace it with repeated exact `--observed-signal <id>` arguments/u, "generated review guidance must explain how to replace the default observation form");
+  assert.doesNotMatch(generatedReviewCommand, /--(?:gates-observed|observed-signal|final-decision)\b/u);
+  assert.match(generatedCommands, /Use `--gates-observed` only after checking/u);
   assert.match(generatedCommands, /Never combine `--gates-observed` with `--observed-signal`/u, "generated review guidance must preserve observation-form mutual exclusion");
   const generatedReviewTokens = generatedReviewCommand.trim().split(/\s+/u);
-  assert.equal(generatedReviewTokens.filter((token) => token === "--gates-observed").length, 1, "generated review command must contain exactly one default observation form");
   assert.equal(generatedReviewTokens.includes("--observed-signal"), false, "generated review command must not combine default and exact-signal observation forms");
   assert.deepEqual(generatedReviewTokens.slice(0, 2), ["node", "scripts/codex-exec-runner.mjs"]);
   assertPass("generated review fixture git init", runGit(["init", "-b", "main"]));
@@ -880,6 +879,10 @@ Layer summary:
     "commit", "-m", "fixture baseline",
   ]));
   assertPass("generated review fixture origin main", runGit(["update-ref", "refs/remotes/origin/main", "HEAD"]));
+
+  writeFileSync(resolve(target, "review.md"), "changed\n");
+  assertPass("stage review change", runGit(["add", "review.md"]));
+  assertPass("commit review change", runGit(["-c", "user.name=ASK Fixture", "-c", "user.email=ask-fixture@example.invalid", "commit", "-m", "review change"]));
 
   const generatedReviewResponse = `Baseline review:
 - Gate: review-ai-quality
@@ -897,7 +900,11 @@ Findings:
 `;
   const generatedReviewResultPath = resolve(target, ".fixture-generated-review.json");
   const fakeInvocationPath = resolve(target, ".fixture-codex-invocations");
-  writeFileSync(generatedReviewResultPath, `${JSON.stringify(structuredResult(generatedReviewResponse), null, 2)}\n`);
+  writeFileSync(generatedReviewResultPath, `${JSON.stringify({
+    ...structuredResult(generatedReviewResponse),
+    schema_version: "1.1.0",
+    review_observation: { coverage: "complete", checked_refs: ["review.md"], signals: [] },
+  }, null, 2)}\n`);
   const generatedReviewResult = runNode([
     generatedReviewTokens[1],
     ...generatedReviewTokens.slice(2),
@@ -932,7 +939,7 @@ Findings:
 `;
   const infrastructureReviewResultPath = resolve(target, ".fixture-infrastructure-review.json");
   writeFileSync(infrastructureReviewResultPath, `${JSON.stringify(structuredResult(infrastructureReviewResponse), null, 2)}\n`);
-  const infrastructureReviewTokens = generatedReviewTokens.filter((token) => token !== "--gates-observed");
+  const infrastructureReviewTokens = [...generatedReviewTokens];
   const outputIndex = infrastructureReviewTokens.indexOf("--output");
   infrastructureReviewTokens[outputIndex + 1] = ".agents/runs/conformance-infrastructure-review.md";
   const infrastructureReviewResult = runNode([
@@ -1083,6 +1090,20 @@ Findings:
     request_sha256: request.request_sha256,
   }, null, 2)}\n`;
   writeFileSync(approvalPath, approvalBytes);
+  const revisedTask = resolve(fixtureRoot, "revised-task.txt");
+  writeFileSync(revisedTask, "Revised implementation scope for the approval fixture.");
+  const changedRequest = runNode([
+    ...riskArgs, "--task-file", revisedTask,
+    "--risk-approval", approvalPath, "--risk-approval-sha256", hashText(approvalBytes),
+  ], { cwd: target, env: riskAuthEnvironment });
+  assert.notEqual(changedRequest.status, 0);
+  const changedApproval = JSON.parse(changedRequest.stdout).execution_envelope_record.envelope.risk_approval;
+  assert.equal(changedApproval.status, "rejected");
+  assert.equal(changedApproval.execution_status, "not_executed");
+  assert.notEqual(changedApproval.request.invocation.prompt.invocation_sha256, request.invocation.prompt.invocation_sha256);
+  assert.equal(readFileSync(fakeInvocationPath, "utf8"), invocationsBeforeRiskAction);
+  assert.ok(!changedRequest.stdout.includes(readFileSync(revisedTask, "utf8")));
+  rmSync(resolve(target, ".agents/runs/conformance-risk-action.md"), { force: true });
   const scopedBytesBefore = readFileSync(fakeInvocationPath);
   const scopedModeBefore = lstatSync(fakeInvocationPath).mode;
   const approvedRiskResult = runNode([

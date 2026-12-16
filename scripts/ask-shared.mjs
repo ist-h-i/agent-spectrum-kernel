@@ -104,7 +104,7 @@ export const CODEX_PROMPT_CONTRACTS = {
   },
   "skill-investigate.md": {
     mode: "investigation",
-    sandbox: "workspace-write",
+    sandbox: "read-only",
     requiredGates: [],
     route: { workMode: "調査", userFacing: "investigate the bounded cause and report evidence" },
     requiredSections: ["Findings:", "Cause:", "Changed:", "Evidence:"],

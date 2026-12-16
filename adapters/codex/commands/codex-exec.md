@@ -6,14 +6,16 @@ The installer generates a profile-limited `.agents/commands/codex-exec.md` in ad
 
 Run these commands from the adopting repository so that `scripts/codex-exec-runner.mjs` is the installed, managed runner for that repository.
 
-After task classification, a review command uses exactly one observation form: keep `--gates-observed` when no mapped signal exists, or remove it and repeat `--observed-signal <id>` for each exact mapped signal. Never combine those forms. Without either form, the normalized event records `required_gate_observation` as missing. The review entry always records the mandatory `review-ai-quality` baseline. Add `--final-decision` only when a final merge decision is requested; the runner then adds `review-final-merge-gate` after baseline and additional gates. Accepted final decisions, including `approve_with_comments`, remain exact in the runner-owned Envelope.
+Use `--task-file task.txt` for the UTF-8 request, including scope and exclusions. Input is inserted once as text. Do not include secrets. Investigation is read-only. For authorized edits, carry the evidence into a separate implementation or verification run.
+
+Use `--gates-observed` only after checking the target and finding no mapped signals. Repeat `--observed-signal <id>` for known signals. Never combine `--gates-observed` with `--observed-signal`. With neither option, the review must supply supported observations or classification remains open. Add `--final-decision` only for a requested merge judgment. The mandatory `review-ai-quality` baseline precedes any additional gates and `review-final-merge-gate`. A partial result cannot authorize a merge.
 
 A non-review `--required-gate risk-gate` requires `--risk-action /absolute/path/to/action.json`. Its first run emits the deterministic exact request in `risk_approval` and stops without invoking Codex. An authorized rerun adds `--risk-approval /outside/target/approval.json --risk-approval-sha256 <lowercase-raw-file-sha256>`. The approval file must embed the exact request and preserve its self-digest; the caller-supplied raw file digest is the separate trust root for the external authority bytes.
 
 ## Implementation
 
 ```bash
-node scripts/codex-exec-runner.mjs --prompt skill-implement.md --mode implementation --sandbox workspace-write --output codex-implementation.md
+node scripts/codex-exec-runner.mjs --prompt skill-implement.md --mode implementation --sandbox workspace-write --task-file task.txt --output codex-implementation.md
 ```
 
 If the prompt file is not installed for the selected profile, rerun the installer with a profile that includes it. Do not substitute the unrendered source template because it lacks generated canonical provenance.
@@ -21,15 +23,15 @@ If the prompt file is not installed for the selected profile, rerun the installe
 ## Investigation
 
 ```bash
-node scripts/codex-exec-runner.mjs --prompt skill-investigate.md --mode investigation --sandbox workspace-write
+node scripts/codex-exec-runner.mjs --prompt skill-investigate.md --mode investigation --sandbox read-only --task-file task.txt
 ```
 
-Start with reproduction and evidence gathering. Make local edits only after the cause and verification path are clear.
+Replace the old investigation `--sandbox workspace-write` invocation with the example above. If reproduction needs writes, use an authorized verification environment.
 
 ## Review
 
 ```bash
-node scripts/codex-exec-runner.mjs --prompt skill-review.md --mode review --sandbox read-only --diff-base origin/main...HEAD --gates-observed --final-decision --output codex-review.md
+node scripts/codex-exec-runner.mjs --prompt skill-review.md --mode review --sandbox read-only --diff-base origin/main...HEAD --output codex-review.md
 ```
 
 Omit `--final-decision` for a gate-status review with no merge judgment. Treat either form as diff-only review unless the command also provides the checked-out PR head, relevant docs, test results, and context required by the review gates.

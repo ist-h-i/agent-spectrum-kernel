@@ -13,6 +13,7 @@ This is decision support. It may recommend a decision, but unresolved value, pri
 
 ## Use when
 
+- An executable work package depends on an unresolved business choice. Ask who may approve, for example, only if the two answers permit different outcomes. Pass confirmed parts to `work-package-compiler` and hold just the dependent action.
 - The business meaning, success condition, user intent, affected workflow, or domain rule impact is unclear.
 - The next step might be `work-package-compiler`, `grill-design`, or `spec-driven-development`, but the decision boundary is not stable.
 - A request could reduce manual steps but might shift responsibility, approval, or correction burden.
@@ -23,7 +24,6 @@ This is decision support. It may recommend a decision, but unresolved value, pri
 - The requirement is already confirmed and ready for implementation planning.
 - The user asks for technical design stress testing only. Use `grill-design`.
 - The user asks for implementation planning from a stable requirement. Use `spec-driven-development`.
-- A required business decision is unresolved and the task is to produce an executable implementation package.
 
 ## Process
 

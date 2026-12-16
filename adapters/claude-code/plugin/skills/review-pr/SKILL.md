@@ -2,7 +2,7 @@
 name: review-pr
 description: Review a target through the fixed-entry Agent Spectrum Kernel profile.
 ---
-<!-- ASK_CLAUDE_FIXED_ENTRY_PROFILE {"v":"1.2","m":"review","k":"p","r":"ask-fixed-entry-assets-v1","p":"e2e3f702d88620a23ce0cb7ca7b57e597573a10020ee0fdee897143f67cfd8b8","a":"834446dc55f4a4925ec80f948304e067cac1556b03a4bc38b096098569451932"} -->
+<!-- ASK_CLAUDE_FIXED_ENTRY_PROFILE {"v":"1.2","m":"review","k":"p","r":"ask-fixed-entry-assets-v1","p":"b48831dc4f53ef5d99f56cfa6f5fea9e91bb3bf1911dd8238ac2561e5d456e92","a":"834446dc55f4a4925ec80f948304e067cac1556b03a4bc38b096098569451932"} -->
 
 # Review PR
 
@@ -18,6 +18,9 @@ Produce exactly one `review-ai-quality` baseline result. Select additional gates
 - [output] managed: ordinary=>sidecar, stop/handoff=>inline, diagnostic explicit; unmanaged=>one inline; next_action only. Lead with results, checks, gaps and decisions. Detail from records on request. Selection does not prove use.
 
 Conditional (each missing=>`capability_missing`): `formal_claim_audit_required`=>`evidence-ledger`.
+For interactive UI impact only, use `ui-ux-design` if available for affected states (draft loss, retry, focus). Skip for interaction-neutral copy-only or machine output. Preserve required gates.
+For explicit reuse, hand off a domain rule to `domain-rule-ledger`, an implementation pattern to `engineering-pattern-ledger`, or a verification rule to `verification-pattern-ledger`. Preserve entry limits. A missing destination blocks only saving.
+For reusable review findings needing classification, consider `review-finding-compiler` if selected. A local fix alone grants no write to a ledger.
 
 [agent_activity] opt-in; report started, completed, and failed counts.
 

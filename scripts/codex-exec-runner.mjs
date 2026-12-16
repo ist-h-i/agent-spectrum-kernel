@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { prepareReviewResult } from "./ask-sensors.mjs";
 import { createHash, randomUUID } from "node:crypto";
 import { closeSync, fstatSync, openSync, existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
@@ -30,6 +31,7 @@ const MANAGED_CODEX_RUNTIME_FILES = [
   "execution-envelope.schema.json",
   "execution-envelope-record.schema.json",
   "codex-runner-result.schema.json",
+  "codex-review-result.schema.json",
   "metrics-event.schema.json",
   "adapter-runtime-event.schema.json",
   "codex-risk-action.schema.json",
@@ -262,6 +264,17 @@ function resolveWithinTarget(target, value, label) {
   return resolved;
 }
 
+function applyReviewRoute(args, route, classified) {
+  const profile = CODEX_PROMPT_CONTRACTS[args.prompt];
+  args.observedSignals = route.observed_signals;
+  args.additionalRequiredGates = route.additional_gates;
+  args.reviewSignalsByGate = route.signals_by_gate;
+  const finalGate = args.finalDecision ? [profile.conditionalGates.finalDecision] : [];
+  args.requiredGates = [...profile.requiredGates, ...route.additional_gates, ...finalGate];
+  args.gatesObserved = classified;
+  args.gateEvidenceLevel = classified ? "runtime_detected" : "projected";
+}
+
 function parseArgs(argv) {
   const args = {
     target: process.cwd(),
@@ -288,6 +301,9 @@ function parseArgs(argv) {
       args.target = resolve(argv[++index]);
     } else if (arg === "--prompt") {
       args.prompt = argv[++index];
+    } else if (arg === "--task-file") {
+      if (args.taskFile || !argv[index + 1] || argv[index + 1].startsWith("--")) throw new Error("--task-file requires one file");
+      args.taskFile = resolve(argv[++index]);
     } else if (arg === "--mode") {
       args.mode = argv[++index];
     } else if (arg === "--sandbox") {
@@ -342,13 +358,7 @@ function parseArgs(argv) {
     if (args.gatesObserved && args.observedSignals.length > 0) throw new Error("--gates-observed means no additional review signal; do not combine it with --observed-signal");
     const route = deriveReviewSignalGateRoute(readReviewSignalGateMap(args.target), args.observedSignals);
     if (route.issues.length > 0) throw new Error(`review signal selection is invalid: ${route.issues.join(", ")}`);
-    args.observedSignals = route.observed_signals;
-    args.additionalRequiredGates = route.additional_gates;
-    args.reviewSignalsByGate = route.signals_by_gate;
-    const finalGate = args.finalDecision ? [profile.conditionalGates?.finalDecision].filter(Boolean) : [];
-    args.requiredGates = [...(profile.requiredGates ?? []), ...args.additionalRequiredGates, ...finalGate];
-    args.gatesObserved = args.gatesObserved || args.observedSignals.length > 0;
-    args.gateEvidenceLevel = args.gatesObserved ? "runtime_detected" : (profile.requiredGates ?? []).length > 0 ? "projected" : "none";
+    applyReviewRoute(args, route, args.gatesObserved || route.observed_signals.length > 0);
   } else {
     if (args.observedSignals.length > 0) throw new Error("--observed-signal requires the review entry");
     args.requiredGates = [...new Set([...(profile.requiredGates ?? []), ...args.explicitRequiredGates])].sort();
@@ -375,7 +385,8 @@ Options:
   --target <path>       Repository root containing .agent-spectrum-kernel/codex-install-state.json.
   --prompt <file>       Installed .agents/prompts file name. Defaults to skill-implement.md.
   --mode <mode>         Must match the selected prompt's managed contract.
-  --sandbox <mode>      read-only | workspace-write. Defaults to workspace-write.
+  --task-file <path>    UTF-8 task and limits. Pass text once, never as shell arguments or a stored prompt.
+  --sandbox <mode>      Must match the entry. Investigation, review and handoff are read-only.
   --output <path>       Output file inside target. Defaults to .agents/runs/codex-last-output.md.
   --codex-bin <path>    Codex executable. Defaults to codex.
   --diff-base <rev>     Optional git diff range for review context, for example origin/main...HEAD.
@@ -512,7 +523,17 @@ function preflight(args) {
       failures.push(`invalid --diff-base: ${error.message}`);
     }
   }
-  args.structuredResultSchemaPath = resolve(args.target, "scripts/codex-runner-result.schema.json");
+  args.resultSchema = args.mode === "review" ? "scripts/codex-review-result.schema.json" : "scripts/codex-runner-result.schema.json";
+  args.structuredResultSchemaPath = resolve(args.target, args.resultSchema);
+  if (args.taskFile) {
+    try {
+      if (!lstatSync(args.taskFile).isFile()) throw new Error();
+      args.task = new TextDecoder("utf-8", { fatal: true }).decode(readFileSync(args.taskFile));
+      if (!args.task.trim() || args.task.includes("\0")) throw new Error();
+    } catch {
+      failures.push("--task-file must name a readable, nonempty regular UTF-8 text file");
+    }
+  }
   args.envelopeRecordSchemaPath = resolve(args.target, "scripts/execution-envelope-record.schema.json");
   args.riskActionSchemaPath = resolve(args.target, "scripts/codex-risk-action.schema.json");
   args.riskApprovalSchemaPath = resolve(args.target, "scripts/codex-risk-approval.schema.json");
@@ -679,11 +700,23 @@ function gitDiffContext(args) {
   if (result.status !== 0) {
     return `Git diff context unavailable for ${args.diffBase}:\n${result.stderr || result.stdout || "unknown git diff failure"}`;
   }
+  if (args.mode === "review" && result.stdout.trim()) {
+    args.diffDigest = hashText(result.stdout);
+    const files = spawnSync("git", ["diff", "--name-only", "--no-renames", "-z", args.diffRange, "--"], {
+      cwd: args.target, encoding: "utf8", maxBuffer: 5 * 1024 * 1024,
+    });
+    if (files.status === 0) args.diffFiles = new Set(files.stdout.split("\0").filter(Boolean));
+  }
   return result.stdout.trim() ? `Git diff context (${args.diffBase}):\n${result.stdout}` : `Git diff context (${args.diffBase}): empty diff.`;
 }
 
 function buildPrompt(args, state, promptPath, compactProfile) {
-  const prompt = readFileSync(promptPath, "utf8");
+  const template = readFileSync(promptPath, "utf8");
+  // A replacement callback keeps $&, $` and $' in the task literal. The composed
+  // prompt (including these limits) participates in exact risk-action approval.
+  if (template.split("$ARGUMENTS").length !== 2) throw new Error("managed template needs one task placeholder");
+  const prompt = template.replace("$ARGUMENTS", () => args.task ?? "Use only established task context. If scope is unknown, hold dependent edits.");
+  const diff = gitDiffContext(args);
   const reviewSignalObservation = args.mode !== "review"
     ? "not applicable"
     : !args.gatesObserved
@@ -703,19 +736,24 @@ function buildPrompt(args, state, promptPath, compactProfile) {
     `- Review signal observation: ${reviewSignalObservation}`,
     `- Derived additional review gates: ${args.mode === "review" ? args.additionalRequiredGates.join(", ") || "none" : "not applicable"}`,
     ...(args.mode === "review" ? [
+      "- Fill review_observation with coverage complete, limited or unclassified. Check the full requested target before declaring complete; narrow reviews are limited.",
+      "- For complete coverage list every changed path in checked_refs, optionally with #symbol. Use those exact refs for signals, one per ID in schemas/review-signal-gate-map.json.",
+      "- Without a supplied diff, leave checked_refs and signals empty and report unclassified coverage. List concrete checks in control.evidence_status.checked.",
+      "- Add baseline discoveries to supplied signals, deduplicate and derive the ordered gate union. Never execute an unavailable gate. Report unperformed checks as insufficient_evidence.",
+      "- Never approve without full classification, complete evidence and explicit final decision authority.",
+      `- Missing selected gates: ${args.missingReviewSkills.join(", ") || "none"}`,
       `- Baseline review gate: ${(CODEX_PROMPT_CONTRACTS[args.prompt]?.requiredGates ?? []).join(", ") || "none"}`,
       `- Final review gate requested: ${args.finalDecision ? CODEX_PROMPT_CONTRACTS[args.prompt]?.conditionalGates?.finalDecision ?? "none" : "none"}`,
       "- For each derived additional gate, emit exactly: - <gate>: status=<pass|pass_with_comments|fail|insufficient_evidence>; evidence=<text>; signals=<comma-separated exact signal IDs>",
     ] : []),
     "Evidence boundary: file projection and sensors do not prove business correctness.",
     "Managed runner result boundary:",
-    "- Return only the JSON object required by scripts/codex-runner-result.schema.json.",
+    `- Return only the JSON object required by ${args.resultSchema}.`,
     "- Put the domain artifact in response_markdown without an Execution Envelope marker.",
     "- Put evidence_status, stop_reason, and next_action in control; do not infer them from prose.",
     "- Omit route fields. The runner derives them from this validated compact profile.",
   ];
-  const diff = gitDiffContext(args);
-  return [prompt.trimEnd(), "", context.join("\n"), diff ? `\n${diff}` : ""].join("\n");
+  return [prompt, "", context.join("\n"), diff ? `\n${diff}` : ""].join("\n");
 }
 
 function runCodex(args, prompt, codexBin = args.codexBin) {
@@ -723,7 +761,7 @@ function runCodex(args, prompt, codexBin = args.codexBin) {
   const temporaryOutput = `.agents/runs/codex-run-${process.pid}-${Date.now()}.json`;
   const temporaryOutputPath = resolveWithinTarget(args.target, temporaryOutput, "temporary output");
   mkdirSync(dirname(temporaryOutputPath), { recursive: true });
-  const commandArgs = ["exec", "--sandbox", args.sandbox, "--output-schema", "scripts/codex-runner-result.schema.json", "--output-last-message", temporaryOutput];
+  const commandArgs = ["exec", "--sandbox", args.sandbox, "--output-schema", args.resultSchema, "--output-last-message", temporaryOutput];
   const result = spawnSync(codexBin, commandArgs, {
     cwd: args.target,
     encoding: "utf8",
@@ -872,6 +910,56 @@ function recordForControl(args, compactProfile, responseMarkdown, control, { dyn
   return record;
 }
 
+// Bind observations to the actual input. A symbol is a locator within a file,
+// not proof that the model read it or interpreted the change correctly.
+function checkedReviewPaths(refs, files) {
+  const checked = new Set();
+  for (const ref of refs) {
+    const file = files?.has(ref) ? ref : ref.includes("#") ? ref.slice(0, ref.lastIndexOf("#")) : null;
+    if (!file || /[\r\n\0]/u.test(ref) || !files?.has(file) || (file !== ref && !ref.slice(file.length + 1).trim())) {
+      throw new Error("review evidence must reference the supplied diff");
+    }
+    checked.add(file);
+  }
+  return checked;
+}
+
+function reconcileReview(args, value) {
+  const observation = value.review_observation;
+  const registry = readReviewSignalGateMap(args.target);
+  let route = deriveReviewSignalGateRoute(registry, args.observedSignals);
+  let gap = args.gatesObserved ? null : "required_gate_observation";
+  if (observation) {
+    const { coverage, checked_refs: refs, signals } = observation;
+    if (coverage === "complete" && !refs.length) throw new Error("complete classification needs checked file refs");
+    const checked = checkedReviewPaths(refs, args.diffFiles);
+    if (signals.some(signal => !refs.includes(signal.ref))) throw new Error("review signal lacks a checked ref");
+    const discovered = deriveReviewSignalGateRoute(registry, signals.map(signal => signal.id));
+    if (discovered.issues.length) throw new Error("invalid or duplicate discovered review signal");
+    const union = [...new Set([...args.observedSignals, ...discovered.observed_signals])];
+    route = deriveReviewSignalGateRoute(registry, union);
+    const omitted = [...(args.diffFiles ?? [])].filter(path => !checked.has(path));
+    gap = coverage === "complete" ? null : `review coverage: ${coverage}`;
+    if (omitted.length) gap = `Unchecked paths: ${omitted.join(", ")}`;
+    args.reviewObservation = observation;
+  }
+  if (args.diffBase) {
+    const current = { ...args, diffDigest: null, diffFiles: null };
+    gitDiffContext(current);
+    if (!args.diffDigest || !current.diffFiles?.size || current.diffDigest !== args.diffDigest ||
+        resolveDiffRange(args.target, args.diffBase) !== args.diffRange) {
+      gap = "review target unavailable or changed";
+    }
+  }
+  applyReviewRoute(args, route, !gap);
+  const missing = route.additional_gates.filter(gate => !args.reviewState.selected_skills.includes(gate));
+  args.missingReviewSkills = missing;
+  prepareReviewResult(value, {
+    route, registry, missing, target: args.target, final: args.finalDecision, classificationGap: gap,
+    guidance: missing.length ? capabilityGuidance(args.reviewState, missing) : null,
+  });
+}
+
 function parseStructuredResult(args, compactProfile, rawOutput, { riskApproval = null } = {}) {
   let value;
   try {
@@ -879,10 +967,13 @@ function parseStructuredResult(args, compactProfile, rawOutput, { riskApproval =
   } catch (error) {
     throw new Error(`Codex structured result is invalid JSON: ${error.message}`);
   }
-  const schemaErrors = validateJsonSchema(value, { schemaPath: args.structuredResultSchemaPath });
+  const legacyReview = args.mode === "review" && value?.schema_version === "1.0.0";
+  const schemaPath = legacyReview ? resolve(args.target, "scripts/codex-runner-result.schema.json") : args.structuredResultSchemaPath;
+  const schemaErrors = validateJsonSchema(value, { schemaPath });
   if (schemaErrors.length > 0) throw new Error(`Codex structured result does not match its schema: ${schemaErrors.join("; ")}`);
   if (hasExecutionEnvelopeMarker(value.response_markdown)) throw new Error("Codex response_markdown duplicates the runner-owned Execution Envelope");
   const controlInputSha256 = `sha256:${hashText(rawOutput)}`;
+  if (args.mode === "review") reconcileReview(args, value);
   const record = recordForControl(args, compactProfile, value.response_markdown, value.control, {
     dynamicFieldsSource: "structured_runtime_result",
     controlInputSha256,
@@ -1194,14 +1285,23 @@ try {
   let approvedCodexEnvironment = null;
   let riskContext = null;
   let approvalBlocked = riskActionRequired;
-  const capabilityBlocked = preflightResult.capabilityMissing.length > 0;
+  let capabilityBlocked = preflightResult.capabilityMissing.length > 0;
+  if (preflightResult.failures.length === 0 && args.mode === "review") {
+    args.reviewState = preflightResult.state;
+    args.missingReviewSkills = [...preflightResult.capabilityMissing];
+  }
   if (preflightResult.failures.length === 0) {
     const prompt = buildPrompt(args, preflightResult.state, preflightResult.promptPath, preflightResult.compactProfile);
+    // Only independent, read-only checks with a concrete target can still run.
+    if (capabilityBlocked && readOnlyReviewRiskEvaluation && args.diffFiles?.size &&
+        preflightResult.capabilityMissing.every(gate => args.additionalRequiredGates.includes(gate))) {
+      capabilityBlocked = false;
+    }
     if (riskActionRequired) {
       riskApproval = evaluateRiskApproval(args, preflightResult.state, preflightResult.compactProfile, prompt);
       approvalBlocked = riskApproval.status !== "approved";
     }
-    command = `${args.codexBin} exec --sandbox ${args.sandbox} --output-schema scripts/codex-runner-result.schema.json --output-last-message <temporary-json> <stdin-prompt>`;
+    command = `${args.codexBin} exec --sandbox ${args.sandbox} --output-schema ${args.resultSchema} --output-last-message <temporary-json> <stdin-prompt>`;
     if (args.dryRun && capabilityBlocked) {
       preflightResult.warnings.push(`Unavailable: ${preflightResult.capabilityMissing.join(", ")}. ${capabilityGuidance(preflightResult.state, preflightResult.capabilityMissing)}`);
     }
@@ -1442,11 +1542,13 @@ try {
         evidence_level: preflightPassed ? args.gateEvidenceLevel : "none",
         gates: args.requiredGates,
         observed_signals: args.observedSignals,
+        ...(args.reviewObservation && { review_observation: args.reviewObservation }),
+        ...(args.mode === "review" && args.diffDigest && { reviewed_diff: { range: args.diffRange, sha256: args.diffDigest } }),
         additional_gates: args.additionalRequiredGates,
         missing_evidence: [
           ...(!preflightPassed || !args.gatesObserved ? ["required_gate_observation"] : []),
           ...(approvalBlocked ? ["specific_action_approval"] : []),
-          ...preflightResult.capabilityMissing.map((capability) => `capability:${capability}`),
+          ...(args.missingReviewSkills ?? preflightResult.capabilityMissing).map((capability) => `capability:${capability}`),
         ],
         detail: !args.gatesObserved
           ? "Task-specific required-gate classification was not observed; baseline and conditional final gates do not substitute for that observation."

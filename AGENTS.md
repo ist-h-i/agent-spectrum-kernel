@@ -173,12 +173,12 @@ Choose by the requested outcome, constraints and repository evidence. No special
 | Non-trivial request with possible delivery/adoption/observability/operation ambiguity | `operating-mode-router` |
 | Non-trivial delivery/quality, design, investigation, review, risk-gated, or handoff work | `skill-router` |
 | Vague business intent, success condition, responsibility boundary, or durable domain rule impact | `skill-router` -> `requirement-grill` / `work-package-compiler` / `domain-rule-ledger` as appropriate |
-| Project overlay contains framework/domain-specific skills | First use `skill-router` for generic workflow selection, then select relevant project overlay skill before action |
+| Project overlay contains framework/domain-specific skills | When a relevant non-ASK project skill is available in the current context, you may consider it alongside the selected workflow. |
 
 Stack implementation overlays:
 After generic workflow selection, use a matching stack overlay only when stack-specific implementation signals apply. Stack overlays supplement `controlled-implementation` with implementation constraints and `test-first-verification` with verification supplements; they do not replace the generic workflow.
 
-Even for direct calls, check the active adapter’s `selected_skills` before use. Never infer access from files. Skip unavailable optional aids. For a missing required skill, report `capability_missing`, explain the affected work and how to add it with approval, and continue independent work.
+For ASK skills, even on direct calls, check the active adapter’s `selected_skills` before use. Never infer access from files. Skip unavailable optional aids. For a missing required skill, report `capability_missing`, explain the affected work and how to add it with approval, and continue independent work.
 
 Risk overlay:
 If any task involves destructive, external, production, auth, secret, dependency, migration, billing, email, or infra impact, run `risk-gate` before the selected workflow proceeds to action.

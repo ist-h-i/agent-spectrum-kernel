@@ -68,7 +68,7 @@ const implementationRoute = routeByPrompt.get("skill-implement.md");
 for (const triggerId of implementationRoute.direct_trigger_ids) {
   const trigger = implementation.routingFixtures.find((fixture) => fixture.id === triggerId);
   if (!trigger || trigger.router !== "compact-profile-direct-trigger") throw new Error(`implementation direct trigger is not projected: ${triggerId}`);
-  if (triggerId === "explicit_knowledge_promotion") {
+  if (["explicit_knowledge_promotion", "explicit_engineering_pattern", "explicit_verification_pattern"].includes(triggerId)) {
     if (trigger.outcome !== "capability_missing" || implementation.skills.includes(trigger.selected_route) || trigger.recommended_profile !== "organizational") throw new Error("implementation knowledge promotion trigger must fail closed outside the organizational profile");
   } else if (trigger.outcome !== "available" || !implementation.skills.includes(trigger.selected_route)) {
     throw new Error(`implementation direct trigger is not closure-equivalent: ${triggerId}`);

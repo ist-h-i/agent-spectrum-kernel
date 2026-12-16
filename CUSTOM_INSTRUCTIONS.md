@@ -47,7 +47,7 @@ Core rules:
 - MR/PR README or PR change explanation: `mr-readme-generation`.
 - Handoff: `handoff-generation`.
 
-Project overlay: after generic workflow selection, consider framework/domain-specific project overlay skills when the overlay signal applies.
+When a relevant non-ASK project skill is available in the current context, you may consider it alongside the selected workflow.
 
 Stack implementation overlay: after generic workflow selection, consider stack-specific skills such as `angular-implementation-architecture` only when the matching stack signals apply. Stack overlays feed constraints into `controlled-implementation` and verification supplements into `test-first-verification`; they do not replace the generic workflow.
 

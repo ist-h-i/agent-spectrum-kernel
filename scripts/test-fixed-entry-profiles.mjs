@@ -64,6 +64,15 @@ if (!Array.isArray(claude.compactProfileArtifacts) || claude.compactProfileArtif
 for (const [adapter, plan] of [["Claude", claude], ["Codex", codex]]) {
   for (const artifact of plan.compactProfileArtifacts) {
     const label = `${adapter} ${artifact.metadata.prompt_name}`;
+    assert.match(artifact.content, /interactive UI impact only.*ui-ux-design.*draft loss, retry, focus.*copy-only or machine output/u);
+    for (const name of ["review-finding-compiler", "domain-rule-ledger", "verification-pattern-ledger", "engineering-pattern-ledger"]) {
+      assert.ok(artifact.content.includes("`" + name + "`"), `${label} omits the ${name} reuse boundary`);
+    }
+    if (artifact.metadata.task_class === "implementation") {
+      const followUp = artifact.content.split("\n").find(line => line.startsWith("After independent work,"));
+      assert.match(followUp, /domain rule .*domain-rule-ledger.*implementation pattern .*engineering-pattern-ledger.*verification rule .*verification-pattern-ledger/u);
+      assert.match(followUp, /Local regression alone needs no write.*stops only saving/u);
+    }
     assertSufficientScope(artifact.content, label);
     const scopeLine = artifact.content.match(/^- \[scope\] .+$/mu)?.[0];
     const oldScope = artifact.content.replace(scopeLine, "- [scope] repo/code/tests/docs/API; missing=>stop|insufficient; minimal diff; cleanup separate");

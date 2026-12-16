@@ -36,6 +36,8 @@ Be specific and evidence-backed. Passing tests prove only their observed behavio
 
 ## Process
 
+For a specialist-only request, scope this single baseline to the requested surface. Report material issues noticed elsewhere separately. Do not claim whole-change coverage from this result.
+
 1. Read the target in repository context.
    - changed files and diff/artifact;
    - nearby implementation and tests;
