@@ -2,6 +2,20 @@
 
 Start with the [outcome you need](workflow-examples.md#choose-a-task). A local copy edit with no behavioral impact stays in the Kernel. For a resolved explicit request, combine available methods in dependency order within the stated limits. Fixed commands enter their primary contract directly. These shortcuts retain all required risk, review, verification and approval conditions.
 
+## When to refine a route
+
+Select the outcome first. Resolve only uncertainty that would change the next decision. Keep the scope, revision, relevant evidence and outstanding decision with the work. Reuse the existing artifact or conversation. Resume at the first affected step.
+
+| Request or new fact | Boundary |
+|---|---|
+| Inspect the current routing design | Investigate the sources. A retrospective needs an actual run. |
+| Prepare instructions, approval owner undecided | Package settled work. Ask the owner only about the conflicting case. Transfer session state only for a continuation. |
+| Diagnose a lost draft | Trace the failure. Reuse the reproduction for an authorized repair and verify retry and focus where affected. |
+| Review only the UI | One scoped baseline and applicable gates. No whole-PR approval. |
+| A public API change emerges during review | Recompute the additional gates from the union of signals. Preserve current independent results. Hold approval until evidence is sufficient. |
+
+## Routing layers
+
 When the choice is open, Agent Spectrum Kernel routes in two layers.
 
 ```text

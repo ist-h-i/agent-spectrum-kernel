@@ -17,7 +17,6 @@ Require one ordinary semantic review result for every evaluative review request,
 ## Do not use when
 
 - The user asks only for a non-evaluative summary.
-- A specific narrower gate was explicitly requested and no complete review route or final decision is needed.
 
 A missing concrete target is not a reason to skip this router. Record one baseline result as insufficient evidence and name the target evidence needed.
 
@@ -36,6 +35,7 @@ Do not create another signal map in prose or in an adapter.
 ## Process
 
 1. Classify the request and target.
+   - A specialist-only evaluation still gets one baseline within the requested scope and the applicable specialized checks. Report any material out-of-scope discovery separately. Limited coverage cannot support whole-PR approval. A purely descriptive summary needs no review.
    - If the request is evaluative, require exactly one logical review-ai-quality baseline result.
    - Exactly one means one current gate result in route/evidence. Do not claim a physical invocation count without runtime evidence.
    - If the target is absent, the baseline result is insufficient evidence.
@@ -51,7 +51,7 @@ Do not create another signal map in prose or in an adapter.
    Missing applicable evidence stays insufficient evidence. Evidence that is not applicable to the concrete target is not required.
 
 3. Extract exact observed signals.
-   - Use only IDs in signal_to_gates.
+   - Use only IDs in signal_to_gates. Merge newly evidenced signals with prior observations and recompute additional gates without repeating the baseline. Unknown coverage differs from checked with no signals.
    - Evidence explains a signal but never acts as a trigger ID.
    - Unknown, free-form, negated, or inferred-from-layer signals do not select a gate.
    - automated_evidence_required selects review-automated-gate when a judgment depends on automated test/build/lint/typecheck/static-analysis/CI evidence.

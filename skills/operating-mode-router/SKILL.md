@@ -71,6 +71,7 @@ This skill prevents ordinary delivery work from being polluted by adoption, metr
 User-facing route text should explain the work path in these terms. Skill names belong in `Internal route` for review and debugging.
 
 4. Distinguish close signals.
+   - Inspecting the current ASK routing rules or finding gaps in their design is `delivery_quality`. Evaluating an actual past choice is a one-task retrospective. Trends across tasks belong to adoption metrics.
    - A project report on requirements, ADRs, constraints and their tests is `delivery_quality` even across repositories. Use `skill-router` for traceability. A request to schedule recurring reports also needs `operation_automation`.
    - A system walkthrough, architecture model, technical document or design comparison for a concrete project is `delivery_quality`, including on an unadopted project. Route by the requested result through `skill-router`. An explicit ASK rollout remains `adoption_bootstrap`. During rollout, delegate only requested, selected capabilities. An existing diagram alone triggers no workflow.
    - A test strategy meant to decide a project’s promises, responsibilities, work order or release scope is concrete `delivery_quality` design work: use `skill-router`, not adoption reporting or model-effectiveness evaluation.

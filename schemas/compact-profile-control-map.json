@@ -118,9 +118,23 @@
       },
       {
         "id": "explicit_knowledge_promotion",
-        "signal": "the user explicitly requests durable knowledge promotion",
+        "signal": "domain rule",
         "contract": "domain-rule-ledger",
-        "action": "apply_before_primary",
+        "action": "after_independent_work",
+        "missing_contract_behavior": "capability_missing"
+      },
+      {
+        "id": "explicit_engineering_pattern",
+        "signal": "implementation pattern",
+        "contract": "engineering-pattern-ledger",
+        "action": "after_independent_work",
+        "missing_contract_behavior": "capability_missing"
+      },
+      {
+        "id": "explicit_verification_pattern",
+        "signal": "verification rule",
+        "contract": "verification-pattern-ledger",
+        "action": "after_independent_work",
         "missing_contract_behavior": "capability_missing"
       }
     ],

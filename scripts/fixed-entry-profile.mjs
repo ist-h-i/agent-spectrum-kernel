@@ -36,6 +36,7 @@ const COMMON_CANONICAL_SOURCES = Object.freeze([
   "skills/risk-gate/SKILL.md",
   "skills/scope-control/SKILL.md",
   "skills/test-first-verification/SKILL.md",
+  "skills/ui-ux-design/SKILL.md",
 ]);
 
 function readJson(path) {
@@ -102,7 +103,9 @@ export function validateFixedEntryControlMap(controlMap = readJson(FIXED_ENTRY_C
       if (!/^[a-z0-9][a-z0-9_-]*$/u.test(trigger.id) || ids.has(trigger.id)) throw new Error(`${taskClass} direct trigger IDs must be unique controlled identifiers`);
       ids.add(trigger.id);
       identifier(trigger.contract, `${taskClass} direct trigger contract`);
-      if (!trigger.signal || trigger.action !== "apply_before_primary" || trigger.missing_contract_behavior !== "capability_missing") throw new Error(`${taskClass} direct trigger must apply before primary and fail closed when unavailable`);
+      const followUp = taskClass === "implementation" && ["domain-rule-ledger", "engineering-pattern-ledger", "verification-pattern-ledger"].includes(trigger.contract);
+      const action = followUp ? "after_independent_work" : "apply_before_primary";
+      if (!trigger.signal || trigger.action !== action || trigger.missing_contract_behavior !== "capability_missing") throw new Error(`${taskClass} direct trigger must use ${action} and stop dependent work when unavailable`);
       if (trigger.id === FORMAL_EVIDENCE_LEDGER_DIRECT_TRIGGER_ID) throw new Error(`${taskClass} formal ledger trigger must derive from the claim evidence contract`);
     }
   }
@@ -174,8 +177,16 @@ export function renderFixedEntryControls(controlMap = validateFixedEntryControlM
 }
 
 export function renderFixedEntryDirectTriggers(triggers) {
-  if (triggers.length === 0) return "";
-  return `Conditional (each missing=>\`capability_missing\`): ${triggers.map((trigger) => `\`${trigger.id}\`=>\`${trigger.contract}\``).join("; ")}.`;
+  const link = trigger => `\`${trigger.id}\`=>\`${trigger.contract}\``;
+  const before = triggers.filter(trigger => trigger.action === "apply_before_primary");
+  const after = triggers.filter(trigger => trigger.action === "after_independent_work");
+  return [
+    before.length && `Conditional (each missing=>\`capability_missing\`): ${before.map(link).join("; ")}.`,
+    "For interactive UI impact only, use `ui-ux-design` if available for affected states (draft loss, retry, focus). Skip for interaction-neutral copy-only or machine output. Preserve required gates.",
+    after.length && `After independent work, only for explicit durable reuse: ${after.map(trigger => `${trigger.signal} ${link(trigger)}`).join("; ")}. Local regression alone needs no write. Missing destination stops only saving (\`capability_missing\`). Report completed checks separately. Preserve explicit prerequisites.`,
+    !after.length && "For explicit reuse, hand off a domain rule to `domain-rule-ledger`, an implementation pattern to `engineering-pattern-ledger`, or a verification rule to `verification-pattern-ledger`. Preserve entry limits. A missing destination blocks only saving.",
+    "For reusable review findings needing classification, consider `review-finding-compiler` if selected. A local fix alone grants no write to a ledger.",
+  ].filter(Boolean).join("\n");
 }
 
 export function validateFixedEntryTemplate(entryName, body, { validateAdapterTemplate = null } = {}) {

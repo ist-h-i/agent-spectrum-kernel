@@ -82,6 +82,7 @@ const REQUIRED_SCHEMA_PATHS = [
   "schemas/execution-envelope.schema.json",
   "schemas/execution-envelope-record.schema.json",
   "schemas/codex-runner-result.schema.json",
+  "schemas/codex-review-result.schema.json",
   "schemas/codex-risk-action.schema.json",
   "schemas/codex-risk-approval-request.schema.json",
   "schemas/codex-risk-approval.schema.json",

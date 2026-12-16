@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 
 export const KERNEL_PRINCIPLES_ID = "kernel_principles_v1";
-export const KERNEL_PRINCIPLES_SOURCE_DIGEST = "sha256:14d169d2bf0b54cf47da80d8ab71fc465e91929285c51c784906ea72d9ef7506";
+export const KERNEL_PRINCIPLES_SOURCE_DIGEST = "sha256:26c3174a4308dab8429174eec20ba10f51394b1fad0eb572d9da7ec448e100fd";
 // Retain the reviewed 5f36081 source for replay; new sources never inherit a seal.
 const reviewedSourceRevisions = new Map([
   ["sha256:173b0ae1cbb3a92cb434b60c5d233dbd0e2b68b75be9732818d8b53cbb3b5d6c", 1],
@@ -19,7 +19,9 @@ const reviewedSourceRevisions = new Map([
   // Section 2 adds source tracing for material decisions. Maps remain optional.
   ["sha256:99f857623ed98f4315032bc2fdd248160a57d8c3dba2972e3c2dc79d63312f38", 6],
   // Sections 8 and 10 change routing and reporting only. Both stay excluded.
-  [KERNEL_PRINCIPLES_SOURCE_DIGEST, 7],
+  ["sha256:14d169d2bf0b54cf47da80d8ab71fc465e91929285c51c784906ea72d9ef7506", 7],
+  // Section 8 clarifies ASK selection and optional project skills. Neither is a principle.
+  [KERNEL_PRINCIPLES_SOURCE_DIGEST, 8],
 ]);
 const hash = value => `sha256:${createHash("sha256").update(value).digest("hex")}`;
 

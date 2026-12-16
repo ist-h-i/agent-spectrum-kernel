@@ -82,15 +82,20 @@ const historical = readFileSync(new URL("./fixtures/kernel-principles-agents-v4.
 const revision6 = Buffer.from(source.toString().split("## 8. Skill routing")[0] + historical.slice(historical.indexOf("## 8. Skill routing")));
 const revision5 = Buffer.from(revision6.toString().replace(traceRule, ""));
 
-test("routing and reporting stay outside the sealed principles condition", () => {
-  const prior = renderKernelPrinciples(revision6);
-  const current = renderKernelPrinciples(source);
-  assert.equal(prior.generation.renderer_revision, 6);
-  assert.equal(current.generation.renderer_revision, 7);
-  assert.notEqual(current.generation.source_digest, prior.generation.source_digest);
-  assert.equal(current.body, prior.body);
-  assert.deepEqual(current.generation.included, prior.generation.included);
-  assert.deepEqual(current.generation.excluded, prior.generation.excluded);
+const revision7 = Buffer.from(source.toString()
+  .replace("When a relevant non-ASK project skill is available in the current context, you may consider it alongside the selected workflow.",
+    "First use `skill-router` for generic workflow selection, then select relevant project overlay skill before action")
+  .replace("For ASK skills, even on direct calls,", "Even for direct calls,"));
+
+test("routing and reporting remain excluded while all three reviewed sources retain their identities", () => {
+  const renders = [revision6, revision7, source].map(renderKernelPrinciples);
+  assert.deepEqual(renders.map(entry => entry.generation.renderer_revision), [6, 7, 8]);
+  assert.equal(new Set(renders.map(entry => entry.generation.source_digest)).size, 3);
+  for (const current of renders.slice(1)) {
+    assert.equal(current.body, renders[0].body);
+    assert.deepEqual(current.generation.included, renders[0].generation.included);
+    assert.deepEqual(current.generation.excluded, renders[0].generation.excluded);
+  }
 });
 
 test("source tracing is a dependency-free principle and keeps revision 5 replayable", () => {

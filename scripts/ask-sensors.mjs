@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   CODEX_PROMPT_MODES,
   codexPromptContractForMode,
@@ -156,12 +157,13 @@ function runSensors({ target, mode, text, changedFiles, envelopeRecord, required
   if (contract) {
     sensors.push(completionContractSensor(text, mode, contract, requiredGates));
   }
-  sensors.push(executionEnvelopeSensor(text, envelopeRecord));
+  const envelope = executionEnvelopeSensor(text, envelopeRecord);
+  sensors.push(envelope);
   if (["implementation", "investigation"].includes(mode)) {
     sensors.push(evidenceQualitySensor(text));
   }
   if (mode === "review") {
-    sensors.push(reviewLayerSummarySensor(text, contract, requiredGates, observedSignals, target, diagnostic));
+    sensors.push(reviewLayerSummarySensor(text, contract, requiredGates, observedSignals, target, diagnostic, envelope.reviewIncomplete));
   }
   sensors.push(riskSurfaceSensor(text, changedFiles, {
     evaluationOnly: mode === "review" && requiredGates.includes("risk-gate"),
@@ -183,7 +185,10 @@ function executionEnvelopeSensor(text, envelopeRecord) {
     }
     const result = inspectExecutionEnvelopeRecordEmission(text, record);
     if (result.status === "valid") {
-      return sensor("execution_envelope", "pass", `Runner-owned ${record.emission_class} Execution Envelope record and output agree.`);
+      return {
+        ...sensor("execution_envelope", "pass", `Runner-owned ${record.emission_class} Execution Envelope record and output agree.`),
+        reviewIncomplete: reviewPending(record.envelope),
+      };
     }
     return sensor(
       "execution_envelope",
@@ -232,7 +237,7 @@ function completionContractSensor(text, mode, contract, requiredGates = []) {
   return sensor("completion_contract", "pass", `${mode} completion contract sections are present.`);
 }
 
-function reviewLayerSummarySensor(text, contract, requiredGates = [], observedSignals = [], target, diagnostic = false) {
+function reviewLayerSummarySensor(text, contract, requiredGates = [], observedSignals = [], target, diagnostic = false, reviewIncomplete = false) {
   if (!text.trim()) {
     return sensor("review_layer_summary", "warn", "No review output text was provided.");
   }
@@ -334,6 +339,7 @@ function reviewLayerSummarySensor(text, contract, requiredGates = [], observedSi
     }
     const consistencyIssue = inspectDecisionConsistency({
       decision: decisionResult.decision,
+      reviewIncomplete,
       baselineStatus: baselineResult.status,
       additionalStatuses: additionalResult.statuses,
       missingEvidenceEmpty: missingEvidenceResult.empty,
@@ -487,7 +493,94 @@ function inspectReviewDecision(lines) {
   return { issue: null, decision };
 }
 
-function inspectDecisionConsistency({ decision, baselineStatus, additionalStatuses, missingEvidenceEmpty, findings }) {
+function reviewPending(control) {
+  return !["completed", "none"].includes(control.stop_reason.status)
+    || control.evidence_status.missing.length > 0
+    || !control.evidence_status.checked.some(item => item.trim());
+}
+
+// Use only after the sensor has accepted the exact published sections. A reported
+// result is not proof of Skill execution. Keep free-form evidence out of diagnostics.
+export function reportedReviewResults(text, route) {
+  const sections = extractTopLevelSections(text);
+  const baseline = inspectBaselineReview(sections.get("Baseline review:")[0]);
+  const additional = inspectAdditionalGateResults(sections.get("Additional required gates:")[0], route);
+  return [{ gate: "review-ai-quality", status: baseline.status }, ...additional.statuses];
+}
+
+// Reconcile only gaps the runner can observe. Never infer a passed gate from
+// prose. The resulting artifact still passes the normal closed inventory checks.
+export function prepareReviewResult(value, { route, registry, missing, guidance, target, final, classificationGap }) {
+  const { control, response_markdown: text } = value;
+  const sections = extractTopLevelSections(text);
+  const lines = key => contentLines(sections.get(key)?.[0] ?? []);
+  const rows = lines("Additional required gates:");
+  const records = new Map();
+  for (const row of rows) {
+    if (row.trim() === "- none" && rows.length === 1) continue;
+    const id = row.trim().match(/^-\s+([a-z0-9-]+):\s+/u)?.[1];
+    if (!route.additional_gates.includes(id) || records.has(id)) throw new Error("invalid additional review gate inventory");
+    records.set(id, row);
+  }
+  const gaps = route.additional_gates.filter(id => missing.includes(id) || !records.has(id));
+  const reportedGap = lines("Missing evidence:").some(row => row.trim() !== "- none");
+  // Preserve the existing sensor path for a non-final legacy result, including
+  // malformed output. Only rebuild when the runner has an actual gap to record.
+  const needsHold = (final || value.review_observation) && reviewPending(control);
+  if (!classificationGap && !missing.length && !needsHold
+      && !(value.review_observation && (gaps.length || reportedGap))) return;
+
+  for (const name of ["Baseline review:", "Additional required gates:", "Missing evidence:", "Findings:"]) {
+    if (sections.get(name)?.length !== 1 || !lines(name).length) throw new Error(`incomplete review needs one ${name}`);
+  }
+  if ((sections.get("Decision:")?.length ?? 0) > Number(final)) throw new Error("unexpected or repeated final decision");
+  const provided = [...records.keys()];
+  if (provided.join() !== route.additional_gates.filter(id => records.has(id)).join()) throw new Error("unordered review results");
+  const baseline = inspectBaselineReview(lines("Baseline review:"));
+  const additional = inspectAdditionalGateResults(rows, { ...route, additional_gates: provided });
+  const findings = inspectFindingInventory(lines("Findings:"), registry.finding_contract, resolve(target, "schemas/review-finding.schema.json"));
+  if (baseline.issue || additional.issue || findings.issue) throw new Error(baseline.issue || additional.issue || findings.issue);
+  const inventory = inspectMissingEvidenceInventory(lines("Missing evidence:"), [
+    { gate: "review-ai-quality", status: baseline.status }, ...additional.statuses,
+  ]);
+  if (inventory.issue) throw new Error(inventory.issue);
+  const problems = new Map(inventory.records.map(record => [record.gate_id, record]));
+  for (const gate of gaps) {
+    const unavailable = missing.includes(gate);
+    const reason = unavailable ? `selected capability ${gate} is unavailable` : `missing result for ${gate}`;
+    records.set(gate, `- ${gate}: status=insufficient_evidence; evidence=${reason}; signals=${route.signals_by_gate[gate].join(",")}`);
+    problems.set(gate, { gate_id: gate, missing_input: reason, affected_judgment: "review completion",
+      next_check: unavailable ? `verify selection of ${gate} before review` : `run ${gate} for this diff` });
+  }
+  const unresolved = [
+    ...(classificationGap ? [classificationGap] : []),
+    ...(!control.evidence_status.checked.some(item => item.trim()) ? ["checked review evidence"] : []),
+    ...[...problems.values()].map(record => record.missing_input),
+    ...control.evidence_status.missing,
+  ];
+  const inventoryLines = ["review-ai-quality", ...route.additional_gates].filter(id => problems.has(id))
+    .map(id => `- ${JSON.stringify(problems.get(id))}`);
+  const blocked = findings.findings.some(f => f.merge_blocker || f.severity === "blocker");
+  // Never retain an unsupported conclusion (including a positive preamble).
+  value.response_markdown = [
+    "Partial review. See the execution record for outstanding scope and checks.",
+    ["Baseline review:", ...lines("Baseline review:")].join("\n"),
+    ["Additional required gates:", ...(records.size ? route.additional_gates.map(id => records.get(id)) : ["- none"])].join("\n"),
+    ["Missing evidence:", ...(inventoryLines.length ? inventoryLines : ["- none"])].join("\n"),
+    ["Findings:", ...lines("Findings:")].join("\n"),
+    ...(final ? [`Decision:\n- ${blocked ? "block" : "insufficient evidence"}`] : []),
+  ].join("\n\n") + "\n";
+  control.evidence_status.missing = [...new Set(unresolved)];
+  if (["none", "completed"].includes(control.stop_reason.status) || missing.length) {
+    const detail = missing.length ? `Unavailable: ${missing.join(", ")}` : classificationGap ?? "Review evidence incomplete";
+    const signals = route.observed_signals.map(id => `--observed-signal ${id}`).join(" ");
+    control.stop_reason = { ...control.stop_reason, status: missing.length ? "capability_missing" : "insufficient_evidence",
+      details: [...control.stop_reason.details, detail], stop_if: [...control.stop_reason.stop_if, detail] };
+    control.next_action = guidance ?? `Recheck the target and complete missing review evidence.${signals ? " Retain " + signals : ""}`;
+  }
+}
+
+function inspectDecisionConsistency({ decision, baselineStatus, additionalStatuses, missingEvidenceEmpty, findings, reviewIncomplete }) {
   const gateStatuses = [baselineStatus, ...additionalStatuses.map(({ status }) => status)];
   const hasFailingGate = gateStatuses.includes("fail");
   const insufficientGates = additionalStatuses.filter(({ status }) => status === "insufficient_evidence");
@@ -501,7 +594,7 @@ function inspectDecisionConsistency({ decision, baselineStatus, additionalStatus
     || findings.some((finding) => ["minor", "nit"].includes(finding.severity) && !finding.merge_blocker);
   const expectedDecision = hasBlockingFinding
     ? "block"
-    : hasInsufficientGate
+    : hasInsufficientGate || reviewIncomplete
       ? "insufficient_evidence"
       : hasFailingGate || hasMajorFinding
         ? "request_changes"
@@ -966,10 +1059,10 @@ function printReport({ mode, target, changedFiles, report }) {
   }
 }
 
-try {
+if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) try {
   const args = parseArgs(process.argv.slice(2));
   const text = readInput(args);
-  const report = runSensors({ target: args.target, mode: args.mode, text, changedFiles: args.changedFiles, envelopeRecord: args.envelopeRecord, requiredGates: args.requiredGates, observedSignals: args.observedSignals, diagnostic: args.diagnostic });
+  const report = runSensors({ ...args, text });
   printReport({ mode: args.mode, target: args.target, changedFiles: args.changedFiles, report });
   process.exit(0);
 } catch (error) {
