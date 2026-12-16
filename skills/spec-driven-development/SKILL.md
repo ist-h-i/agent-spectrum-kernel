@@ -59,6 +59,8 @@ On adopted projects, carry the project profile reference through the existing Wo
 
 ## Process
 
+When a choice is disputed, preserve observable outcomes and identify any explicit prescription of the method before editing acceptance criteria. Use `traceability-visualization` only if selected and useful. Otherwise inspect the relevant sources directly.
+
 1. Read `docs/lifecycle-artifact-contract.md` and inspect the current behavior plus any upstream Requirement or design artifact. If acceptance or behavior must be mapped to a later claim, use `docs/lifecycle-traceability-contract.md` and assign stable item IDs without copying upstream content.
 
 2. Draft the Spec at the smallest useful fidelity.

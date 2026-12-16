@@ -29,6 +29,8 @@ This is a transformation skill. It does not make business decisions and must rou
 
 Package confirmed work for execution, even if the recipient is another agent. Reuse settled acceptance decisions. Send an unresolved business choice to `requirement-grill` and keep its dependent step out of executable scope. Use `handoff-generation` for resuming work already in progress.
 
+Carry material change paths into the existing scope, upstream refs, rechecks and pending decisions. Keep unrelated work independent. Use `traceability-visualization` only if selected and useful. Otherwise inspect the relevant sources directly.
+
 1. Read `docs/lifecycle-artifact-contract.md` and verify inputs. When task-level traceability is required for the current claim, use `docs/lifecycle-traceability-contract.md` and assign stable task IDs; do not require them for trivial or unrelated claims.
    - Requirement Contract from `requirement-grill` or equivalent approved spec.
    - Relevant repo facts and project overlay.

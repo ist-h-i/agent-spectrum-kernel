@@ -95,7 +95,9 @@ export function annotationsFor(snapshot, doc, gaps) {
         links.some(l => l.relation === a.via && l.observed_revision === basis.revision),
       '正本の参照種別または版が一致しません');
       checkSource(snapshot, subject, a.source);
-      for (const ref of a.when_all ?? []) exact(snapshot.rows, ref);
+      // Keep a conditional link visible even if its condition is stale.
+      // applicability() requires a matching, current observation for it.
+      for (const ref of a.when_all ?? []) reference(ref);
       const identity = [basis.namespace, basis.kind, basis.artifact_id, basis.item_id].filter(Boolean).join('/');
       const marker = '[' + a.meaning + ' ' + identity + '@' + basis.revision + ']';
       if (a.standing === 'recorded' && !a.source.anchor.includes(marker)) {
@@ -120,7 +122,7 @@ export function inputReader() {
     return JSON.parse(bytes.toString('utf8'));
   };
   function identify(snapshot, options) {
-    const runtime = [validator, ...['sources','matrix','decision-input','decision-impact','decision-graph']
+    const runtime = [validator, ...['sources','matrix','decision-input','decision-impact','decision-graph','decision-evaluation','decision-report']
       .map(n => resolve(import.meta.dirname, n + '.mjs'))].map(p => hash(readFileSync(p)));
     return hash(JSON.stringify([runtime, schemas, options, [...inputs], snapshot.trace.fingerprint, snapshot.blocked]));
   }

@@ -686,7 +686,7 @@
       {
         "id": "traceability_visualization",
         "optional_delivery": true,
-        "signals": ["Show the traceability matrix across repositories", "Which tests depend on this ADR?", "要件と構造テストの対応を一覧にして", "このADRの変更がフロントとバックのどの制約に影響するか調べて"],
+        "signals": ["Show the traceability matrix across repositories", "Which tests depend on this ADR?", "Is this approach required by the specification or a team decision?", "この設計は仕様で必須なのか、チームの判断で変更できるのか", "要件と構造テストの対応を一覧にして", "このADRの変更がフロントとバックのどの制約に影響するか調べて"],
         "task_class": "investigation",
         "primary": "traceability-visualization",
         "secondary": []

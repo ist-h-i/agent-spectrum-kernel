@@ -27,6 +27,8 @@ A decision:
 
 ## Process
 
+When revisiting a decision, check which upstream property and other contracts survive. Retain the old rationale, alternatives and conditions that would reopen the choice. Use `traceability-visualization` only if selected and useful. Otherwise inspect the relevant sources directly.
+
 1. Read existing ADRs, architecture docs, and `docs/ai/architecture-decision-memory.md` when it exists. Treat architecture memory as pre-ADR or supporting context; ADRs remain canonical when present.
 
 2. Identify the decision.

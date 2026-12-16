@@ -1,4 +1,6 @@
+import { isDeepStrictEqual } from 'node:util';
 import { annotationsFor, exact, keyOf, refOf, validate } from './decision-input.mjs';
+import { applicability, propose, relationEffect } from './decision-evaluation.mjs';
 import { name, requireValue } from './sources.mjs';
 
 const unique = xs => [...new Set(xs)];
@@ -9,15 +11,26 @@ export const label = r => [r.namespace, r.kind, r.artifact_id, r.item_id].filter
 
 function graph({ rows, trace }) {
   const neighbors = new Map([...rows.keys()].map(k => [k, []]));
-  const replaced = new Set();
+  const states = new Map();
   const unavailable = new Set(trace.projects.filter(p => p.state !== 'available').map(p => p.namespace));
-  function state(r) {
+  // A stale test does not revoke an agreement. A broken governing reference
+  // does block relying on it, including on an ADR with no matrix columns.
+  function state(row) {
+    if (!row || !row.revision || row.external_index || row.qualified || unavailable.has(row.namespace)) return 'unknown';
+    if (states.has(row.key)) return states.get(row.key);
     const day = trace.as_of;
-    if (unavailable.has(r.namespace) || r.external_index || r.qualified || !r.revision) return 'unknown';
-    if (['superseded','rejected','retired','deprecated'].includes(r.status) || replaced.has(r.key) ||
-      r.effective_until <= day || [r.created_at,r.decided_at,r.effective_from].some(d => d > day)) return 'inactive';
-    if (!['accepted','active'].includes(r.status) || r.updated_at > day ||
-      Object.values(r.matrix).some(s => ['inactive','unknown'].includes(s))) return 'unknown';
+    if (['superseded','rejected','retired','deprecated'].includes(row.status) ||
+        row.effective_until <= day || [row.created_at,row.decided_at,row.effective_from].some(d => d > day) ||
+        Object.values(row.matrix).includes('inactive')) return 'inactive';
+    if (!['accepted','active'].includes(row.status) || row.updated_at > day ||
+        Object.values(row.matrix).includes('unknown')) return 'unknown';
+    states.set(row.key,'unknown'); // Includes hard-reference cycles.
+    for (const link of row.links) {
+      if (!['upstream','constraint'].includes(link.relation)) continue;
+      const basis = rows.get(link.key);
+      if (!basis || basis.revision !== link.observed_revision || state(basis) !== 'active') return 'unknown';
+    }
+    states.set(row.key,'active');
     return 'active';
   }
   for (const row of rows.values()) for (const l of row.links) {
@@ -25,7 +38,12 @@ function graph({ rows, trace }) {
     if (!other) continue;
     const via = l.relation;
     const current = !!l.observed_revision && other.revision === l.observed_revision;
-    if (via === 'supersedes' && current && state(row) === 'active') replaced.add(other.key);
+    // Keep former versions out of an active interpretation even without
+    // matrix columns. The trace retains conflicts and out-of-scope evidence.
+    if (via === 'supersedes' && current && ['active','accepted'].includes(row.status)
+        && !unavailable.has(row.namespace) && !row.qualified && !(row.effective_until <= trace.as_of)
+        && ![row.created_at,row.decided_at,row.effective_from,row.updated_at].some(d => d > trace.as_of))
+      states.set(other.key,'inactive');
     neighbors.get(row.key).push({ via, current, direction:'forward', row:other });
     neighbors.get(other.key).push({ via, current, direction:'reverse', row });
   }
@@ -35,12 +53,16 @@ function graph({ rows, trace }) {
 // Follow consumers first. Each consumer may have additional bases. Never walk
 // back down from such a basis into a sibling feature. Keep distinct incoming
 // edges, but expand each (origin, direction, evidence class, vertex) only once.
-function paths(start, { neighbors, state }, gaps) {
+function paths(start, { neighbors, state }, gaps, classify) {
   const queue = [{ row:start, path:[], direction:'reverse', background:false, uncertain:state(start) !== 'active' }];
   const expanded = new Set(), results = [];
   for (const step of queue) {
     const { row, path, direction, background, uncertain } = step;
-    const tag = JSON.stringify([row.key, direction, background, uncertain]);
+    // Carry a blocked interpretation only along this path. A second,
+    // independently applicable route to the same item must still be expanded.
+    step.effect = step.inherited ?? classify?.(step);
+    const inherited = ['conflict','unknown','excluded'].includes(step.effect) ? step.effect : undefined;
+    const tag = JSON.stringify([row.key, direction, background, uncertain, inherited]);
     results.push(step);
     if (expanded.has(tag)) continue;
     expanded.add(tag);
@@ -52,7 +74,7 @@ function paths(start, { neighbors, state }, gaps) {
         continue;
       }
       if (next.key === start.key || path.some(p => keyOf(p.to) === next.key)) continue;
-      queue.push({ row:next, direction:edge.direction,
+      queue.push({ row:next, direction:edge.direction, inherited,
         path:[...path, { via:edge.via, direction:edge.direction, to:refOf(next) }],
         background:background || context(edge.via),
         uncertain:uncertain || !edge.current || state(next) !== 'active' });
@@ -61,7 +83,7 @@ function paths(start, { neighbors, state }, gaps) {
   return results;
 }
 
-function candidate(start, step) {
+function candidate(start, step, evaluating = false) {
   const { row, path, background, uncertain } = step;
   const gaps = [...row.gaps];
   for (const check of row.checks) {
@@ -69,7 +91,8 @@ function candidate(start, step) {
       gaps.push(check.path + ':' + check.line + ' は旧版または別版を参照（検査 ' + check.observed_revision + '、対象 ' + row.revision + '）');
   }
   if (uncertain) gaps.push('経路に未確認の版、適用期間、採択状態または取得範囲があります');
-  if (!background && !row.authority) gaps.push('変更の決定権は未確認です');
+  if (!evaluating && !background) gaps.push(row.authority ?
+    '決定が必要か、委任範囲を含めて確認してください' : '変更の決定権は未確認です');
   const recheck = row.checks.map(c => [c.namespace, c.path + ':' + c.line, c.selector, c.status].join(' · '));
   const reason = background ? '背景・関連資料です。この経路だけでは改訂や承認を求めません。'
     : path.length === 0 ? '照会の起点です。変更の必要性は未確認です。'
@@ -78,10 +101,10 @@ function candidate(start, step) {
   return { subject:refOf(row), start:refOf(start), path, action:'inspect',
     decision:background ? 'no_new_decision' : 'unresolved', reason,
     recheck:unique(recheck), assessments:[],
-    gaps:unique([...gaps, ...(!background && row.authority ? ['決定が必要か、委任範囲を含めて確認してください'] : [])]) };
+    gaps:unique(gaps) };
 }
 
-export function explain(snapshot, { change, ref, notes, query_fingerprint }) {
+export function explain(snapshot, { change, ref, notes, query_fingerprint }, before) {
   const { trace, rows, blocked } = snapshot;
   if (change) {
     validate('change', change);
@@ -91,14 +114,31 @@ export function explain(snapshot, { change, ref, notes, query_fingerprint }) {
   }
   const deltas = change?.deltas ?? [{ subject:ref }];
   const gaps = [...trace.issues, ...blocked].map(i => [i.namespace, i.code, i.message].filter(Boolean).join(' · '));
-  const annotations = annotationsFor(snapshot, notes, gaps);
+  const checked = annotationsFor(snapshot, notes, gaps);
   const unknown = new Set(gaps);
   const index = graph(snapshot);
+  const annotations = applicability(snapshot, index, notes, checked, unknown);
+  const active = trace.records.filter(r => index.state(r) === 'active').map(r => r.key);
   const entries = new Map();
+  const historical = new Map();
   for (const delta of deltas) {
+    const id = keyOf(delta.subject);
+    if (!rows.has(id) && before && (!change || delta.operation === 'remove')) {
+      const row = exact(before.rows, delta.subject);
+      const e = candidate(row, { row, path:[], uncertain:true });
+      e.reason = '変更前のみ確認できた項目です。削除、重複、取得漏れを区別してください。';
+      unknown.add(e.reason + '　' + label(row));
+      historical.set(id, row);
+      entries.set(JSON.stringify(e),e);
+      continue;
+    }
     const start = exact(rows, delta.subject);
-    for (const step of paths(start, index, unknown)) {
-      const entry = candidate(start, step);
+    for (const target of delta.targets ?? []) requireValue(trace.targets.includes(target) ||
+      trace.projects.some(p => p.namespace === target), '不明な変更対象 ' + target);
+    const classify = change && (step => relationEffect(step, delta, annotations, index, rows));
+    for (const step of paths(start, index, unknown, classify)) {
+      const entry = candidate(start, step, !!change);
+      if (change) propose(entry, step, delta);
       entries.set(JSON.stringify(entry), entry);
     }
   }
@@ -109,10 +149,69 @@ export function explain(snapshot, { change, ref, notes, query_fingerprint }) {
     entries:[...entries.values()], gaps:[...unknown],
   };
   validate('impact', impact);
-  return { query_fingerprint, change, impact, annotations, trace };
+  return { query_fingerprint, change, impact, annotations, active, trace,
+    ...(historical.size ? { historical:[...historical.values()] } : {}) };
 }
 
-export function pathText(entry) {
+export function pathText(entry, separator = '  ') {
   return [label(entry.start), ...entry.path.map(s => (s.direction === 'reverse' ? '← ' : '→ ')
-    + labels[s.via] + ' ' + label(s.to))].join('  ');
+    + labels[s.via] + ' ' + label(s.to))].join(separator);
+}
+
+// Compare resolved edges, including changes in observed revision. A removed
+// consumer is only discoverable in the base profile. Keep that evidence apart.
+function edges(data, keys) {
+  const result = new Map();
+  for (const row of data.rows.values()) for (const link of row.links) {
+    if (!keys.has(row.key)) continue;
+    const basis = data.rows.get(link.key);
+    const edge = { subject:refOf(row), via:link.relation, observed_revision:link.observed_revision,
+      basis:basis ? refOf(basis) : { unresolved:link.label } };
+    result.set(JSON.stringify(edge), edge);
+  }
+  return result;
+}
+
+// Compare interpretations independently of changing revisions and hashes.
+// A withdrawn or invalidated annotation is not evidence that its basis ended.
+function annotationChanges(previous, current) {
+  const signature = a => JSON.stringify([keyOf(a.subject), a.via, keyOf(a.basis), a.meaning]);
+  const added = [...current], changes = [];
+  for (const prior of previous) {
+    const i = added.findIndex(note => signature(note) === signature(prior));
+    const next = i < 0 ? undefined : added.splice(i,1)[0];
+    if (!isDeepStrictEqual(prior,next)) changes.push({ previous:prior, current:next });
+  }
+  return [...changes,...added.map(current => ({ current }))];
+}
+
+export function compare(before, data, result, previousNotes) {
+  const starts = new Set(result.impact.entries.map(e => keyOf(e.start)));
+  const entries = new Map();
+  const index = graph(before);
+  const problems = [...before.trace.issues,...before.blocked].map(i => [i.namespace, i.code, i.message].filter(Boolean).join(' · '));
+  const checked = annotationsFor(before, previousNotes, problems);
+  const gaps = new Set(problems);
+  const previous = applicability(before, index, previousNotes, checked, gaps);
+  for (const key of starts) {
+    const start = before.rows.get(key);
+    if (!start?.revision) { gaps.add('変更前の起点を確認できません　' + key); continue; }
+    for (const step of paths(start, index, gaps)) {
+      const e = candidate(start, step);
+      entries.set(JSON.stringify(e), e);
+    }
+  }
+  const keys = new Set([...entries.values(), ...result.impact.entries].map(e => keyOf(e.subject)));
+  const old = edges(before, keys), now = edges(data, keys);
+  const difference = (a, b) => [...a].filter(([key]) => !b.has(key)).map(([,edge]) => edge);
+  result.comparison = {
+    previous:{ source_fingerprint:before.trace.source_fingerprint, entries:[...entries.values()],
+      gaps:[...gaps], impact:before.trace.impact },
+    removed:difference(old,now), added:difference(now,old),
+    ...(previousNotes ? { annotations:annotationChanges(previous,result.annotations) } : {}),
+  };
+  if (gaps.size || result.comparison.removed.length) {
+    result.impact.coverage = 'partial';
+    result.impact.gaps.push('変更前だけにある参照と収集範囲を確認してください');
+  }
 }

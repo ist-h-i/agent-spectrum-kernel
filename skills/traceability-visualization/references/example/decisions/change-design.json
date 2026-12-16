@@ -13,7 +13,10 @@
       },
       "operation": "modify",
       "aspect": "boundary",
-      "description": "画面側でも価格と割引額から表示額を計算する。"
+      "description": "画面側でも価格と割引額から表示額を計算する。",
+      "targets": [
+        "web"
+      ]
     }
   ]
 }
