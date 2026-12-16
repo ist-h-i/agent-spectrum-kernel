@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ask.decision-change@0.1.0",
+  "$defs": {
+    "ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "namespace": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "kind": {
+          "enum": [
+            "user_order",
+            "requirement",
+            "specification",
+            "adr",
+            "domain_rule",
+            "architecture_constraint",
+            "implementation_constraint",
+            "contract"
+          ]
+        },
+        "artifact_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "item_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "observed_revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "namespace",
+        "kind",
+        "artifact_id",
+        "observed_revision"
+      ]
+    },
+    "delta": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "subject": {
+          "$ref": "#/$defs/ref"
+        },
+        "operation": {
+          "enum": [
+            "add",
+            "modify",
+            "remove"
+          ]
+        },
+        "aspect": {
+          "enum": [
+            "outcome",
+            "rule",
+            "boundary",
+            "interface",
+            "implementation",
+            "check",
+            "context"
+          ]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "subject",
+        "operation",
+        "aspect",
+        "description"
+      ]
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "contract": {
+      "const": "ask.decision-change@0.1.0"
+    },
+    "case_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "as_of": {
+      "type": "string",
+      "format": "date"
+    },
+    "source_fingerprint": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "deltas": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/delta"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "contract",
+    "case_id",
+    "as_of",
+    "source_fingerprint",
+    "deltas"
+  ]
+}

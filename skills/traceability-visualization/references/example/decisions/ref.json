@@ -1,0 +1,6 @@
+{
+  "namespace": "orders",
+  "kind": "adr",
+  "artifact_id": "ADR-07",
+  "observed_revision": 1
+}

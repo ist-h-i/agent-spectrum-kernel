@@ -1,0 +1,333 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ask.decision-impact@0.1.0",
+  "$defs": {
+    "ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "namespace": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "kind": {
+          "enum": [
+            "user_order",
+            "requirement",
+            "specification",
+            "adr",
+            "domain_rule",
+            "architecture_constraint",
+            "implementation_constraint",
+            "contract"
+          ]
+        },
+        "artifact_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "item_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "observed_revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "namespace",
+        "kind",
+        "artifact_id",
+        "observed_revision"
+      ]
+    },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "assessments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/assessment"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "subject": {
+          "$ref": "#/$defs/ref"
+        },
+        "start": {
+          "$ref": "#/$defs/ref"
+        },
+        "path": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/step"
+          }
+        },
+        "action": {
+          "enum": [
+            "keep",
+            "edit",
+            "reconsider",
+            "inspect",
+            "retire_candidate"
+          ]
+        },
+        "decision": {
+          "enum": [
+            "required",
+            "unresolved",
+            "no_new_decision"
+          ]
+        },
+        "decision_by": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "recheck": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        },
+        "gaps": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "\\S"
+          },
+          "minItems": 0,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "subject",
+        "start",
+        "path",
+        "action",
+        "decision",
+        "reason",
+        "recheck",
+        "gaps",
+        "assessments"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "decision": {
+                "const": "required"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "decision_by"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "decision_by"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "decision": {
+                "const": "unresolved"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "gaps": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "via": {
+          "enum": [
+            "upstream",
+            "constraint",
+            "context",
+            "related",
+            "supersedes",
+            "unlinked"
+          ]
+        },
+        "direction": {
+          "enum": [
+            "forward",
+            "reverse"
+          ]
+        },
+        "to": {
+          "$ref": "#/$defs/ref"
+        }
+      },
+      "required": [
+        "via",
+        "direction",
+        "to"
+      ]
+    },
+    "assessment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "against": {
+          "$ref": "#/$defs/ref"
+        },
+        "question": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "necessity": {
+          "enum": [
+            "specified",
+            "necessary",
+            "conditional",
+            "replaceable",
+            "not_specified",
+            "unknown"
+          ]
+        },
+        "binding": {
+          "enum": [
+            "binding",
+            "advisory",
+            "observed",
+            "unknown"
+          ]
+        },
+        "source": {
+          "$ref": "#/$defs/locator"
+        },
+        "explanation": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "against",
+        "question",
+        "necessity",
+        "binding",
+        "source",
+        "explanation"
+      ]
+    },
+    "locator": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "namespace": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "anchor": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "namespace",
+        "path",
+        "anchor",
+        "sha256"
+      ]
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "contract": {
+      "const": "ask.decision-impact@0.1.0"
+    },
+    "case_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "as_of": {
+      "type": "string",
+      "format": "date"
+    },
+    "source_fingerprint": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "coverage": {
+      "enum": [
+        "partial",
+        "scoped"
+      ]
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/entry"
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "gaps": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "pattern": "\\S"
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "contract",
+    "case_id",
+    "as_of",
+    "source_fingerprint",
+    "coverage",
+    "entries",
+    "gaps"
+  ]
+}

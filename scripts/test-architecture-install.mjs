@@ -174,6 +174,12 @@ test('an implicit refresh preserves pre-model selections, explicit pack expansio
     for (const title of ['金額の算出は注文APIに集約する', '表示のモジュールは料金計算に依存しない', '金額計算の公開入口を一つに限定する']) {
       assert.ok(report.stdout.includes(title), surface + ' ' + title);
     }
+    const decision = spawnSync(process.execPath, [
+      resolve(trace, 'decision-impact.mjs'), resolve(trace, 'example/projects.json'),
+      '--explain', resolve(trace, 'example/decisions/ref.json'), '--as-of', '2026-12-16',
+    ], { cwd: example, encoding: 'utf8' });
+    assert.equal(decision.status, 0, decision.stderr);
+    assert.ok(JSON.parse(decision.stdout).impact.entries.some(e => e.subject.artifact_id === 'R-12'));
     run(installer, '--rollback');
     assert.deepEqual(read().selected_skills, oldDaily);
     for (const skill of understandingSkills) {
