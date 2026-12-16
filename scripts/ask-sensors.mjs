@@ -515,7 +515,10 @@ export function prepareReviewResult(value, { route, registry, missing, guidance,
   }
   const gaps = route.additional_gates.filter(id => missing.includes(id) || !records.has(id));
   const reportedGap = lines("Missing evidence:").some(row => row.trim() !== "- none");
-  if (!classificationGap && !missing.length && !reviewPending(control)
+  // Preserve the existing sensor path for a non-final legacy result, including
+  // malformed output. Only rebuild when the runner has an actual gap to record.
+  const needsHold = (final || value.review_observation) && reviewPending(control);
+  if (!classificationGap && !missing.length && !needsHold
       && !(value.review_observation && (gaps.length || reportedGap))) return;
 
   for (const name of ["Baseline review:", "Additional required gates:", "Missing evidence:", "Findings:"]) {
