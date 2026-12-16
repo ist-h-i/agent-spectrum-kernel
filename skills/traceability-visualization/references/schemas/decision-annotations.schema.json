@@ -1,0 +1,259 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ask.decision-annotations@0.1.0",
+  "$defs": {
+    "ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "namespace": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "kind": {
+          "enum": [
+            "user_order",
+            "requirement",
+            "specification",
+            "adr",
+            "domain_rule",
+            "architecture_constraint",
+            "implementation_constraint",
+            "contract"
+          ]
+        },
+        "artifact_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "item_id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "observed_revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "namespace",
+        "kind",
+        "artifact_id",
+        "observed_revision"
+      ]
+    },
+    "locator": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "namespace": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "anchor": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "namespace",
+        "path",
+        "anchor",
+        "sha256"
+      ]
+    },
+    "annotation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "subject": {
+          "$ref": "#/$defs/ref"
+        },
+        "via": {
+          "enum": [
+            "upstream",
+            "constraint",
+            "context",
+            "related",
+            "supersedes",
+            "unlinked"
+          ]
+        },
+        "basis": {
+          "$ref": "#/$defs/ref"
+        },
+        "meaning": {
+          "enum": [
+            "derives_from",
+            "refines",
+            "satisfies",
+            "requires",
+            "governed_by",
+            "justified_by",
+            "alternative_to",
+            "conflicts_with",
+            "supersedes"
+          ]
+        },
+        "standing": {
+          "enum": [
+            "proposed",
+            "recorded"
+          ]
+        },
+        "source": {
+          "$ref": "#/$defs/locator"
+        },
+        "when_all": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ref"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "subject",
+        "via",
+        "basis",
+        "meaning",
+        "standing",
+        "source"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "via": {
+                "const": "unlinked"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "standing": {
+                "const": "proposed"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "meaning": {
+                "const": "supersedes"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "via": {
+                "const": "supersedes"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "via": {
+                "const": "supersedes"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "meaning": {
+                "const": "supersedes"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "meaning": {
+                "enum": [
+                  "requires",
+                  "governed_by"
+                ]
+              },
+              "standing": {
+                "const": "recorded"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "via": {
+                "enum": [
+                  "upstream",
+                  "constraint"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "meaning": {
+                "enum": [
+                  "alternative_to",
+                  "conflicts_with"
+                ]
+              },
+              "standing": {
+                "const": "recorded"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "via": {
+                "enum": [
+                  "related",
+                  "context"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "contract": {
+      "const": "ask.decision-annotations@0.1.0"
+    },
+    "annotations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/annotation"
+      },
+      "minItems": 0,
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "contract",
+    "annotations"
+  ]
+}
