@@ -25,17 +25,17 @@ before(() => {
     git("add", "public.d.ts");
     git("-c", "user.email=fixture@example.invalid", "-c", "user.name=Fixture", "commit", "-qm", "fixture");
   }
-  const skills = buildCodexProjectionPlan({profileName: "daily"}).skills;
+  const skills = buildCodexProjectionPlan({ profileName: "daily" }).skills;
   for (const args of [["install-kernel.mjs", "--merge-agents", "--skills", skills.join(",")], ["install-codex-adapter.mjs", "--profile", "daily"]]) {
-    const r = spawnSync(process.execPath, [join(src, "scripts", args[0]), "--target", dir, ...args.slice(1)], {encoding: "utf8"});
+    const r = spawnSync(process.execPath, [join(src, "scripts", args[0]), "--target", dir, ...args.slice(1)], { encoding: "utf8" });
     assert.equal(r.status, 0, r.stderr);
   }
   writeFileSync(fake, `#!/usr/bin/env node
 const fs = require('node:fs');
 const argv = process.argv.slice(2);
-fs.writeFileSync("capture.json", JSON.stringify({argv,prompt:fs.readFileSync(0,"utf8")}));
+fs.writeFileSync("capture.json", JSON.stringify({ argv, prompt: fs.readFileSync(0, "utf8") }));
 if (fs.existsSync("change-during-review")) fs.appendFileSync("public.d.ts", "// changed after inspection\\n");
-fs.copyFileSync("mock.json",argv[argv.indexOf("--output-last-message")+1]);
+fs.copyFileSync("mock.json", argv[argv.indexOf("--output-last-message") + 1]);
 `);
   chmodSync(fake, 0o700);
 });
@@ -48,10 +48,21 @@ function observation(id = api, ref = "public.d.ts#Options", coverage = "complete
   return { coverage, checked_refs: [ref], signals: id ? [{ id, ref }] : [] };
 }
 let seq = 0;
-function invoke({obs, args = [], gate, decision, mode = "review", status = "completed", diff = "HEAD~1...HEAD",
-  findings = "- none", missing = [], baseline = "pass", inventory = "- none", checked = ["public.d.ts"]} = {}) {
+function invoke({
+  obs, args = [], gate, decision, mode = "review", status = "completed", diff = "HEAD~1...HEAD",
+  findings = "- none", missing = [], baseline = "pass", inventory = "- none", checked = ["public.d.ts"],
+} = {}) {
   const output = `.agents/runs/case-${++seq}.md`;
-  const body = mode === "review" ? `Baseline review:
+  const implementation = `Implementation Contract:
+- Artifact ID: RETRY
+- Actual change boundary: retry handler
+- Handoff state: local verification done
+
+Evidence:
+- command: node --test retry.test.mjs
+  result: fixture passed
+`;
+  const review = `Baseline review:
 - Gate: review-ai-quality
 - Status: ${baseline}
 - Evidence: inspected public.d.ts
@@ -64,93 +75,136 @@ ${inventory}
 
 Findings:
 ${findings}
-${decision ? `\nDecision:\n- ${decision}\n` : ""}` : "Findings:\n- Reproduced failure\n\nCause:\n- retry\n\nChanged:\n- None\n\nEvidence:\n- inspected file public.d.ts\n";
+${decision ? `\nDecision:\n- ${decision}\n` : ""}`;
+  const investigation = "Findings:\n- Reproduced failure\n\nCause:\n- retry\n\nChanged:\n- None\n\nEvidence:\n- inspected file public.d.ts\n";
+  const responses = { implement: implementation, investigate: investigation, review };
   writeFileSync(input, JSON.stringify({
-    schema_version: obs ? "1.1.0" : "1.0.0", response_markdown: body,
-    ...(obs && {review_observation:obs}),
-    control: {evidence_status: {checked, missing},
-      stop_reason: {status, details: [], human_decision_required:[], stop_if:[]}, next_action:"Finish review."},
+    schema_version: obs ? "1.1.0" : "1.0.0",
+    response_markdown: responses[mode],
+    ...(obs && { review_observation: obs }),
+    control: {
+      evidence_status: { checked, missing },
+      stop_reason: { status, details: [], human_decision_required: [], stop_if: [] },
+      next_action: "Finish the requested work.",
+    },
   }));
-  rmSync(capture, {force:true});
-  const r = spawnSync(process.execPath, ["scripts/codex-exec-runner.mjs", "--prompt", `skill-${mode}.md`,
+  rmSync(capture, { force: true });
+  const r = spawnSync(process.execPath, [
+    "scripts/codex-exec-runner.mjs", "--prompt", `skill-${mode}.md`,
     "--codex-bin", fake, "--output", output, "--json", ...args,
-    ...(mode === "review" && diff ? ["--diff-base",diff]:[]), ...(decision ? ["--final-decision"]:[])],
-  {cwd:dir, encoding:"utf8"});
+    ...(mode === "review" && diff ? ["--diff-base", diff] : []),
+    ...(decision ? ["--final-decision"] : []),
+  ], { cwd: dir, encoding: "utf8" });
   const report = r.stdout ? JSON.parse(r.stdout) : null;
-  return {rc:r.status, report, errors:r.stderr, capture:existsSync(capture) ? read(capture) : null,
-    env: report?.execution_envelope_record?.envelope, body:existsSync(join(dir, output)) ? readFileSync(join(dir, output),"utf8") : ""};
+  return {
+    rc: r.status,
+    report,
+    errors: r.stderr,
+    capture: existsSync(capture) ? read(capture) : null,
+    env: report?.execution_envelope_record?.envelope,
+    body: existsSync(join(dir, output)) ? readFileSync(join(dir, output), "utf8") : "",
+  };
 }
 
 test("investigation receives exact task text once, without grant of write authority or a raw task in JSON", () => {
   for (const msg of ["原因のみ。変更禁止。$&", "原因を確認し、修正も進める。"]) {
-    writeFileSync(task,msg);
-    const r=invoke({mode:"investigate",args:["--task-file",task]});
-    assert.equal(r.rc,0,r.errors);
-    assert.equal(r.capture.prompt.split(msg).length,2);
+    writeFileSync(task, msg);
+    const r = invoke({ mode: "investigate", args: ["--task-file", task] });
+    assert.equal(r.rc, 0, r.errors);
+    assert.equal(r.capture.prompt.split(msg).length, 2);
     assert.ok(!r.capture.prompt.includes("$ARGUMENTS"));
     assert.ok(!JSON.stringify(r.report).includes(msg));
-    assert.equal(r.capture.argv[r.capture.argv.indexOf("--sandbox")+1],"read-only");
+    assert.equal(r.capture.argv[r.capture.argv.indexOf("--sandbox") + 1], "read-only");
   }
-  assert.equal(invoke({mode:"investigate",args:["--sandbox","workspace-write"]}).capture,null);
-  writeFileSync(task,"  ");
-  assert.equal(invoke({mode:"investigate",args:["--task-file",task]}).capture,null);
+  assert.equal(invoke({ mode: "investigate", args: ["--sandbox", "workspace-write"] }).capture, null);
+  writeFileSync(task, "  ");
+  assert.equal(invoke({ mode: "investigate", args: ["--task-file", task] }).capture, null);
+  writeFileSync(task, Buffer.from([0xff]));
+  assert.equal(invoke({ mode: "investigate", args: ["--task-file", task] }).capture, null);
 });
+
+test("a separate repair can run without a knowledge store, an explicit prerequisite still blocks it", () => {
+  const msg = "再送の不具合を直し、回帰テストを追加する。";
+  writeFileSync(task, msg);
+  const args = ["--task-file", task];
+  const local = invoke({ mode: "implement", args });
+  assert.equal(local.rc, 0, JSON.stringify(local.report?.failures));
+  assert.match(local.capture.prompt, /回帰テストを追加する/);
+  assert.ok(local.capture.argv.includes("workspace-write"));
+  assert.ok(!local.report.execution_evidence.required_gates.gates.includes("verification-pattern-ledger"));
+  const prerequisite = invoke({ mode: "implement", args: [...args, "--required-gate", "verification-pattern-ledger"] });
+  assert.equal(prerequisite.capture, null);
+  assert.equal(prerequisite.env.stop_reason.status, "capability_missing");
+  const collision = invoke({ mode: "investigate", args: [...args, "--output", "task.txt"] });
+  assert.equal(collision.capture, null);
+  assert.equal(readFileSync(task, "utf8"), msg);
+});
+
 test("unclassified and limited reviews cannot publish either positive verdict", () => {
-  for (const decision of ["approve","approve with comments"]) {
-    for (const obs of [undefined,observation(null,"public.d.ts","limited")]) {
-      const r=invoke({decision,obs});
-      assert.equal(r.rc,2);
-      assert.equal(r.env?.review_decision,"insufficient_evidence");
+  for (const decision of ["approve", "approve with comments"]) {
+    for (const obs of [undefined, observation(null, "public.d.ts", "limited")]) {
+      const r = invoke({ decision, obs });
+      assert.equal(r.rc, 2);
+      assert.equal(r.env?.review_decision, "insufficient_evidence");
       assert.ok(!r.body.includes("- approve"));
       assert.ok(r.body.includes("Baseline review:"));
       assert.ok(r.env.evidence_status.missing.length);
     }
   }
-  assert.equal(invoke({decision:"approve",args:["--gates-observed"]}).rc,0);
-  assert.equal(invoke({decision:"approve",obs:observation(null)}).rc,0);
+  assert.equal(invoke({ decision: "approve", args: ["--gates-observed"] }).rc, 0);
+  assert.equal(invoke({ decision: "approve", obs: observation(null) }).rc, 0);
 });
+
 test("the final required gates agree for early and late public API discoveries", () => {
-  const first=invoke({args:["--observed-signal",api],gate:api});
-  assert.equal(first.rc,0);
-  for (const args of [[],["--gates-observed"],["--observed-signal",api]]) {
-    const later=invoke({args,obs:observation(),gate:api});
-    assert.equal(later.rc,0,JSON.stringify(later.report?.failures));
-    assert.deepEqual(later.report.execution_evidence.required_gates.gates,first.report.execution_evidence.required_gates.gates);
-    assert.equal(later.env.review_decision,undefined);
-    assert.match(later.capture.argv.join(" "),/codex-review-result\.schema\.json/);
+  const first = invoke({ args: ["--observed-signal", api], gate: api });
+  assert.equal(first.rc, 0);
+  for (const args of [[], ["--gates-observed"], ["--observed-signal", api]]) {
+    const later = invoke({ args, obs: observation(), gate: api });
+    assert.equal(later.rc, 0, JSON.stringify(later.report?.failures));
+    assert.deepEqual(later.report.execution_evidence.required_gates.gates, first.report.execution_evidence.required_gates.gates);
+    assert.equal(later.env.review_decision, undefined);
+    assert.match(later.capture.argv.join(" "), /codex-review-result\.schema\.json/);
   }
-  const absent=invoke({obs:observation(),decision:"approve"});
-  assert.equal(absent.rc,2);
-  assert.equal(absent.env.review_decision,"insufficient_evidence");
-  assert.match(absent.body,/review-architecture-impact: status=insufficient_evidence/);
-  const preserved=invoke({obs:observation(),args:["--observed-signal","ui_change"],gate:api,decision:"approve"});
-  assert.equal(preserved.rc,2);
-  assert.match(preserved.body,/review-output-quality: status=insufficient_evidence/);
+  const absent = invoke({ obs: observation(), decision: "approve" });
+  assert.equal(absent.rc, 2);
+  assert.equal(absent.env.review_decision, "insufficient_evidence");
+  assert.match(absent.body, /review-architecture-impact: status=insufficient_evidence/);
+  const preserved = invoke({ obs: observation(), args: ["--observed-signal", "ui_change"], gate: api, decision: "approve" });
+  assert.equal(preserved.rc, 2);
+  assert.match(preserved.body, /review-output-quality: status=insufficient_evidence/);
 });
+
 test("daily keeps independent checks when ADR review is unavailable, before or during baseline", () => {
-  for (const [args,obs] of [[["--observed-signal",boundary],undefined],[[],observation(boundary)]]) {
-    const r=invoke({args,obs,gate:boundary,decision:"approve"});
-    assert.equal(r.rc,2);
+  for (const [args, obs] of [[["--observed-signal", boundary], undefined], [[], observation(boundary)]]) {
+    const r = invoke({ args, obs, gate: boundary, decision: "approve" });
+    assert.equal(r.rc, 2);
     assert.ok(r.capture);
-    assert.match(r.body,/review-architecture-impact: status=pass/);
-    assert.match(r.body,/adr-review: status=insufficient_evidence/);
-    assert.equal(r.env.stop_reason.status,"capability_missing");
-    assert.match(r.env.next_action,/organizational/);
-    assert.doesNotMatch(r.body,/- approve/);
+    assert.match(r.body, /review-architecture-impact: status=pass/);
+    assert.match(r.body, /adr-review: status=insufficient_evidence/);
+    assert.equal(r.env.stop_reason.status, "capability_missing");
+    assert.deepEqual(r.report.execution_evidence.review_results, [
+      { gate: "review-ai-quality", status: "pass" },
+      { gate: architecture, status: "pass" },
+      { gate: "adr-review", status: "insufficient_evidence" },
+    ]);
+    assert.deepEqual(r.report.normalized_adapter_event.gates.executed, []);
+    assert.match(r.env.next_action, /organizational/);
+    assert.doesNotMatch(r.body, /- approve/);
   }
-  const stopped=invoke({args:["--observed-signal",boundary],diff:""});
-  assert.equal(stopped.capture,null);
-  assert.equal(stopped.env.stop_reason.status,"capability_missing");
+  const stopped = invoke({ args: ["--observed-signal", boundary], diff: "" });
+  assert.equal(stopped.capture, null);
+  assert.equal(stopped.env.stop_reason.status, "capability_missing");
 });
+
 test("invented signals, unrelated evidence and forged gates cannot produce a review", () => {
-  for (const bad of [observation("not_registered"),observation(api,"elsewhere.ts"),{...observation(),gate:architecture},
-    {...observation(),checked_refs:[]}, {...observation(),signals:[...observation().signals,...observation().signals]}]) {
-    const r=invoke({obs:bad,gate:api,decision:"approve"});
-    assert.notEqual(r.rc,0);
-    assert.equal(r.body,"");
+  for (const bad of [observation("not_registered"), observation(api, "elsewhere.ts"), { ...observation(), gate: architecture },
+    { ...observation(), checked_refs: [] }, { ...observation(), signals: [...observation().signals, ...observation().signals] }]) {
+    const r = invoke({ obs: bad, gate: api, decision: "approve" });
+    assert.notEqual(r.rc, 0);
+    assert.equal(r.body, "");
   }
-  assert.equal(invoke({args:["--gates-observed"],gate:api}).body,"");
-  assert.equal(invoke({mode:"investigate",obs:observation()}).body,"");
+  assert.equal(invoke({ args: ["--gates-observed"], gate: api }).body, "");
+  assert.equal(invoke({ mode: "investigate", obs: observation() }).body, "");
 });
 
 test("incomplete checks, contrary evidence and missing runtime evidence cannot yield a successful final decision", () => {

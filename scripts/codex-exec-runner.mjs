@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { prepareReviewResult } from "./ask-sensors.mjs";
+import { prepareReviewResult, reportedReviewResults } from "./ask-sensors.mjs";
 import { createHash, randomUUID } from "node:crypto";
 import { closeSync, fstatSync, openSync, existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
@@ -528,6 +528,9 @@ function preflight(args) {
   if (args.taskFile) {
     try {
       if (!lstatSync(args.taskFile).isFile()) throw new Error();
+      if (args.outputPath && existsSync(args.outputPath) && realpathSync(args.taskFile) === realpathSync(args.outputPath)) {
+        failures.push("--output must be distinct from --task-file");
+      }
       args.task = new TextDecoder("utf-8", { fatal: true }).decode(readFileSync(args.taskFile));
       if (!args.task.trim() || args.task.includes("\0")) throw new Error();
     } catch {
@@ -952,6 +955,7 @@ function reconcileReview(args, value) {
     }
   }
   applyReviewRoute(args, route, !gap);
+  args.reviewRoute = route;
   const missing = route.additional_gates.filter(gate => !args.reviewState.selected_skills.includes(gate));
   args.missingReviewSkills = missing;
   prepareReviewResult(value, {
@@ -1224,6 +1228,11 @@ function printResult(report, json, diagnostic) {
     console.log(`Envelope record: ${terminalLine(report.execution_envelope_record?.logical_path ?? "not persisted")}`);
     console.log(`Requested contracts: ${report.execution_evidence.requested_contracts.contracts.length}`);
     console.log(`Required gates evidence: ${report.execution_evidence.required_gates.evidence_level}`);
+    if (report.mode === "review") {
+      console.log(`Required review gates: ${report.execution_evidence.required_gates.gates.join(", ")}`);
+      const results = report.execution_evidence.review_results;
+      console.log(`Reported review results: ${results?.map(row => row.gate + "=" + row.status).join(", ") || "unknown"}`);
+    }
     console.log(`Projected contracts evidence: ${report.execution_evidence.projected_contracts.evidence_level}`);
     console.log(`Runtime-detected compact output profile evidence: ${report.execution_evidence.runtime_detected_profile.evidence_level}`);
     console.log(`Runtime-loaded contracts evidence: ${report.execution_evidence.runtime_loaded_contracts.evidence_level}`);
@@ -1484,6 +1493,9 @@ try {
               envelopeRecord = parsed.record;
               publication = publishOutput(args, parsed.value.response_markdown, parsed.record);
               sensorResult = publication.sensorResult;
+              if (args.mode === "review" && publication.published) {
+                args.reviewResults = reportedReviewResults(parsed.value.response_markdown, args.reviewRoute);
+              }
             }
           }
         } catch (error) {
@@ -1534,6 +1546,7 @@ try {
       record_file_sha256: publication?.persistence?.digest ?? null,
     } : null,
     execution_evidence: {
+      ...(args.reviewResults && { review_results: args.reviewResults }),
       requested_contracts: {
         profile_id: preflightResult.compactProfile?.profile_id ?? null,
         contracts: preflightResult.compactProfile?.requested_contracts ?? [],

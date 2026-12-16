@@ -50,11 +50,11 @@
         "adapters/codex/commands/codex-exec.md",
         "scripts/install-codex-adapter.mjs"
       ],
-      "subject_digest": "sha256:299067dbca523666f3960ccb81a93a220f670dc2a50ca6ba19cfea39a18fbecc",
+      "subject_digest": "sha256:f0efedb3fdf64c0bee852d222fb4e469e17351f7efdc626a6a0eb6a544518305",
       "scope": "profile_projection",
       "profile_id": "codex-local-projection-v1",
       "renderer_profile": "implementation",
-      "profile_fingerprint": "sha256:e5919b03d2df96179223bb53ea888cb0f7ae7cecf018f669f1d0962e1d741929"
+      "profile_fingerprint": "sha256:2243e79ffd04597a6af1b2ef5b4791321b68b5c70d468d257629ad91f4262acb"
     },
     {
       "record_id": "claude-canonical-metrics-collector",

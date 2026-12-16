@@ -499,6 +499,15 @@ function reviewPending(control) {
     || !control.evidence_status.checked.some(item => item.trim());
 }
 
+// Use only after the sensor has accepted the exact published sections. A reported
+// result is not proof of Skill execution. Keep free-form evidence out of diagnostics.
+export function reportedReviewResults(text, route) {
+  const sections = extractTopLevelSections(text);
+  const baseline = inspectBaselineReview(sections.get("Baseline review:")[0]);
+  const additional = inspectAdditionalGateResults(sections.get("Additional required gates:")[0], route);
+  return [{ gate: "review-ai-quality", status: baseline.status }, ...additional.statuses];
+}
+
 // Reconcile only gaps the runner can observe. Never infer a passed gate from
 // prose. The resulting artifact still passes the normal closed inventory checks.
 export function prepareReviewResult(value, { route, registry, missing, guidance, target, final, classificationGap }) {
