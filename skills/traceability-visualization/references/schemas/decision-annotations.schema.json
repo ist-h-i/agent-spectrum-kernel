@@ -250,6 +250,30 @@
       },
       "minItems": 0,
       "uniqueItems": true
+    },
+    "observations": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "subject": {
+            "$ref": "#/$defs/ref"
+          },
+          "applies": {
+            "type": "boolean"
+          },
+          "source": {
+            "$ref": "#/$defs/locator"
+          }
+        },
+        "required": [
+          "subject",
+          "applies",
+          "source"
+        ]
+      }
     }
   },
   "required": [

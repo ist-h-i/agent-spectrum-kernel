@@ -22,6 +22,8 @@ Prevent the agent and user from inventing a parallel design language that confli
 
 ## Process
 
+For a contested design constraint, trace the original requirement and current decision. Separate the desired outcome from the chosen method. Use `traceability-visualization` only if selected and useful. Otherwise inspect the relevant sources directly.
+
 1. Inspect written context.
    - README
    - docs/

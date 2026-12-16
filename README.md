@@ -19,7 +19,7 @@ npx --no-install ask init --workspace ../my-ask
 
 ## Go further when it matters
 
-New `daily` installations include `traceability-visualization`. Ask **“Which client and API checks depend on this decision?”** The [cross-project example](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/skills/traceability-visualization/references/guide.md) shows how to distinguish reused IDs, stale tests and missing integration evidence.
+New `daily` installations include `traceability-visualization`. Ask **“Which client and API checks depend on this decision?”** Ask **“Does the spec require this approach, and which decisions would an alternative reopen?”** to compare [decision paths and checks](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/skills/traceability-visualization/references/decision-guide.md). The [cross-project example](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/skills/traceability-visualization/references/guide.md) shows how to distinguish reused IDs, stale tests and missing integration evidence.
 
 If two customers can book the last seat, ask **“Compare the two designs. Check for conflicting reservations in a model and in the running code. Leave the implementation unchanged.”** You can select methods, combine them and limit the scope. The [worked architecture example](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/docs/architecture/README.md) traces design decisions to code and tests. The [development examples](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/docs/engineering-experiments-ja.md) include the last-seat checks and repeated performance measurements.
 

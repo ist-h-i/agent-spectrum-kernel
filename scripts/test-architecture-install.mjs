@@ -62,6 +62,10 @@ test('architecture, documentation and traceability routes follow selection witho
         'architecture-modeling/references/architecture-model.mjs',
         'engineering-documentation-generation/references/diagram-selection.md',
         'traceability-visualization/references/traceability.mjs',
+        'traceability-visualization/references/decision-impact.mjs',
+        'traceability-visualization/references/decision-evaluation.mjs',
+        'traceability-visualization/references/decision-view.css',
+        'traceability-visualization/references/decision-view.js',
       ]) {
         assert.ok(
           plan.projectedManagedAssets.some((asset) => asset.path === surface + '/skills/' + path),
@@ -180,6 +184,18 @@ test('an implicit refresh preserves pre-model selections, explicit pack expansio
     ], { cwd: example, encoding: 'utf8' });
     assert.equal(decision.status, 0, decision.stderr);
     assert.ok(JSON.parse(decision.stdout).impact.entries.some(e => e.subject.artifact_id === 'R-12'));
+    const compare = spawnSync(process.execPath, [
+      resolve(trace, 'decision-impact.mjs'), resolve(trace, 'example/projects.json'),
+      '--annotations', resolve(trace, 'example/decisions/annotations.json'),
+      ...['design','api','business','helper'].flatMap(id => ['--change',resolve(trace, 'example/decisions/change-'+id+'.json')]),
+      '--format', 'html',
+    ], { cwd: example, encoding:'utf8' });
+    assert.equal(compare.status, 0, compare.stderr);
+    const cases = JSON.parse(compare.stdout.match(/<script id="data" type="application\/json">(.+?)<\/script>/u)[1]).decisions;
+    assert.deepEqual(cases.map(c => c.rows[0].action), ['改訂','改訂','改訂','維持']);
+    assert.ok(cases[2].rows[0].details.some(([name,v]) => name === '次の判断' && v.includes('商品責任者')));
+    assert.ok(cases[0].rows.some(r => r.id.includes('web') && r.action === '再検討'));
+    assert.ok(cases[0].rows.some(r => r.id.includes('api / architecture') && r.action === '要確認'));
     run(installer, '--rollback');
     assert.deepEqual(read().selected_skills, oldDaily);
     for (const skill of understandingSkills) {

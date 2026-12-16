@@ -1,6 +1,6 @@
 ---
 name: traceability-visualization
-description: Inspect requirements, user requests, ADRs, constraints and their tests across projects. Generate a local traceability matrix, dependency views, history and gap reports. 設計判断と構造テストを横断し、優先度・適用日・変更の影響・未検証箇所を一覧にする。
+description: Inspect requirements, user requests, ADRs, constraints and their tests across projects. Generate a local traceability matrix, dependency views, history and gap reports. 設計の必然性、採用理由、変更権限をたどり、変更案ごとの影響と検証の不足を比較する。
 ---
 
 # Traceability visualization
@@ -14,6 +14,15 @@ Help a reader identify what governs a change, which checks apply and where evide
 1. Identify the question, projects and revisions. Check the existing project profile and the authoritative records. For an ADR inventory alone use the bounded ADR command in the [guide](references/guide.md). For dependencies or coverage, name the expected components, test inputs and missing repositories explicitly. Use a temporary profile when no permanent setup was requested.
 2. Inspect paths and evidence before using the local [report tool](references/traceability.mjs). Run it with Node 24 on trusted local inputs. Never run application code to discover tests, upload data, include raw requests or credentials, or overwrite source documents. Use a new output path outside the input scopes.
 3. For a change, inspect both revisions and follow changed records through their dependents to specific checks. Verify the sources, actual assertions, environment and current execution evidence before drawing a conclusion. Preserve unknowns, including unsupported formats and incomplete project coverage. A linked test or a passing cell cannot establish agreement, sufficient coverage, or release readiness.
+
+## Design reasons and changes
+
+For “why this way?”, “can we change it?” or conflicting checks, use the [decision guide](references/decision-guide.md) and [decision tool](references/decision-impact.mjs) if the relevant records exist. Start with the smallest versioned item. Derive a temporary change from the request and source fingerprint. Compare explicit alternatives only. Separate a change in outcome from a reassignment of responsibility or a refactor. If unclear, inspect first. Never infer intent from keywords, a test result, or the current implementation.
+
+- State the required property, whether a source specifies the means, the adopted decision, a counterexample or viable alternative, and what would reopen it. Cite the applicable item and revision. Show assumptions and unconfirmed links separately. A team owner alone cannot authorize an exception.
+- Preserve competing bases, dependencies from both sides of a diff, missing consumers and checks. Verify actual callers, tests and runs outside the declared scope directly. Ask only about material unanswered decisions. Continue independent work and avoid repeated questions while evidence is unchanged.
+- For a settled decision, hand off edits, invariants, checks and pending authority to existing scope and verification fields. For changed or missing links show the exact suggested source diff, rationale, contrary evidence and affected checks. Update canonical records only within authorization after the decision. Recompute from the new sources. Never turn generated output into a decision or evidence.
+- If the inputs are informal, give a sourced explanation and mark possible links as proposals. Do not require a profile, a new ledger or bulk backfill. A routine edit with no disputed dependency needs no extra step.
 
 ## Output
 

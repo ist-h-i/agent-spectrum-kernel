@@ -50,7 +50,7 @@ These are delivery tasks even in a project that has never adopted ASK. Use ordin
 | “What runs where?” / 「どこで何が動くの？」 | `architecture-modeling` for the system, its boundaries and responsible components |
 | “Update the feature guide” / 「機能仕様書を更新して」 | `engineering-documentation-generation` for a durable explanation with references |
 | “Show me this PR’s behavior” / 「同じ入力で設計案を比べたい」 | `code-visualization` for source-bound behavior or a separate proposed design preview |
-| “Which tests depend on this ADR?” / 「要件と構造テストの対応を一覧にして」 | `traceability-visualization` for a local catalog, cross-repository matrix and missing or stale links |
+| “Which tests depend on this ADR?” / 「なぜこの設計か。仕様を変えずに別の方式にできるか」 | `traceability-visualization` for the [decision path and change comparison](../skills/traceability-visualization/references/decision-guide.md), cross-repository matrix and evidence gaps |
 | “Compare our acceptance scenarios” / 「仕様候補の違いを見せて」 | `spec-driven-development` for expected behavior and any separately verified observations |
 
 For a decision, keep the original requirements or design conversation in charge. Use only the selected visual aids that clarify the choice. A PR review still follows `review-router`. A rollout enters `adoption_bootstrap` only when requested. Ordinary edits can use an existing current reference without invoking another skill.

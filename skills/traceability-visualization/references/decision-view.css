@@ -1,0 +1,30 @@
+
+#decision-panel { margin: 1.5rem 0 2rem; padding-bottom: 1.4rem; border-bottom: 1px solid var(--rule) }
+.case-title { margin-bottom:.7rem }
+.case-picker:not([hidden]) { display:flex; flex-wrap:wrap; gap:.4rem }
+.case-picker button { font-size:.9rem }
+.case-picker [aria-pressed=true] { color:var(--paper); background:var(--accent) }
+.case-headline { padding:1.15rem 0 .7rem }
+.case-headline small { margin-top:.4rem }
+.case-layout { display:grid; grid-template-columns:minmax(16rem, 34%) minmax(0,1fr); gap:1rem; margin:.8rem 0 }
+.case-list { display:flex; flex-direction:column; gap:.4rem }
+.case-list button { width:100%; padding:.8rem 1rem; border-left:4px solid var(--rule) }
+.case-list button[aria-pressed=true] { background:var(--soft); border-left-color:var(--accent) }
+.case-list small,.case-reason strong { color:var(--accent) }
+.case-list small { margin-bottom:.3rem }
+.case-detail { background:var(--paper); padding:clamp(1rem,2vw,1.6rem); border:1px solid var(--rule); border-radius:.6rem }
+.case-detail h2 { scroll-margin-top:1rem }
+.case-detail dl { display:grid; grid-template-columns:minmax(5.8rem,19%) minmax(0,1fr); gap:.6rem 1rem; margin-bottom:1rem }
+.case-detail dd { white-space:pre-wrap }
+.case-detail p:not(.case-reason) > span { display:block; margin-top:.15rem }
+.case-detail p { padding:.8rem; margin:1rem 0 }
+.case-detail .case-reason { background:var(--soft); border-radius:.4rem }
+.case-detail .proposal,.case-detail .recorded { color:var(--faint); font-size:.92rem; border:1px solid var(--rule) }
+.case-detail .proposal { border-style:dashed }
+.case-detail .case-picker { margin-top:1.3rem }
+@media(max-width:760px) {
+  .case-layout { grid-template-columns: minmax(0,1fr) }
+  .case-list { max-height:19rem; overflow:auto; padding:.3rem }
+  .case-detail dl { grid-template-columns:minmax(0,1fr); gap:.15rem }
+  .case-detail dt { margin-top:.65rem }
+}

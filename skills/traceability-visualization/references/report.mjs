@@ -58,11 +58,11 @@ function present(report) {
 const asset = filename => readFileSync(new URL(filename, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const digest = text => createHash('sha256').update(text).digest('base64');
 
-export function html(input) {
+export function html(input, decisions) {
   const report = present(input);
-  const css = asset('report.css');
-  const js = asset('report.js');
-  const data = JSON.stringify({ report, checks, caveat }).replace(/</gu, '\\u003c');
+  const css = asset('report.css') + (decisions ? asset('decision-view.css') : '');
+  const js = asset('report.js') + (decisions ? asset('decision-view.js') : '');
+  const data = JSON.stringify({ report, checks, caveat, decisions }).replace(/</gu, '\\u003c');
   return `<!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${digest(js)}'; style-src 'sha256-${digest(css)}'; base-uri 'none'; form-action 'none'">
