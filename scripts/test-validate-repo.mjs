@@ -4837,9 +4837,11 @@ EOF
     "--output", "codex-review-unobserved-output.md",
     "--json",
   ]);
-  assertRuntimePass("codex review runner preserves missing classification evidence", unobservedReviewResult);
   const unobservedReviewReport = JSON.parse(unobservedReviewResult.stdout);
   if (
+    unobservedReviewResult.status !== 2 ||
+    unobservedReviewReport.status !== "insufficient_evidence" ||
+    unobservedReviewReport.sensor_status !== "pass" ||
     !unobservedReviewReport.execution_evidence?.required_gates?.missing_evidence?.includes("required_gate_observation") ||
     unobservedReviewReport.execution_evidence?.required_gates?.evidence_level !== "projected" ||
     !unobservedReviewReport.normalized_adapter_event?.evidence?.missing?.includes("required_gate_observation")
