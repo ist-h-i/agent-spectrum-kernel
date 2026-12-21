@@ -13,7 +13,7 @@ Agent Spectrum Kernel（ASK）は、依頼の目的とプロジェクトの状�
 Node.js 24.x を用意し、利用先のプロジェクトのルートで次の2行を実行します。ワークスペースには **プロジェクトの外にある新しい保存先** を指定してください。
 
 ```sh
-npm install @hiroshi.inoue/agent-spectrum-kernel@1.3.0
+npm install @hiroshi.inoue/agent-spectrum-kernel@1.4.0
 npx --no-install ask init --workspace ../my-ask
 ```
 
