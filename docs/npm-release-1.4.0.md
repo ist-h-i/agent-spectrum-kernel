@@ -1,6 +1,6 @@
 # Agent Spectrum Kernel 1.4.0
 
-2026-12-14 · [npm](https://www.npmjs.com/package/@hiroshi.inoue/agent-spectrum-kernel/v/1.4.0) · [Changes since 1.3.0](https://github.com/ist-h-i/agent-spectrum-kernel/compare/v1.3.0...v1.4.0)
+2026-12-21 · [npm](https://www.npmjs.com/package/@hiroshi.inoue/agent-spectrum-kernel/v/1.4.0) · [Changes since 1.3.0](https://github.com/ist-h-i/agent-spectrum-kernel/compare/v1.3.0...v1.4.0)
 
 ## What changed
 
