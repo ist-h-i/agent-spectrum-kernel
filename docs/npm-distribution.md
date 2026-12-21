@@ -2,7 +2,7 @@
 
 ASK's npm distribution contains the CLI, standard instruction assets and the
 shared improvement runtime. It does not run an installer during `npm install`.
-The package covered here is `@hiroshi.inoue/agent-spectrum-kernel@1.3.0`, licensed
+The package covered here is `@hiroshi.inoue/agent-spectrum-kernel@1.4.0`, licensed
 under [MIT](../LICENSE).
 The package version is not the `manifest.json` asset version or the historical
 `personal-v1.0.0` milestone.
@@ -12,14 +12,14 @@ The package version is not the `manifest.json` asset version or the historical
 With Node.js 24.x, run these commands from the root of your application. Choose a new workspace outside it, such as the sibling directory below. Setup rejects overlapping source and target trees.
 
 ```sh
-npm install @hiroshi.inoue/agent-spectrum-kernel@1.3.0
+npm install @hiroshi.inoue/agent-spectrum-kernel@1.4.0
 npx --no-install ask init --workspace ../my-ask
 ```
 
 To test a modified checkout locally, run `npm pack` there first. In a separate project, install the archive and initialize a new workspace.
 
 ```sh
-npm install /absolute/path/hiroshi.inoue-agent-spectrum-kernel-1.3.0.tgz
+npm install /absolute/path/hiroshi.inoue-agent-spectrum-kernel-1.4.0.tgz
 npx --no-install ask init --workspace ../my-ask
 ```
 

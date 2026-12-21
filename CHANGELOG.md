@@ -1,5 +1,13 @@
 # Changelog
 
+## [npm 1.4.0](docs/npm-release-1.4.0.md) — 2026-12-21
+
+- Trace the reasons behind a design decision and compare which checks each proposed change requires.
+- Keep read-only investigations within scope and retain unresolved review findings across skills.
+- Preserve project-owned text around managed sections when refreshing AGENTS.md.
+
+[GitHub Release](https://github.com/ist-h-i/agent-spectrum-kernel/releases/tag/v1.4.0) · [npm](https://www.npmjs.com/package/@hiroshi.inoue/agent-spectrum-kernel/v/1.4.0)
+
 ## [npm 1.3.0](docs/npm-release-1.3.0.md) — 2026-12-14
 
 - Trace requirements and architecture decisions across projects. Inspect stale references and missing integration checks in a local report.
