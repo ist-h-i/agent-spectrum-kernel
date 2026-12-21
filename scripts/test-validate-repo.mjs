@@ -5359,6 +5359,7 @@ EOF
   mkdirSync(outsideRuntimeDir, { recursive: true });
   const outsideRunnerPath = resolve(outsideRuntimeDir, "codex-exec-runner.mjs");
   writeFileSync(outsideRunnerPath, originalRunnerRuntime);
+  copyFileSync(resolve(target, "scripts/ask-sensors.mjs"), resolve(outsideRuntimeDir, "ask-sensors.mjs"));
   writeFileSync(resolve(outsideRuntimeDir, "ask-shared.mjs"), originalSharedRuntime);
   writeFileSync(resolve(outsideRuntimeDir, "adapter-runtime-event.mjs"), originalAdapterEventRuntime);
   writeFileSync(resolve(outsideRuntimeDir, "execution-envelope.mjs"), originalEnvelopeRuntime);
