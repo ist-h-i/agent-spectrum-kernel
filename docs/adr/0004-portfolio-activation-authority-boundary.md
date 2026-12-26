@@ -1,15 +1,15 @@
-# ADR-0004: Separate Portfolio storage, activation, selection, and rollback authority
+# portfolio__activation--adr: Separate Portfolio storage, activation, selection, and rollback authority
 
 - Status: Proposed
 - Date: 2026-08-25
 - Scope: Issue #277 local Portfolio Manager
 - Related contract: `docs/portfolio-manager-contract.md`
-- Composes with: ADR-0003
+- Composes with: assets__registry-authority--adr
 - Supersedes: None
 
 ## Context
 
-ADR-0003 separates an Asset's immutable identity and Registry lifecycle from
+assets__registry-authority--adr separates an Asset's immutable identity and Registry lifecycle from
 Portfolio activation. A Registry snapshot may establish that an exact Asset
 revision is current within an Asset lifecycle scope, but it deliberately does
 not select that Asset for a baseline, challenger, experiment, or runtime. Issue
@@ -286,5 +286,5 @@ Those later systems must consume exact immutable Portfolio identities and
 preserve this authority separation. They must not reinterpret stored as current,
 selected as executed, or a result as activation authority.
 
-ADR-0004 composes with ADR-0003's Asset identity and lifecycle boundary. It does
-not supersede or weaken ADR-0003, ADR-0002, or ADR-0001.
+portfolio__activation--adr composes with assets__registry-authority--adr's Asset identity and lifecycle boundary. It does
+not supersede or weaken assets__registry-authority--adr, planning__work-package-authority--adr, or verification__evidence-trust--adr.

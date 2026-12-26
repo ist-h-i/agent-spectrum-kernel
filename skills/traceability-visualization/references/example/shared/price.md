@@ -1,4 +1,4 @@
-# ADR-07: 金額の算出は注文APIに集約する
+# order__price-calculation--adr-placement: 金額の算出は注文APIに集約する
 
 - Status: Accepted
 - Revision: 1

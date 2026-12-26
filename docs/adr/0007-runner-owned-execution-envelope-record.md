@@ -1,10 +1,10 @@
-# ADR-0007: Make the Execution Envelope record runner-owned
+# execution__envelope-ownership--adr: Make the Execution Envelope record runner-owned
 
 - Status: Proposed
 - Date: 2026-08-26
 - Scope: Issue #228 Execution Envelope ownership and emission
 - Related contract: `docs/execution-envelope-contract.md`
-- Composes with: ADR-0006
+- Composes with: evidence__claim-status--adr
 - Supersedes: None
 
 ## Context

@@ -6,14 +6,14 @@ import { html, markdown } from '../skills/traceability-visualization/references/
 
 function fixture() {
   const records = ['mobile', 'server'].map((namespace, index) => ({
-    key: String(index), namespace, kind: 'architecture_constraint', artifact_id: 'C-9',
-    item_id: 'NO-WRITE', revision: 3, title: '明細の書き込み', status: 'active', priority: 'P1',
+    key: String(index), namespace, kind: 'architecture_constraint', artifact_id: 'billing__statement--architecture-constraint',
+    item_id: 'no-write', revision: 3, title: '明細の書き込み', status: 'active', priority: 'P1',
     source: { path: 'rules.json', line: 17 }, applies_to: [namespace],
     links: [], checks: [], matrix: { [namespace]: 'missing' }, gaps: ['検査の登録なし'],
   }));
   Object.assign(records[1], {
     owner: '注文チーム', effective_from: '2026-11-15', matrix: { server: 'stale' },
-    links: [{ relation: 'constraint', label: 'shared / ADR-17', observed_revision: 1 }],
+    links: [{ relation: 'constraint', label: 'shared / billing__statement--adr-storage', observed_revision: 1 }],
     checks: [{
       namespace: 'server', target: 'server', kind: 'unit', path: 'rules.test.ts', line: 8,
       selector: 'read only', observed_revision: 2, status: 'stale',
@@ -31,13 +31,14 @@ function fixture() {
 
 test('Markdown preserves separate identities, matrix, original sources, stale runs and missing inputs', () => {
   const report = fixture();
-  const md = markdown(report);
+  const source = markdown(report);
+  const md = source.replaceAll('\\_', '_');
   for (const text of ['利用明細', '2026-11-20', '注文チーム', '2026-11-15', 'rules.json:17',
-    'ADR-17', 'rules.test.ts:8', 'run-9', 'result.json', '2026-11-11', 'read only', '収集できません',
+    'billing__statement--adr-storage', 'rules.test.ts:8', 'run-9', 'result.json', '2026-11-11', 'read only', '収集できません',
     '版が古い', '未解決の参照', '検査の登録なし']) assert.ok(md.includes(text), text);
-  assert.match(md, /mobile.*C-9.*NO-WRITE.*未紐付け/u);
-  assert.match(md, /server.*C-9.*NO-WRITE.*旧版/u);
-  assert.equal(markdown(report), md);
+  assert.match(md, /mobile.*billing__statement--architecture-constraint.*no-write.*未紐付け/u);
+  assert.match(md, /server.*billing__statement--architecture-constraint.*no-write.*旧版/u);
+  assert.equal(markdown(report), source);
 });
 
 test('local HTML has a pinned runtime, round-trips hostile strings as data and does not fetch resources', () => {

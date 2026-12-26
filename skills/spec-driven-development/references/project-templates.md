@@ -79,8 +79,8 @@ Pythonの`-B`は、配布対象の`references/`へバイトコードを生成し
   "source_scope": {"include": ["<actual source roots>"], "exclude": []},
   "generator": {"command": "<actual command>", "source": "<actual generator path>"},
   "items": [{
-    "spec_ref": {"artifact_id": "SPEC-RESERVATION", "item_id": "AC-EXCEEDS-CAPACITY", "observed_revision": 2},
-    "source": {"path": "<actual test path>", "anchor": "AC-EXCEEDS-CAPACITY"},
+    "spec_ref": {"artifact_id": "reservation__capacity--specification", "item_id": "exceeds-capacity", "observed_revision": 2},
+    "source": {"path": "<actual test path>", "anchor": "exceeds-capacity"},
     "status": "accepted",
     "lifetime": "business",
     "checks": [{"path": "<actual test path>", "selector": "<discovered runner selector>", "kind": "unit"}],

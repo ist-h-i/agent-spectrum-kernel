@@ -1,37 +1,37 @@
 {
-  "contract": "ask.architecture-model@1.0.0",
+  "contract": "ask.architecture-model@2.0.0",
   "project": "booking",
   "title": "Who owns the last seat?",
   "language": "en",
   "purpose": "Two people request the last seat. Follow the promise and the competing writes.",
   "profile": "reservation-example/1",
   "scopes": [
-    {"id":"rules","include":["requirements","spec.json"],"exclude":[],"boundary":"The booking promise and its acceptance item."},
-    {"id":"runtime","include":["src"],"exclude":[],"boundary":"Local pseudocode only. No live service or database."}
+    {"id":"reservation__capacity--scope","include":["requirements","spec.json"],"exclude":[],"boundary":"The booking promise and its acceptance item."},
+    {"id":"reservation__runtime--scope","include":["src"],"exclude":[],"boundary":"Local pseudocode only. No live service or database."}
   ],
   "claims": [
-    {"id":"promise","scope":"rules","kind":"intended","status":"Verified","authority":"Booking policy owner","summary":"Do not overbook. Accept at most one request.","outcome":"one","sources":[{"role":"spec","path":"spec.json","line":1,"spec_ref":{"artifact_id":"SEAT","item_id":"LAST","observed_revision":2}},{"role":"requirement","path":"requirements","line":1}]},
-    {"id":"implementation","scope":"runtime","kind":"actual","status":"Supported","authority":"Reservation code","summary":"Each tab checks its own remaining count. Both may accept.","outcome":"two","sources":[{"role":"code","path":"src/action","line":1}]},
-    {"id":"server","scope":"rules","kind":"proposed","status":"Hypothesis","authority":"Design discussion","summary":"A service could atomically reserve one seat and reject the later request.","outcome":"one","sources":[{"role":"requirement","path":"requirements","line":1}]}
+    {"id":"reservation__last-seat--claim-promise","scope":"reservation__capacity--scope","kind":"intended","status":"Verified","authority":"Booking policy owner","summary":"Do not overbook. Accept at most one request.","outcome":"one","sources":[{"role":"spec","path":"spec.json","line":1,"spec_ref":{"artifact_id":"reservation__last-seat--specification","item_id":"no-overbooking","observed_revision":2}},{"role":"requirement","path":"requirements","line":1}]},
+    {"id":"reservation__tab-local-check--claim","scope":"reservation__runtime--scope","kind":"actual","status":"Supported","authority":"Reservation code","summary":"Each tab checks its own remaining count. Both may accept.","outcome":"two","sources":[{"role":"code","path":"src/action","line":1}]},
+    {"id":"reservation__atomic-reservation--claim","scope":"reservation__capacity--scope","kind":"proposed","status":"Hypothesis","authority":"Design discussion","summary":"A service could atomically reserve one seat and reject the later request.","outcome":"one","sources":[{"role":"requirement","path":"requirements","line":1}]}
   ],
   "elements": [
-    {"id":"customer","type":"person","name":"Customer","responsibility":"Request the last seat.","claim":"promise"},
-    {"id":"booking","type":"system","name":"Booking","responsibility":"Decide which requests to accept.","claim":"promise"},
-    {"id":"web","parent":"booking","type":"container","name":"Browser","responsibility":"Show availability.","claim":"implementation"},
-    {"id":"counter","parent":"web","type":"component","name":"Local counter","responsibility":"Check one tab's copy.","state":"Tab-local availability","claim":"implementation"},
-    {"id":"service","parent":"booking","type":"container","name":"Reservation service","responsibility":"Serialize claims on the same seat.","claim":"server"}
+    {"id":"reservation__customer--person","type":"person","name":"Customer","responsibility":"Request the last seat.","claim":"reservation__last-seat--claim-promise"},
+    {"id":"reservation__booking--system","type":"system","name":"Booking","responsibility":"Decide which requests to accept.","claim":"reservation__last-seat--claim-promise"},
+    {"id":"reservation__browser--container","parent":"reservation__booking--system","type":"container","name":"Browser","responsibility":"Show availability.","claim":"reservation__tab-local-check--claim"},
+    {"id":"reservation__local-counter--component","parent":"reservation__browser--container","type":"component","name":"Local counter","responsibility":"Check one tab's copy.","state":"Tab-local availability","claim":"reservation__tab-local-check--claim"},
+    {"id":"reservation__arbitration--container","parent":"reservation__booking--system","type":"container","name":"Reservation service","responsibility":"Serialize claims on the same seat.","claim":"reservation__atomic-reservation--claim"}
   ],
   "relationships": [
-    {"id":"request","from":"customer","to":"web","kind":"uses","meaning":"Requests a seat","claim":"implementation"},
-    {"id":"check","from":"web","to":"counter","kind":"call","meaning":"Decrements the local count","claim":"implementation"},
-    {"id":"reserve","from":"web","to":"service","kind":"call","meaning":"Asks for an atomic reservation","claim":"server"}
+    {"id":"reservation__last-seat--relationship-request","from":"reservation__customer--person","to":"reservation__browser--container","kind":"uses","meaning":"Requests a seat","claim":"reservation__tab-local-check--claim"},
+    {"id":"reservation__last-seat--relationship-check","from":"reservation__browser--container","to":"reservation__local-counter--component","kind":"call","meaning":"Decrements the local count","claim":"reservation__tab-local-check--claim"},
+    {"id":"reservation__last-seat--relationship-reserve","from":"reservation__browser--container","to":"reservation__arbitration--container","kind":"call","meaning":"Asks for an atomic reservation","claim":"reservation__atomic-reservation--claim"}
   ],
   "scenarios": [
-    {"id":"race","title":"Two simultaneous requests","input":"Two tabs, one seat","path":["request","check"],"result":"Both tabs can return success.","claim":"implementation"},
-    {"id":"alternative","title":"Server ownership","input":"Two tabs, one seat","path":["request","reserve"],"result":"One success and one refusal are expected.","claim":"server"}
+    {"id":"reservation__last-seat--scenario-race","title":"Two simultaneous requests","input":"Two tabs, one seat","path":["reservation__last-seat--relationship-request","reservation__last-seat--relationship-check"],"result":"Both tabs can return success.","claim":"reservation__tab-local-check--claim"},
+    {"id":"reservation__last-seat--scenario-arbitration","title":"Server ownership","input":"Two tabs, one seat","path":["reservation__last-seat--relationship-request","reservation__last-seat--relationship-reserve"],"result":"One success and one refusal are expected.","claim":"reservation__atomic-reservation--claim"}
   ],
   "comparisons": [
-    {"id":"overbooking","scenario":"race","intended":"promise","actual":"implementation","proposed":["server"],"owner":"Reservation team","next":"Verify atomicity with two clients against the same store."}
+    {"id":"reservation__last-seat--comparison","scenario":"reservation__last-seat--scenario-race","intended":"reservation__last-seat--claim-promise","actual":"reservation__tab-local-check--claim","proposed":["reservation__atomic-reservation--claim"],"owner":"Reservation team","next":"Verify atomicity with two clients against the same store."}
   ],
   "unknowns":["Concurrent execution and persistent state have not been observed."]
 }

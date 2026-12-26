@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-import { date, fields, hash, list, name, readProject, requireValue } from './sources.mjs';
+import { date, fields, hash, list, name, readProject, record, requireValue } from './sources.mjs';
 
 const tuple = (...parts) => JSON.stringify(parts);
 const keyOf = (r) => tuple(r.namespace, r.kind, r.artifact_id, r.item_id);
@@ -258,23 +258,52 @@ function impact(changes, scopes, rows, dependents, issues) {
   return [...result].sort();
 }
 
-export function build(profile, base, { asOf, changes = [] }) {
+// Only proposed creations can be coalesced. Duplicate sources in the actual
+// project remain errors, even if their text happens to be identical.
+function previewAdditions(scopes, additions, issues) {
+  return list(additions).map((proposal, index) => {
+    fields(proposal, ['namespace','record']);
+    const scope = scopes.find(s => s.project.namespace === proposal.namespace);
+    requireValue(scope && scope.project.state === 'available', '作成対象の名前空間を確認してください');
+    const row = record(proposal.record, proposal.namespace, { path:'<proposal>', pointer:'/' + index });
+    const matches = scope.records.filter(e => keyOf(e.row) === keyOf(row));
+    const definition = ({source, ...data}) => data;
+    let action = 'add';
+    if (matches.length) {
+      const unique = matches.length === 1 || matches.every(e => e.fromTest && sameItem(e.row, matches[0].row));
+      action = unique && matches.some(e => isDeepStrictEqual(definition(e.row), definition(row))) ? 'reuse' : 'conflict';
+    } else if (proposal.record.title && scope.records.some(e => e.row.kind === row.kind && e.row.title === row.title)) {
+      action = 'review';
+    }
+    if (action === 'add') scope.records.push({ row });
+    if (action === 'conflict' || action === 'review')
+      issues.push({namespace:row.namespace,code:action,message:'責務と名称を確認 ' + label(row)});
+    return { index, action, key:keyOf(row) };
+  });
+}
+
+export function build(profile, base, { asOf, changes = [], additions, onScope }) {
   fields(profile, ['title','projects']);
   date(asOf);
   const issues = [];
   const scopes = list(profile.projects).map((config) => readProject(config, base, issues));
+  if (onScope) scopes.forEach(onScope);
   const projects = scopes.map((s) => s.project);
   requireValue(projects.length && new Set(projects.map((p) => p.namespace)).size === projects.length,
     '一意な名前空間のプロジェクトが必要');
-  const source_fingerprint = hash(tuple('ask.traceability/1', projects.map((p) => p.fingerprint)));
+  const preview = additions === undefined ? undefined : previewAdditions(scopes, additions, issues);
+  const sources = projects.map(p => p.fingerprint);
+  const source_fingerprint = preview ? hash(tuple('ask.traceability/preview', sources, additions))
+    : hash(tuple('ask.traceability/2', sources));
   const results = observations(scopes, source_fingerprint, asOf, issues);
   const { rows, lookup } = catalog(scopes, issues);
   const missing = new Set(projects.filter((p) => p.state !== 'available').map((p) => p.namespace));
   const { invalid, dependents, validFrom } = resolveLinks(rows, lookup, issues, asOf, missing);
   connectChecks(scopes, lookup, results, issues, validFrom);
   const targets = matrix(rows, invalid, missing, issues);
-  const report = { format_version:'1.0', title:name(profile.title ?? '要求・設計と検証の対応'), as_of:asOf,
+  const report = { format_version:'2.0', title:name(profile.title ?? '要求・設計と検証の対応'), as_of:asOf,
     projects, targets, records:rows, issues, source_fingerprint };
+  if (preview) report.additions = preview;
   if (changes.length) report.impact = impact(changes, scopes, rows, dependents, issues);
   report.fingerprint = hash(JSON.stringify(report));
   return report;

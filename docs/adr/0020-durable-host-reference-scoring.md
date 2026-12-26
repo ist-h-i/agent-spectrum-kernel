@@ -1,4 +1,4 @@
-# ADR0020: Host-owned reference scoring over the existing worker protocol
+# evaluation__reference-scoring--adr: Host-owned reference scoring over the existing worker protocol
 
 Status: Proposed
 

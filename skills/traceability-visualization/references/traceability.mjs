@@ -3,13 +3,13 @@ import { dirname, resolve } from 'node:path';
 import { parseArgs, isDeepStrictEqual } from 'node:util';
 import { build } from './matrix.mjs';
 import { html, markdown } from './report.mjs';
-import { hash, requireValue } from './sources.mjs';
+import { hash, requireValue, semanticPath } from './sources.mjs';
 
 const read = (path) => JSON.parse(readFileSync(path, 'utf8'));
 const usage = [
   'node traceability.mjs (profile.json | --adrs docs/adr)',
   '  [--as-of YYYY-MM-DD] [--format json|html|markdown] [--changed namespace:path ...]',
-  '  [--spec-index namespace] [--check saved.json] [--fail-on-required]',
+  '  [--additions proposals.json] [--spec-index namespace] [--check saved.json] [--fail-on-required]',
 ].join('\n');
 
 function specIndex(report, namespace, config) {
@@ -38,16 +38,16 @@ function specIndex(report, namespace, config) {
     });
   const generator = { command:'node traceability.mjs <profile> --spec-index ' + namespace,
     digest:hash(['sources.mjs','matrix.mjs','traceability.mjs'].map((file) =>
-      hash(readFileSync(new URL(file, import.meta.url)))).join(':')) };
+      hash(readFileSync(new URL(file, import.meta.url)))).concat(hash(readFileSync(semanticPath))).join(':')) };
   const { root, evidence, ...source_scope } = config;
-  return { format_version:'1.0', generator, source_scope,
+  return { format_version:'2.0', generator, source_scope,
     source_fingerprint:hash(JSON.stringify([generator, source_scope, report.source_fingerprint])), items };
 }
 
 function main() {
   const opt = { type:'string' }, flag = { type:'boolean' };
   const { positionals, values } = parseArgs({ allowPositionals:true, options: {
-    adrs:opt, 'as-of':opt, format:opt, changed:{ ...opt, multiple:true }, 'spec-index':opt,
+    additions:opt, adrs:opt, 'as-of':opt, format:opt, changed:{ ...opt, multiple:true }, 'spec-index':opt,
     check:opt, 'fail-on-required':flag, help:flag,
   } });
   if (values.help) return console.log(usage);
@@ -62,7 +62,14 @@ function main() {
     requireValue(ns && format === 'json' && !values.changed && !values['fail-on-required'], usage);
     for (const p of profile.projects) delete p.evidence;
   }
-  const report = build(profile, base, { asOf:values['as-of'] ?? new Date().toISOString().slice(0,10), changes:values.changed });
+  let additions;
+  if (values.additions !== undefined) {
+    requireValue(!ns && format === 'json' && positionals.length && values.check === undefined, usage);
+    additions = read(values.additions);
+    requireValue(Array.isArray(additions) && additions.length, '作成候補の配列が必要');
+  }
+  const report = build(profile, base, { additions, asOf:values['as-of'] ?? new Date().toISOString().slice(0,10), changes:values.changed });
+  if (additions && report.issues.length) process.exitCode = 1;
   if (ns && report.issues.length) {
     console.error(JSON.stringify(report.issues));
     process.exitCode = values.check === undefined ? 2 : 1;

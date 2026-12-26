@@ -4,6 +4,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { validateId, validateItem } from "./semantic-id.mjs";
 import { ADAPTER_RENDERER_METADATA } from "./adapter-runtime-inventory.mjs";
 import { APPROVAL_REQUIRED_SURFACE_IDS, OPERATING_MODES, TASK_CLASSES, findUnsupportedCapabilityClaims } from "./ask-shared.mjs";
 import { buildClaudeProjectionPlan } from "./install-claude-adapter.mjs";
@@ -275,10 +276,10 @@ const ADAPTER_RUNTIME_RENDERER_REGISTRY = Object.freeze({
   codex: Object.freeze({ ...ADAPTER_RENDERER_METADATA.codex, resolvePlan: (profile) => buildCodexProjectionPlan({ profileName: profile }) }),
 });
 const LIFECYCLE_ARTIFACT_CONTRACT_PATH = "docs/lifecycle-artifact-contract.md";
-const LIFECYCLE_ARTIFACT_FIXTURE_PATH = "docs/fixtures/lifecycle-artifact-chains.json";
+const LIFECYCLE_ARTIFACT_FIXTURE_PATH = "docs/fixtures/lifecycle-artifact-chains-v2.json";
 const WORK_PACKAGE_PLAN_FIXTURE_PATH = "docs/fixtures/issue-275-slice-1-work-package-plan.json";
 const LIFECYCLE_TRACEABILITY_CONTRACT_PATH = "docs/lifecycle-traceability-contract.md";
-const LIFECYCLE_TRACEABILITY_FIXTURE_PATH = "docs/fixtures/lifecycle-traceability-chains.json";
+const LIFECYCLE_TRACEABILITY_FIXTURE_PATH = "docs/fixtures/lifecycle-traceability-chains-v2.json";
 const TRACEABILITY_ARTIFACT_ITEM_KINDS = {
   requirement: ["decision"],
   spec: ["behavior", "acceptance"],
@@ -2736,7 +2737,38 @@ export function traceabilityRequiredOutcomeIssue(scenario) {
     : null;
 }
 
+function checkLifecycleIdentity(issues, owner, artifactId, type, itemId) {
+  try {
+    validateId(artifactId, type);
+    if (itemId !== undefined) validateItem(itemId);
+    return true;
+  } catch (error) {
+    issues.push(`${owner} violates semantic-id/1: ${error.message}`);
+    return false;
+  }
+}
+
+function checkLocalReference(issues, owner, ref) {
+  if (Object.keys(ref).some(key => !["artifact_id", "item_id", "observed_revision"].includes(key))) {
+    issues.push(`${owner} has unsupported fields in a local reference`);
+    return false;
+  }
+  return checkLifecycleIdentity(issues, owner, ref.artifact_id, undefined, ref.item_id);
+}
+
 export function inspectLifecycleScenario(scenario) {
+  const issues = inspectLifecycleStructure(scenario);
+  for (const artifact of Array.isArray(scenario.artifacts) ? scenario.artifacts : []) {
+    if (!artifact?.id) continue;
+    checkLifecycleIdentity(issues, artifact.id, artifact.id, artifact.type);
+    for (const ref of Array.isArray(artifact.upstream_refs) ? artifact.upstream_refs : []) {
+      if (ref?.artifact_id) checkLocalReference(issues, `${artifact.id} upstream_refs`, ref);
+    }
+  }
+  return issues;
+}
+
+function inspectLifecycleStructure(scenario) {
   const issues = [];
   const artifacts = Array.isArray(scenario.artifacts) ? scenario.artifacts : [];
   const seen = new Map();
@@ -2968,7 +3000,9 @@ function validateLifecycleArtifactContract(root, manifest, errors) {
           acceptance_criteria: ["The projected Work Package observes this exact artifact revision."],
         },
       }));
-      const lifecycleIssues = inspectLifecycleScenario({
+      // This projection checks field ownership and revision binding for a
+      // fixed, externally identified plan. Its original IDs are part of the plan.
+      const lifecycleIssues = inspectLifecycleStructure({
         artifacts: [...upstreamStubs, independentlyMaterialized],
       });
       const fieldNames = Object.keys(projection.fields ?? {}).sort();
@@ -3031,6 +3065,7 @@ export function inspectTraceabilityScenarioResult(scenario) {
       continue;
     }
     if (artifactById.has(artifact.id)) issues.push(`duplicate traceability artifact id ${artifact.id}`);
+    checkLifecycleIdentity(issues, artifact.id, artifact.id, artifact.type);
     if (!Object.hasOwn(TRACEABILITY_ARTIFACT_ITEM_KINDS, artifact.type)) issues.push(`${artifact.id} has unknown traceability type ${artifact.type}`);
     if (!Number.isInteger(artifact.revision) || artifact.revision < 1) issues.push(`${artifact.id} requires a positive integer revision`);
     const itemById = new Map();
@@ -3040,6 +3075,7 @@ export function inspectTraceabilityScenarioResult(scenario) {
         continue;
       }
       if (itemById.has(item.id)) issues.push(`${artifact.id} has duplicate item id ${item.id}`);
+      checkLifecycleIdentity(issues, `${artifact.id}#${item.id}`, artifact.id, artifact.type, item.id);
       if (!(TRACEABILITY_ARTIFACT_ITEM_KINDS[artifact.type] ?? []).includes(item.kind)) issues.push(`${artifact.id}#${item.id} has invalid kind ${item.kind}`);
       if (item.kind === "accepted_risk" && (!item.accepted_by || !item.accepted_stage)) {
         issues.push(`${artifact.id}#${item.id} accepted risk requires accepted_by and accepted_stage`);
@@ -3081,6 +3117,7 @@ export function inspectTraceabilityScenarioResult(scenario) {
       issues.push(`${owner} ${field} contains malformed item_id`);
       return result;
     }
+    if (!checkLocalReference(issues, `${owner} ${field}`, ref)) return result;
     result.structureValid = true;
     result.artifact = artifactById.get(ref.artifact_id) ?? null;
     if (!result.artifact) {
@@ -3189,6 +3226,7 @@ export function inspectTraceabilityScenarioResult(scenario) {
       continue;
     }
     if (claimById.has(claim.id)) issues.push(`duplicate traceability claim id ${claim.id}`);
+    checkLifecycleIdentity(issues, claim.id, claim.id, "claim");
     if (!["completion", "merge", "release"].includes(claim.type)) issues.push(`${claim.id} has invalid claim type ${claim.type}`);
     if (!["supported", "blocked", "insufficient_evidence"].includes(claim.status)) issues.push(`${claim.id} has invalid claim status ${claim.status}`);
     const subjectResolutions = inspectRefs(claim.id, "subject_refs", claim.subject_refs, { requireItem: true });

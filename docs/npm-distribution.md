@@ -44,7 +44,7 @@ Before applying a setup plan, try the bundled order example. It runs four exampl
 node ../my-ask/source/skills/traceability-visualization/references/example/demo.mjs html > ../my-ask/orders.html
 ```
 
-Open `../my-ask/orders.html` in a browser and find R-12. The client and API checks pass individually. Their integration still lacks evidence. The [guide in Japanese](../skills/traceability-visualization/references/guide.md) explains how to supply your own projects.
+Open `../my-ask/orders.html` in a browser and find `order__confirmed-total--requirement`. The client and API checks pass individually. Their integration still lacks evidence. The [guide in Japanese](../skills/traceability-visualization/references/guide.md) explains how to supply your own projects.
 
 New `daily`, `organizational` and `full` installations include this skill. Updates that preserve your selection do not add it. To opt in, specify the desired profile (for example, `--profile daily`) in the following `setup plan` command and check the plan for any skills it would remove.
 

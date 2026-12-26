@@ -1,10 +1,10 @@
-# ADR-0005: Separate Evolution evidence, proposal, decision, and lifecycle authority
+# evolution__decision-authority--adr: Separate Evolution evidence, proposal, decision, and lifecycle authority
 
 - Status: Proposed
 - Date: 2026-08-25
 - Scope: Issue #278 local governed Evolution loop
 - Related contract: `docs/evolution-loop-contract.md`
-- Composes with: ADR-0001, ADR-0003, ADR-0004
+- Composes with: verification__evidence-trust--adr, assets__registry-authority--adr, portfolio__activation--adr
 - Supersedes: None
 
 ## Context

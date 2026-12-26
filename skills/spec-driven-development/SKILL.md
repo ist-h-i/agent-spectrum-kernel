@@ -34,6 +34,8 @@ For an explicit strategy request, or a material open decision on an adopting pro
 
 ## Executable-spec method for new projects
 
+For ASK-managed specs, pair a semantic ID such as `reservation__capacity--specification` with a local item slug such as `at-capacity`. Record revisions separately. Test selectors remain owned by the runner.
+
 For an explicit method setup request, read [the setup workflow](references/executable-spec-workflow.md) first. Establish the project conventions and one representative behavior; do not invent business decisions or migrate an existing suite wholesale. This method is language-independent, developer/AI-facing, and opt-in per project. Ordinary behavior requests still use the process below.
 
 Load only the reference needed for the current step:

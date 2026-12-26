@@ -30,7 +30,7 @@ npmの更新やキャッシュ削除によって途中の評価や採用資産�
 node ../my-ask/source/skills/traceability-visualization/references/example/demo.mjs html > ../my-ask/orders.html
 ```
 
-ブラウザーで `../my-ask/orders.html` を開き、要求 R-12 を確認します。画面とAPIのテストはそれぞれ成功していますが、両者の連携は未確認です。[自分のプロジェクトでの使い方](../skills/traceability-visualization/references/guide.md)も参照してください。
+ブラウザーで `../my-ask/orders.html` を開き、要求 `order__confirmed-total--requirement` を確認します。画面とAPIのテストはそれぞれ成功していますが、両者の連携は未確認です。[自分のプロジェクトでの使い方](../skills/traceability-visualization/references/guide.md)も参照してください。
 
 新規の `daily`、`organizational`、`full` にはこのスキルが含まれます。既存の選択を維持する更新では自動追加されません。追加するには、次の `setup plan` に希望の構成（例 `--profile daily`）を明示し、既存のスキルが外れないか差分を確認してください。
 

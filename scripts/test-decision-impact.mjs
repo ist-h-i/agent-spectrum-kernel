@@ -12,6 +12,14 @@ const refs = resolve(import.meta.dirname, '../skills/traceability-visualization/
 const read = path => JSON.parse(readFileSync(path, 'utf8'));
 const schema = read(join(refs, 'schemas/decision-impact.schema.json'));
 const date = '2026-12-16';
+const ids = {
+  requirement: 'order__confirmed-total--requirement',
+  specification: 'order__confirmed-total--specification',
+  placement: 'order__price-calculation--adr-placement',
+  contract: 'order__price-calculation--contract',
+  boundary: 'order__price-calculation--architecture-constraint',
+  rounding: 'order__discount-rounding--domain-rule',
+};
 const explain = ['--explain', 'decisions/ref.json', '--as-of', date];
 const annotations = ['--annotations', 'decisions/annotations.json'];
 const change = id => ['--change', 'decisions/change-' + id + '.json'];
@@ -53,15 +61,15 @@ test('preserve five file hits, explain upstream via a consumer, keep same-ID che
   const { impact, trace } = json(...explain, '--changed', 'orders:price.md');
   assert.equal(trace.impact.length, 5);
   assert.equal(impact.coverage, 'partial');
-  assert.deepEqual(impact.entries.find(e => has(e, 'R-12')).path.map(s => [s.direction, s.via, s.to.artifact_id]),
-    [['reverse','constraint','API-04'], ['forward','upstream','R-12']]);
+  assert.deepEqual(impact.entries.find(e => has(e, ids.requirement)).path.map(s => [s.direction, s.via, s.to.artifact_id]),
+    [['reverse','constraint',ids.contract], ['forward','upstream',ids.requirement]]);
   assert.ok(impact.entries.every(e => e.action === 'inspect' && !e.decision_by));
   assert.equal(impact.entries[0].decision, 'unresolved');
-  assert.ok(impact.entries.some(e => has(e, 'C-01', 'api') && e.gaps.some(g => /旧版/.test(g))));
-  assert.ok(impact.entries.some(e => has(e, 'C-01', 'web') && !e.gaps.some(g => /旧版/.test(g))));
-  assert.ok(!impact.entries.some(e => has(e, 'DR-01')));
-  const md = ok(...explain, '--format', 'markdown');
-  for (const label of ['注文チーム', 'R-12', 'API-04', '旧版', 'integration', 'price.md', '未確認']) assert.ok(md.includes(label), label);
+  assert.ok(impact.entries.some(e => has(e, ids.boundary, 'api') && e.gaps.some(g => /旧版/.test(g))));
+  assert.ok(impact.entries.some(e => has(e, ids.boundary, 'web') && !e.gaps.some(g => /旧版/.test(g))));
+  assert.ok(!impact.entries.some(e => has(e, ids.rounding)));
+  const md = ok(...explain, '--format', 'markdown').replaceAll('\\_', '_');
+  for (const label of ['注文チーム', ids.requirement, ids.contract, '旧版', 'integration', 'price.md', '未確認']) assert.ok(md.includes(label), label);
 });
 
 test('proposals never create edges or approvals, unrelated broken anchors do not hide valid candidates', t => {
@@ -98,7 +106,7 @@ test('invalid dates, missing item, changed fingerprint, ambiguous start and opti
   assert.equal(run(...explain, ...change('design')).status, 2);
   const profile = get('projects.json');
   profile.projects[0].records.push('dup.json');
-  put('shared/dup.json', { kind:'adr', artifact_id:'ADR-07', revision:1 });
+  put('shared/dup.json', { kind:'adr', artifact_id:ids.placement, revision:1 });
   put('projects.json', profile);
   assert.equal(run(...explain).status, 2);
 });
@@ -106,8 +114,8 @@ test('invalid dates, missing item, changed fingerprint, ambiguous start and opti
 test('a missing root, stale links and cycles stay visible without following siblings or executing inputs', t => {
   const { dir, get, put, json } = fixture(t);
   const rows = get('shared/records.json');
-  const requirement = { kind:'requirement', artifact_id:'R-12', observed_revision:2 };
-  rows.push({ kind:'contract', artifact_id:'sibling', revision:1, status:'active', upstream_refs:[requirement] });
+  const requirement = { kind:'requirement', artifact_id:ids.requirement, observed_revision:2 };
+  rows.push({ kind:'contract', artifact_id:'order__tax-breakdown--contract', revision:1, status:'active', upstream_refs:[requirement] });
   rows[0].upstream_refs = [requirement];
   rows[2].constraint_refs[0].observed_revision = 7;
   put('shared/records.json', rows);
@@ -117,8 +125,8 @@ test('a missing root, stale links and cycles stay visible without following sibl
   writeFileSync(join(dir, 'web/order.mjs'), 'throw Error("never execute");');
   const { trace, impact } = json(...explain);
   for (const code of ['cycle','input','revision']) assert.ok(trace.issues.some(i => i.code === code), code);
-  assert.ok(!impact.entries.some(e => has(e, 'sibling')));
-  assert.ok(impact.entries.some(e => has(e, 'C-01','web')));
+  assert.ok(!impact.entries.some(e => has(e, 'order__tax-breakdown--contract')));
+  assert.ok(impact.entries.some(e => has(e, ids.boundary,'web')));
   assert.equal(impact.coverage, 'partial');
   assert.ok(impact.entries.length < 20);
 });
@@ -139,24 +147,24 @@ test('four deltas distinguish adopted method, public contract, observable outcom
   const result = json(...change('design'), ...annotations);
   const rows = result.impact.entries;
   const first = (entries, id, ns) => entries.find(e => has(e, id, ns));
-  assert.equal(first(rows, 'ADR-07').action, 'edit');
-  assert.equal(first(rows, 'ADR-07').decision, 'unresolved');
-  assert.equal(first(rows, 'R-12').action, 'keep');
-  assert.equal(first(rows, 'API-04').action, 'keep');
-  assert.equal(first(rows, 'C-01','web').action, 'reconsider');
-  assert.equal(first(rows, 'C-01','api').action, 'inspect');
-  assert.equal(first(rows, 'SPEC-12').action, 'keep');
+  assert.equal(first(rows, ids.placement).action, 'edit');
+  assert.equal(first(rows, ids.placement).decision, 'unresolved');
+  assert.equal(first(rows, ids.requirement).action, 'keep');
+  assert.equal(first(rows, ids.contract).action, 'keep');
+  assert.equal(first(rows, ids.boundary,'web').action, 'reconsider');
+  assert.equal(first(rows, ids.boundary,'api').action, 'inspect');
+  assert.equal(first(rows, ids.specification).action, 'keep');
   const business = json(...change('business')).impact.entries;
-  assert.equal(first(business, 'R-12').decision_by, '商品責任者');
-  assert.equal(first(business, 'SPEC-12').action, 'reconsider');
-  assert.equal(first(business, 'API-04').action, 'keep');
+  assert.equal(first(business, ids.requirement).decision_by, '商品責任者');
+  assert.equal(first(business, ids.specification).action, 'reconsider');
+  assert.equal(first(business, ids.contract).action, 'keep');
   const api = json(...change('api')).impact.entries;
-  assert.equal(first(api, 'API-04').action, 'edit');
-  assert.match(first(api, 'API-04').recheck.join(), /移行/);
+  assert.equal(first(api, ids.contract).action, 'edit');
+  assert.match(first(api, ids.contract).recheck.join(), /移行/);
   const helper = json(...change('helper')).impact.entries;
-  assert.equal(first(helper, 'C-01').action, 'keep');
-  assert.equal(first(helper, 'C-01').decision, 'no_new_decision');
-  assert.match(first(helper, 'C-01').recheck.join(), /反例/);
+  assert.equal(first(helper, ids.boundary).action, 'keep');
+  assert.equal(first(helper, ids.boundary).decision, 'no_new_decision');
+  assert.match(first(helper, ids.boundary).recheck.join(), /反例/);
   const doc = get('decisions/change-design.json');
   doc.case_id = 'anything';
   doc.deltas[0].aspect = 'implementation';
@@ -204,12 +212,12 @@ test('moved and deleted consumers are visible with both input revisions, without
   old.projects[1].root = 'oldweb';
   put('old.json', old);
   const rule = get('web/rule.json');
-  rule.artifact_id = 'replacement';
+  rule.artifact_id = 'order__display--architecture-constraint';
   put('web/rule.json',rule);
   const diff = json(...explain, '--before','old.json').comparison;
-  assert.ok(diff.removed.some(d => d.subject.namespace === 'web' && d.subject.artifact_id === 'C-01'));
-  assert.ok(diff.added.some(d => d.subject.artifact_id === 'replacement'));
-  assert.ok(diff.previous.entries.some(e => has(e,'C-01','web')));
+  assert.ok(diff.removed.some(d => d.subject.namespace === 'web' && d.subject.artifact_id === ids.boundary));
+  assert.ok(diff.added.some(d => d.subject.artifact_id === 'order__display--architecture-constraint'));
+  assert.ok(diff.previous.entries.some(e => has(e,ids.boundary,'web')));
 });
 
 test('standalone HTML treats input as text, keeps four cases, evidence paths and the existing graph', t => {
@@ -237,11 +245,11 @@ test('a removed start is historical only, with previous checks, no invented repl
   const diff = json(...args);
   assert.equal(diff.impact.coverage,'partial');
   assert.equal(diff.impact.entries[0].action,'inspect');
-  assert.ok(diff.comparison.previous.entries.some(e => has(e,'C-01','web') && e.recheck.length));
-  assert.ok(diff.comparison.removed.some(d => d.basis.artifact_id === 'ADR-07'));
-  assert.ok(!diff.trace.records.some(r => r.artifact_id === 'ADR-07'));
+  assert.ok(diff.comparison.previous.entries.some(e => has(e,ids.boundary,'web') && e.recheck.length));
+  assert.ok(diff.comparison.removed.some(d => d.basis.artifact_id === ids.placement));
+  assert.ok(!diff.trace.records.some(r => r.artifact_id === ids.placement));
   assert.match(ok(...args,'--format','markdown'), /変更前のみ/);
-  assert.match(ok(...explain,'--before','before.json','--format','html'), /ADR-07/);
+  assert.match(ok(...explain,'--before','before.json','--format','html'), /order__price-calculation--adr-placement/);
   assert.equal(run(...plan(), '--before','before.json').status,2);
 });
 
@@ -257,10 +265,10 @@ test('same source with multiple reference roles cannot make background into a bi
   put('shared/records.json', rows);
   const args = plan();
   const { impact, query_fingerprint } = json(...args);
-  const paths = impact.entries.filter(e => has(e,'C-01','web'));
+  const paths = impact.entries.filter(e => has(e,ids.boundary,'web'));
   assert.deepEqual(new Set(paths.map(e => e.path[0].via)),new Set(['constraint','upstream','context']));
   assert.equal(paths.find(e => e.path[0].via === 'context').decision,'no_new_decision');
-  const background = impact.entries.find(e => has(e,'DR-01'));
+  const background = impact.entries.find(e => has(e,ids.rounding));
   assert.equal(background.action,'inspect');
   background.assessments = [{ question:'必須か', against:background.subject, binding:'binding', necessity:'specified',
     explanation:'この文書でも同じ設計に言及している', source:locator('orders','records.json',rows[4].title) }];
@@ -273,11 +281,11 @@ test('a stale dependency on a customer contract cannot support a current decisio
   const path = join(dir,'shared/price.md');
   const initial = readFileSync(path,'utf8').replace('- Applies to: web, api','- Authority: 設計責任者');
   const rows = get('shared/records.json');
-  rows.push({kind:'contract', artifact_id:'customer', revision:2, title:'顧客が計算方法を指定する',
+  rows.push({kind:'contract', artifact_id:'order__price-calculation--contract-customer', revision:2, title:'顧客が計算方法を指定する',
     enforcement:'required', status:'active', applies_to:['web'], authority:'契約責任者'});
   put('shared/records.json',rows);
   const update = revision => writeFileSync(path,initial.replace('## Decision',
-    '- Constraint refs: '+JSON.stringify([{kind:'contract',artifact_id:'customer',observed_revision:revision}])+'\n\n## Decision'));
+    '- Constraint refs: '+JSON.stringify([{kind:'contract',artifact_id:'order__price-calculation--contract-customer',observed_revision:revision}])+'\n\n## Decision'));
   update(1);
   const uncertain = json(...plan()).impact.entries[0];
   assert.equal(uncertain.action,'inspect');
@@ -285,7 +293,7 @@ test('a stale dependency on a customer contract cannot support a current decisio
   update(2);
   const current = json(...plan()).impact.entries;
   assert.equal(current[0].decision_by,'設計責任者');
-  const contract = current.find(e => has(e,'customer'));
+  const contract = current.find(e => has(e,'order__price-calculation--contract-customer'));
   assert.equal(contract.action,'keep');
   assert.match(contract.recheck.join(' '), /契約/);
 });
@@ -293,16 +301,16 @@ test('a stale dependency on a customer contract cannot support a current decisio
 test('only a current, scoped, simultaneous conflict changes the proposal. Unknown or stale observations stay local', t => {
   const { dir, get, put, plan, json, locator } = fixture(t);
   const left = get('decisions/ref.json');
-  const right = { namespace:'orders',kind:'contract',artifact_id:'other',observed_revision:1 };
-  const condition = { namespace:'orders',kind:'domain_rule',artifact_id:'DR-01',observed_revision:1 };
+  const right = { namespace:'orders',kind:'contract',artifact_id:'order__price-calculation--contract-conflicting',observed_revision:1 };
+  const condition = { namespace:'orders',kind:'domain_rule',artifact_id:ids.rounding,observed_revision:1 };
   const path = join(dir,'shared/price.md');
-  const marker = '[conflicts_with orders/contract/other@1]';
+  const marker = '[conflicts_with orders/contract/order__price-calculation--contract-conflicting@1]';
   writeFileSync(path,readFileSync(path,'utf8').replace('## Decision',
     '- Related spec refs: '+JSON.stringify([right])+'\n\n## Decision')+marker+'\n');
   const records = get('shared/records.json');
-  records.push({kind:'contract',artifact_id:'other',revision:1,status:'active',applies_to:['web'],effective_until:'2026-12-17'});
+  records.push({kind:'contract',artifact_id:'order__price-calculation--contract-conflicting',revision:1,status:'active',applies_to:['web'],effective_until:'2026-12-17'});
   put('shared/records.json',records);
-  const notes = {contract:'ask.decision-annotations@0.1.0',annotations:[{
+  const notes = {contract:'ask.decision-annotations@0.2.0',annotations:[{
     subject:left,basis:right,via:'related',standing:'recorded',meaning:'conflicts_with',
     source:locator('orders','price.md',marker),when_all:[condition],
   }]};
@@ -321,7 +329,7 @@ test('only a current, scoped, simultaneous conflict changes the proposal. Unknow
   const stale = assess();
   assert.equal(stale.annotations[0].applicability,'unknown');
   assert.ok(stale.impact.gaps.some(g => /観測/.test(g)));
-  assert.ok(stale.impact.entries.some(e => has(e,'R-12')));
+  assert.ok(stale.impact.entries.some(e => has(e,ids.requirement)));
 });
 
 test('compare annotation adoption, expiry and unaffected links without elevating candidates', t => {
@@ -332,7 +340,7 @@ test('compare annotation adoption, expiry and unaffected links without elevating
   put('before.json', profile);
   const notes = get('decisions/annotations.json');
   const rule = get('web/rule.json');
-  rule.note = '[governed_by orders/adr/ADR-07@1]';
+  rule.note = `[governed_by orders/adr/${ids.placement}@1]`;
   put('web/rule.json',rule);
   const args = [...explain,'--before','before.json','--before-annotations','decisions/annotations.json'];
   const stale = json(...args,...annotations);
@@ -357,9 +365,9 @@ test('an expiring reason leaves other bases visible. An alternative alone never 
   const rule = get('web/rule.json');
   const adr = get('decisions/ref.json');
   const subject = get('decisions/change-helper.json').deltas[0].subject;
-  const basis = { namespace:'orders',kind:'contract',artifact_id:'API-04',observed_revision:1 };
+  const basis = { namespace:'orders',kind:'contract',artifact_id:ids.contract,observed_revision:1 };
   rule.upstream_refs = [basis];
-  const alternatives = ['alternate-a','alternate-b'].map(artifact_id => ({ ...basis,artifact_id }));
+  const alternatives = ['order__line-items--contract','order__summary--contract'].map(artifact_id => ({ ...basis,artifact_id }));
   rule.related_spec_refs = alternatives;
   rule.note = alternatives.map(a => '[alternative_to orders/contract/'+a.artifact_id+'@1]').join(' ');
   put('web/rule.json',rule);
@@ -369,12 +377,12 @@ test('an expiring reason leaves other bases visible. An alternative alone never 
   put('shared/records.json',rows);
   const notes = alternatives.map((basis,i) => ({ subject,basis,via:'related',meaning:'alternative_to',standing:'recorded',
     source:locator('web','rule.json',rule.note.split('] ')[i].replace(/\]$/u,'')+']') }));
-  put('notes.json',{contract:'ask.decision-annotations@0.1.0',annotations:notes});
+  put('notes.json',{contract:'ask.decision-annotations@0.2.0',annotations:notes});
   const args = [...plan({subject:adr,operation:'remove'}),'--annotations','notes.json'];
   const {impact,query_fingerprint} = json(...args);
-  assert.ok(impact.entries.some(e => has(e,'API-04') && e.action === 'keep'));
+  assert.ok(impact.entries.some(e => has(e,ids.contract) && e.action === 'keep'));
   assert.equal(impact.entries.filter(e => /代替案/.test(e.reason) && e.action === 'inspect').length,2);
-  const target = impact.entries.find(e => has(e,'C-01','web'));
+  const target = impact.entries.find(e => has(e,ids.boundary,'web'));
   assert.notEqual(target.action,'retire_candidate');
   target.action = 'retire_candidate';
   put('review.json',{impact,query_fingerprint});
@@ -384,16 +392,16 @@ test('an expiring reason leaves other bases visible. An alternative alone never 
 test('a conditional dependency cannot authorize its downstream consumer while evidence is missing or excluded', t => {
   const { get, put, plan, json, locator } = fixture(t);
   const rule = get('web/rule.json');
-  rule.note = '[governed_by orders/adr/ADR-07@1]';
+  rule.note = `[governed_by orders/adr/${ids.placement}@1]`;
   put('web/rule.json',rule);
   const subject = get('decisions/change-helper.json').deltas[0].subject;
   const records = get('shared/records.json');
-  records.push({kind:'implementation_constraint', artifact_id:'render', status:'accepted', revision:1, applies_to:['web'],
+  records.push({kind:'implementation_constraint', artifact_id:'order__display--implementation-constraint', status:'accepted', revision:1, applies_to:['web'],
     authority:'表示責任者', constraint_refs:[subject]});
   put('shared/records.json',records);
   const basis = get('decisions/ref.json');
-  const condition = {namespace:'orders',kind:'domain_rule',artifact_id:'DR-01',observed_revision:1};
-  const notes = {contract:'ask.decision-annotations@0.1.0', annotations:[{
+  const condition = {namespace:'orders',kind:'domain_rule',artifact_id:ids.rounding,observed_revision:1};
+  const notes = {contract:'ask.decision-annotations@0.2.0', annotations:[{
     subject, basis, via:'constraint', standing:'recorded', meaning:'governed_by', when_all:[condition],
     source:locator('web','rule.json',rule.note),
   }]};
@@ -401,10 +409,10 @@ test('a conditional dependency cannot authorize its downstream consumer while ev
     if (fact !== undefined) notes.observations = [{subject:condition,applies:fact,source:locator('orders','records.json',records[4].title)}];
     put('notes.json',notes);
     const entries = json(...plan(),'--annotations','notes.json').impact.entries;
-    const consumer = entries.find(e => has(e,'render'));
+    const consumer = entries.find(e => has(e,'order__display--implementation-constraint'));
     assert.equal(consumer.action,fact ? 'reconsider' : 'inspect');
     assert.equal(consumer.decision_by, fact ? '表示責任者' : undefined);
-    assert.equal(entries.find(e => has(e,'API-04')).action,'keep');
+    assert.equal(entries.find(e => has(e,ids.contract)).action,'keep');
   }
 });
 
@@ -412,12 +420,12 @@ test('explicit retirement evidence can only suggest retirement for a detached su
   const { dir, get, put, json, plan, locator, run } = fixture(t);
   const checks = ['basis','consumers','compatibility','retention','migration'];
   const notes = checks.map(c => '[clear ' + c + ']');
-  const doc = { kind:'adr', artifact_id:'ADR-99',revision:1,status:'accepted',authority:'設計者',note:notes.join(' ') };
+  const doc = { kind:'adr', artifact_id:'order__historical-pricing--adr',revision:1,status:'accepted',authority:'設計者',note:notes.join(' ') };
   const profile = get('projects.json');
   profile.projects = [{ namespace:'orders',root:'shared',records:['isolated.json'] }];
   put('projects.json',profile);
   put('shared/isolated.json',doc);
-  const args = plan({ operation:'remove', subject:{...get('decisions/ref.json'),artifact_id:'ADR-99'}, targets:undefined });
+  const args = plan({ operation:'remove', subject:{...get('decisions/ref.json'),artifact_id:'order__historical-pricing--adr'}, targets:undefined });
   const { query_fingerprint, impact } = json(...args);
   impact.entries[0].action = 'retire_candidate';
   const retirement = checks.map((check,i) => ({ check, source:locator('orders','isolated.json',notes[i]) }));
@@ -458,7 +466,7 @@ test('compare sourced interpretations of a single method across bases without gr
   const args = [...change('design'), ...change('business'), ...annotations];
   const [design,business] = JSON.parse(ok(...args)).cases;
   const first = design.impact.entries[0];
-  const requirement = design.impact.entries.find(e => has(e,'R-12'));
+  const requirement = design.impact.entries.find(e => has(e,ids.requirement));
   const source = get('decisions/annotations.json').annotations[1].source;
   const question = '金額計算をAPIに集約する必要があるか';
   first.assessments = [

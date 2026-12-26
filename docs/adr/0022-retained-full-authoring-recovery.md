@@ -1,15 +1,15 @@
-# ADR-0022: Recover a closed Full authoring answer without model replay
+# authoring__answer-recovery--adr: Recover a closed Full authoring answer without model replay
 
 - Date: 2026-11-07
 - Status: Proposed
-- Extends: ADR-0019
+- Extends: evaluation__preparation-recovery--adr
 - Supersedes: None
 
 ## Context
 
 Full authoring can complete before trusted source generation fails. Clearing a
 consumed journal risks duplicate model work; repeating authoring wastes a valid
-answer and changes the candidate. ADR-0019's existing model-free native failure
+answer and changes the candidate. evaluation__preparation-recovery--adr's existing model-free native failure
 port deliberately excludes this situation.
 
 ## Decision

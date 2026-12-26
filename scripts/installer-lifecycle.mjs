@@ -42,6 +42,7 @@ export const CORE_IMMUTABLE_CONTRACT_ASSETS = Object.freeze([
 ]);
 export const CORE_IMMUTABLE_RUNTIME_ASSETS = Object.freeze([
   "scripts/json-schema-validation.mjs",
+  "scripts/semantic-id.mjs",
   "scripts/skill-effectiveness-outcome.mjs",
 ]);
 export const CORE_OWNED_IMMUTABLE_ASSETS = Object.freeze([

@@ -1,4 +1,4 @@
-# ADR 0027: Common evaluation catalog and protected reveal assets
+# evaluation__task-catalog--adr: Common evaluation catalog and protected reveal assets
 
 Date: 2026-11-20
 

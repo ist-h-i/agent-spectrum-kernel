@@ -42,7 +42,7 @@ Implementation Contract:
 
 - Artifact: `practical-quality-observations-implementation@1`.
 - Upstream: requested executable quality-preserving Eval plan; Q01..Q06;
-  ADR-0016/0018/0019; existing practical grader/provider receipts and retry ledger.
+  evaluation__instruction-environment--adr, evaluation__codex-evidence--adr, evaluation__preparation-recovery--adr; existing practical grader/provider receipts and retry ledger.
 - Boundary: typed optional observations, worker interpretation, report/feedback,
   recovery diagnostics and affected source pins. No owner/provider permission.
 - Verification: worker-level synthetic grading, invalid artifacts/summary and

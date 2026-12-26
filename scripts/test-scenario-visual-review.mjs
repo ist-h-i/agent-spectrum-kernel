@@ -176,7 +176,7 @@ test("reordering preserves the focused acceptance item; empty or wrongly bound g
   assert.equal(focused.status, 0, focused.output);
   assert.deepEqual(focused.ids, ["at-capacity"]);
   const empty = fixture(t);
-  empty.wrap("reservation.cases.mjs", 'export const cases = original.cases.filter(c => c.item_id !== "AC-AT-CAPACITY");');
+  empty.wrap("reservation.cases.mjs", 'export const cases = original.cases.filter(c => c.item_id !== "at-capacity");');
   assert.notEqual(targetedReservation(empty).status, 0);
 });
 
@@ -185,7 +185,7 @@ test("a changed item binding needs attention even when inputs and asserted value
   const oldSource = fixture(t);
   oldSource.wrap("reservation.cases.mjs", `export const spec = { ...original.spec, revision: 1 };
     export const cases = original.cases.map(entry => entry.id === "at-capacity"
-      ? { ...entry, item_id: "AC-FORMER-RESERVATION-RULE" } : entry);`);
+      ? { ...entry, item_id: "former-reservation-rule" } : entry);`);
   const oldSnapshot = spawnSync(process.execPath, ["--input-type=module", "-e",
     'import {makeSnapshot} from "./scenario-review.mjs"; console.log(JSON.stringify(makeSnapshot()));'
   ], { cwd: oldSource.directory, encoding: "utf8" });
@@ -194,8 +194,8 @@ test("a changed item binding needs attention even when inputs and asserted value
   const report = reviewFixture(f, previous);
   const at = caseOf(report, "at-capacity");
   assert.equal(report.execution.exit_code, 0);
-  assert.equal(at.item_id, "AC-FORMER-RESERVATION-RULE");
-  assert.equal(at.current_item_id, "AC-AT-CAPACITY");
+  assert.equal(at.item_id, "former-reservation-rule");
+  assert.equal(at.current_item_id, "at-capacity");
   assert.ok(report.source_drift.includes("reservation.cases.mjs") && report.revision_drift);
   assert.equal(at.item_drift, true);
   assert.equal(at.needs_attention, true);

@@ -4,7 +4,7 @@
   "title": "ASK architecture model",
   "x-ask-contract": {
     "id": "ask.architecture-model",
-    "version": "1.0.0"
+    "version": "2.0.0"
   },
   "type": "object",
   "additionalProperties": false,
@@ -25,7 +25,7 @@
   ],
   "properties": {
     "contract": {
-      "const": "ask.architecture-model@1.0.0"
+      "const": "ask.architecture-model@2.0.0"
     },
     "project": {
       "type": "string",
@@ -117,6 +117,11 @@
     }
   },
   "$defs": {
+    "semanticId": {
+      "type": "string",
+      "maxLength": 96,
+      "pattern": "^[a-z][a-z0-9]*(?:-[a-z][a-z0-9]*)*__[a-z][a-z0-9]*(?:-[a-z][a-z0-9]*)*--[a-z][a-z0-9]*(?:-[a-z][a-z0-9]*)*$"
+    },
     "scope": {
       "type": "object",
       "additionalProperties": false,
@@ -128,8 +133,7 @@
       ],
       "properties": {
         "id": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+          "$ref": "#/$defs/semanticId"
         },
         "include": {
           "type": "array",
@@ -292,12 +296,12 @@
           ],
           "properties": {
             "artifact_id": {
-              "type": "string",
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+              "$ref": "#/$defs/semanticId"
             },
             "item_id": {
               "type": "string",
-              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+              "maxLength": 96,
+              "pattern": "^[a-z][a-z0-9]*(?:-[a-z][a-z0-9]*)*$"
             },
             "observed_revision": {
               "type": "integer",
@@ -321,12 +325,10 @@
       ],
       "properties": {
         "id": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+          "$ref": "#/$defs/semanticId"
         },
         "scope": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+          "$ref": "#/$defs/semanticId"
         },
         "kind": {
           "enum": [
@@ -375,8 +377,7 @@
       ],
       "properties": {
         "id": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+          "$ref": "#/$defs/semanticId"
         },
         "type": {
           "enum": [
@@ -397,12 +398,10 @@
           "maxLength": 600
         },
         "claim": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+          "$ref": "#/$defs/semanticId"
         },
         "parent": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+          "$ref": "#/$defs/semanticId"
         },
         "technology": {
           "type": "string",
@@ -462,16 +461,13 @@
       ],
       "properties": {
         "id": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+          "$ref": "#/$defs/semanticId"
         },
         "from": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+          "$ref": "#/$defs/semanticId"
         },
         "to": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+          "$ref": "#/$defs/semanticId"
         },
         "kind": {
           "enum": [
@@ -493,8 +489,7 @@
           "maxLength": 600
         },
         "claim": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+          "$ref": "#/$defs/semanticId"
         }
       }
     },
@@ -511,8 +506,7 @@
       ],
       "properties": {
         "id": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+          "$ref": "#/$defs/semanticId"
         },
         "title": {
           "type": "string",
@@ -527,8 +521,7 @@
         "path": {
           "type": "array",
           "items": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+            "$ref": "#/$defs/semanticId"
           },
           "minItems": 1,
           "uniqueItems": true
@@ -539,8 +532,7 @@
           "maxLength": 600
         },
         "claim": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+          "$ref": "#/$defs/semanticId"
         },
         "condition": {
           "type": "string",
@@ -565,12 +557,10 @@
       ],
       "properties": {
         "id": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+          "$ref": "#/$defs/semanticId"
         },
         "scenario": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+          "$ref": "#/$defs/semanticId"
         },
         "owner": {
           "type": "string",
@@ -583,25 +573,21 @@
           "maxLength": 600
         },
         "intended": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+          "$ref": "#/$defs/semanticId"
         },
         "actual": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+          "$ref": "#/$defs/semanticId"
         },
         "proposed": {
           "type": "array",
           "items": {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+            "$ref": "#/$defs/semanticId"
           },
           "minItems": 1,
           "uniqueItems": true
         },
         "execution": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$"
+          "$ref": "#/$defs/semanticId"
         },
         "gap": {
           "enum": [

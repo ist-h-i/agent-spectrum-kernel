@@ -58,6 +58,7 @@ test('architecture, documentation and traceability routes follow selection witho
         assert.ok((plan.skills ?? plan.selectedSkills).includes(skill));
       }
       assert.ok(plan.requiredAssets.includes('schemas/architecture-model.schema.json'));
+      assert.ok(plan.requiredAssets.includes('scripts/semantic-id.mjs'));
       for (const path of [
         'architecture-modeling/references/architecture-model.mjs',
         'engineering-documentation-generation/references/diagram-selection.md',
@@ -72,6 +73,11 @@ test('architecture, documentation and traceability routes follow selection witho
           path
         );
       }
+    }
+    for (const only of ['architecture-modeling', 'traceability-visualization']) {
+      const plan = build({ profileName: 'daily', skills: [...oldDaily, only] });
+      assert.ok(plan.requiredAssets.includes('scripts/semantic-id.mjs'));
+      assert.deepEqual(plan.selectedSkills ?? plan.skills, [...oldDaily, only].sort());
     }
     for (const selected of [oldDaily, [...oldDaily, understandingSkills[1]]]) {
       const plan = build({ profileName: 'daily', skills: selected });
@@ -143,7 +149,7 @@ test('an implicit refresh preserves pre-model selections, explicit pack expansio
     writeFileSync(resolve(example, 'requirements'), 'Do not overbook.');
     writeFileSync(
       resolve(example, 'spec.json'),
-      JSON.stringify({ artifact_id: 'SEAT', revision: 2, items: [{ item_id: 'LAST', status: 'accepted' }] })
+      JSON.stringify({ artifact_id: 'reservation__last-seat--specification', revision: 2, items: [{ item_id: 'no-overbooking', status: 'accepted' }] })
     );
     for (const args of [
       ['init', '-q'],
@@ -183,7 +189,7 @@ test('an implicit refresh preserves pre-model selections, explicit pack expansio
       '--explain', resolve(trace, 'example/decisions/ref.json'), '--as-of', '2026-12-16',
     ], { cwd: example, encoding: 'utf8' });
     assert.equal(decision.status, 0, decision.stderr);
-    assert.ok(JSON.parse(decision.stdout).impact.entries.some(e => e.subject.artifact_id === 'R-12'));
+    assert.ok(JSON.parse(decision.stdout).impact.entries.some(e => e.subject.artifact_id === 'order__confirmed-total--requirement'));
     const compare = spawnSync(process.execPath, [
       resolve(trace, 'decision-impact.mjs'), resolve(trace, 'example/projects.json'),
       '--annotations', resolve(trace, 'example/decisions/annotations.json'),

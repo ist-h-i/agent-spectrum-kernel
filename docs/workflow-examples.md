@@ -119,25 +119,25 @@ test-first-verification for evidence
 Expected output before implementation:
 
 ```text
-Requirement Contract REQ-CSV (when business decisions are not already stable):
+Requirement Contract tasks__csv-export--requirement (when business decisions are not already stable):
 - owns business actor/object/outcome and policy boundaries
 
-Spec SPEC-CSV:
-- upstream refs: REQ-CSV
+Spec tasks__csv-export--specification:
+- upstream refs: tasks__csv-export--requirement
 - observable behavior delta
 - acceptance criteria
 
-Work Package WP-CSV:
-- upstream refs: REQ-CSV, SPEC-CSV
+Work Package tasks__csv-export--work-package:
+- upstream refs: tasks__csv-export--requirement, tasks__csv-export--specification
 - allowed/forbidden scope
 - ordered tasks, dependencies, stop conditions, expected evidence
 
 Selected proof:
 - use Compact Proof only when all localized eligibility facts are evidenced and no formal trigger exists
-- otherwise use Formal Verification Contract VER-CSV with stable obligations
+- otherwise use Formal Verification Contract tasks__csv-export--verification with stable obligations
 
-Implementation Contract IMPL-CSV:
-- upstream refs: WP-CSV and the selected proof artifact
+Implementation Contract tasks__csv-export--implementation-record:
+- upstream refs: tasks__csv-export--work-package and the selected proof artifact
 - implementation-only decisions
 - actual change boundary, evidence refs, limitations, handoff state
 ```
@@ -208,49 +208,49 @@ Canonical behavior:
 - Changed assumption: record target ref, field, previous/new value, reason, and decision evidence.
 - Contradictory: stop and report conflicts; do not silently select one upstream value.
 
-Executable fixtures live in `docs/fixtures/lifecycle-artifact-chains.json`.
+Executable fixtures live in `docs/fixtures/lifecycle-artifact-chains-v2.json`.
 
 ## 4.2 Implementation-to-review trace
 
 Use traceability only for the merge claim that needs it:
 
 ```text
-SPEC-CSV@1#AC-ESCAPE
-  -> VER-CSV@1#OBL-ESCAPE
-  -> EVID-CSV@1#TEST-ESCAPE
+tasks__csv-export--specification@1#escape-commas
+  -> tasks__csv-export--verification@1#verify-escaping
+  -> tasks__csv-export--evidence@1#escape-commas
 
-IMPL-CSV@1#CHANGE-EXPORT
-  -> REV-CSV@1
-  -> CLAIM-MERGE-CSV
-     subjects: IMPL-CSV@1#CHANGE-EXPORT
-     evidence: EVID-CSV@1#TEST-ESCAPE
+tasks__csv-export--implementation-record@1#format-csv
+  -> tasks__csv-export--review@1
+  -> tasks__csv-export--claim-merge
+     subjects: tasks__csv-export--implementation-record@1#format-csv
+     evidence: tasks__csv-export--evidence@1#escape-commas
      applicable: implementation, review
-     required: IMPL-CSV@1#CHANGE-EXPORT, REV-CSV@1#DECISION-APPROVE
+     required: tasks__csv-export--implementation-record@1#format-csv, tasks__csv-export--review@1#approve-export
      status: supported
 ```
 
-The Review record references the acceptance, change, and evidence; it does not copy their prose. If `SPEC-CSV` advances to revision 2, the revision-1 merge claim becomes stale until reviewed again.
+The Review record references the acceptance, change, and evidence; it does not copy their prose. If `tasks__csv-export--specification` advances to revision 2, the revision-1 merge claim becomes stale until reviewed again.
 
 ## 4.3 Review-to-release trace
 
 ```text
-REV-REL@2#RISK-MANUAL-ROLLBACK
+tasks__export-release--review@2#manual-rollback
   accepted_by: release owner
   accepted_stage: review
 
-REL-001@1
-  checks: CHECK-CI, APPROVAL-OWNER, ROLLBACK-PLAN
-  -> CLAIM-RELEASE-001
-     evidence: EVID-REL@1#CI-PASS
-     accepted risk: REV-REL@2#RISK-MANUAL-ROLLBACK
+tasks__export-release--release-readiness@1
+  checks: report, owner-approval, rollback-plan
+  -> tasks__export-release--claim
+     evidence: tasks__export-release--evidence@1#ci-pass
+     accepted risk: tasks__export-release--review@2#manual-rollback
      applicable: acceptance, verification, review, approval, rollback
      required: exact current item ref for each applicable type
      status: supported
 ```
 
-`EVID-REL@1#CI-PASS` must reference, directly or transitively through current `upstream_refs`, the exact acceptance and verification items it supports. Co-locating disconnected refs in `CLAIM-RELEASE-001` is invalid.
+`tasks__export-release--evidence@1#ci-pass` must reference, directly or transitively through current `upstream_refs`, the exact acceptance and verification items it supports. Co-locating disconnected refs in `tasks__export-release--claim` is invalid.
 
-When an Evidence artifact contains multiple evidence items, each item owns its support edges. `TEST-PAYMENT` cannot inherit `TEST-EXPORT` mappings merely because both live in one artifact. Completion, merge, and release subjects must also match their claim-type contract and connect to the required refs.
+When an Evidence artifact contains multiple evidence items, each item owns its support edges. `payment` cannot inherit `export` mappings merely because both live in one artifact. Completion, merge, and release subjects must also match their claim-type contract and connect to the required refs.
 
 Every required review item, blocker, and accepted risk connects to the claim subject; an implementation subject matching only its implementation required ref is insufficient. Reference identity uses a structured tuple, so `@` or `#` inside IDs cannot create key collisions.
 
@@ -258,12 +258,12 @@ A release claim with missing evidence emits one structured record per gap:
 
 ```text
 gap_type: approval
-required_by_claim: CLAIM-RELEASE-001
-missing_item_ref: REL-001@1#APPROVAL-OWNER
+required_by_claim: tasks__export-release--claim
+missing_item_ref: tasks__export-release--release-readiness@1#owner-approval
 stage: release
 ```
 
-The five release types remain distinct: acceptance, verification, review, approval, and rollback. A partial chain without a claim is valid; adding a claim activates only its explicitly applicable types. A trivial exemption requires observed scope/claim/gate facts and never bypasses approval, rollback, or a required gate. See `docs/lifecycle-traceability-contract.md` and `docs/fixtures/lifecycle-traceability-chains.json`.
+The five release types remain distinct: acceptance, verification, review, approval, and rollback. A partial chain without a claim is valid; adding a claim activates only its explicitly applicable types. A trivial exemption requires observed scope/claim/gate facts and never bypasses approval, rollback, or a required gate. See `docs/lifecycle-traceability-contract.md` and `docs/fixtures/lifecycle-traceability-chains-v2.json`.
 
 ## 5. Design review / “grill me”
 

@@ -82,7 +82,7 @@ this contract and the existing adoption-apply resource paragraph. Tests may crea
 sparse owned temporary files; remove only those newly owned artificial resources.
 No dependencies. ADR assessment: no new ADR needed; reversible workload policy
 and unchanged persistence/authority/data shape are recorded here and in adoption
-contract. Revisit ADR0014 if protection/ownership/authority semantics change.
+contract. Revisit prompts__personal-application--adr if protection/ownership/authority semantics change.
 
 Ordered work: retain failing pre-change scale check; implement streaming metadata
 preflight and unchanged semantic binding; run focused/adversarial + existing unit

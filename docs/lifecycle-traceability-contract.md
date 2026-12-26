@@ -27,19 +27,21 @@ turned into an exemption.
 
 ## Stable reference model
 
-Every reference points to an artifact and, when the claim needs item-level precision, a stable item inside it:
+Use the `semantic-id/1` rules in `docs/lifecycle-artifact-contract.md` for each ASK-managed `artifact_id`. An `item_id` is a local slug such as `escape-commas` (at most 96 characters, using the same word rules). Two artifacts can each own an item with the same slug. Keep the item kind in its own field. External evidence locators and runner selectors retain their native syntax.
+
+Every reference points to an artifact and, when the claim needs item-level precision, a stable item inside it. For display, write the observed revision after `@` and the local item after `#`.
 
 ```text
-artifact reference: ARTIFACT-ID@observed-revision
-item reference: ARTIFACT-ID@observed-revision#ITEM-ID
+tasks__csv-export--specification@2
+tasks__csv-export--specification@2#escape-commas
 ```
 
 The portable structured form is:
 
 ```json
 {
-  "artifact_id": "SPEC-CSV",
-  "item_id": "AC-ESCAPE-COMMAS",
+  "artifact_id": "tasks__csv-export--specification",
+  "item_id": "escape-commas",
   "observed_revision": 2
 }
 ```
@@ -91,7 +93,7 @@ alternate evidence store.
 
 ## Claim record
 
-A claim is a small mapping record, not another lifecycle artifact:
+Use a unique `semantic-id/1` ID of kind `claim` for the mapping, for example `tasks__csv-export--claim-merge`. Keep the claim type and status in the fields below. Reference an earlier claim by its full ID when superseding it.
 
 ```text
 Claim:
@@ -166,4 +168,4 @@ A partial chain with no claim is valid. Adding a claim activates only that claim
 
 The chain may live in Markdown, JSON, YAML, issue text, or adapter output as long as IDs, revisions, refs, claim status, and deltas preserve these semantics. Resolution is local and deterministic: collect the files supplied to the task, resolve IDs and revisions, and report missing, stale, or contradictory refs. No central server, workflow database, network call, or issue-tracker replacement is required.
 
-Executable examples and negative cases live in `docs/fixtures/lifecycle-traceability-chains.json`.
+Executable examples and negative cases live in `docs/fixtures/lifecycle-traceability-chains-v2.json`.

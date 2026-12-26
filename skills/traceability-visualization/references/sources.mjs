@@ -1,7 +1,15 @@
 // Local projections only. Never import, evaluate or run a source file.
 import { createHash } from 'node:crypto';
 import { lstatSync, readdirSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const parent = resolve(import.meta.dirname, '../../..');
+export const core = ['.agents', '.claude'].includes(basename(parent)) ? dirname(parent) : parent;
+export const semanticPath = resolve(core, 'scripts/semantic-id.mjs');
+const { traceKinds:kinds, validateId, validateItem, parseId } = await import(pathToFileURL(semanticPath));
+export { parseId, validateId, validateItem, kinds };
+const { validateJsonSchema } = await import(pathToFileURL(resolve(core, 'scripts/json-schema-validation.mjs')));
 
 export const hash = (data) => createHash('sha256').update(data).digest('hex');
 export function requireValue(condition, message) {
@@ -30,8 +38,6 @@ export function fields(obj, allowed) {
   requireValue(obj && typeof obj === 'object' && !Array.isArray(obj), 'オブジェクトが必要');
   for (const field of Object.keys(obj)) requireValue(allowed.includes(field), '未対応の項目 ' + field);
 }
-const kinds = ['user_order', 'requirement', 'specification', 'adr', 'domain_rule',
-  'architecture_constraint', 'implementation_constraint', 'contract'];
 const vocab = {
   kind: kinds, priority: ['P0','P1','P2','P3'], criticality: ['critical','high','medium','low'],
   enforcement: ['required','advisory','informational'],
@@ -50,18 +56,18 @@ export function reference(raw, ns) {
   const ref = { namespace: ns, ...raw };
   fields(ref, refKeys);
   name(ref.namespace);
-  name(ref.artifact_id);
-  if (ref.item_id !== undefined) name(ref.item_id);
+  validateId(ref.artifact_id, ref.kind);
+  if (ref.item_id !== undefined) validateItem(ref.item_id);
   if (ref.kind !== undefined) requireValue(kinds.includes(ref.kind), '不明な参照種別');
   if (ref.observed_revision !== undefined) revision(ref.observed_revision);
   return ref;
 }
 
-function record(raw, namespace, source) {
+export function record(raw, namespace, source) {
   fields(raw, ['artifact_id','item_id','revision','applies_to',...Object.keys(vocab),...dates,...labels,...Object.keys(relations)]);
-  const data = { namespace, kind: raw.kind, artifact_id: name(raw.artifact_id) };
+  const data = { namespace, kind: raw.kind, artifact_id: validateId(raw.artifact_id, raw.kind) };
   requireValue(kinds.includes(raw.kind), '種別が未指定または不明');
-  if (raw.item_id !== undefined) data.item_id = name(raw.item_id);
+  if (raw.item_id !== undefined) data.item_id = validateItem(raw.item_id);
   if (raw.revision !== undefined) data.revision = revision(raw.revision);
   for (const field of labels) if (raw[field] !== undefined) data[field] = name(raw[field]);
   for (const [field, choices] of Object.entries(vocab)) {
@@ -83,9 +89,11 @@ function record(raw, namespace, source) {
 // without an explicit decision is never promoted into a decision date.
 function readAdr(text) {
   const lines = text.split(/\r?\n/u);
-  const line = lines.findIndex((s) => /^#\s+ADR[- ]?\d+\s*:/iu.test(s));
-  requireValue(line >= 0, 'ADRの見出しを解決できない');
-  const [, artifact_id, title] = lines[line].match(/^#\s+(ADR[- ]?\d+)\s*:\s*(.+)$/iu);
+  const line = lines.findIndex(s => /^#\s/u.test(s));
+  const heading = lines[line]?.match(/^#\s+(\S+)\s*:\s*(.+)$/u);
+  requireValue(heading, 'ADRの見出しを解決できない');
+  const [, artifact_id, title] = heading;
+  validateId(artifact_id, 'adr');
   const raw = { kind: 'adr', artifact_id, title: title.trim() };
   const header = lines.slice(line + 1).join('\n').split(/^#/mu, 1)[0];
   const info = [];
@@ -115,8 +123,8 @@ function readAdr(text) {
     else if (['supersedes','extends','upstream'].includes(key) && !/^none\.?$/iu.test(value)) {
       // Free-form prose and shorthand ranges remain visible, never guessed.
       const refs = value.split(/\s*,\s*/u);
-      if (refs.every((id) => /^ADR[- ]?\d+$/iu.test(id))) {
-        raw[field] = refs.map((id) => ({ kind:'adr', artifact_id:id }));
+      if (refs.every(id => /^\S+$/u.test(id))) {
+        raw[field] = refs.map(id => ({ kind:'adr', artifact_id:validateId(id, 'adr') }));
       } else info.push(match[0]);
     } else if (key === 'scope') info.push('Scope: ' + value);
     else if (!['supersedes','extends','upstream'].includes(key)) raw[key] = value;
@@ -194,7 +202,7 @@ function readTests(text, path, namespace, add, checks, issue) {
       if (hit[1] === 'spec') {
         requireValue(raw.artifact_type === 'spec', '不明な @spec');
         const { artifact_type, context_ref, ...metadata } = raw;
-        name(metadata.artifact_id);
+        validateId(metadata.artifact_id, 'spec');
         revision(metadata.revision);
         if (context_ref !== undefined) metadata.note = [metadata.note, name(context_ref)].filter(Boolean).join(' · ');
         spec = metadata;
@@ -273,21 +281,34 @@ export function readProject(config, base, issues) {
       }
     } else if (role === 'models') {
       const model = JSON.parse(text);
-      requireValue(model.contract === 'ask.architecture-model@1.0.0', '未対応の構造モデル');
-      let count = 0;
-      for (const claim of list(model.claims)) for (const s of list(claim.sources)) {
-        if (s.role !== 'spec' || !s.spec_ref) continue;
-        const ref = reference({ ...s.spec_ref, kind:'specification' }, namespace);
-        const elements = list(model.elements).filter((e) => e.claim === claim.id).map((e) => name(e.id));
-        contexts.push({ path, ref, claim:name(claim.id), elements });
-        count++;
+      const errors = validateJsonSchema(model, { schemaPath:resolve(core, 'schemas/architecture-model.schema.json') });
+      requireValue(!errors.length, '構造モデルの形式が不正');
+      const claims = new Map(model.claims.map(c => [validateId(c.id, 'claim'), []]));
+      const ids = new Set();
+      requireValue(claims.size === model.claims.length, '構造モデルの主張が重複');
+      for (const e of model.elements) {
+        requireValue(!ids.has(e.id) && claims.has(e.claim), '要素の重複または不明な主張');
+        ids.add(validateId(e.id, e.type));
+        claims.get(e.claim).push(e.id);
       }
-      if (!count) issues.push({ code:'unmapped_model', namespace, message: path + ' spec_ref なし' });
+      // Validate the complete local mapping before publishing any context.
+      const links = [];
+      for (const claim of model.claims) for (const s of claim.sources) {
+        if (!s.spec_ref) continue;
+        requireValue(s.role === 'spec', '仕様以外の参照');
+        const ref = reference({ ...s.spec_ref, kind:'specification' }, namespace);
+        links.push({ path, ref, claim:claim.id, elements:claims.get(claim.id) });
+      }
+      contexts.push(...links);
+      if (!links.length) issues.push({ code:'unmapped_model', namespace, message: path + ' spec_ref なし' });
     } else if (role === 'indexes') {
       // A foreign index has independent freshness rules. Keep it navigational.
       const index = JSON.parse(text);
+      if (index.source_scope !== undefined)
+        requireValue(index.source_scope?.namespace === namespace, '仕様索引の名前空間が一致しない');
       requireValue(list(index.items).length, '項目のない外部索引');
       for (const item of index.items) {
+        fields(item.spec_ref, ['artifact_id','item_id','observed_revision']);
         const { artifact_id, item_id, observed_revision } = item.spec_ref;
         const row = record({ kind: 'specification', artifact_id, item_id: name(item_id), revision: revision(observed_revision),
           title: item.title, status: item.status, lifetime: item.lifetime, applies_to: item.applies_to ?? [namespace],

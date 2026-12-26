@@ -1,10 +1,10 @@
-# ADR-0010: Separate one-task effectiveness classification from benchmark scoring, external outcomes, and Evolution authority
+# evaluation__task-effectiveness--adr: Separate one-task effectiveness classification from benchmark scoring, external outcomes, and Evolution authority
 
 - Status: Proposed
 - Date: 2026-08-26
 - Scope: Issue #233 evidence-backed one-task Skill effectiveness outcomes
 - Related contract: `docs/skill-effectiveness-evaluation-contract.md`
-- Composes with: ADR-0005, ADR-0006
+- Composes with: evolution__decision-authority--adr, evidence__claim-status--adr
 - Supersedes: None
 
 ## Context

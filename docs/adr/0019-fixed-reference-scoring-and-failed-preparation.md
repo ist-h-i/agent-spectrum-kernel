@@ -1,8 +1,8 @@
-# ADR-0019: Retain fixed source scores and recover closed preparation separately
+# evaluation__preparation-recovery--adr: Retain fixed source scores and recover closed preparation separately
 
 - Status: Proposed
 - Date: 2026-11-07
-- Upstream: ADR-0016, ADR-0017, stopped standard-path handoff
+- Upstream: evaluation__instruction-environment--adr, authoring__host-completion--adr, stopped standard-path handoff
 - Contracts: fixed-reference-scoring@1, failed-loop-preparation@1
 - Supersedes: None
 

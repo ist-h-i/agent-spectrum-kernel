@@ -8,7 +8,7 @@
 .case-headline small { margin-top:.4rem }
 .case-layout { display:grid; grid-template-columns:minmax(16rem, 34%) minmax(0,1fr); gap:1rem; margin:.8rem 0 }
 .case-list { display:flex; flex-direction:column; gap:.4rem }
-.case-list button { width:100%; padding:.8rem 1rem; border-left:4px solid var(--rule) }
+.case-list button { flex:none; width:100%; padding:.8rem 1rem; border-left:4px solid var(--rule) }
 .case-list button[aria-pressed=true] { background:var(--soft); border-left-color:var(--accent) }
 .case-list small,.case-reason strong { color:var(--accent) }
 .case-list small { margin-bottom:.3rem }

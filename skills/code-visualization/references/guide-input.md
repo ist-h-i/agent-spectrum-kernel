@@ -56,7 +56,7 @@ An optional top-level `structure` describes the target commit. Derive it from th
   "revision": "<same full SHA as guide.revision>",
   "elements": [
     {"id":"orders","level":"C1","label":"Orders","responsibility":"Accept orders.","links":[]},
-    {"id":"api","level":"C2","parent":"orders","label":"Order API","responsibility":"Check availability.","spec":"SPEC-ORDER@2#RESERVE","gap":"Concurrent requests not verified.","links":[{"flow":0,"node":"request"}]}
+    {"id":"api","level":"C2","parent":"orders","label":"Order API","responsibility":"Check availability.","spec":"order__reservation--specification@2#reserve","gap":"Concurrent requests not verified.","links":[{"flow":0,"node":"request"}]}
   ]
 }
 ```

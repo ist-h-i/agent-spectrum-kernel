@@ -58,8 +58,10 @@ When tests depend on the decision, identify the constraints they actually check.
 
 ## ADR template
 
+Choose a stable responsibility for the heading. Use the `adr` kind from `docs/lifecycle-artifact-contract.md`, for example `order__price-calculation--adr-placement`. Search decisions in the current namespace before creating one.
+
 ```text
-# ADR-NNN: Title
+# order__price-calculation--adr-placement: Calculate order prices in the API
 
 Date:
 Status: proposed | accepted | superseded | deprecated

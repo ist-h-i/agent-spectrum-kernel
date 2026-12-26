@@ -1,8 +1,8 @@
-# ADR-0024: Admit a distinct retained grading report through a model-free port
+# evaluation__grading-admission--adr: Admit a distinct retained grading report through a model-free port
 
 - Status: Proposed
 - Date: 2026-11-08
-- Extends: ADR-0023
+- Extends: evaluation__grade-supplement--adr
 - Supersedes: None
 
 ## Context
@@ -47,7 +47,7 @@ nor permission to apply assets.
 
 ## Consequences
 
-This adds an opt-in report kind and peer store; it does not weaken ADR-0023's
+This adds an opt-in report kind and peer store; it does not weaken evaluation__grade-supplement--adr's
 unused-role eligibility. Hosts still need an independently verified inspector
 for their own grading format. A source summary, model-free inspection or local
 CLI exit cannot certify evidence truth or runtime acceptance. Original and

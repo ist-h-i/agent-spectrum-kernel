@@ -7,7 +7,7 @@ Codex ownership handover/return. Default overlap refusal remains. Paired owner
 write interruption remains an evidence-preserving stop, not automatic repair.
 
 Spec: SPEC-PERSONAL-TARGET-1@1. Upstream: Issue379 PV1-1/6, the owner's
-2026-10-21 local implementation delegation, ADR0004/0005/0011 and
+2026-10-21 local implementation delegation, portfolio__activation--adr, evolution__decision-authority--adr, prompts__blind-canary--adr and
 SPEC/IMPL-PERSONAL-SOURCE-INSTALL. The requirement remains actual-target adoption
 and restoration capability. A legitimate no-op does not remove that requirement.
 
@@ -99,7 +99,7 @@ runtime freshness, syntax/whitespace; preserve raw outcomes for parent review.
 
 Likely files: a shared Prompt adoption verifier, one normal-target module/CLI,
 existing artificial module imports, reusable synthetic test helper, focused tests,
-this contract and proposed ADR0014. No scoring, generation, personal run authority,
+this contract and proposed prompts__personal-application--adr. No scoring, generation, personal run authority,
 adoption decision policy, normal installer ownership or user project is changed.
 
 ## Explicit local interface

@@ -1,8 +1,8 @@
-# ADR-0026: Separate ASK source publication from consumer installation
+# distribution__source-publication--adr: Separate ASK source publication from consumer installation
 
 - Status: Proposed
 - Date: 2026-11-09
-- Upstream: instruction-loop-source-application@1; ADR0014; supervised instruction loop
+- Upstream: instruction-loop-source-application@1; prompts__personal-application--adr; supervised instruction loop
 - Supersedes: None
 
 ## Context

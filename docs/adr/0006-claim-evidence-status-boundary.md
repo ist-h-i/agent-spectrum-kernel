@@ -1,10 +1,10 @@
-# ADR-0006: Separate claim truth from authority, lifecycle, and formal audit activation
+# evidence__claim-status--adr: Separate claim truth from authority, lifecycle, and formal audit activation
 
 - Status: Proposed
 - Date: 2026-08-26
 - Scope: Issue #229 claim evidence taxonomy and Prompt v2 static candidate
 - Related contract: `docs/claim-evidence-status-contract.md`
-- Composes with: ADR-0001, ADR-0003, ADR-0004, ADR-0005
+- Composes with: verification__evidence-trust--adr, assets__registry-authority--adr, portfolio__activation--adr, evolution__decision-authority--adr
 - Supersedes: None
 
 ## Context

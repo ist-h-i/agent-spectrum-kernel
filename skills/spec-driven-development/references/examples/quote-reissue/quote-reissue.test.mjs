@@ -5,7 +5,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { openQuoteDesk } from "./quote-reissue.mjs";
 
-// @spec {"artifact_id":"SPEC-QUOTE-REISSUE","artifact_type":"spec","revision":1,"status":"accepted","context_ref":"../../quote-reissue-decision.md"}
+// @spec {"artifact_id":"quote__reissue--specification","artifact_type":"spec","revision":1,"status":"accepted","context_ref":"../../quote-reissue-decision.md"}
 // Acceptance reflects the fictional product decision in the worked example.
 function confirmationFile(t) {
   const directory = mkdtempSync(join(tmpdir(), "ask-quote-reissue-"));
@@ -36,7 +36,7 @@ test("初案は価格改定前には通るが、改定後に確定時の金額�
   });
 });
 
-// @acceptance {"item_id":"AC-CONFIRMED-TOTAL","lifetime":"business"}
+// @acceptance {"item_id":"confirmed-total","lifetime":"business"}
 test("[AC-CONFIRMED-TOTAL] 確定してから価格を改定しても、新しい読み手の画面とCSVは同じ確定額を返す", (t) => {
   const file = confirmationFile(t);
   assert.deepEqual(openQuoteDesk(file, () => 1200).confirm("Q-101"), { totalYen: 1200 });
@@ -45,7 +45,7 @@ test("[AC-CONFIRMED-TOTAL] 確定してから価格を改定しても、新し�
   assert.deepEqual(results(reopened, "Q-101"), confirmedAt1200);
 });
 
-// @acceptance {"item_id":"AC-LEGACY-UNAVAILABLE","lifetime":"business"}
+// @acceptance {"item_id":"legacy-unavailable","lifetime":"business"}
 test("[AC-LEGACY-UNAVAILABLE] 確定時の金額がない旧見積は画面とCSVの両方で再発行せず、値を補わない", (t) => {
   const file = confirmationFile(t);
   const stored = JSON.stringify([{ id: "Q-099" }, { id: "Q-101", confirmedTotalYen: 1200 }]);
@@ -58,7 +58,7 @@ test("[AC-LEGACY-UNAVAILABLE] 確定時の金額がない旧見積は画面とCS
   assert.equal(readFileSync(file, "utf8"), stored);
 });
 
-// @acceptance {"item_id":"AC-DRAFT-LIVE-PRICE","lifetime":"business"}
+// @acceptance {"item_id":"draft-live-price","lifetime":"business"}
 test("[AC-DRAFT-LIVE-PRICE] 未確定の見積では価格改定後の価格を表示する", (t) => {
   let catalogPriceYen = 1200;
   const desk = openQuoteDesk(confirmationFile(t), () => catalogPriceYen);

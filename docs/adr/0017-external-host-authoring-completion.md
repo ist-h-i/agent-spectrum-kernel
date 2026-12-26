@@ -1,8 +1,8 @@
-# ADR-0017: Bind external host authoring to one durable claim and completion
+# authoring__host-completion--adr: Bind external host authoring to one durable claim and completion
 
 - Status: Proposed
 - Date: 2026-11-07
-- Upstream: ADR-0005, ADR-0010, ADR-0016
+- Upstream: evolution__decision-authority--adr, evaluation__task-effectiveness--adr, evaluation__instruction-environment--adr
 - Contract: `docs/instruction-loop-host-authoring.md`
 - Supersedes: None
 
@@ -27,7 +27,7 @@ the port (rejected: the durable protocol is independently testable).
 
 This additive provider port is reversible for fresh runs, but persisted jobs retain
 their original pinned runtime. No source migration or partial-effect repair is
-implied. A crash during local finalization stays uncertain under ADR-0016. Review
+implied. A crash during local finalization stays uncertain under evaluation__instruction-environment--adr. Review
 before claim takeover/retry, automatic dispatch, remote termination assertions,
 new provider authority, or automatic partial-write recovery. No new dependency,
 Registry, grader, scheduler or approval type is introduced.

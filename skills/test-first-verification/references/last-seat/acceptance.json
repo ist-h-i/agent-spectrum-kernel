@@ -1,5 +1,5 @@
 {
-  "spec": "SEAT/LAST@2",
+  "spec": "reservation__last-seat--specification@2#no-overbooking",
   "entry": "booking.mjs",
   "sources": ["model.mjs"],
   "cases": [

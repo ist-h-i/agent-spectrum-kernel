@@ -67,7 +67,7 @@ ADM-0003
 
 <!--
 Example active row:
-| ADM-0001 | Domain errors do not cross API adapter boundary | DTO/error trust boundary | External API errors need stable internal mapping | Throw raw errors; map to typed result | Map to typed result at adapter boundary | Throw raw errors leaks provider shape | Keeps domain layer independent from provider errors | Slight mapper overhead | Review adapter changes for raw error leaks | ADR-0004 and merged PR #123 | Verified | not_asserted | active | docs/adr/0004-error-boundary.md | none | EP-0003 | review-architecture-impact checks adapter error boundary | New provider or public API error contract changes | API adapter boundary changes | platform-team |
+| ADM-0001 | Domain errors do not cross API adapter boundary | DTO/error trust boundary | External API errors need stable internal mapping | Throw raw errors; map to typed result | Map to typed result at adapter boundary | Throw raw errors leaks provider shape | Keeps domain layer independent from provider errors | Slight mapper overhead | Review adapter changes for raw error leaks | api__error-boundary--adr and merged PR #123 | Verified | not_asserted | active | docs/adr/0004-error-boundary.md | none | EP-0003 | review-architecture-impact checks adapter error boundary | New provider or public API error contract changes | API adapter boundary changes | platform-team |
 -->
 
 ## Stale Decision Review

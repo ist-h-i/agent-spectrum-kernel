@@ -54,7 +54,7 @@ Formal Verification Contract R01..R07:
 Implementation Contract:
 
 - Artifact: `retained-full-authoring-implementation@1`.
-- Upstream: requested resumable standard improvement loop; ADR-0019; R01..R07.
+- Upstream: requested resumable standard improvement loop; evaluation__preparation-recovery--adr; R01..R07.
 - Boundary: Full source derived binding, positive retained-response admission,
   fresh preparation CLI, normal provider consumption, next-cycle provider and pins.
 - Verification: synthetic closure/tamper/overlap/idempotence/two-gate/next-cycle

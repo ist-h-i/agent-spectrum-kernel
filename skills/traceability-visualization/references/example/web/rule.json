@@ -1,7 +1,7 @@
 {
-  "kind": "architecture_constraint", "artifact_id": "C-01", "item_id": "imports", "revision": 2,
+  "kind": "architecture_constraint", "artifact_id": "order__price-calculation--architecture-constraint", "item_id": "imports", "revision": 2,
   "title": "表示のモジュールは料金計算に依存しない", "priority": "P0", "owner": "画面担当",
   "status": "active", "applies_to": ["web"], "enforcement": "required",
   "system": "orders", "component": "checkout", "layer": "presentation", "lifetime": "architecture",
-  "constraint_refs": [{ "namespace": "orders", "kind": "adr", "artifact_id": "ADR-07", "observed_revision": 1 }]
+  "constraint_refs": [{ "namespace": "orders", "kind": "adr", "artifact_id": "order__price-calculation--adr-placement", "observed_revision": 1 }]
 }

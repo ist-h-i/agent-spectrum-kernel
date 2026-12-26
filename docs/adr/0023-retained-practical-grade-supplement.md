@@ -1,8 +1,8 @@
-# ADR-0023: Complete an unused verification slot against retained practical output
+# evaluation__grade-supplement--adr: Complete an unused verification slot against retained practical output
 
 - Status: Proposed
 - Date: 2026-11-07
-- Extends: ADR-0019, ADR-0022
+- Extends: evaluation__preparation-recovery--adr, authoring__answer-recovery--adr
 - Supersedes: None
 
 ## Context
@@ -10,7 +10,7 @@
 A closed primary judgment can violate fixed consistency rules before the
 planned independent verifier runs. Repeating the Task changes the answer and
 wastes valid execution evidence. This is an after-case boundary, deliberately
-outside the model-free preparation recovery in ADR-0019/0022.
+outside the model-free preparation recovery in evaluation__preparation-recovery--adr, authoring__answer-recovery--adr.
 
 ## Decision
 

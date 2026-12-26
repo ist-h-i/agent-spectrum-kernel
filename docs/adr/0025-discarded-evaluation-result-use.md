@@ -1,4 +1,4 @@
-# ADR 0025: Discarded evaluation result use
+# evaluation__discarded-results--adr: Discarded evaluation result use
 
 Status: Accepted for the result-only supervised workflow.
 

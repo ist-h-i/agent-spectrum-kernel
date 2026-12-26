@@ -63,7 +63,7 @@ The saved preparation record already pins the entire processing object and
 implementation inventory, so its v1 record shape needs no migration.
 
 ADR decision: no new ADR. This applies the existing version/source and
-private-entry architecture described in the v2 contract and ADR-0012; it adds
+private-entry architecture described in the v2 contract and runtime__observation-transport--adr; it adds
 no new authority, runtime permission, persistence owner or dependency layer.
 
 ## Human one-shot handoff

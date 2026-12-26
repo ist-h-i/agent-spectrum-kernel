@@ -2,6 +2,18 @@
 
 This document is the authoritative responsibility boundary for Requirement, Spec, Work Package, Verification, and Implementation artifacts. Skills and adapters reference this contract; they do not define competing lifecycle fields.
 
+## Naming a model
+
+Use `semantic-id/1` for ASK-managed artifacts. For example, the requirement
+`tasks__csv-export--requirement` and the specification
+`tasks__csv-export--specification` concern the same responsibility. Connect
+them with an explicit upstream reference. A shared name only helps find candidates.
+
+- Write `<domain>__<subject>--<kind>[-<qualifier>]` in at most 96 ASCII characters. Each word starts with a lowercase letter and contains lowercase letters and digits. Separate words with single hyphens. Use numbers only for domain terms such as `oauth2`.
+- The ID kind follows `artifact_type`. Use `specification` for `spec`, `implementation-record` for `implementation`, and replace underscores with hyphens for the other types. Examples include `work-package` and `release-readiness`. Keep the type field and validate the pair using `scripts/semantic-id.mjs`.
+- Search the current scope and its sources before authoring. Reuse the ID for the same responsibility, even after a title, owner or file change. For distinct responsibilities, pick a specific subject or qualifier such as `rounding`. Each artifact ID is unique within its lifecycle chain.
+- Check the combined changes against the latest base. If independent work produced the same record, keep a single verified definition. For conflicting definitions or suspected duplicate responsibilities, resolve the intended scope with the owner before merging. Never append a counter, timestamp or random suffix.
+
 ## Core rule: reference plus delta
 
 Every artifact has an `artifact_id`, an `artifact_type`, and zero or more `upstream_refs`. A downstream artifact:
