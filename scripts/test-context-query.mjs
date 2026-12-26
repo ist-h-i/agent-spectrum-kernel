@@ -301,3 +301,26 @@ test('a stale edge preserves the observed version in both directions', t => {
     assert.equal(result.coverage,'partial');
   }
 });
+
+test('a supersession warning cannot override an inaccessible target on the rule or consumers', t => {
+  const { get, put } = fixture(t);
+  const basis = row('order__placement--adr','adr',{ enforcement:'required' });
+  const target = {...ref(basis),namespace:'orders'};
+  const dependent = {...shared,constraint_refs:[target]};
+  const replacement = row('order__new--adr','adr',{supersedes:[{...target,observed_revision:undefined}]});
+  put('records.json',[basis,dependent,replacement]);
+  put('web.json',[row('web__orders--adr')]);
+  for (const available of [false,true]) {
+    const profile = put('profile.json',{projects:[
+      {namespace:'orders',root:'.',records:['records.json']},
+      {namespace:'web',root:available ? '.' : 'missing',records:['web.json']},
+    ]});
+    const r = get({operation:'review',ref:target,target:'web'},profile);
+    assert.ok(r.gaps.includes('unconfirmed_replacement'));
+    for (const source of [basis,dependent]) {
+      const item = r.entries.find(e => e.ref.artifact_id === source.artifact_id);
+      assert.equal(item.matrix.web,available ? 'stale' : 'unknown');
+      assert.equal(item.classification,available ? 'required' : 'unknown');
+    }
+  }
+});

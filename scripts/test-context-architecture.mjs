@@ -186,3 +186,28 @@ test('an independent current C4 basis survives a weaker route to the same spec',
     assert.equal(item.start.kind,'system');
   }
 });
+
+test('a reverse context link cannot make itself mandatory via a C4 round trip', async t => {
+  const {root,model} = fixture(t);
+  const {queryContext} = await import('../skills/traceability-visualization/references/context-query.mjs');
+  const put = (file, value) => {
+    const path = join(root,file);
+    writeFileSync(path, JSON.stringify(value));
+    return path;
+  };
+  put('model.json',model);
+  const profile = put('profile.json',{projects:[{namespace:'tickets',root:'.',models:['model.json'],records:['records.json']}]});
+  const basis = { namespace:'tickets', kind:'adr', artifact_id:'reservation__booking--adr', observed_revision:2 };
+  const request = put('request.json',{operation:'review',ref:basis});
+  for (const [version,expected] of [[2,'background'],[1,'unknown']]) {
+    put('records.json',[
+      { kind:'specification',artifact_id:ref.artifact_id,item_id:ref.item_id,revision:2, status:'accepted',
+        enforcement:'required',applies_to:['tickets'],context_refs:[{...basis,observed_revision:version}] },
+      { kind:'adr',artifact_id:basis.artifact_id,revision:2,status:'accepted' },
+    ]);
+    const r = await queryContext(profile,request);
+    const item = r.entries.find(e => e.ref.kind === 'specification');
+    assert.equal(item.classification,expected);
+    assert.deepEqual(item.start,basis);
+  }
+});

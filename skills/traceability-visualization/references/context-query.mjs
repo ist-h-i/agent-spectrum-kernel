@@ -156,8 +156,11 @@ async function resolveEntries(data, scopes, notes, query, gaps) {
     }
     for (const step of paths(start,index,gaps,evaluate,follow)) {
       const {row, path, effect} = step;
-      if (!via && (!path.length || step.direction === 'reverse')) consumers.add(row.key);
       const classification = classify(step,index,q,gaps);
+      // Only a current, applicable consumer can seed another model. Background
+      // and unconfirmed links must not become governing through a round trip.
+      if (!via && (!path.length || step.direction === 'reverse') && ['required','candidate'].includes(classification))
+        consumers.add(row.key);
       const reason = path.length ? path.at(-1).via : via ? 'spec' : 'match';
       const entry = { ...evidence(row, locations.get(row.key) ?? []), classification, reason,
         start:via ?? refOf(start), path:via ? [{via:'spec',to:refOf(start)}, ...path] : path, effect };

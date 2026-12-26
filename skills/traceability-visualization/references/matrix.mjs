@@ -230,7 +230,8 @@ function matrix(rows, invalid, missing, issues) {
       columns.add(target);
       const checks = row.checks.filter((c) => c.target === target);
       let cell = invalid.get(row.key);
-      if (!cell && (missing.has(row.namespace) || missing.has(target) || checks.some((c) => missing.has(c.namespace))))
+      if ((!cell || cell === 'stale') &&
+        (missing.has(row.namespace) || missing.has(target) || checks.some((c) => missing.has(c.namespace))))
         cell = 'unknown';
       // The actual runner outcome remains available separately in evidence.
       if (cell) for (const check of checks) if (check.status === 'passed') check.status = cell;
