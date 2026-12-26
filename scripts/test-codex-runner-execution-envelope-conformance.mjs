@@ -471,25 +471,35 @@ case "$1" in
   diff) printf ' ' >> .agent-spectrum-kernel/codex-install-state.json ;;
 esac
 `, { mode: 0o755 });
-  // Change to another valid scope as the graph CLI starts, after runner checks.
-  const switchScope = resolve(fixtureRoot, "switch-scope.mjs");
-  writeFileSync(switchScope, `import { writeFileSync } from "node:fs";
-if (process.argv[1]?.endsWith("/traceability.mjs")) writeFileSync("ask-model.json", '${stageProfile.replace("demo","other")}');
+  // Simulate concurrent updates as the graph CLI starts, after runner checks.
+  const duringStartup = resolve(fixtureRoot, "during-startup.mjs");
+  const marker = graphState + ".in-progress.json";
+  writeFileSync(duringStartup, `import { appendFileSync, writeFileSync } from "node:fs";
+if (process.argv[1]?.endsWith("/traceability.mjs")) {
+  switch (process.env.ASK_FAKE_GRAPH_STEP) {
+    case "startup": writeFileSync("ask-model.json", '${stageProfile.replace("demo","other")}'); break;
+    case "installing": writeFileSync(".agent-spectrum-kernel/codex-install-state.json.in-progress.json","{}"); break;
+    case "replaced": appendFileSync(process.argv[1], " "); break;
+  }
+}
 `);
+  const startup = { env: { NODE_OPTIONS: `--import=${pathToFileURL(duringStartup).href}` } };
   for (const [step, options] of [
     ["scope"], ["state"], ["projection"],
-    ["startup", { env: { NODE_OPTIONS: `--import=${pathToFileURL(switchScope).href}` } }],
+    ["startup", startup], ["replaced", startup], ["installing", startup],
     ["prompt", { args: ["--diff-base", "HEAD"], env: { PATH: `${fixtureRoot}:${process.env.PATH}` } }],
   ]) {
     const failure = runGraphStep(step, options);
     if (step === "prompt") assert.notDeepEqual(readFileSync(graphState), previousState);
     if (step === "startup") assert.match(readFileSync(graphProfile, "utf8"), /other/u);
+    if (step === "replaced") assert.notDeepEqual(readFileSync(traceCLI), originalCLI);
+    if (step === "installing") rmSync(marker);
     assert.equal(failure.status, "executed");
     assert.equal(failure.model_graph?.status, "unavailable", step);
     assert.match(failure.warnings.join(" "), /model graph/iu);
     writeFileSync(graphProfile, stageProfile);
     writeFileSync(graphState, previousState);
-    if (step === "projection") writeFileSync(traceCLI, originalCLI);
+    if (step === "projection" || step === "replaced") writeFileSync(traceCLI, originalCLI);
   }
   assert.equal(readFileSync(graphPath, "utf8"), currentGraph);
   writeFileSync(graphPath, "project edits");
