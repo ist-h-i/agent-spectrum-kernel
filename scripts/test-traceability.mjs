@@ -447,3 +447,15 @@ test('an identical addition reuses a single logical spec covered by multiple tes
   assert.equal(preview.records[0].checks.length,2);
   assert.equal(preview.additions[0].action,'reuse');
 });
+
+test('an external index cannot silently change a qualified ref to a local spec', t => {
+  const { get, put } = fixture(t);
+  put('projects.json',{projects:[{namespace:'web',root:'web',indexes:['index.json']}]});
+  for (const extra of [{namespace:'other'},{kind:'adr'}]) {
+    const spec_ref = {artifact_id:specificationId,item_id:'confirm',observed_revision:1,...extra};
+    put('web/index.json',{items:[{spec_ref,source:{path:'spec.json'}}]});
+    const report = get();
+    assert.ok(report.issues.some(i => i.code === 'input'));
+    assert.deepEqual(report.records,[]);
+  }
+});

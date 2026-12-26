@@ -306,6 +306,7 @@ export function readProject(config, base, issues) {
       const index = JSON.parse(text);
       requireValue(list(index.items).length, '項目のない外部索引');
       for (const item of index.items) {
+        fields(item.spec_ref, ['artifact_id','item_id','observed_revision']);
         const { artifact_id, item_id, observed_revision } = item.spec_ref;
         const row = record({ kind: 'specification', artifact_id, item_id: name(item_id), revision: revision(observed_revision),
           title: item.title, status: item.status, lifetime: item.lifetime, applies_to: item.applies_to ?? [namespace],

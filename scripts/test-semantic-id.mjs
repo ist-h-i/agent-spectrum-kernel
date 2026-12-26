@@ -124,3 +124,18 @@ test('independent creations reuse a matching definition only in its namespace; t
     artifact_id:record.artifact_id,observed_revision:1}]}}],1);
   assert.ok(bad.issues.some(i=>i.code==='revision'));
 });
+
+test('local lifecycle references never discard a different namespace or type', async () => {
+  const { inspectLifecycleScenario, inspectTraceabilityScenarioResult } = await import('./validate-repo.mjs');
+  const scenarios = kind => JSON.parse(readFileSync(new URL('../docs/fixtures/lifecycle-' + kind + '-chains-v2.json',import.meta.url))).scenarios;
+  for (const extra of [{namespace:'external'}, {kind:'specification'}]) {
+    const artifact = scenarios('artifact').find(s => s.id === 'work-package-plan-projection');
+    const merge = scenarios('traceability')[0];
+    assert.deepEqual(inspectLifecycleScenario(artifact),[]);
+    assert.deepEqual(inspectTraceabilityScenarioResult(merge).issues,[]);
+    Object.assign(artifact.artifacts.flatMap(a => a.upstream_refs).find(r => r?.artifact_id),extra);
+    Object.assign(merge.claims[0].evidence_refs[0],extra);
+    assert.match(inspectLifecycleScenario(artifact).join(),/local reference/);
+    assert.match(inspectTraceabilityScenarioResult(merge).issues.join(),/local reference/);
+  }
+});

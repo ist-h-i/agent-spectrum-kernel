@@ -2748,13 +2748,21 @@ function checkLifecycleIdentity(issues, owner, artifactId, type, itemId) {
   }
 }
 
+function checkLocalReference(issues, owner, ref) {
+  if (Object.keys(ref).some(key => !["artifact_id", "item_id", "observed_revision"].includes(key))) {
+    issues.push(`${owner} has unsupported fields in a local reference`);
+    return false;
+  }
+  return checkLifecycleIdentity(issues, owner, ref.artifact_id, undefined, ref.item_id);
+}
+
 export function inspectLifecycleScenario(scenario) {
   const issues = inspectLifecycleStructure(scenario);
   for (const artifact of Array.isArray(scenario.artifacts) ? scenario.artifacts : []) {
     if (!artifact?.id) continue;
     checkLifecycleIdentity(issues, artifact.id, artifact.id, artifact.type);
     for (const ref of Array.isArray(artifact.upstream_refs) ? artifact.upstream_refs : []) {
-      if (ref?.artifact_id) checkLifecycleIdentity(issues, `${artifact.id} upstream_refs`, ref.artifact_id, undefined, ref.item_id);
+      if (ref?.artifact_id) checkLocalReference(issues, `${artifact.id} upstream_refs`, ref);
     }
   }
   return issues;
@@ -3109,7 +3117,7 @@ export function inspectTraceabilityScenarioResult(scenario) {
       issues.push(`${owner} ${field} contains malformed item_id`);
       return result;
     }
-    if (!checkLifecycleIdentity(issues, `${owner} ${field}`, ref.artifact_id, undefined, ref.item_id)) return result;
+    if (!checkLocalReference(issues, `${owner} ${field}`, ref)) return result;
     result.structureValid = true;
     result.artifact = artifactById.get(ref.artifact_id) ?? null;
     if (!result.artifact) {
