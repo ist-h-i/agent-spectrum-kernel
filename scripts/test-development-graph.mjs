@@ -174,3 +174,27 @@ test('the graph notices replacement evidence even when the test verdict stays th
   assert.notEqual(JSON.parse(read()).digest,first.digest);
   assert.doesNotMatch(read(),/private|second/);
 });
+
+test('executable Node scripts can declare their binding after the shebang', t => {
+  const {path,put,query}=fixture(t);
+  rmSync(path('src/cart.js'));
+  put('src/tool.mjs','#!/usr/bin/env node\n'+code);
+  assert.equal(query({namespace:'web',path:'src/tool.mjs',symbol:'display'}).entries[0]?.classification,'required');
+});
+
+test('evidence tracks the exact file including BOM and malformed updates separately from the tested inputs', t => {
+  const {put,sync,read,run}=fixture(t);
+  put('ask-model.json',{projects:[{...config.projects[0],evidence:['run.json']}]});
+  put('run.json','\uFEFF{}');
+  sync();
+  const {source_fingerprint}=JSON.parse(read());
+  for (const body of ['{}','{','{ ']) {
+    put('run.json',body);
+    assert.notEqual(run('--check-graph').status,0);
+    assert.equal(sync().status,'updated');
+    const graph=JSON.parse(read());
+    assert.equal(graph.coverage,'partial');
+    assert.equal(graph.source_fingerprint,source_fingerprint);
+    assert.equal(graph.evidence[0].path,'run.json');
+  }
+});

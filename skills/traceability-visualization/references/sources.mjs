@@ -255,7 +255,7 @@ export function readProject(config, base, issues) {
   const namespace = name(config.namespace);
   requireValue(!namespace.includes(':'), '名前空間に : は使用できない');
   const root = resolve(base, name(config.root));
-  const records = [], checks = [], runs = [], sources = [], contexts = [], models = [], seen = new Set();
+  const records = [], checks = [], runs = [], evidenceFiles = [], sources = [], contexts = [], models = [], seen = new Set();
   const bindings = [...list(config.bindings)];
   const project = { namespace, state: 'available', fingerprint: null };
   function issue(code, message) {
@@ -324,7 +324,7 @@ export function readProject(config, base, issues) {
           target: name(check.target ?? namespace), status: 'unverified', observed_revision });
         add(row);
       }
-    } else if (role === 'evidence') runs.push({ path, sha256:hash(text), run: JSON.parse(text) });
+    } else if (role === 'evidence') runs.push({ path, run: JSON.parse(text) });
   }
   function visit(path, role) {
     try {
@@ -345,13 +345,16 @@ export function readProject(config, base, issues) {
       requireValue(!seen.has(path), '入力の重複');
       seen.add(path);
       const bytes = readFileSync(file);
-      if (role !== 'evidence') sources.push([role, path, hash(bytes)]);
+      // Keep raw observation identities separate from the inputs they verify.
+      if (role === 'evidence') evidenceFiles.push({namespace,path,sha256:hash(bytes)});
+      else sources.push([role, path, hash(bytes)]);
       if (role !== 'inputs') parse(path, role, new TextDecoder('utf-8', { fatal: true }).decode(bytes));
       else if (/\.(?:[mc]?[jt]sx?|py)$/iu.test(path)) {
         // File headers only. Once code or a block comment starts, a line
         // resembling an annotation may be part of a string or example.
         const prefix = /\.py$/iu.test(path) ? '#' : '//';
-        for (const raw of bytes.toString('utf8').split(/\r?\n/u)) {
+        for (const [index,raw] of bytes.toString('utf8').split(/\r?\n/u).entries()) {
+          if (!index && prefix === '//' && raw.startsWith('#!')) continue;
           const line = raw.trim();
           if (!line) continue;
           if (!line.startsWith(prefix)) break;
@@ -375,5 +378,5 @@ export function readProject(config, base, issues) {
     for (const path of strings(config[role]).sort()) visit(path, role);
   if (!sources.length) issue('input', '読み取れる入力なし');
   project.fingerprint = hash(JSON.stringify([namespace, sources]));
-  return { project, records, checks, runs, sources, contexts, models, bindings };
+  return { project, records, checks, runs, evidenceFiles, sources, contexts, models, bindings };
 }

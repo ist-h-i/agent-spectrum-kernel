@@ -35,11 +35,11 @@ async function project(file, scope, day, inspect) {
   const gaps = new Set([...trace.issues,...data.blocked].map(issue => issue.code));
   const locations = locationsFor(scopes,rows,gaps);
   const {state} = graph(data);
-  const nodes = [], edges = [], evidence = [];
+  const nodes = [], edges = [];
+  const evidence = scopes.flatMap(s => s.evidenceFiles);
   const inputs = new Map();
   const fileKey = (namespace,path) => JSON.stringify([namespace,path]);
-  for (const {project,sources,runs} of scopes) {
-    for (const {path,sha256} of runs) evidence.push({namespace:project.namespace,path,sha256});
+  for (const {project,sources} of scopes) {
     for (const [role,path,sha256] of sources) {
       if (role !== 'inputs' && role !== 'tests') continue;
       const ref = {namespace:project.namespace,kind:role === 'inputs' ? 'input' : 'test',path};
