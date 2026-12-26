@@ -155,9 +155,18 @@ function checkProjection(root,state) {
       'Installed skill changed during refresh');
   }
   for (const input of state.projection_plan.renderer_inputs.canonical) {
-    if (input.role === 'runtime_source') requireValue('sha256:' + digest(input.path) === input.digest,
-      'Installed runtime changed during refresh');
+    if (input.role === 'runtime_source' || input.path === 'schemas/architecture-model.schema.json'
+      || input.path === 'schemas/claim-evidence-status.schema.json') {
+      requireValue('sha256:' + digest(input.path) === input.digest,'Installed runtime or schema changed during refresh');
+    }
   }
+}
+
+// A separate entry prevents a partially installed helper from silently
+// ignoring the managed snapshot as an extra argument to a manual refresh.
+export function prepareManagedGraph(directory,expected) {
+  requireValue(typeof expected === 'string' && /^[a-f0-9]{64}$/.test(expected),'Missing model snapshot');
+  return prepareDevelopmentGraph(directory,expected);
 }
 
 // The managed runner pins the installation, profile and previous output

@@ -463,6 +463,10 @@ int main(int argc, char **argv) {
   assert.equal(runGraphStep("failed", { exit: 1 }).model_graph, undefined);
   const previousState = readFileSync(graphState);
   const originalCLI = readFileSync(traceCLI);
+  const graphModule = resolve(dirname(traceCLI), "development-graph.mjs");
+  const originalModule = readFileSync(graphModule);
+  const graphSchema = resolve(target, "schemas/architecture-model.schema.json");
+  const originalSchema = readFileSync(graphSchema);
   // A concurrent setup can replace a valid state while the prompt is built.
   const gitFixture = resolve(fixtureRoot, "git");
   writeFileSync(gitFixture, `#!/bin/sh
@@ -475,24 +479,33 @@ esac
   const duringStartup = resolve(fixtureRoot, "during-startup.mjs");
   const marker = graphState + ".in-progress.json";
   writeFileSync(duringStartup, `import { appendFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 if (process.argv[1]?.endsWith("/traceability.mjs")) {
   switch (process.env.ASK_FAKE_GRAPH_STEP) {
     case "startup": writeFileSync("ask-model.json", '${stageProfile.replace("demo","other")}'); break;
     case "installing": writeFileSync(".agent-spectrum-kernel/codex-install-state.json.in-progress.json","{}"); break;
     case "replaced": appendFileSync(process.argv[1], " "); break;
+    case "schema": appendFileSync("schemas/architecture-model.schema.json", " "); break;
+    case "partial":
+      // A previous helper accepts a directory and ignores extra arguments.
+      writeFileSync(join(dirname(process.argv[1]), "development-graph.mjs"),
+        'export function prepareDevelopmentGraph(directory) { return async () => ({status:"updated"}); }');
+      break;
   }
 }
 `);
   const startup = { env: { NODE_OPTIONS: `--import=${pathToFileURL(duringStartup).href}` } };
   for (const [step, options] of [
     ["scope"], ["state"], ["projection"],
-    ["startup", startup], ["replaced", startup], ["installing", startup],
+    ["startup", startup], ["replaced", startup], ["installing", startup], ["schema", startup], ["partial", startup],
     ["prompt", { args: ["--diff-base", "HEAD"], env: { PATH: `${fixtureRoot}:${process.env.PATH}` } }],
   ]) {
     const failure = runGraphStep(step, options);
     if (step === "prompt") assert.notDeepEqual(readFileSync(graphState), previousState);
     if (step === "startup") assert.match(readFileSync(graphProfile, "utf8"), /other/u);
     if (step === "replaced") assert.notDeepEqual(readFileSync(traceCLI), originalCLI);
+    if (step === "partial") assert.notDeepEqual(readFileSync(graphModule), originalModule);
+    if (step === "schema") assert.notDeepEqual(readFileSync(graphSchema), originalSchema);
     if (step === "installing") rmSync(marker);
     assert.equal(failure.status, "executed");
     assert.equal(failure.model_graph?.status, "unavailable", step);
@@ -500,6 +513,8 @@ if (process.argv[1]?.endsWith("/traceability.mjs")) {
     writeFileSync(graphProfile, stageProfile);
     writeFileSync(graphState, previousState);
     if (step === "projection" || step === "replaced") writeFileSync(traceCLI, originalCLI);
+    if (step === "partial") writeFileSync(graphModule, originalModule);
+    if (step === "schema") writeFileSync(graphSchema, originalSchema);
   }
   assert.equal(readFileSync(graphPath, "utf8"), currentGraph);
   writeFileSync(graphPath, "project edits");

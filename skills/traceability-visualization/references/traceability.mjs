@@ -54,12 +54,13 @@ async function main() {
     check:opt, 'fail-on-required':flag, help:flag,
   } });
   const expected = values['if-snapshot'];
-  if (expected !== undefined) requireValue(values['sync-graph'] && /^[a-f0-9]{64}$/.test(expected),usage);
+  if (expected !== undefined) requireValue(values['sync-graph'] && expected,usage);
   if (values.help) return console.log(usage);
   if (values['sync-graph'] || values['check-graph']) {
     requireValue(!positionals.length && Object.keys(values).length === (expected ? 2 : 1),usage);
-    const {prepareDevelopmentGraph} = await import('./development-graph.mjs');
-    const refresh = await prepareDevelopmentGraph(process.cwd(),expected);
+    const graph = await import('./development-graph.mjs');
+    const refresh = expected ? await graph.prepareManagedGraph(process.cwd(),expected)
+      : await graph.prepareDevelopmentGraph(process.cwd());
     return console.log(JSON.stringify(await refresh({check:values['check-graph']})));
   }
   requireValue(positionals.length === (values.adrs === undefined ? 1 : 0), usage);
