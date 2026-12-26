@@ -64,9 +64,13 @@ export function snapshot(file, asOf, changes, read) {
       return { namespace:p.namespace, root:'.' };
     }
   });
-  const trace = build(profile, base, { asOf:date(asOf), changes });
+  // Absence from the resolved catalog alone cannot prove an ID was removed.
+  const declared = new Set();
+  const trace = build(profile, base, { asOf:date(asOf), changes, onScope(scope) {
+    for (const { row } of scope.records) declared.add(keyOf(row));
+  } });
   const rows = new Map(trace.records.map(row => [row.key, row]));
-  return { trace, rows, roots, blocked };
+  return { trace, rows, roots, blocked, declared };
 }
 
 export function checkSource(snapshot, row, source) {

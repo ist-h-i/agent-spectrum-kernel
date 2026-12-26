@@ -358,6 +358,7 @@ test('an intended claim must resolve to one agreed spec revision', (t) => {
   for (const doc of [
     direct,
     { ...direct, status: 'superseded' },
+    { ...direct, status: 'accepted', artifact_type:'requirement' },
     { ...direct, status: 'accepted', items: [{ item_id: 'no-overbooking', status: 'provisional' }] },
     { items: [{ ...entry, status: 'provisional' }] },
     { items: [{ ...entry, status: 'superseded' }] },
@@ -366,7 +367,7 @@ test('an intended claim must resolve to one agreed spec revision', (t) => {
     write('spec.json', JSON.stringify(doc));
     assert.throws(() => bind(draft, root), /spec/);
   }
-  for (const doc of [{ ...direct, status: 'accepted' }, { items: [entry] }]) {
+  for (const doc of [{ ...direct, status: 'accepted', artifact_type:'spec' }, { ...direct, status: 'accepted' }, { items: [entry] }]) {
     write('spec.json', JSON.stringify(doc));
     assert.ok(inspect(bind(draft, root), root).every((s) => s.state === 'current'));
   }

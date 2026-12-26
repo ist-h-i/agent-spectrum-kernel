@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { formatId, parseId, validateId, validateItem } from './semantic-id.mjs';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -78,6 +78,17 @@ test('only comparison pairs two exact identities, retains edits and does not rew
     [{...pair,to:{...to,item_id:'absent'}}],[{...pair,from:{...from,artifact_id:'REQ-01'}}]]) {
     put('pairs.json',pairs);
     assert.equal(run(...flags).status,2);
+  }
+  put('pairs.json',[pair]);
+  for (const [side,other] of [['before',to],['after',from]]) {
+    const file = side + '-records.json';
+    const original = JSON.parse(readFileSync(join(root,file)));
+    const hidden = {...original[0],artifact_id:other.artifact_id};
+    for (const extra of [[hidden,hidden],[hidden,{...hidden,item_id:'rate',revision:3}]]) {
+      put(file,[...original,...extra]);
+      assert.equal(run(...flags).status,2);
+    }
+    put(file,original);
   }
   put('ref.json',from);
   assert.equal(run().status,2);

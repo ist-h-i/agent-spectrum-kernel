@@ -9,6 +9,7 @@ export const core = ['.agents', '.claude'].includes(basename(parent)) ? dirname(
 export const semanticPath = resolve(core, 'scripts/semantic-id.mjs');
 const { traceKinds:kinds, validateId, validateItem, parseId } = await import(pathToFileURL(semanticPath));
 export { parseId, validateId, validateItem, kinds };
+const { validateJsonSchema } = await import(pathToFileURL(resolve(core, 'scripts/json-schema-validation.mjs')));
 
 export const hash = (data) => createHash('sha256').update(data).digest('hex');
 export function requireValue(condition, message) {
@@ -280,16 +281,26 @@ export function readProject(config, base, issues) {
       }
     } else if (role === 'models') {
       const model = JSON.parse(text);
-      requireValue(model.contract === 'ask.architecture-model@2.0.0', '未対応の構造モデル');
-      let count = 0;
-      for (const claim of list(model.claims)) for (const s of list(claim.sources)) {
-        if (s.role !== 'spec' || !s.spec_ref) continue;
-        const ref = reference({ ...s.spec_ref, kind:'specification' }, namespace);
-        const elements = list(model.elements).filter((e) => e.claim === claim.id).map(e => validateId(e.id, e.type));
-        contexts.push({ path, ref, claim:validateId(claim.id, 'claim'), elements });
-        count++;
+      const errors = validateJsonSchema(model, { schemaPath:resolve(core, 'schemas/architecture-model.schema.json') });
+      requireValue(!errors.length, '構造モデルの形式が不正');
+      const claims = new Map(model.claims.map(c => [validateId(c.id, 'claim'), []]));
+      const ids = new Set();
+      requireValue(claims.size === model.claims.length, '構造モデルの主張が重複');
+      for (const e of model.elements) {
+        requireValue(!ids.has(e.id) && claims.has(e.claim), '要素の重複または不明な主張');
+        ids.add(validateId(e.id, e.type));
+        claims.get(e.claim).push(e.id);
       }
-      if (!count) issues.push({ code:'unmapped_model', namespace, message: path + ' spec_ref なし' });
+      // Validate the complete local mapping before publishing any context.
+      const links = [];
+      for (const claim of model.claims) for (const s of claim.sources) {
+        if (!s.spec_ref) continue;
+        requireValue(s.role === 'spec', '仕様以外の参照');
+        const ref = reference({ ...s.spec_ref, kind:'specification' }, namespace);
+        links.push({ path, ref, claim:claim.id, elements:claims.get(claim.id) });
+      }
+      contexts.push(...links);
+      if (!links.length) issues.push({ code:'unmapped_model', namespace, message: path + ' spec_ref なし' });
     } else if (role === 'indexes') {
       // A foreign index has independent freshness rules. Keep it navigational.
       const index = JSON.parse(text);

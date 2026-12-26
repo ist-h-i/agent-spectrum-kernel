@@ -170,7 +170,8 @@ function renameIndex(pairs, before, after) {
     name(reason);
     const a = exact(before.rows, from), b = exact(after.rows, to);
     requireValue(a.namespace === b.namespace && a.kind === b.kind && !!a.item_id === !!b.item_id &&
-      !a.external_index && !b.external_index && !after.rows.has(a.key) && !before.rows.has(b.key) &&
+      !a.external_index && !b.external_index && !after.declared.has(a.key) && !before.declared.has(b.key) &&
+      [before,after].every(s => s.trace.projects.some(p => p.namespace === a.namespace && p.state === 'available')) &&
       !forward.has(a.key) && !reverse.has(b.key), '改名には同じ名前空間・種別で一意の変更前後の組が必要です');
     forward.set(a.key,b);
     reverse.set(b.key,a);

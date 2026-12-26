@@ -238,6 +238,7 @@ function verifyLocations(model, scope, files) {
         insist(!isJsonSpec(r.path, text), 'JSON spec requires a spec_ref for ' + claim.id);
       if (r.spec_ref) {
         const doc = JSON.parse(text);
+        insist(doc.artifact_type === undefined || doc.artifact_type === 'spec', 'Wrong artifact type for spec ' + claim.id);
         const ref = r.spec_ref;
         const matches = doc.items?.filter(
           (item) =>

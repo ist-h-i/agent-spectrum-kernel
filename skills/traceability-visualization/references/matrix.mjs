@@ -266,13 +266,13 @@ function previewAdditions(scopes, additions, issues) {
     const scope = scopes.find(s => s.project.namespace === proposal.namespace);
     requireValue(scope && scope.project.state === 'available', '作成対象の名前空間を確認してください');
     const row = record(proposal.record, proposal.namespace, { path:'<proposal>', pointer:'/' + index });
-    const entries = scope.records.map(e => e.row);
-    const matches = entries.filter(e => keyOf(e) === keyOf(row));
+    const matches = scope.records.filter(e => keyOf(e.row) === keyOf(row));
     const definition = ({source, ...data}) => data;
     let action = 'add';
     if (matches.length) {
-      action = matches.length === 1 && isDeepStrictEqual(definition(matches[0]), definition(row)) ? 'reuse' : 'conflict';
-    } else if (proposal.record.title && entries.some(e => e.kind === row.kind && e.title === row.title)) {
+      const unique = matches.length === 1 || matches.every(e => e.fromTest && sameItem(e.row, matches[0].row));
+      action = unique && matches.some(e => isDeepStrictEqual(definition(e.row), definition(row))) ? 'reuse' : 'conflict';
+    } else if (proposal.record.title && scope.records.some(e => e.row.kind === row.kind && e.row.title === row.title)) {
       action = 'review';
     }
     if (action === 'add') scope.records.push({ row });
@@ -282,11 +282,12 @@ function previewAdditions(scopes, additions, issues) {
   });
 }
 
-export function build(profile, base, { asOf, changes = [], additions }) {
+export function build(profile, base, { asOf, changes = [], additions, onScope }) {
   fields(profile, ['title','projects']);
   date(asOf);
   const issues = [];
   const scopes = list(profile.projects).map((config) => readProject(config, base, issues));
+  if (onScope) scopes.forEach(onScope);
   const projects = scopes.map((s) => s.project);
   requireValue(projects.length && new Set(projects.map((p) => p.namespace)).size === projects.length,
     '一意な名前空間のプロジェクトが必要');

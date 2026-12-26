@@ -244,6 +244,23 @@ test('versioned C4 references add context only and a saved Spec projection never
   const report = get();
   assert.match(report.records[0].note, /model.json.*promise.*booking/);
   assert.equal(report.records[0].matrix.web, 'missing');
+  const specSource = m => m.claims.flatMap(c => c.sources).find(s => s.spec_ref);
+  for (const change of [
+    m => { specSource(m).spec_ref.namespace = 'elsewhere'; },
+    m => { specSource(m).spec_ref.kind = 'requirement'; },
+    m => { delete specSource(m).spec_ref.item_id; },
+    m => { m.elements[0].type = 'adr'; },
+    m => m.claims.push(m.claims[0]),
+    m => m.elements.push(m.elements[0]),
+  ]) {
+    const invalid = structuredClone(model);
+    change(invalid);
+    put('shared/model.json',invalid);
+    const rejected = get();
+    assert.ok(rejected.issues.some(i => i.code === 'input'));
+    assert.equal(rejected.records[0].note,undefined);
+  }
+  put('shared/model.json', model);
   const index = get('--spec-index','orders');
   put('shared/local.json', index);
   assert.equal(exec('--spec-index','orders','--check','shared/local.json').status, 0);
@@ -415,4 +432,18 @@ test('executable specs retain artifact and item dependencies and distinguish mat
   assert.equal(limited.matrix.web, 'unknown');
   assert.equal(limited.checks[0].status, 'unknown');
   assert.equal(limited.checks[0].evidence.result, 'passed');
+});
+
+test('an identical addition reuses a single logical spec covered by multiple tests', t => {
+  const { put, get } = fixture(t);
+  const data = { artifact_id:'order__total--specification', revision:1, status:'accepted', applies_to:['web'] };
+  const item = { item_id:'display', title:'Show total' };
+  put('projects.json',{ projects:[{ namespace:'web', root:'web', tests:['multiple.mjs'] }] });
+  put('web/multiple.mjs','// @spec ' + JSON.stringify({artifact_type:'spec', ...data}) + '\n'
+    + ['zero','multiple'].map(name => '// @acceptance ' + JSON.stringify(item) + '\ntest("' + name + '",()=>{});\n').join(''));
+  put('proposals.json',[{namespace:'web', record:{...data,kind:'specification',...item}}]);
+  const preview = get('--additions','proposals.json');
+  assert.equal(preview.records.length,1);
+  assert.equal(preview.records[0].checks.length,2);
+  assert.equal(preview.additions[0].action,'reuse');
 });

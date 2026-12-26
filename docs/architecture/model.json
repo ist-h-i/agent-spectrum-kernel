@@ -18,8 +18,8 @@
         "commit": "67aff7374039860e76a4b76f96f911c806dfed23",
         "tree": "20372028f74e5ece9cb4e60f1cbb9e2123ebea7d",
         "mode": "commit",
-        "generator": "ask.architecture-model/2@f0b41e9bafdda74a56c6140fb2427bb558f7d4e813977974822d3ac86de47c5b",
-        "generated_at": "2026-12-26T11:26:58.940Z",
+        "generator": "ask.architecture-model/2@acd093a4373faa38c6e9765a16e0a63fc8130f830498da2348c2129e3de65af2",
+        "generated_at": "2026-12-26T11:39:49.701Z",
         "files": [
           {
             "path": "scripts/skill-assets.mjs",
@@ -30,7 +30,7 @@
             "sha256": "93cb6defeed654526d404da39ad5046ffad3fbe8977fffcd287ca5ed66457758"
           }
         ],
-        "fingerprint": "3eeb86c87864170b17e6acf65dab1015d875cf971ddba019be015e65a3cc0c13"
+        "fingerprint": "5c1fb98d89e79118cfce0a0e2496e540ee43c5ac234fd057a8b8bd9442d64f4c"
       }
     },
     {
@@ -46,8 +46,8 @@
         "commit": "67aff7374039860e76a4b76f96f911c806dfed23",
         "tree": "20372028f74e5ece9cb4e60f1cbb9e2123ebea7d",
         "mode": "commit",
-        "generator": "ask.architecture-model/2@f0b41e9bafdda74a56c6140fb2427bb558f7d4e813977974822d3ac86de47c5b",
-        "generated_at": "2026-12-26T11:26:59.031Z",
+        "generator": "ask.architecture-model/2@acd093a4373faa38c6e9765a16e0a63fc8130f830498da2348c2129e3de65af2",
+        "generated_at": "2026-12-26T11:39:49.798Z",
         "files": [
           {
             "path": "docs/adoption-setup.md",
@@ -62,7 +62,7 @@
             "sha256": "51bfc7a7c8cd63002fd0e8d7b2297744eb00ff197563ad1b9162294be12db253"
           }
         ],
-        "fingerprint": "ca6bb1f9ebc90bca2e4c025552da157a909e0f438644126b2535c72356dd3add"
+        "fingerprint": "c2bec0c54870ff94bcfc714500ffe66b635f233396fc3dd3352227a6dbddac65"
       }
     }
   ],
