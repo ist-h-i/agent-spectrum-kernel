@@ -169,9 +169,13 @@ async function resolveEntries(data, scopes, notes, query, gaps) {
   for (const row of rows.values()) if (matches(q,row,locations.get(row.key) ?? [],gaps)) visit(row);
   const c4 = await architecture(scopes.flatMap(s => s.models),data,q,consumers);
   for (const gap of c4.gaps) gaps.add(gap);
+  // A spec reached through background or stale links can independently
+  // govern a selected C4 element. Evaluate that route before ranking it.
+  const linked = new Set();
   for (const element of c4.entries) for (const ref of element.spec_refs ?? []) {
     const key = keyOf(ref);
-    if (!entries.has(key)) visit(rows.get(key), element.ref);
+    if (!linked.has(key)) visit(rows.get(key), element.ref);
+    linked.add(key);
   }
   const all = [...entries.values(), ...c4.entries];
   if (!all.length) gaps.add('no_match');

@@ -162,3 +162,27 @@ test('a current path still reaches the parent spec when an unconfirmed sibling i
     assert.ok(r.gaps.includes('c4_unconfirmed'));
   }
 });
+
+test('an independent current C4 basis survives a weaker route to the same spec', async t => {
+  const {root,model} = fixture(t);
+  const {queryContext} = await import('../skills/traceability-visualization/references/context-query.mjs');
+  const put = (file, value) => {
+    const path = join(root,file);
+    writeFileSync(path, JSON.stringify(value));
+    return path;
+  };
+  put('model.json',model);
+  const profile = put('profile.json',{projects:[{namespace:'tickets',root:'.',models:['model.json'],records:['records.json']}]});
+  const request = put('request.json',{operation:'design',subject:'booking'});
+  for (const other of [{context_refs:[ref]},{upstream_refs:[{...ref,observed_revision:1}]}]) {
+    put('records.json',[
+      { kind:'specification',artifact_id:ref.artifact_id,item_id:ref.item_id,revision:2,
+        status:'accepted',enforcement:'required',applies_to:['tickets'] },
+      { kind:'adr',artifact_id:'reservation__booking--adr',revision:1,status:'accepted',...other },
+    ]);
+    const r = await queryContext(profile,request);
+    const item = r.entries.find(e => e.ref.kind === 'specification');
+    assert.equal(item.classification,'required');
+    assert.equal(item.start.kind,'system');
+  }
+});

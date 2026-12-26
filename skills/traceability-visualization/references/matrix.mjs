@@ -107,14 +107,14 @@ function resolveLinks(rows, lookup, issues, asOf, missing) {
         warn(row, 'revision', '参照先の版が不一致 ' + link.label);
         invalid.set(row.key, 'stale');
       } else if (relation === 'supersedes' && accepted(row) && !inactive(row, asOf) && !missing.has(row.namespace)) {
-        if (!ref.observed_revision || !row.revision || row.updated_at > asOf) {
-          warn(row, 'unconfirmed_replacement', '置換の版と更新日を確認 ' + link.label);
-          invalid.set(row.key, 'unknown');
-          return link;
-        }
-        retired.add(parent.key);
         if (accepted(parent) && !inactive(parent, asOf))
           warn(parent, 'conflict', '置換元の状態を確認 ' + label(row));
+        if (!ref.observed_revision || !row.revision || row.updated_at > asOf) {
+          // Recheck dependent evidence without declaring the earlier rule inactive.
+          warn(row, 'unconfirmed_replacement', '置換の版と更新日を確認 ' + link.label);
+          invalid.set(row.key, 'unknown');
+          if (!invalid.has(parent.key)) invalid.set(parent.key, 'stale');
+        } else retired.add(parent.key);
       }
       if (['constraint','upstream'].includes(relation) && !ref.observed_revision) {
         const message = '版を指定していない参照 ' + link.label;
