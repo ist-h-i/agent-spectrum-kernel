@@ -7,6 +7,7 @@ import { hash, requireValue, semanticPath } from './sources.mjs';
 
 const read = (path) => JSON.parse(readFileSync(path, 'utf8'));
 const usage = [
+  'node traceability.mjs --sync-graph | --check-graph  (project root with ask-model.json)',
   'node traceability.mjs profile.json --context query.json [--annotations notes.json] [--as-of YYYY-MM-DD]',
   'node traceability.mjs (profile.json | --adrs docs/adr)',
   '  [--as-of YYYY-MM-DD] [--format json|html|markdown] [--changed namespace:path ...]',
@@ -48,10 +49,17 @@ function specIndex(report, namespace, config) {
 async function main() {
   const opt = { type:'string' }, flag = { type:'boolean' };
   const { positionals, values } = parseArgs({ allowPositionals:true, options: {
+    'sync-graph':flag, 'check-graph':flag,
     context:opt, annotations:opt, additions:opt, adrs:opt, 'as-of':opt, format:opt, changed:{ ...opt, multiple:true }, 'spec-index':opt,
     check:opt, 'fail-on-required':flag, help:flag,
   } });
   if (values.help) return console.log(usage);
+  if (values['sync-graph'] || values['check-graph']) {
+    requireValue(!positionals.length && Object.keys(values).length === 1,usage);
+    const {prepareDevelopmentGraph} = await import('./development-graph.mjs');
+    const refresh = await prepareDevelopmentGraph(process.cwd());
+    return console.log(JSON.stringify(await refresh({check:values['check-graph']})));
+  }
   requireValue(positionals.length === (values.adrs === undefined ? 1 : 0), usage);
   if (values.context !== undefined) {
     requireValue(positionals.length && Object.keys(values).every(k => ['context','annotations','as-of'].includes(k)), usage);

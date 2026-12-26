@@ -256,6 +256,7 @@ export function readProject(config, base, issues) {
   requireValue(!namespace.includes(':'), '名前空間に : は使用できない');
   const root = resolve(base, name(config.root));
   const records = [], checks = [], runs = [], sources = [], contexts = [], models = [], seen = new Set();
+  const bindings = [...list(config.bindings)];
   const project = { namespace, state: 'available', fingerprint: null };
   function issue(code, message) {
     project.state = 'unavailable';
@@ -346,6 +347,21 @@ export function readProject(config, base, issues) {
       const bytes = readFileSync(file);
       if (role !== 'evidence') sources.push([role, path, hash(bytes)]);
       if (role !== 'inputs') parse(path, role, new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+      else if (/\.(?:[mc]?[jt]sx?|py)$/iu.test(path)) {
+        // The containing file owns the locator. The annotation can point at
+        // an existing versioned record, never define a new rule or a path.
+        for (const line of bytes.toString('utf8').split(/\r?\n/u)) {
+          const match = line.match(/^\s*(?:\/\/|#)\s*@ask-implements\b(.*)$/u);
+          if (!match) continue;
+          try {
+            const {symbol,...id} = JSON.parse(match[1]);
+            if (symbol !== undefined) name(symbol);
+            const ref = reference(id,namespace);
+            requireValue(ref.kind && ref.observed_revision,'種別と版が必要');
+            bindings.push({path,symbol,ref});
+          } catch { issue('annotation',path + ' @ask-implements'); }
+        }
+      }
     } catch (error) {
       const message = error instanceof SyntaxError ? 'JSONの記法を確認' : error.code ?? error.message;
       issue('input', path + ' ' + message);
@@ -355,5 +371,5 @@ export function readProject(config, base, issues) {
     for (const path of strings(config[role]).sort()) visit(path, role);
   if (!sources.length) issue('input', '読み取れる入力なし');
   project.fingerprint = hash(JSON.stringify([namespace, sources]));
-  return { project, records, checks, runs, sources, contexts, models, bindings:config.bindings };
+  return { project, records, checks, runs, sources, contexts, models, bindings };
 }

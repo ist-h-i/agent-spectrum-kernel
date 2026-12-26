@@ -311,6 +311,13 @@ done
 if [ -n "$ASK_FAKE_INVOCATION_PATH" ]; then printf '%s\n' "invoked" >> "$ASK_FAKE_INVOCATION_PATH"; fi
 if [ -n "$ASK_FAKE_STDIN_PATH" ]; then cat > "$ASK_FAKE_STDIN_PATH"; else cat > /dev/null; fi
 if [ -z "$ASK_FAKE_RESULT_PATH" ]; then exit 3; fi
+case "$ASK_FAKE_GRAPH_STEP" in
+  create) printf 'private fixture code' > graph-src/display.js ;;
+  update) mv graph-src/display.js graph-src/total.js ;;
+  failed) rm graph-src/total.js; exit 9 ;;
+  state) printf '{}' > .agent-spectrum-kernel/codex-install-state.json ;;
+  scope) printf '{"projects":[]}' > ask-model.json ;;
+esac
 cp "$ASK_FAKE_RESULT_PATH" "$output"
 `,
   );
@@ -393,6 +400,7 @@ int main(int argc, char **argv) {
     const result = runNode(runnerArgs, { cwd: target, env: { ASK_FAKE_RESULT_PATH: resultPath } });
     assertPass(`${fixture.mode} managed runner`, result);
     const report = JSON.parse(result.stdout);
+    assert.equal(report.model_graph, undefined, "an installation without a model profile stays unchanged");
     const output = readFileSync(resolve(target, outputRelative), "utf8");
     const visibleMarkers = output.match(/^[ \t]{0,3}Execution Envelope:/gmu) ?? [];
     assert.equal(report.execution_envelope_record?.binding?.entry_id, fixture.prompt, `${fixture.mode} entry binding`);
@@ -404,6 +412,50 @@ int main(int argc, char **argv) {
     assert.equal(existsSync(persistedRecordPath), true, `${fixture.mode} persisted record file`);
     assert.equal(JSON.parse(readFileSync(persistedRecordPath, "utf8")).record_id, report.execution_envelope_record.record_id, `${fixture.mode} persisted record identity`);
   }
+
+  // Only the fake implementation changes project files. The runner must build
+  // from its result without asking the provider to invoke a graph command.
+  const graphPath = resolve(target, ".agent-spectrum-kernel/model-graph.json");
+  const graphProfile = resolve(target, "ask-model.json");
+  const graphState = resolve(target, ".agent-spectrum-kernel/codex-install-state.json");
+  const stageProfile = JSON.stringify({ projects: [{ namespace: "demo", root: ".", inputs: ["graph-src"] }] });
+  mkdirSync(resolve(target, "graph-src"));
+  writeFileSync(graphProfile, stageProfile);
+  function runGraphStep(step, { prompt = "skill-implement.md", dry = false, exit = 0, status = "completed" } = {}) {
+    const fixture = modeCases.find(entry => entry.prompt === prompt);
+    const input = resolve(fixtureRoot, "graph-result.json");
+    writeFileSync(input, JSON.stringify(structuredResult(fixture.response, { stop_reason: { status } })));
+    const result = runNode([runner, "--target", target, "--prompt", prompt, "--codex-bin", fakeCodex,
+      "--json", ...(dry ? ["--dry-run"] : [])], {
+      cwd: target, env: { ASK_FAKE_RESULT_PATH: input, ASK_FAKE_GRAPH_STEP: step },
+    });
+    assert.equal(result.status, exit, result.stderr || result.stdout);
+    return JSON.parse(result.stdout);
+  }
+  assert.equal(runGraphStep("create", { dry: true, exit: 2 }).model_graph, undefined);
+  assert.equal(runGraphStep("", { prompt: "skill-investigate.md" }).model_graph, undefined);
+  assert.equal(runGraphStep("", { status: "none" }).model_graph, undefined);
+  assert.equal(existsSync(graphPath), false);
+  assert.equal(runGraphStep("create").model_graph?.status, "updated");
+  assert.match(readFileSync(graphPath, "utf8"), /graph-src\/display\.js/u);
+  assert.equal(runGraphStep("update").model_graph?.status, "updated");
+  const currentGraph = readFileSync(graphPath, "utf8");
+  assert.match(currentGraph, /graph-src\/total\.js/u);
+  assert.doesNotMatch(currentGraph, /display\.js|private fixture code/u);
+  assert.equal(runGraphStep("").model_graph?.status, "unchanged");
+  assert.equal(runGraphStep("failed", { exit: 1 }).model_graph, undefined);
+  const previousState = readFileSync(graphState);
+  for (const step of ["scope", "state"]) {
+    const failure = runGraphStep(step);
+    assert.equal(failure.status, "executed");
+    assert.equal(failure.model_graph?.status, "unavailable");
+    assert.match(failure.warnings.join(" "), /model graph/iu);
+    writeFileSync(graphProfile, stageProfile);
+    writeFileSync(graphState, previousState);
+  }
+  assert.equal(readFileSync(graphPath, "utf8"), currentGraph);
+  rmSync(graphProfile);
+  rmSync(graphPath);
 
   const validNonBlockingFinding = findingMarkdown();
   const validBlockingFinding = findingMarkdown({
@@ -1462,6 +1514,15 @@ cp "$ASK_FAKE_RESULT_PATH" "$output"
   assert.match(missingMandatoryPromptContract.stdout, /selected prompt contract required_skill_not_selected: controlled-implementation/u);
   writeFileSync(dailyPromptPath, dailyPromptContent);
   writeFileSync(dailyStatePath, `${JSON.stringify(dailyState, null, 2)}\n`);
+
+  const withoutTrace = dailySkills.split(",").filter(id => id !== "traceability-visualization").join(",");
+  assertPass("daily without traceability", runNode([codexInstaller, "--target", dailyTarget, "--profile", "daily", "--skills", withoutTrace]));
+  writeFileSync(resolve(dailyTarget, "ask-model.json"), stageProfile);
+  const noTrace = runNode([dailyRunner, "--target", dailyTarget, "--prompt", "skill-implement.md",
+    "--codex-bin", dailyFakeCodex, "--json"], { cwd: dailyTarget, env: { ASK_FAKE_RESULT_PATH: dailyResultPath } });
+  assertPass("unselected model support", noTrace);
+  assert.equal(JSON.parse(noTrace.stdout).model_graph, undefined);
+  assert.equal(existsSync(resolve(dailyTarget, ".agent-spectrum-kernel/model-graph.json")), false);
 
   console.log("Codex runner Execution Envelope conformance tests passed");
 } finally {
