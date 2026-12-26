@@ -18,6 +18,8 @@ Help someone make a change, explain a result or operate a system. Start from the
 
 ## Ownership
 
+Use the semantic IDs and observed revisions from the model in links to the source. Keep the original title readable and verify the link after rendering.
+
 Check the active adapter’s `selected_skills` before delegation. Use `architecture-modeling` for a reusable structural view, `code-visualization` for an interactive behavior guide or design preview, and `spec-driven-development` for specification scenarios and measured comparisons. If an optional capability is unavailable, inspect authoritative sources directly and use ordinary text or a table. Keep unsupported claims open.
 
 Return unsettled business choices to their owner through `requirement-grill`, design choices to `grill-design` and decision records to `adr-review` when selected. A guide cannot settle those questions. Keep PR-specific rationale and rollback in `mr-readme-generation`. Extraction of reusable knowledge from existing documents belongs to `documentation-knowledge-compiler` under its own write policy.

@@ -1,8 +1,8 @@
-# ADR-0014: Separate durable physical Prompt projection from adoption authority
+# prompts__personal-application--adr: Separate durable physical Prompt projection from adoption authority
 
 - Status: Proposed
 - Date: 2026-10-21
-- Upstream: ADR0004, ADR0005, ADR0011; SPEC-PERSONAL-TARGET-1@1/@2/@3; PV1-1/6
+- Upstream: portfolio__activation--adr, evolution__decision-authority--adr, prompts__blind-canary--adr; SPEC-PERSONAL-TARGET-1@1/@2/@3; PV1-1/6
 - Supersedes: None
 
 ## Context

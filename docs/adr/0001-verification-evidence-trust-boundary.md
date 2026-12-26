@@ -1,4 +1,4 @@
-# ADR-0001: Verification evidence trust boundary
+# verification__evidence-trust--adr: Verification evidence trust boundary
 
 - Status: Accepted
 - Date: 2026-08-24

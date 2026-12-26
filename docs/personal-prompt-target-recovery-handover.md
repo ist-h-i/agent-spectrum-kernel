@@ -3,7 +3,7 @@
 SPEC-PERSONAL-TARGET-1@2 / IMP-PERSONAL-TARGET-1@2.
 The human-controlled PV1-7 extension is SPEC/IMP/FVC-PERSONAL-TARGET-1@3,
 M1-6 in [the owner-pair manual recovery procedure](personal-prompt-codex-owner-manual-recovery.md); it adds no production repair API.
-Upstream: SPEC-PERSONAL-TARGET-1@1; PV1-1/6; A5.4/A3.1; ADR0014;
+Upstream: SPEC-PERSONAL-TARGET-1@1; PV1-1/6; A5.4/A3.1; prompts__personal-application--adr;
 the owner's2026-10-21 explicit continuation. Formal verification remains
 FVC-PERSONAL-TARGET-1@2, extendingO1-6 rather than downgrading after findings.
 Only owned artificial Git fixtures may be mutated by this implementation task.

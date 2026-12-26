@@ -49,7 +49,7 @@ printf '%s\n' '["skills/requirement-grill/SKILL.md"]' |
 
 ## C　最後の1席を二重に予約できるか
 
-[構造モデルの例](../skills/architecture-modeling/references/last-seat.json)と同じ仕様項目 `SEAT/LAST@2` について、2人が1回ずつ申し込む場合を調べます。[モデルとCLIの対応表](../skills/test-first-verification/references/engineering-checks.md)から、反例の各操作を実装までたどれます。
+[構造モデルの例](../skills/architecture-modeling/references/last-seat.json)と同じ仕様項目 `reservation__last-seat--specification@2#no-overbooking` について、2人が1回ずつ申し込む場合を調べます。[モデルとCLIの対応表](../skills/test-first-verification/references/engineering-checks.md)から、反例の各操作を実装までたどれます。
 
 ```sh
 refs=skills/test-first-verification/references

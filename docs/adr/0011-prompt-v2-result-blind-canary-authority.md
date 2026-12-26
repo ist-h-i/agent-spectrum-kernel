@@ -1,10 +1,10 @@
-# ADR-0011: Compose Prompt v2 result-blind canary identity and authority
+# prompts__blind-canary--adr: Compose Prompt v2 result-blind canary identity and authority
 
 - Status: Proposed
 - Date: 2026-08-27
 - Scope: Issue #234 Prompt v2 canary preregistration
 - Related contracts: `docs/asset-registry-contract.md`, `docs/portfolio-manager-contract.md`, `docs/evolution-loop-contract.md`
-- Composes with: ADR-0001, ADR-0003, ADR-0004, ADR-0005
+- Composes with: verification__evidence-trust--adr, assets__registry-authority--adr, portfolio__activation--adr, evolution__decision-authority--adr
 - Supersedes: None
 
 ## Context

@@ -1,10 +1,10 @@
-# ADR-0012: Scoped runtime observation transport
+# runtime__observation-transport--adr: Scoped runtime observation transport
 
 - Status: Proposed (Draft implementation; integration owned by parent)
 - Date: 2026-10-12
 - Scope: bounded carrier for existing verified ASK command observations
 - Related contract: `docs/runtime-observation-carrier-contract.md`
-- Related decisions: ADR-0001, ADR-0007
+- Related decisions: verification__evidence-trust--adr, execution__envelope-ownership--adr
 
 ## Context
 

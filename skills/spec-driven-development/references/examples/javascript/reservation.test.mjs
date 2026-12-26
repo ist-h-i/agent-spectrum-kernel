@@ -4,7 +4,7 @@ import { reserve } from "./reservation.mjs";
 import { cases } from "./reservation.cases.mjs";
 import { observeReservation } from "./scenario-observer.mjs";
 
-// @spec {"artifact_id":"SPEC-RESERVATION","artifact_type":"spec","revision":2,"status":"accepted","context_ref":"../domain-context.md"}
+// @spec {"artifact_id":"reservation__capacity--specification","artifact_type":"spec","revision":2,"status":"accepted","context_ref":"../domain-context.md"}
 // Revision 2 adds an under-capacity acceptance item and a second over-capacity example.
 
 function check(scenario) {
@@ -44,20 +44,20 @@ function acceptanceTest(itemId, title, hasRequiredInput) {
 const positiveInteger = (quantity) => Number.isInteger(quantity) && quantity > 0;
 const remaining = (before) => before.capacity - before.reserved;
 
-// @acceptance {"item_id":"AC-AT-CAPACITY","lifetime":"business"}
-acceptanceTest("AC-AT-CAPACITY", "残数と同じ数量を予約すると、上限まで確保できる",
+// @acceptance {"item_id":"at-capacity","lifetime":"business"}
+acceptanceTest("at-capacity", "残数と同じ数量を予約すると、上限まで確保できる",
   ({ before, quantity }) => positiveInteger(quantity) && quantity === remaining(before));
 
-// @acceptance {"item_id":"AC-EXCEEDS-CAPACITY","lifetime":"business"}
-acceptanceTest("AC-EXCEEDS-CAPACITY", "残数を超えて予約すると、拒否され確保済み数量は変わらない",
+// @acceptance {"item_id":"exceeds-capacity","lifetime":"business"}
+acceptanceTest("exceeds-capacity", "残数を超えて予約すると、拒否され確保済み数量は変わらない",
   ({ before, quantity }) => positiveInteger(quantity) && quantity > remaining(before));
 
-// @acceptance {"item_id":"AC-INVALID-QUANTITY","lifetime":"business"}
-acceptanceTest("AC-INVALID-QUANTITY", "正の整数でない数量は拒否され、確保済み数量は変わらない",
+// @acceptance {"item_id":"invalid-quantity","lifetime":"business"}
+acceptanceTest("invalid-quantity", "正の整数でない数量は拒否され、確保済み数量は変わらない",
   ({ quantity }) => !positiveInteger(quantity));
 
-// @acceptance {"item_id":"AC-UNDER-CAPACITY","lifetime":"business"}
-acceptanceTest("AC-UNDER-CAPACITY", "残数未満を予約すると、その数量だけ確保できる",
+// @acceptance {"item_id":"under-capacity","lifetime":"business"}
+acceptanceTest("under-capacity", "残数未満を予約すると、その数量だけ確保できる",
   ({ before, quantity }) => positiveInteger(quantity) && quantity < remaining(before));
 
 for (const { id, item_id } of cases) {

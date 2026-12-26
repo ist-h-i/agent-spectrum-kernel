@@ -4,7 +4,7 @@ Use only the check that answers the open question. Keep an existing regression t
 
 ## Can two customers book the last seat?
 
-This offline example uses the same fictional `SEAT/LAST@2` promise and `race` scenario as the architecture example. The owner allows one booking. A local count can go stale between reading and committing. A shared owner can recheck availability atomically at commit. No other skill is needed.
+This offline example uses the same fictional `reservation__last-seat--specification@2#no-overbooking` promise and `race` scenario as the architecture example. The owner allows one booking. A local count can go stale between reading and committing. A shared owner can recheck availability atomically at commit. No other skill is needed.
 
 Run from this skill's `references` directory with Node.js 24. No dependencies, services or credentials are needed.
 

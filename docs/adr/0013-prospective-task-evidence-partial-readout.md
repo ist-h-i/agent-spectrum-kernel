@@ -1,10 +1,10 @@
-# ADR-0013: Prospective task evidence partial readout
+# evaluation__partial-readout--adr: Prospective task evidence partial readout
 
 - Date: 2026-10-14
 - Status: Proposed
 - Scope: `task_evidence_partial_v1` / `1.0.0` readout only
 - Contract: [task evidence profile](../task-evidence-partial-profile-contract.md)
-- Related: ADR-0001, [ADR-0012](0012-scoped-runtime-observation-transport.md)
+- Related: verification__evidence-trust--adr, [runtime__observation-transport--adr](0012-scoped-runtime-observation-transport.md)
 
 ## Context
 

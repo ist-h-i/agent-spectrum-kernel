@@ -1,4 +1,4 @@
-# ADR-0002: Bind Work Package Plans to external current authority
+# planning__work-package-authority--adr: Bind Work Package Plans to external current authority
 
 - Status: Accepted
 - Date: 2026-08-24
@@ -33,7 +33,7 @@ The first contract supports one branch, stacked packages, explicit integration o
 
 ### Authority separation
 
-Admission can require a plan or a human decision; it cannot approve implementation, review, merge, or evidence reuse. An override requires a policy-owned approved grant bound to the exact subject, observed signals, computed decision, requested decision, and immutable grant evidence; recognizable authority identity alone is insufficient. The canonical policy carries no standing approved grant, and the positive fixture constructs only a test-local exact-basis grant. Planned verification and review units are obligations only. Actual verification evidence remains under ADR-0001 and the verification-evidence contract.
+Admission can require a plan or a human decision; it cannot approve implementation, review, merge, or evidence reuse. An override requires a policy-owned approved grant bound to the exact subject, observed signals, computed decision, requested decision, and immutable grant evidence; recognizable authority identity alone is insufficient. The canonical policy carries no standing approved grant, and the positive fixture constructs only a test-local exact-basis grant. Planned verification and review units are obligations only. Actual verification evidence remains under verification__evidence-trust--adr and the verification-evidence contract.
 
 ## Alternatives considered
 

@@ -1,8 +1,8 @@
-# ADR-0016: Evaluate exact environments while retaining individual Asset authority
+# evaluation__instruction-environment--adr: Evaluate exact environments while retaining individual Asset authority
 
 - Status: Proposed
 - Date: 2026-11-05
-- Upstream: ADR-0003, ADR-0004, ADR-0005, ADR-0014
+- Upstream: assets__registry-authority--adr, portfolio__activation--adr, evolution__decision-authority--adr, prompts__personal-application--adr
 - Supersedes: None
 
 An instruction environment is a CAS projection of independently registered
@@ -29,7 +29,7 @@ the original normal owner, preserve protected files/settings/other owners,
 advertise the actual selected capabilities in the delegated state, and require
 separate rollback authority before exact owner return. Immutable operation
 history prevents adoption-receipt replay. Kernel/adapter entry points refuse
-mutation while delegated or partial. ADR-0014's five-Prompt lease stays separate.
+mutation while delegated or partial. prompts__personal-application--adr's five-Prompt lease stays separate.
 Unreviewed profiles/source migrations and automatic partial repair remain refused.
 
 Root Skill membership is represented by a real environment revision: compile

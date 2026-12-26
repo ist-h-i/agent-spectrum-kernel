@@ -1,4 +1,4 @@
-# ADR-0003: Separate Asset registry identity from lifecycle and Portfolio authority
+# assets__registry-authority--adr: Separate Asset registry identity from lifecycle and Portfolio authority
 
 - Status: Proposed
 - Date: 2026-08-25
@@ -10,7 +10,7 @@
 
 ASK needs one common identity and history boundary for heterogeneous AI engineering Assets. Skills, Prompt templates, and public evaluator references are the first supported types, but the boundary must remain usable by later Asset types without giving each type a different storage, provenance, dependency, or lifecycle model.
 
-ADR-0001 already establishes a bounded canonical JSON content-addressed store (CAS). That store proves object-byte integrity under an exact digest. It deliberately does not establish admission, currentness, producer acceptance, execution, or effectiveness. Creating an Asset-specific store would duplicate canonical identity, stable-read, path-safety, and no-replace publication behavior while introducing a second incompatible meaning for a content-addressed reference.
+verification__evidence-trust--adr already establishes a bounded canonical JSON content-addressed store (CAS). That store proves object-byte integrity under an exact digest. It deliberately does not establish admission, currentness, producer acceptance, execution, or effectiveness. Creating an Asset-specific store would duplicate canonical identity, stable-read, path-safety, and no-replace publication behavior while introducing a second incompatible meaning for a content-addressed reference.
 
 Asset lifecycle also needs authority that object storage cannot supply. A record can truthfully describe exact Asset bytes and the evidence available for their source, license, owner, dependencies, and evaluation history. It cannot authorize itself as admitted or current. Likewise, a valid verification-evidence object and its authenticated producer remain verification authorities only; they do not become Asset owners or lifecycle approvers.
 
@@ -68,7 +68,7 @@ Rejected. Storage proves only that immutable bytes exist. A self-declared state 
 
 ### Reuse verification-evidence producer authority for Asset lifecycle
 
-Rejected. ADR-0001 producer attestation authenticates verification evidence for a current gate requirement. It does not establish Asset ownership, admission, activation, rollback, safety, or effectiveness.
+Rejected. verification__evidence-trust--adr producer attestation authenticates verification evidence for a current gate requirement. It does not establish Asset ownership, admission, activation, rollback, safety, or effectiveness.
 
 ### Maintain a mutable `current` pointer or path
 
@@ -117,4 +117,4 @@ Revisit this decision before:
 - automatic admission, promotion, activation, mutation, or generation;
 - product-value, effectiveness, cost, and performance claims.
 
-This ADR composes with ADR-0001 and ADR-0002. It does not supersede either decision.
+This ADR composes with verification__evidence-trust--adr and planning__work-package-authority--adr. It does not supersede either decision.

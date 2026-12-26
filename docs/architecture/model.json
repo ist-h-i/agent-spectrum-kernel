@@ -1,5 +1,5 @@
 {
-  "contract": "ask.architecture-model@1.0.0",
+  "contract": "ask.architecture-model@2.0.0",
   "project": "ask-install",
   "title": "選んだスキルのどのファイルが導入計画に入るか",
   "purpose": "開発者が選んだスキルについて、ASKは配布するファイルと変更先を確かめます。対象を読み取れなければ、途中までの一覧を使って導入を進めることはありません。",
@@ -7,7 +7,7 @@
   "language": "ja",
   "scopes": [
     {
-      "id": "inventory",
+      "id": "skill-distribution__file-selection--scope",
       "include": [
         "scripts/skill-assets.mjs",
         "scripts/test-skill-assets.mjs"
@@ -15,11 +15,11 @@
       "exclude": [],
       "boundary": "配布ファイルの選別とそのテスト",
       "snapshot": {
-        "commit": "ac9d9f32ee1ec6a7c31c2aee2d2ddb733168b132",
-        "tree": "0e2aa3435ce7ed0b273dd09df3440402ac631481",
+        "commit": "67aff7374039860e76a4b76f96f911c806dfed23",
+        "tree": "20372028f74e5ece9cb4e60f1cbb9e2123ebea7d",
         "mode": "commit",
-        "generator": "ask.architecture-model/1@37a14b0a22c819118bc2ead1d88574eae604612e5c2b793200b84deee2ce71bf",
-        "generated_at": "2026-12-03T11:40:53.480Z",
+        "generator": "ask.architecture-model/2@f0b41e9bafdda74a56c6140fb2427bb558f7d4e813977974822d3ac86de47c5b",
+        "generated_at": "2026-12-26T11:26:58.940Z",
         "files": [
           {
             "path": "scripts/skill-assets.mjs",
@@ -27,14 +27,14 @@
           },
           {
             "path": "scripts/test-skill-assets.mjs",
-            "sha256": "d50cef3756e9da9e7c98e95f5da72d1124614890848f351a33b0ee1d3e804767"
+            "sha256": "93cb6defeed654526d404da39ad5046ffad3fbe8977fffcd287ca5ed66457758"
           }
         ],
-        "fingerprint": "7a2e22e9dbb53e8077d02d76cbb2c7c0c8635526501255e2c2db15bf56fb3e7b"
+        "fingerprint": "3eeb86c87864170b17e6acf65dab1015d875cf971ddba019be015e65a3cc0c13"
       }
     },
     {
-      "id": "planning",
+      "id": "skill-distribution__installation-plan--scope",
       "include": [
         "docs/adoption-setup.md",
         "scripts/ask-setup.mjs",
@@ -43,33 +43,33 @@
       "exclude": [],
       "boundary": "導入計画の作成と、既存ファイルがある場合の扱い",
       "snapshot": {
-        "commit": "ac9d9f32ee1ec6a7c31c2aee2d2ddb733168b132",
-        "tree": "0e2aa3435ce7ed0b273dd09df3440402ac631481",
+        "commit": "67aff7374039860e76a4b76f96f911c806dfed23",
+        "tree": "20372028f74e5ece9cb4e60f1cbb9e2123ebea7d",
         "mode": "commit",
-        "generator": "ask.architecture-model/1@37a14b0a22c819118bc2ead1d88574eae604612e5c2b793200b84deee2ce71bf",
-        "generated_at": "2026-12-03T11:40:53.593Z",
+        "generator": "ask.architecture-model/2@f0b41e9bafdda74a56c6140fb2427bb558f7d4e813977974822d3ac86de47c5b",
+        "generated_at": "2026-12-26T11:26:59.031Z",
         "files": [
           {
             "path": "docs/adoption-setup.md",
-            "sha256": "b88782d244e00c0d1718928c4e8cedf609a57ebf72227be586a2de91f7d7b857"
+            "sha256": "aea3cf2d95d8f44b76d3f692f889527adad1575f2aa9077dbaf7ad6c990600a1"
           },
           {
             "path": "scripts/ask-setup.mjs",
-            "sha256": "9362c1dccaa0985314dfe77355f2c53d85a95f0962980ea48e70ac1679839a33"
+            "sha256": "728a6f41956eb5ccda05fd8a7d28c58d303456b61538cf2c6f9aa70c4d935ba4"
           },
           {
             "path": "scripts/test-ask-setup-apply-integration.mjs",
-            "sha256": "d4aa70a15f8cb84a354e40016ec559825a901ca38c454704414a5b2c85c0a3d3"
+            "sha256": "51bfc7a7c8cd63002fd0e8d7b2297744eb00ff197563ad1b9162294be12db253"
           }
         ],
-        "fingerprint": "0096e3bc48fb934f5e7c75312c6b320eb204b741428f8f2fb260e78bc62a363e"
+        "fingerprint": "ca6bb1f9ebc90bca2e4c025552da157a909e0f438644126b2535c72356dd3add"
       }
     }
   ],
   "claims": [
     {
-      "id": "plan",
-      "scope": "planning",
+      "id": "skill-distribution__installation-plan--claim-targets",
+      "scope": "skill-distribution__installation-plan--scope",
       "kind": "actual",
       "status": "Verified",
       "authority": "導入計画の作成処理",
@@ -78,15 +78,15 @@
         {
           "role": "code",
           "path": "scripts/ask-setup.mjs",
-          "line": 445,
-          "end": 469,
+          "line": 453,
+          "end": 478,
           "anchor": "skillAssets(REPO_ROOT, kernelSkills)"
         }
       ]
     },
     {
-      "id": "safe",
-      "scope": "planning",
+      "id": "skill-distribution__target-preservation--claim",
+      "scope": "skill-distribution__installation-plan--scope",
       "kind": "intended",
       "status": "Verified",
       "authority": "導入手順の公開契約",
@@ -103,8 +103,8 @@
       ]
     },
     {
-      "id": "stage",
-      "scope": "planning",
+      "id": "skill-distribution__installation-plan--claim-simulation",
+      "scope": "skill-distribution__installation-plan--scope",
       "kind": "actual",
       "status": "Supported",
       "authority": "作業用コピーを準備する処理",
@@ -114,22 +114,22 @@
         {
           "role": "code",
           "path": "scripts/ask-setup.mjs",
-          "line": 471,
-          "end": 493,
+          "line": 480,
+          "end": 495,
           "anchor": "copyTargetForSimulation"
         },
         {
           "role": "test",
           "path": "scripts/test-ask-setup-apply-integration.mjs",
-          "line": 159,
-          "end": 166,
+          "line": 176,
+          "end": 184,
           "anchor": "conflictBefore"
         }
       ]
     },
     {
-      "id": "list",
-      "scope": "inventory",
+      "id": "skill-distribution__file-selection--claim-inventory",
+      "scope": "skill-distribution__file-selection--scope",
       "kind": "actual",
       "status": "Verified",
       "authority": "ファイル一覧の作成処理",
@@ -152,8 +152,8 @@
       ]
     },
     {
-      "id": "reject",
-      "scope": "inventory",
+      "id": "skill-distribution__input-rejection--claim",
+      "scope": "skill-distribution__file-selection--scope",
       "kind": "actual",
       "status": "Verified",
       "authority": "収集時の入力検査",
@@ -178,43 +178,43 @@
   ],
   "elements": [
     {
-      "id": "developer",
+      "id": "skill-distribution__installer--person",
       "type": "person",
       "name": "導入担当者",
       "responsibility": "対象プロジェクトと構成を選びます。",
-      "claim": "plan"
+      "claim": "skill-distribution__installation-plan--claim-targets"
     },
     {
-      "id": "ask",
+      "id": "skill-distribution__kernel--system",
       "type": "system",
       "name": "ASK",
       "responsibility": "導入予定の変更を人が確かめられるようにします。",
-      "claim": "plan"
+      "claim": "skill-distribution__installation-plan--claim-targets"
     },
     {
-      "id": "setup",
+      "id": "skill-distribution__setup--container",
       "type": "container",
       "name": "セットアップCLI",
-      "parent": "ask",
+      "parent": "skill-distribution__kernel--system",
       "technology": "Node.js",
       "responsibility": "プロジェクトを読み、変更先を計画します。",
-      "claim": "plan"
+      "claim": "skill-distribution__installation-plan--claim-targets"
     },
     {
-      "id": "planner",
+      "id": "skill-distribution__installation-plan--component",
       "type": "component",
       "name": "導入計画",
-      "parent": "setup",
+      "parent": "skill-distribution__setup--container",
       "responsibility": "必要なパスを集め、作業用コピーで適用結果を調べます。",
-      "claim": "stage"
+      "claim": "skill-distribution__installation-plan--claim-simulation"
     },
     {
-      "id": "collector",
+      "id": "skill-distribution__file-selection--component",
       "type": "component",
       "name": "ファイル収集",
-      "parent": "setup",
+      "parent": "skill-distribution__setup--container",
       "responsibility": "対象を選別し、読み取れるファイルだけで一覧を作ります。",
-      "claim": "list",
+      "claim": "skill-distribution__file-selection--claim-inventory",
       "links": [
         {
           "flow": 0,
@@ -241,71 +241,71 @@
   ],
   "relationships": [
     {
-      "id": "choose",
-      "from": "developer",
-      "to": "setup",
+      "id": "skill-distribution__installation-plan--relationship-select",
+      "from": "skill-distribution__installer--person",
+      "to": "skill-distribution__setup--container",
       "kind": "uses",
       "meaning": "構成と対象を指定する",
-      "claim": "plan"
+      "claim": "skill-distribution__installation-plan--claim-targets"
     },
     {
-      "id": "plan-input",
-      "from": "setup",
-      "to": "planner",
+      "id": "skill-distribution__installation-plan--relationship-request",
+      "from": "skill-distribution__setup--container",
+      "to": "skill-distribution__installation-plan--component",
       "kind": "call",
       "meaning": "導入計画の作成を依頼する",
-      "claim": "plan"
+      "claim": "skill-distribution__installation-plan--claim-targets"
     },
     {
-      "id": "collect",
-      "from": "planner",
-      "to": "collector",
+      "id": "skill-distribution__file-selection--relationship-collect",
+      "from": "skill-distribution__installation-plan--component",
+      "to": "skill-distribution__file-selection--component",
       "kind": "call",
       "meaning": "選んだスキルを渡す",
-      "claim": "plan"
+      "claim": "skill-distribution__installation-plan--claim-targets"
     },
     {
-      "id": "paths",
-      "from": "collector",
-      "to": "planner",
+      "id": "skill-distribution__file-selection--relationship-return",
+      "from": "skill-distribution__file-selection--component",
+      "to": "skill-distribution__installation-plan--component",
       "kind": "data",
       "meaning": "ファイル名と相対パスの一覧を返す",
-      "claim": "list"
+      "claim": "skill-distribution__file-selection--claim-inventory"
     }
   ],
   "scenarios": [
     {
-      "id": "valid",
+      "id": "skill-distribution__file-selection--scenario-private-notes",
       "title": "手元のメモも配布されるか",
       "input": "入口、参照資料2件、スキル直下の個人メモ1件",
       "path": [
-        "choose",
-        "plan-input",
-        "collect",
-        "paths"
+        "skill-distribution__installation-plan--relationship-select",
+        "skill-distribution__installation-plan--relationship-request",
+        "skill-distribution__file-selection--relationship-collect",
+        "skill-distribution__file-selection--relationship-return"
       ],
       "result": "入口と参照資料の計3件を計画に使います。個人メモは対象外です。",
-      "claim": "list"
+      "claim": "skill-distribution__file-selection--claim-inventory"
     },
     {
-      "id": "invalid",
+      "id": "skill-distribution__file-selection--scenario-unreadable",
       "title": "参照資料を読み取れない場合",
       "input": "参照資料にシンボリックリンクまたは不正なUTF-8が含まれる",
       "path": [
-        "choose",
-        "plan-input",
-        "collect"
+        "skill-distribution__installation-plan--relationship-select",
+        "skill-distribution__installation-plan--relationship-request",
+        "skill-distribution__file-selection--relationship-collect"
       ],
       "result": "収集時点で中断し、部分的な一覧を渡しません。",
-      "claim": "reject"
+      "claim": "skill-distribution__input-rejection--claim"
     }
   ],
   "comparisons": [
     {
-      "id": "read-only",
-      "scenario": "valid",
-      "intended": "safe",
-      "actual": "stage",
+      "id": "skill-distribution__target-preservation--comparison",
+      "scenario": "skill-distribution__file-selection--scenario-private-notes",
+      "intended": "skill-distribution__target-preservation--claim",
+      "actual": "skill-distribution__installation-plan--claim-simulation",
       "owner": "導入処理の保守担当者",
       "next": "元のプロジェクトが変わらないことを、競合するファイルを置いた隔離環境で確認します。"
     }

@@ -47,7 +47,7 @@ prepares fresh paths; it never changes that run into a completed cycle.
 
 Implementation Contract:
 - Artifact ID: full-partial-assets-implementation@1.
-- Upstream refs: Formal full-partial-assets@1; ADR0021; ADR0016.
+- Upstream refs: Formal full-partial-assets@1; evaluation__environment-ownership--adr; evaluation__instruction-environment--adr.
 - Actual change boundary: Full registration, lifecycle/continuation, owned-only
   cleanup, native preparation and private failure evidence; existing suite owners.
 - Verification attempted: source-bound focused/compatibility/repository checks,

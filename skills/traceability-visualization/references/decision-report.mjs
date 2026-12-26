@@ -50,6 +50,9 @@ function view({ query_fingerprint, change, impact, annotations, comparison, trac
   });
   const differences = [];
   if (comparison) {
+    for (const pair of comparison.renamed ?? [])
+      differences.push(['改名', label(pair.from) + ' → ' + label(pair.to), pair.reason,
+        pair.changed_fields.length ? '内容変更　' + pair.changed_fields.join('、') : ''].filter(Boolean).join(' · '));
     for (const [items,caption] of [[comparison.removed,'変更前のみ'],[comparison.added,'変更後のみ']])
       for (const e of items) differences.push([caption, label(e.subject), e.via, e.basis.unresolved ?? label(e.basis),
         '参照版 ' + (e.observed_revision ?? '?')].join(' · '));

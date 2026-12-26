@@ -1,12 +1,10 @@
 // Only the trusted profile chooses roots. A locator can never add a file to the profile.
 import { lstatSync, readFileSync } from 'node:fs';
-import { basename, dirname, join, parse, resolve, sep } from 'node:path';
+import { dirname, join, parse, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build } from './matrix.mjs';
-import { date, hash, list, name, reference, requireValue } from './sources.mjs';
+import { core, date, hash, list, name, reference, requireValue, semanticPath } from './sources.mjs';
 
-const parent = resolve(import.meta.dirname, '../../..');
-const core = ['.agents', '.claude'].includes(basename(parent)) ? dirname(parent) : parent;
 const validator = resolve(core, 'scripts/json-schema-validation.mjs');
 const { validateSchemaValue } = await import(pathToFileURL(validator));
 const schemas = Object.fromEntries(['annotations','change','impact'].map(id =>
@@ -15,6 +13,14 @@ const schemas = Object.fromEntries(['annotations','change','impact'].map(id =>
 export function validate(id, doc) {
   const errors = validateSchemaValue(doc, schemas[id]);
   requireValue(!errors.length, id + ' ' + errors.slice(0,3).join(' / '));
+  // JSON Schema checks the shape. Match each structured ID to its declared
+  // kind even for optional conditions and before-only references.
+  function checkRefs(value) {
+    if (!value || typeof value !== 'object') return;
+    if (Object.hasOwn(value, 'artifact_id')) reference(value);
+    else for (const child of Object.values(value)) checkRefs(child);
+  }
+  checkRefs(doc);
   return doc;
 }
 
@@ -122,7 +128,7 @@ export function inputReader() {
     return JSON.parse(bytes.toString('utf8'));
   };
   function identify(snapshot, options) {
-    const runtime = [validator, ...['sources','matrix','decision-input','decision-impact','decision-graph','decision-evaluation','decision-report']
+    const runtime = [validator, semanticPath, ...['sources','matrix','decision-input','decision-impact','decision-graph','decision-evaluation','decision-report']
       .map(n => resolve(import.meta.dirname, n + '.mjs'))].map(p => hash(readFileSync(p)));
     return hash(JSON.stringify([runtime, schemas, options, [...inputs], snapshot.trace.fingerprint, snapshot.blocked]));
   }

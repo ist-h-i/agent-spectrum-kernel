@@ -19,7 +19,8 @@
 
 ## 安定した識別と正本
 
-- Specの`artifact_id`と、その中の`item_id`を使う。例は`SPEC-RESERVATION`と`AC-CAPACITY`。クラス名・関数名・ファイル名を仕様IDに埋め込まない。
+- `docs/lifecycle-artifact-contract.md` の `semantic-id/1` に従い、仕様の `artifact_id` は `reservation__capacity--specification` のように業務領域・責務・種別を示す。種別フィールドは `artifact_type: spec` を使う。仕様内の `item_id` は `at-capacity` のように、その仕様の中で一意にする。
+- 同じ責務の正本を先に探す。表示名や配置を変えても同じIDを使う。別の責務には意味の違いを示す語を選ぶ。並行作業を統合するときは最新の正本と重複・参照・版を照合し、連番で衝突を解消しない。
 - 仕様の意味、状態、項目の所属が変わったらSpecの`revision`を上げる。配置変更だけならIDとrevisionを維持する。意味の異なる項目にIDを再利用しない。
 - 既存Specに受入条件がある場合はその項目を参照する。テストで新しい正本を作って同じ条件を二重管理しない。新規でテストをSpecの正本にする場合は、テストの名前・入力・assertが受入条件を表す。
 - traceを使う参照は`artifact_id`、`item_id`、`observed_revision`を持ち、`docs/lifecycle-traceability-contract.md`に従う。上流依存は既存の`upstream_refs`を使う。

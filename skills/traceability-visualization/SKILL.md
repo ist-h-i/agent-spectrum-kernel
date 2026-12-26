@@ -11,6 +11,10 @@ Help a reader identify what governs a change, which checks apply and where evide
 
 ## Process
 
+Use `scripts/semantic-id.mjs` from the ASK core for `semantic-id/1`. Search the current sources for the same responsibility before calling `formatId({ domain, subject, kind, qualifier })`. For instance, `order__confirmed-total--requirement` and `order__confirmed-total--specification` share a subject. Only explicit references connect them. Keep namespace, item slug and observed revision separate.
+
+For independent additions run `node traceability.mjs profile.json --additions proposals.json` against the latest base with an array of `{namespace, record}` entries. Review matching titles and conflicting definitions with the owner. Reuse an identical definition once and validate the combined tree after resolving Git conflicts. For a diff only, `decision-impact.mjs --before base.json --renames pairs.json` accepts one-to-one pairs with exact `from` and `to` refs and a `reason`. Update all current references at their sources.
+
 1. Identify the question, projects and revisions. Check the existing project profile and the authoritative records. For an ADR inventory alone use the bounded ADR command in the [guide](references/guide.md). For dependencies or coverage, name the expected components, test inputs and missing repositories explicitly. Use a temporary profile when no permanent setup was requested.
 2. Inspect paths and evidence before using the local [report tool](references/traceability.mjs). Run it with Node 24 on trusted local inputs. Never run application code to discover tests, upload data, include raw requests or credentials, or overwrite source documents. Use a new output path outside the input scopes.
 3. For a change, inspect both revisions and follow changed records through their dependents to specific checks. Verify the sources, actual assertions, environment and current execution evidence before drawing a conclusion. Preserve unknowns, including unsupported formats and incomplete project coverage. A linked test or a passing cell cannot establish agreement, sufficient coverage, or release readiness.

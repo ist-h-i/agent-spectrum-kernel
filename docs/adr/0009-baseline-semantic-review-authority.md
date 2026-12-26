@@ -1,10 +1,10 @@
-# ADR-0009: Separate mandatory baseline semantic review from signal-selected additional gates and final merge authority
+# review__semantic-authority--adr: Separate mandatory baseline semantic review from signal-selected additional gates and final merge authority
 
 - Status: Proposed
 - Date: 2026-08-26
 - Scope: Issue #230 Prompt v2 review routing candidate
 - Related contracts: schemas/review-signal-gate-map.json and docs/review-finding-contract.md
-- Composes with: ADR-0006, ADR-0007, ADR-0008
+- Composes with: evidence__claim-status--adr, execution__envelope-ownership--adr, verification__proof-selection--adr
 - Supersedes: None
 
 ## Context
@@ -13,7 +13,7 @@ The review router has a strong controlled map for heavy gates, but ordinary sema
 
 Review output also splits findings into fixed category sections. That makes merge consequence and practical impact harder to scan, permits incompatible gate field shapes, and requires empty skipped/category boilerplate in normal output.
 
-The decision crosses the Kernel router, review gates, Codex and Claude projections, installer capability closure, normalized route evidence, and final merge authority. No earlier ADR owns this boundary. ADR-0006 separates claim truth from formal audit activation, ADR-0007 keeps the Execution Envelope runner-owned, and ADR-0008 owns verification proof selection; none makes review-ai-quality mandatory or changes final merge ownership.
+The decision crosses the Kernel router, review gates, Codex and Claude projections, installer capability closure, normalized route evidence, and final merge authority. No earlier ADR owns this boundary. evidence__claim-status--adr separates claim truth from formal audit activation, execution__envelope-ownership--adr keeps the Execution Envelope runner-owned, and verification__proof-selection--adr owns verification proof selection; none makes review-ai-quality mandatory or changes final merge ownership.
 
 ## Decision
 

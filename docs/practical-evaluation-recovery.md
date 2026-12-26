@@ -117,7 +117,7 @@ authoring context in the prompt; RC03 preserves legacy calls and long valid
 approval reasons; RC04 keeps reference continuation, case gates and retry budgets
 unchanged. Model-free regressions are in `test-practical-evaluation-runner.mjs`
 and `test-instruction-loop-practical-runtime.mjs`. This repairs the existing
-recovery context within ADR-0018; no new authority or architectural boundary.
+recovery context within evaluation__codex-evidence--adr; no new authority or architectural boundary.
 
 The config is `{plan,runtime}`. `plan` has:
 

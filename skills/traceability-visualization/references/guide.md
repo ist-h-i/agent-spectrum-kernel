@@ -14,7 +14,7 @@ echo "$out"
 
 - 1行目のレポートはカレントディレクトリの `docs/adr` を読む。テストと照合していないADRには合否を付けない。
 - [注文の例](example/projects.json) は架空の3プロジェクトを扱う。[デモ](example/demo.mjs)だけが、同梱した例を一時ディレクトリへコピーして4つのテストを実行し、結果を結合する。実行記録はレポートに含め、一時コピーは終了時に削除する。手元のアプリは実行しない。
-- 「マトリックス」で R-12 の画面と API が合格でも連携の証拠がないことを確認する。API の C-01 はテストが成功していても参照先が旧版。記録名から正本の位置・担当・実行記録を開き、「関係図」で ADR-07 の参照元をたどる。「時系列」は入力にある出来事を表示する。Git の過去の状態を復元する機能はない。「要確認」と絞り込み対象外の収集エラーを両方読む。
+- 「マトリックス」で `order__confirmed-total--requirement` を探す。画面と API は個別に合格しても、連携の証拠はない。API 側の構造制約はテストが成功していても参照先が旧版。記録名から正本の位置・担当・実行記録を開き、「関係図」で金額の算出場所を決めた ADR の参照元をたどる。「時系列」は入力にある出来事を表示する。「要確認」と絞り込み対象外の収集エラーを両方読む。
 
 [設計の理由と変更案の比較](decision-guide.md)では、仕様が求める結果とチームが選んだ方法を区別する。
 
@@ -37,15 +37,33 @@ echo "$out"
 
 | フィールド | 入力 |
 |---|---|
-| `adrs` | Markdown。見出しは `# ADR-07: 表題`。空白区切りやハイフンなしのIDも原文を維持。先頭の Status、Date、Revision、Owner、Priority、Applies to（カンマ区切り）等を読む。[例](example/shared/price.md) |
+| `adrs` | Markdown。見出しは `# order__price-calculation--adr-placement: 表題`。先頭の Status、Date、Revision、Owner、Priority、Applies to（カンマ区切り）等を読む。[例](example/shared/price.md) |
 | `records` | 1件の JSON または配列。既存の正本に必要な項目だけを足す。別形式なら正本から変換して使い、派生ファイルを手で同期しない。[8種のうち共通記録の例](example/shared/records.json) |
 | `tests` | 後述の明示的なテスト注釈を持つファイル |
 | `inputs` | 証拠が依存する実装、設定、fixture 等。検査元にこの指定がなければ成功結果を合格にしない |
 | `evidence` | テストランナーの結果を下記の形に投影した JSON。実行前は省く |
 | `indexes` | 他で生成した仕様索引。下記の静的出力の形式を使用。正本との重複を避け、案内に限る。鮮度と元のテストを別途確認する |
-| `models` | 任意の `ask.architecture-model@1.0.0`。同じ名前空間の claim の `spec_ref` が一致すれば、関連する要素IDと所在を補足する。構造そのものの鮮度は既存のモデル検査で確認する |
+| `models` | 任意の `ask.architecture-model@2.0.0`。同じ名前空間の claim の `spec_ref` が一致すれば、関連する要素IDと所在を補足する。構造そのものの鮮度は既存のモデル検査で確認する |
 
 ## 正本と参照
+
+横断レポートと仕様索引の `format_version` は `2.0`。資料には `semantic-id/1` の `<domain>__<subject>--<kind>[-<qualifier>]` を使う。例として注文の仕様は `order__confirmed-total--specification`、その中の確認項目は `confirm`。各語は英小文字から始め、数字は `oauth2` のように意味がある場合だけ使う。語をつなぐのは単一のハイフン。ID全体は96文字以内に収める。`architecture_constraint` のような種別は ID 内では `architecture-constraint` と書く。
+
+作成前に同じ責務の正本を探し、存在すればその ID を再利用する。責務が違えば違いを表す語を選ぶ。並行作業の統合時は最新の base と今回の変更を合わせて検査する。同じ ID の内容や参照を照合し、一致すれば正本を一つにまとめる。内容が異なる場合や、別 ID で同じ責務が疑われる場合は担当者に確認する。ID の類似から依存や規則の適用を推定しない。
+
+次のような候補を `proposals.json` に入れ、`node "$r/traceability.mjs" projects.json --additions proposals.json` で最新の正本と照合する。
+
+```json
+[{
+  "namespace": "orders",
+  "record": {
+    "kind": "requirement", "artifact_id": "order__tax-breakdown--requirement",
+    "title": "注文ごとに税額の内訳を確認できる", "revision": 1, "status": "proposed"
+  }
+}]
+```
+
+`additions[].action` は追加候補 `add`、既存の定義を再利用する `reuse`、定義が衝突する `conflict`、別 ID の同名候補を確認する `review`。正本への書き込みはない。衝突や参照版の不一致などがあれば終了値は 1 で、理由は `issues` に残る。
 
 識別には名前空間・種別・資料ID・任意の項目IDを組み合わせる。版は照合時に別に比較する。同一性を変える場合は新しいIDを使う。同じ意味の修正、適用や合意の変更では版を上げる。同じ資料内の全項目は同じ現行版でそろえる。別の決定で置き換えた場合は旧IDを履歴に残す。正本が重複する項目と版が混在する資料は照合から外し、収集エラーに表示する。
 
@@ -53,7 +71,7 @@ echo "$out"
 - `title`、`note`、`owner`、`authority`、`system`、`component`、`layer` は短い文字列。`applies_to` は検査が必要な対象名の配列。連携を確かめる必要があれば `integration` も列に含める。ADR・依頼は通常は適用のみ。検査のない要求・制約等も残る。
 - `status` の `accepted` と `active` を有効と扱う。提案・未合意・不明は確認対象。`superseded`、`deprecated`、`retired`、`rejected` は無効。日付は YYYY-MM-DD。`date` は出典にある日付、`created_at` は作成日、`decided_at` は決定日、`updated_at` は更新日、`review_due` は見直し期限。適用は `effective_from` 当日から `effective_until` の前日まで。決定の条件や範囲は原文に戻って確認する。
 - 対応順の `priority` は P0〜P3、違反時の `criticality` は critical/high/medium/low、検査の `enforcement` は required/advisory/informational。`lifetime` は business/compatibility/architecture/implementation。優先度や新しさだけで他の合意を無効にしない。
-- `upstream_refs`、`constraint_refs`、`supersedes`、`context_refs`、`related_spec_refs` は参照の配列。各参照の `artifact_id`、任意の `item_id`、`observed_revision` を維持し、この表示用入力で `kind` と必要なら別の `namespace` を指定する。種別を省いた既存参照は一意な場合だけ解決する。上流と制約の版が不明なら合格に使わない。Markdown にも `- Upstream refs: [{"kind":"requirement","artifact_id":"R-12","observed_revision":2}]` のように書ける。短縮表記や自由文から関係を推定しない。既存のライフサイクル契約の参照や権限は変更しない。
+- `upstream_refs`、`constraint_refs`、`supersedes`、`context_refs`、`related_spec_refs` は参照の配列。各参照の `artifact_id`、任意の `item_id`、`observed_revision` を維持し、この表示用入力で `kind` と必要なら別の `namespace` を指定する。種別を省いた参照は一意な場合だけ解決する。上流と制約の版が不明なら合格に使わない。Markdown にも `- Upstream refs: [{"kind":"requirement","artifact_id":"order__confirmed-total--requirement","observed_revision":2}]` のように書ける。自由文から関係を推定しない。
 
 Markdown のヘッダーは値までを1行に収める。同じ項目は一度だけ指定する。`Upstream`、`Extends`、`Upstream refs` は併記しない。既存の版なしADRの短縮参照は案内に使い、不足を「要確認」に残す。版を持つ正本では上流・制約の参照版が抜けると索引の生成と照合に失敗する。
 
@@ -62,7 +80,7 @@ Markdown のヘッダーは値までを1行に収める。同じ項目は一度�
 [画面側](example/web/boundary.test.mjs) と [API側](example/api/boundary.test.mjs) のように検査に直接関係する制約・項目だけを参照する。優先度、根拠の説明、適用日は複製しない。
 
 ```ts
-// @trace {"kind":"architecture_constraint","artifact_id":"C-01","item_id":"imports","observed_revision":2,"check_kind":"structure"}
+// @trace {"kind":"architecture_constraint","artifact_id":"order__price-calculation--architecture-constraint","item_id":"imports","observed_revision":2,"check_kind":"structure"}
 test("依存方向を守る", () => { /* プロジェクトの検査 */ });
 ```
 

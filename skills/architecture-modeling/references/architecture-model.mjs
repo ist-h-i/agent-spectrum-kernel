@@ -13,6 +13,8 @@ const skillsRoot = resolve(dirname(self), '../..');
 const parent = dirname(skillsRoot);
 const core = ['.agents', '.claude'].includes(basename(parent)) ? dirname(parent) : parent;
 const { validateJsonSchema } = await import(pathToFileURL(resolve(core, 'scripts/json-schema-validation.mjs')));
+const idHelper = resolve(core, 'scripts/semantic-id.mjs');
+const { validateId, validateItem } = await import(pathToFileURL(idHelper));
 const schemaPath = resolve(core, 'schemas/architecture-model.schema.json');
 const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const canonical = (x) =>
@@ -28,9 +30,9 @@ const canonical = (x) =>
 const same = (a, b) => canonical(a) === canonical(b);
 const ordered = (rows) => [...rows].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 const generator =
-  'ask.architecture-model/1@' +
+  'ask.architecture-model/2@' +
   hash(
-    [self, resolve(dirname(self), 'views.mjs'), schemaPath, resolve(core, 'scripts/json-schema-validation.mjs')]
+    [self, resolve(dirname(self), 'views.mjs'), schemaPath, resolve(core, 'scripts/json-schema-validation.mjs'), idHelper]
       .map((path) => hash(readFileSync(path)))
       .join(':')
   );
@@ -56,11 +58,12 @@ function safePath(path, { exclude = false } = {}) {
   return path;
 }
 
-function validate(model) {
+export function validate(model) {
   const errors = validateJsonSchema(model, { schemaPath });
   insist(!errors.length, errors.slice(0, 3).join('\n'));
   const maps = {};
   for (const key of tables) {
+    for (const row of model[key]) validateId(row.id, key === 'elements' ? row.type : key.slice(0, -1));
     maps[key] = new Map(model[key].map((row) => [row.id, row]));
     insist(maps[key].size === model[key].length, 'Conflicting IDs in ' + key);
   }
@@ -91,7 +94,11 @@ function validate(model) {
     for (const r of c.sources) {
       insist(covers(scope, safePath(r.path)), 'Out-of-scope reference in ' + c.id);
       insist(!r.end || r.end >= r.line, 'Invalid line range in ' + c.id);
-      if (r.spec_ref) insist(r.role === 'spec', 'Only a spec can bind a spec_ref');
+      if (r.spec_ref) {
+        insist(r.role === 'spec', 'Only a spec can bind a spec_ref');
+        validateId(r.spec_ref.artifact_id, 'specification');
+        validateItem(r.spec_ref.item_id);
+      }
       if (r.role === 'execution')
         insist(c.kind === 'observed-execution', 'Keep run evidence in a separate observation');
     }
@@ -352,10 +359,63 @@ export function bind(input, root) {
   return model;
 }
 
-export function compare(a, b) {
+// Only the comparison copy sees renames. Both original graphs must resolve on their own.
+function align(before, after, pairs) {
+  insist(Array.isArray(pairs), 'Expected an array of renames');
+  if (!pairs.length) return before;
+  const names = Object.fromEntries(tables.map((table) => [table, new Map()]));
+  const targets = new Set();
+  for (const pair of pairs) {
+    const { table, from, to, reason } = pair ?? {};
+    insist(tables.includes(table) && typeof reason === 'string' && reason.trim() &&
+      Object.keys(pair).every((k) => ['table', 'from', 'to', 'reason'].includes(k)), 'Invalid rename');
+    const old = before[table].find((row) => row.id === from);
+    const current = after[table].find((row) => row.id === to);
+    insist(old && current && old.type === current.type &&
+      !before[table].some((row) => row.id === to) && !after[table].some((row) => row.id === from) &&
+      !names[table].has(from) && !targets.has(to), 'Rename requires a unique removal and addition of the same kind');
+    names[table].set(from, to);
+    targets.add(to);
+  }
+  const copy = structuredClone(before);
+  const mapped = (table, id) => names[table].get(id) ?? id;
+  for (const table of tables) for (const row of copy[table]) {
+    const id = mapped(table, row.id);
+    if (table === 'scopes' && id !== row.id && row.snapshot &&
+        row.snapshot.fingerprint === fingerprint(before, row, row.snapshot)) {
+      // The scope ID participates in a binding. Compare the other inputs without
+      // hiding any invalid fingerprint or a change of revision, generator or files.
+      row.snapshot.fingerprint = fingerprint(before, { ...row, id }, row.snapshot);
+    }
+    row.id = id;
+  }
+  for (const c of copy.claims) c.scope = mapped('scopes', c.scope);
+  for (const e of copy.elements) {
+    e.claim = mapped('claims', e.claim);
+    if (e.parent) e.parent = mapped('elements', e.parent);
+  }
+  for (const r of copy.relationships) {
+    r.claim = mapped('claims', r.claim);
+    r.from = mapped('elements', r.from);
+    r.to = mapped('elements', r.to);
+  }
+  for (const s of copy.scenarios) {
+    s.claim = mapped('claims', s.claim);
+    s.path = s.path.map((id) => mapped('relationships', id));
+  }
+  for (const c of copy.comparisons) {
+    c.scenario = mapped('scenarios', c.scenario);
+    for (const key of ['actual', 'intended', 'execution']) if (c[key]) c[key] = mapped('claims', c[key]);
+    if (c.proposed) c.proposed = c.proposed.map((id) => mapped('claims', id));
+  }
+  return copy;
+}
+
+export function compare(a, b, renames = []) {
   validate(a);
   validate(b);
   insist(a.project === b.project && a.repository === b.repository, 'Different project or repository');
+  a = align(a, b, renames);
   const metadata = ['title', 'purpose', 'profile', 'language', 'unknowns'].filter(
     (key) => !same(a[key], b[key])
   );
@@ -368,6 +428,7 @@ export function compare(a, b) {
   }
   return {
     metadata,
+    renamed: renames,
     ...Object.fromEntries(
       tables.map((key) => {
         const rows = (m) =>
@@ -401,7 +462,7 @@ function main() {
     positionals: [command, input, other, ...extra],
   } = parseArgs({
     allowPositionals: true,
-    options: { repo: { type: 'string', default: process.cwd() }, path: { type: 'string' } },
+    options: { repo: { type: 'string', default: process.cwd() }, path: { type: 'string' }, renames: { type: 'string' } },
   });
   const pair = ['diff', 'guide'].includes(command);
   insist(
@@ -409,8 +470,9 @@ function main() {
       input &&
       !!other === pair &&
       !extra.length &&
-      (!values.path || command === 'check'),
-    'Usage: architecture-model.mjs bind|check|render|diff|guide MODEL [OTHER] [--repo ROOT] [check --path PATH]'
+      (!values.path || command === 'check') &&
+      (values.renames === undefined || command === 'diff'),
+    'Usage: architecture-model.mjs bind|check|render|diff|guide MODEL [OTHER] [--repo ROOT] [check --path PATH] [diff --renames FILE]'
   );
   const read = (file) => JSON.parse(readFileSync(file, 'utf8'));
   const model = read(input),
@@ -419,7 +481,7 @@ function main() {
   const selfPath = relative(root, realpathSync(input));
   insist(!model.scopes.some((s) => covers(s, selfPath)), 'Exclude the model itself from source inputs');
   if (command === 'bind') return bind(model, root);
-  if (command === 'diff') return compare(model, read(other));
+  if (command === 'diff') return compare(model, read(other), values.renames === undefined ? [] : read(values.renames));
   const state = inspect(model, root, { path: values.path });
   if (state.some((s) => s.state !== 'current')) process.exitCode = 1;
   if (command === 'check') return state;

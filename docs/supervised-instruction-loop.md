@@ -436,7 +436,7 @@ source pins and multi-cycle stopping in
 `scripts/test-instruction-loop-result-discard.mjs`. Existing supervised, operation,
 continuation, feedback and practical recovery suites remain regression checks.
 This is a result-use decision, not evidence that a candidate is good or bad.
-See [ADR 0025](adr/0025-discarded-evaluation-result-use.md).
+See [evaluation__discarded-results--adr](adr/0025-discarded-evaluation-result-use.md).
 
 ### A local authoring initialization failure before case approval
 

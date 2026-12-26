@@ -58,7 +58,7 @@ Implementation Contract:
   human judgments. Prior failed records and original36-trial conditions remain.
 
 ADR review: no separate ADR is needed. This reversible opt-in reuses the trusted
-baseline execution boundary in ADR-0016/0019/0021 rather than creating a new
+baseline execution boundary in evaluation__instruction-environment--adr, evaluation__preparation-recovery--adr, evaluation__environment-ownership--adr rather than creating a new
 validator authority. Always-on rejection of historical profiles or relaxing the
 entrypoint contract were rejected. Revisit this decision before accepting a new
 validator kind, following arbitrary reference closures, fetching missing history

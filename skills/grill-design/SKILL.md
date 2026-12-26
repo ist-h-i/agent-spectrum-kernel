@@ -24,6 +24,8 @@ Resolve material design choices before implementation.
 
 ## Process
 
+Reuse the semantic IDs of the affected promises. Give distinct design alternatives meaningful qualifiers. Keep approval and replacement in explicit records, independent of naming.
+
 Compare alternatives against the same retained outcomes, contracts and counterexamples. Identify which adopted decisions each option would reopen. Use `traceability-visualization` only if selected and useful. Otherwise inspect the relevant sources directly.
 
 1. Convert intent into a falsifiable outcome.

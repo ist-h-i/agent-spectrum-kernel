@@ -28,7 +28,7 @@ const result = explore({
   },
 });
 
-console.log('SEAT/LAST@2 · ' + design + ' · at most one booking');
+console.log('reservation__last-seat--specification@2#no-overbooking · ' + design + ' · at most one booking');
 console.log('Two clients, one seat, atomic steps. No failures, retries, database or liveness claim.');
 const { trace, ...summary } = result;
 console.log(JSON.stringify(summary));

@@ -14,20 +14,21 @@ const item = (id, kind, ...upstream_refs) => ({ id, kind, upstream_refs });
 const artifact = (id, type, items, revision = 1) => ({ id, type, revision, upstream_refs: [], items });
 const required = (gap_type, item_ref) => ({ gap_type, item_ref });
 const acceptance = (id) => ref(spec.artifact_id, id, spec.revision);
-const req = "REQ-QUOTE-REISSUE", plan = "WP-QUOTE-REISSUE", ver = "VER-QUOTE-REISSUE";
-const impl = "IMPL-QUOTE-REISSUE", evidence = "EVID-QUOTE-REISSUE", rev = "REV-QUOTE-REISSUE", release = "REL-QUOTE-REISSUE";
-const confirmed = "AC-CONFIRMED-TOTAL", legacy = "AC-LEGACY-UNAVAILABLE", draft = "AC-DRAFT-LIVE-PRICE";
+const req = "quote__reissue--requirement", plan = "quote__reissue--work-package", ver = "quote__reissue--verification";
+const impl = "quote__reissue--implementation-record", evidence = "quote__reissue--evidence", rev = "quote__reissue--review", release = "quote__reissue--release-readiness";
+const confirmed = "confirmed-total", legacy = "legacy-unavailable", draft = "draft-live-price";
 const check = new Map([
-  [confirmed, ["REOPEN-AFTER-PRICE-CHANGE", "CHECK-STORED-TOTAL-FIRST"]],
-  [legacy, ["REFUSE-WITHOUT-TOTAL", "CHECK-MISSING-HISTORY"]],
-  [draft, ["SHOW-CURRENT-PRICE", "KEEP-DRAFT-INDEPENDENT"]],
+  [confirmed, { evidenceId: "reopen-after-price-change", task: "check-stored-total-first", tag: "[AC-CONFIRMED-TOTAL]" }],
+  [legacy, { evidenceId: "refuse-without-total", task: "check-missing-history", tag: "[AC-LEGACY-UNAVAILABLE]" }],
+  [draft, { evidenceId: "show-current-price", task: "keep-draft-independent", tag: "[AC-DRAFT-LIVE-PRICE]" }],
 ]);
 
 function runAcceptance(id) {
-  const [evidenceId] = check.get(id);
-  const tag = "[" + id + "]";
-  const declarations = [...source.matchAll(/^\s*\/\/ @acceptance (.+)$/gmu)].map(([, row]) => JSON.parse(row));
-  assert.equal(declarations.filter(({ item_id }) => item_id === id).length, 1, "An executed ID must identify one current acceptance item");
+  const { evidenceId, tag } = check.get(id);
+  const declarations = [...source.matchAll(/^\/\/ @acceptance (.+)$/gmu)].filter(([, row]) => JSON.parse(row).item_id === id);
+  assert.equal(declarations.length, 1, "An executed ID must identify one current acceptance item");
+  const [declaration] = declarations;
+  assert.ok(source.slice(declaration.index + declaration[0].length).trimStart().startsWith(`test("${tag} `));
   const env = { ...process.env };
   delete env.NODE_TEST_CONTEXT;
   const args = ["--test", "--test-reporter=tap", "--test-name-pattern", "^" + RegExp.escape(tag) + " ", fileURLToPath(tests)];
@@ -43,40 +44,40 @@ function runAcceptance(id) {
 
 const completion = (id, proofs, status = "supported") => {
   const refs = [required("acceptance", acceptance(id)), required("verification", ref(ver, id))];
-  return { id: "COMPLETE-" + id, type: "completion", status, subject_refs: [ref(plan, check.get(id)[1])], evidence_refs: proofs, blocker_refs: [], accepted_risk_refs: [],
+  return { id: "quote__reissue--claim-completion-" + id, type: "completion", status, subject_refs: [ref(plan, check.get(id).task)], evidence_refs: proofs, blocker_refs: [], accepted_risk_refs: [],
     applicable_gap_types: refs.map(({ gap_type }) => gap_type), required_refs: refs };
 };
 
 function scenario(checked, claims, { syntheticReview = false } = {}) {
-  const eligible = item("ELIGIBLE-ONLY", "check", acceptance(confirmed), acceptance(legacy),
-    ref(ver, confirmed), ref(ver, legacy), ...(syntheticReview ? [ref(rev, "TECHNICAL-REVIEW")] : []));
-  const historic = item("ALL-HISTORY", "check", acceptance(confirmed), ref(ver, confirmed),
-    ref(ver, "RECONSTRUCT-HISTORY"), ...(syntheticReview ? [ref(rev, "TECHNICAL-REVIEW")] : []));
+  const eligible = item("eligible-only", "check", acceptance(confirmed), acceptance(legacy),
+    ref(ver, confirmed), ref(ver, legacy), ...(syntheticReview ? [ref(rev, "technical-review")] : []));
+  const historic = item("all-history", "check", acceptance(confirmed), ref(ver, confirmed),
+    ref(ver, "reconstruct-history"), ...(syntheticReview ? [ref(rev, "technical-review")] : []));
   return {
     artifacts: [
-      artifact(req, "requirement", [item("REISSUE-WITH-KNOWN-TOTAL", "decision"), item("DRAFT-USES-CURRENT-PRICE", "decision")]),
+      artifact(req, "requirement", [item("reissue-with-known-total", "decision"), item("draft-uses-current-price", "decision")]),
       artifact(spec.artifact_id, "spec", [
-        item(confirmed, "acceptance", ref(req, "REISSUE-WITH-KNOWN-TOTAL")),
-        item(legacy, "acceptance", ref(req, "REISSUE-WITH-KNOWN-TOTAL")),
-        item(draft, "acceptance", ref(req, "DRAFT-USES-CURRENT-PRICE")),
+        item(confirmed, "acceptance", ref(req, "reissue-with-known-total")),
+        item(legacy, "acceptance", ref(req, "reissue-with-known-total")),
+        item(draft, "acceptance", ref(req, "draft-uses-current-price")),
       ], spec.revision),
       artifact(plan, "work_package", [
-        item("CHECK-STORED-TOTAL-FIRST", "task", acceptance(confirmed)),
-        item("CHECK-MISSING-HISTORY", "task", acceptance(legacy)),
-        item("BUILD-OUTPUT-FORMATS", "task", ref(plan, "CHECK-STORED-TOTAL-FIRST"), ref(plan, "CHECK-MISSING-HISTORY")),
-        item("KEEP-DRAFT-INDEPENDENT", "task", acceptance(draft)),
+        item("check-stored-total-first", "task", acceptance(confirmed)),
+        item("check-missing-history", "task", acceptance(legacy)),
+        item("build-output-formats", "task", ref(plan, "check-stored-total-first"), ref(plan, "check-missing-history")),
+        item("keep-draft-independent", "task", acceptance(draft)),
       ]),
       artifact(ver, "verification", [
-        item(confirmed, "obligation", acceptance(confirmed), ref(plan, "CHECK-STORED-TOTAL-FIRST")),
-        item(legacy, "obligation", acceptance(legacy), ref(plan, "CHECK-MISSING-HISTORY")),
-        item(draft, "obligation", acceptance(draft), ref(plan, "KEEP-DRAFT-INDEPENDENT")),
-        item("RECONSTRUCT-HISTORY", "obligation"),
+        item(confirmed, "obligation", acceptance(confirmed), ref(plan, "check-stored-total-first")),
+        item(legacy, "obligation", acceptance(legacy), ref(plan, "check-missing-history")),
+        item(draft, "obligation", acceptance(draft), ref(plan, "keep-draft-independent")),
+        item("reconstruct-history", "obligation"),
       ]),
-      artifact(impl, "implementation", [item("SAVE-TOTAL-IN-CONFIRMATION", "change", ref(plan, "CHECK-STORED-TOTAL-FIRST"))]),
+      artifact(impl, "implementation", [item("save-total-in-confirmation", "change", ref(plan, "check-stored-total-first"))]),
       artifact(evidence, "evidence", checked),
       // A represented technical review step, not an actual production approval or proof.
-      artifact(rev, "review", syntheticReview ? [item("TECHNICAL-REVIEW", "decision", ref(impl, "SAVE-TOTAL-IN-CONFIRMATION"),
-        ref(evidence, check.get(confirmed)[0]), ref(evidence, check.get(legacy)[0]))] : []),
+      artifact(rev, "review", syntheticReview ? [item("technical-review", "decision", ref(impl, "save-total-in-confirmation"),
+        ref(evidence, check.get(confirmed).evidenceId), ref(evidence, check.get(legacy).evidenceId))] : []),
       artifact(release, "release_readiness", [eligible, historic]),
     ],
     claims,
@@ -87,31 +88,31 @@ function releaseClaim(scope, proofs, { historical = false } = {}) {
   const refs = [
     required("acceptance", acceptance(confirmed)),
     required("verification", ref(ver, confirmed)),
-    historical ? required("verification", ref(ver, "RECONSTRUCT-HISTORY")) : required("acceptance", acceptance(legacy)),
+    historical ? required("verification", ref(ver, "reconstruct-history")) : required("acceptance", acceptance(legacy)),
     ...(!historical ? [required("verification", ref(ver, legacy))] : []),
-    required("review", ref(rev, "TECHNICAL-REVIEW")),
-    required("approval", ref(release, "PRODUCTION-APPROVAL")),
-    required("rollback", ref(release, "PRODUCTION-ROLLBACK")),
+    required("review", ref(rev, "technical-review")),
+    required("approval", ref(release, "production-approval")),
+    required("rollback", ref(release, "production-rollback")),
   ];
-  return { id: "RELEASE-" + scope, type: "release", status: "insufficient_evidence", subject_refs: [ref(release, scope)], evidence_refs: proofs, blocker_refs: [], accepted_risk_refs: [],
+  return { id: "quote__reissue--claim-release-" + scope, type: "release", status: "insufficient_evidence", subject_refs: [ref(release, scope)], evidence_refs: proofs, blocker_refs: [], accepted_risk_refs: [],
     applicable_gap_types: [...new Set(refs.map(({ gap_type }) => gap_type))], required_refs: refs };
 }
 
-const current = (id, revision = 1) => ref(evidence, check.get(id)[0], revision);
+const current = (id, revision = 1) => ref(evidence, check.get(id).evidenceId, revision);
 const gapsFor = (result, claim) => result.gaps.filter(({ required_by_claim }) => required_by_claim === claim.id);
 
 test("exact observed proofs cover the eligible local contracts without treating a green suite as rollout approval", () => {
-  assert.equal(spec.artifact_id, "SPEC-QUOTE-REISSUE");
+  assert.equal(spec.artifact_id, "quote__reissue--specification");
   const all = [confirmed, legacy, draft];
   const checked = all.map(runAcceptance);
   const local = all.map((id) => completion(id, [current(id)]));
-  const candidate = releaseClaim("ELIGIBLE-ONLY", [current(confirmed), current(legacy)]);
-  const unrestricted = releaseClaim("ALL-HISTORY", [current(confirmed), current(legacy)], { historical: true });
+  const candidate = releaseClaim("eligible-only", [current(confirmed), current(legacy)]);
+  const unrestricted = releaseClaim("all-history", [current(confirmed), current(legacy)], { historical: true });
   const result = inspectTraceabilityScenarioResult(scenario(checked, [...local, candidate, unrestricted], { syntheticReview: true }));
   assert.deepEqual(result.issues, []);
   for (const claim of local) assert.deepEqual(gapsFor(result, claim), []);
   assert.deepEqual(gapsFor(result, candidate).map(({ gap_type }) => gap_type), ["approval", "rollback"]);
-  assert.ok(gapsFor(result, unrestricted).some(({ missing_item_ref }) => missing_item_ref.item_id === "RECONSTRUCT-HISTORY"));
+  assert.ok(gapsFor(result, unrestricted).some(({ missing_item_ref }) => missing_item_ref.item_id === "reconstruct-history"));
   for (const claim of [candidate, unrestricted]) {
     const attempt = { ...claim, status: "supported" };
     const blocked = inspectTraceabilityScenarioResult(scenario(checked, [attempt], { syntheticReview: true }));
@@ -127,7 +128,7 @@ test("one of the two prerequisite tasks is not enough to start output formatting
   const project = scenario(observed, [first, second, independent]);
   // The task dependencies are the work package’s real start condition, not a scheduler.
   const workPackage = project.artifacts.find(({ id }) => id === plan);
-  const upstream = workPackage.items.find(({ id }) => id === "BUILD-OUTPUT-FORMATS").upstream_refs;
+  const upstream = workPackage.items.find(({ id }) => id === "build-output-formats").upstream_refs;
   const result = inspectTraceabilityScenarioResult(project);
   assert.deepEqual(result.issues, []);
   const prerequisites = project.claims.filter((claim) => upstream.some((dependency) =>
@@ -142,7 +143,7 @@ test("without the exact proof, an independent draft stays valid but the confirme
   const checked = [runAcceptance(draft)];
   const independent = completion(draft, [current(draft)]);
   const missing = completion(confirmed, [current(draft)], "insufficient_evidence");
-  const rollout = releaseClaim("ELIGIBLE-ONLY", [current(draft)]);
+  const rollout = releaseClaim("eligible-only", [current(draft)]);
   const result = inspectTraceabilityScenarioResult(scenario(checked, [independent, missing, rollout]));
   assert.deepEqual(result.issues, []);
   assert.deepEqual(gapsFor(result, independent), []);
@@ -155,7 +156,7 @@ test("without the exact proof, an independent draft stays valid but the confirme
     const blocked = inspectTraceabilityScenarioResult(scenario(available, [attempt]));
     assert.ok(gapsFor(blocked, attempt).some(({ gap_type }) => gap_type === "verification"));
     assert.ok(blocked.issues.length > 0);
-    if (proofs[0]?.observed_revision === 2) assert.ok(blocked.issues.some((issue) => issue.includes("stale EVID-QUOTE-REISSUE@2")));
+    if (proofs[0]?.observed_revision === 2) assert.ok(blocked.issues.some((issue) => issue.includes("stale quote__reissue--evidence@2")));
   }
   const gap = gapsFor(result, rollout).find(({ gap_type, missing_item_ref }) => gap_type === "verification" && missing_item_ref.item_id === confirmed);
   const heldReview = reviewDecisionFromMissingEvidence(gap, "insufficient evidence");

@@ -14,7 +14,7 @@
 | `source_fingerprint` | 生成入力のパスと内容を含むハッシュ。索引自身は除外 |
 | `source_scope` | 探索対象、除外対象、その理由。対象言語・記法も含む |
 | `generator` | 実際に使用した生成コマンドと実装の参照 |
-| `items[].spec_ref` | `artifact_id`、`item_id`、`observed_revision` |
+| `items[].spec_ref` | [命名規約](spec-writing-conventions.md)に従う仕様の `artifact_id` とその中の `item_id`、参照時の正の整数版 `observed_revision` |
 | `items[].source` | 正本ファイルと、項目を特定できるアンカーまたはselector |
 | `items[].status` | 正本から取得した仕様の合意状態 |
 | `items[].lifetime` | 正本から取得した変更寿命 |

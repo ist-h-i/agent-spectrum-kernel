@@ -1,14 +1,14 @@
 {
-  "contract": "ask.decision-change@0.1.0",
+  "contract": "ask.decision-change@0.2.0",
   "case_id": "design",
   "as_of": "2026-12-16",
-  "source_fingerprint": "7310420f5adbbb016fb8fe0fd76f7ab73e8f1df0160ca86261c3397d5bb75587",
+  "source_fingerprint": "0f323b227643586f49d97f08d27057eb031cbb422f70e846e91a30801c5cc85f",
   "deltas": [
     {
       "subject": {
         "namespace": "orders",
         "kind": "adr",
-        "artifact_id": "ADR-07",
+        "artifact_id": "order__price-calculation--adr-placement",
         "observed_revision": 1
       },
       "operation": "modify",

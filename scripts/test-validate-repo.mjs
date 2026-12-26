@@ -6691,7 +6691,22 @@ try {
   const eventSymlinkIssues = inspectAdapterRuntimeProfile(eventSymlinkProfile, { root: symlinkRoot });
   if (!eventSymlinkIssues.some((issue) => issue.includes("normalized event schema ref is unsafe or traverses a symlink"))) throw new Error(`event schema symlink should fail closed\n${eventSymlinkIssues.join("\n")}`);
 
-  const lifecycleFixture = JSON.parse(readFileSync(resolve(repoRoot, "docs/fixtures/lifecycle-artifact-chains.json"), "utf8"));
+  const lifecycleFixture = JSON.parse(readFileSync(resolve(repoRoot, "docs/fixtures/lifecycle-artifact-chains-v2.json"), "utf8"));
+  const spec = { id: "tasks__csv-export--specification", type: "spec", upstream_refs: [],
+    fields: { behavior_delta: "Quote CSV fields", acceptance_criteria: ["Escape commas"] } };
+  assert.deepEqual(inspectLifecycleScenario({ artifacts: [spec] }), []);
+  for (const id of ["SPEC-CSV", "tasks__csv-export--contract"]) {
+    assert.match(inspectLifecycleScenario({ artifacts: [{ ...spec, id }] }).join("\n"), /semantic-id\/1/);
+  }
+  const definition = { ...spec, revision: 1, items: [{ id: "escape-commas", kind: "acceptance" }] };
+  const inspectDefinitions = (...artifacts) => inspectTraceabilityScenarioResult({ artifacts }).issues.join("\n");
+  assert.equal(inspectDefinitions(definition), "");
+  assert.match(inspectDefinitions(definition, definition), /duplicate traceability artifact id/);
+  assert.match(inspectDefinitions({ ...definition, items: [...definition.items, ...definition.items] }), /duplicate item id/);
+  assert.match(inspectDefinitions({ ...definition, id: "tasks__csv-export--review" }), /semantic-id\/1/);
+  for (const id of ["item-123", "B@2#C", " escape-commas"]) {
+    assert.match(inspectDefinitions({ ...definition, items: [{ id, kind: "acceptance" }] }), /semantic-id\/1/);
+  }
   for (const scenario of lifecycleFixture.scenarios) {
     const issues = inspectLifecycleScenario(scenario);
     if (scenario.expected === "valid" && issues.length > 0) {
@@ -6702,7 +6717,12 @@ try {
     }
   }
 
-  const traceabilityFixture = JSON.parse(readFileSync(resolve(repoRoot, "docs/fixtures/lifecycle-traceability-chains.json"), "utf8"));
+  const traceabilityFixture = JSON.parse(readFileSync(resolve(repoRoot, "docs/fixtures/lifecycle-traceability-chains-v2.json"), "utf8"));
+  const malformedRequired = structuredClone(traceabilityFixture.scenarios.find((scenario) => scenario.id === "release-exact-gaps"));
+  malformedRequired.claims[0].required_refs[0].item_ref.item_id = "not#a-slug";
+  const malformedResult = inspectTraceabilityScenarioResult(malformedRequired);
+  assert.match(malformedResult.issues.join("\n"), /required_refs.*semantic-id\/1/);
+  assert.ok(!malformedResult.gaps.some((gap) => gap.missing_item_ref.item_id === "not#a-slug"));
   if (traceabilityScenarioMatchesExpectation({ expected: "invalid", expected_errors: [] }, [])) {
     throw new Error("traceability invalid scenario must not pass with an empty error oracle");
   }

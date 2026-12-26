@@ -27,6 +27,8 @@ This is decision support. It may recommend a decision, but unresolved value, pri
 
 ## Process
 
+For an ASK-managed request or requirement, check the underlying responsibility before assigning a semantic ID under `docs/lifecycle-artifact-contract.md`. Keep the request and its accepted requirement distinct, even when they share a subject.
+
 When a design change raises a business question, compare the affected outcome with the original promise. Use the evidence already collected by review or design. If necessary and selected, use `traceability-visualization` to check the source. Otherwise read it directly. Return only the unresolved outcome to its decision owner, leaving technical choices with the design route.
 
 1. Read `docs/lifecycle-artifact-contract.md` and gather the smallest useful evidence. When a later completion, merge, or release claim needs item-level mapping, also use `docs/lifecycle-traceability-contract.md` and assign stable IDs only to the decisions that claim will consume.

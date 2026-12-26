@@ -1,8 +1,8 @@
-# ADR-0018: Capture standard practical Codex evidence outside the task workspace
+# evaluation__codex-evidence--adr: Capture standard practical Codex evidence outside the task workspace
 
 - Status: Proposed
 - Date: 2026-11-07
-- Upstream: ADR-0016, ADR-0017
+- Upstream: evaluation__instruction-environment--adr, authoring__host-completion--adr
 - Contract: `docs/instruction-loop-standard-execution.md`
 - Supersedes: None
 

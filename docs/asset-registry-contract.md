@@ -45,7 +45,7 @@ Asset lifecycle terms and `permissions_and_effects` / `safety` states remain Ass
 
 ## Shared storage boundary
 
-All immutable registry objects use the generic canonical JSON CAS established by Issue #274 and ADR-0001. The shared store supplies:
+All immutable registry objects use the generic canonical JSON CAS established by Issue #274 and verification__evidence-trust--adr. The shared store supplies:
 
 - SHA-256 canonical object identity;
 - bounded object size;

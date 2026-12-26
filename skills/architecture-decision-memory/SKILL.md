@@ -28,6 +28,8 @@ This skill is the pre-ADR and cross-task memory layer. ADRs remain the canonical
 
 ## Process
 
+Cite the canonical ADR by its semantic ID and known revision. Keep the memory ID separate. A file move or a change of title does not change the decision ID.
+
 1. Identify the architecture boundary.
    - Dependency direction, module boundary, feature public API, persistence boundary, infrastructure boundary, DTO/error trust boundary, async lifetime, ownership, lifecycle, or coupling.
 

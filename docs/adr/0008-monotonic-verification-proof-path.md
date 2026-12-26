@@ -1,10 +1,10 @@
-# ADR-0008: Select Compact Proof or Formal Verification Contract with a monotonic verification policy
+# verification__proof-selection--adr: Select Compact Proof or Formal Verification Contract with a monotonic verification policy
 
 - Status: Proposed
 - Date: 2026-08-26
 - Scope: Issue #231 Compact Proof and Formal Verification Contract selection
 - Related contract: `docs/verification-proof-policy-contract.md`
-- Composes with: ADR-0001, ADR-0006, ADR-0007
+- Composes with: verification__evidence-trust--adr, evidence__claim-status--adr, execution__envelope-ownership--adr
 - Supersedes: None
 
 ## Context
@@ -25,7 +25,7 @@ selector.
 The decision crosses lifecycle, Skill, adapter, output-validation, and claim
 trace boundaries. It must preserve existing Formal Verification Contract bytes
 and the independent evidence and runtime authority decisions recorded in
-ADR-0001, ADR-0006, and ADR-0007.
+verification__evidence-trust--adr, evidence__claim-status--adr, and execution__envelope-ownership--adr.
 
 ## Decision
 
@@ -100,7 +100,7 @@ the current task's verification sufficiency or completion claim.
   rerouting, resume, or adapter change.
 - Merge and release traceability remain formal; compact never becomes a release
   shortcut.
-- Evidence authenticity and reuse remain governed by ADR-0001 and Issue #274.
+- Evidence authenticity and reuse remain governed by verification__evidence-trust--adr and Issue #274.
 - Claim truth status, Execution Envelope authority, Asset/Portfolio state,
   approval, release state, and benchmark results remain independent.
 - Static byte gates prove only deterministic size. Prompt activation, token,

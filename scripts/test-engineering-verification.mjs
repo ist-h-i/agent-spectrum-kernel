@@ -68,7 +68,7 @@ test('C: replay the split design counterexample at the CLI boundary, then verify
   const { cwd, read, write, prepare, run } = project(t);
   const split = invoke(cwd, 'model.mjs', 'split');
   assert.equal(split.status, 1, split.stderr);
-  assert.match(split.stdout, /SEAT\/LAST@2/);
+  assert.match(split.stdout, /reservation__last-seat--specification@2#no-overbooking/);
   assert.match(split.stdout, /A.*read.*→.*B.*read.*→.*A.*commit.*→.*B.*commit/s);
   assert.match(split.stdout, /booking\.mjs/);
   const guarded = invoke(cwd, 'model.mjs');

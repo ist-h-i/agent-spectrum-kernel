@@ -17,13 +17,13 @@ spec-driven-development → work-package-compiler when packaging is needed → t
 ## Expected first response
 
 ```text
-Spec SPEC-CSV:
-- Upstream refs: REQ-CSV when present
+Spec tasks__csv-export--specification:
+- Upstream refs: tasks__csv-export--requirement when present
 - Observable behavior delta:
 - Acceptance criteria:
 
-Work Package WP-CSV:
-- Upstream refs: SPEC-CSV
+Work Package tasks__csv-export--work-package:
+- Upstream refs: tasks__csv-export--specification
 - Allowed scope:
 - Forbidden scope:
 - Ordered implementation tasks:
@@ -31,16 +31,16 @@ Work Package WP-CSV:
 - Stop conditions:
 - Expected evidence:
 
-Verification Contract VER-CSV:
-- Upstream refs: SPEC-CSV, WP-CSV
+Verification Contract tasks__csv-export--verification:
+- Upstream refs: tasks__csv-export--specification, tasks__csv-export--work-package
 - Behavior proof obligations:
 - Focused checks:
 - Required evidence:
 - Insufficient-evidence conditions:
 - Completion evidence:
 
-Implementation Contract IMPL-CSV:
-- Upstream refs: WP-CSV, VER-CSV
+Implementation Contract tasks__csv-export--implementation-record:
+- Upstream refs: tasks__csv-export--work-package, tasks__csv-export--verification
 - Change class:
 - Implementation-only decisions:
 - Actual change boundary:

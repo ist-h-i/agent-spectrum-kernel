@@ -24,7 +24,7 @@
 
 [この例の設計判断・作業順・検証義務・レビュー](examples/quote-reissue/decision-record.md)は、要件の決定から同じ仕様IDと版をたどるための実例である。画面・CSVの再発行が確認できても、旧履歴の復元や公開承認の項目には使えないことを、ASK本体の既存の追跡性検査・レビュー判定で確認できる。
 
-仕様 `SPEC-QUOTE-REISSUE` の `AC-CONFIRMED-TOTAL` は二つの利用経路を通して確定額を検証する。`AC-LEGACY-UNAVAILABLE` は根拠のない履歴を確定額として返さない契約、`AC-DRAFT-LIVE-PRICE` は既存の下書きに関する別の契約である。[見積の単体契約](examples/quote-reissue/confirmed-quote.test.mjs)は確定額と現在価格を区別する責務だけを、[保存・再発行の結合テスト](examples/quote-reissue/quote-reissue.test.mjs)は保存後の再読、別ID、複数の利用経路と独立した下書きの挙動を確かめる。単体だけでは保存経路が正しい見積を読み戻すことまでは分からない。実装の選択理由と見直す条件は上記の設計判断に属し、金額の期待値だけを読んでも分からない。採用先では既存の要求・ADR・作業計画にそれぞれ残し、同じ説明を複製しない。
+仕様 `quote__reissue--specification` の `confirmed-total` は二つの利用経路を通して確定額を検証する。`legacy-unavailable` は根拠のない履歴を確定額として返さない契約、`draft-live-price` は既存の下書きに関する別の契約である。[見積の単体契約](examples/quote-reissue/confirmed-quote.test.mjs)は確定額と現在価格を区別する責務だけを、[保存・再発行の結合テスト](examples/quote-reissue/quote-reissue.test.mjs)は保存後の再読、別ID、複数の利用経路と独立した下書きの挙動を確かめる。単体だけでは保存経路が正しい見積を読み戻すことまでは分からない。実装の選択理由と見直す条件は上記の設計判断に属し、金額の期待値だけを読んでも分からない。採用先では既存の要求・ADR・作業計画にそれぞれ残し、同じ説明を複製しない。
 
 スキルのディレクトリを起点に、Node.js 24の標準機能で確認できる。
 

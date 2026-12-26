@@ -1,6 +1,6 @@
 {
   "namespace": "orders",
   "kind": "adr",
-  "artifact_id": "ADR-07",
+  "artifact_id": "order__price-calculation--adr-placement",
   "observed_revision": 1
 }

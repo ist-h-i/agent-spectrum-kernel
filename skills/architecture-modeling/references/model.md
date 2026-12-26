@@ -8,7 +8,7 @@ Use the existing project convention. If an adopted project has none, keep the mo
 
 | Part | How to author it |
 | --- | --- |
-| Identity | Set `contract` to `ask.architecture-model@1.0.0`. Set project, title, purpose, language (ja or en) and a versioned profile. Bump the profile for a change in discovery conventions. |
+| Identity | Set `contract` to `ask.architecture-model@2.0.0`. Set project, title, purpose, language (ja or en) and a versioned profile. Bump the profile for a change in discovery conventions. |
 | Scopes | Use stable IDs, literal repository-relative file or directory names in `include`, exclusions with a reason, and a sentence in `boundary` describing coverage and external limits. Include relevant contracts, build settings, test definitions and decision records. A shared input can belong to several scopes. Never scan an entire checkout by default. |
 | Claims | Choose the kind and authority by the claim being made. Give each claim a scope and the existing evidence status. Each source identifies a role, a path, a one-based line and optional inclusive end and text anchor. A test definition is distinct from an execution record. |
 | Structure | Define people, systems, containers and selected components. A container belongs to a system and a component to a container. A system-only view can describe a client library without inventing processes. Give each edge a direction, kind and verb. Reuse IDs across moves only if responsibility is unchanged. |
@@ -18,6 +18,12 @@ Use the existing project convention. If an adopted project has none, keep the mo
 An intended claim needs a requirement, spec, ADR or contract. Actual claims need code, configuration or a static contract. Proposals remain Hypothesis or Unknown, even when based on a verified constraint. An observed execution needs a real execution source. Check the matching run, revision, environment, input and reached assertions directly. Unknown is allowed when an authority or source is missing. Do not turn a missing link into evidence of absence.
 
 For a JSON spec or index, attach `spec_ref` with the existing `artifact_id`, `item_id` and positive `observed_revision`. Resolve one item by artifact and item ID before checking the revision. An index item needs its own `status: accepted` for established intent. A direct spec may declare that status on the document or item, with no conflicting status. Keep unresolved intent `Unknown`. A checked reference does not independently establish the agreement or the freshness of the index itself. For other sources use a line and anchor and resolve the authoritative reference directly. Do not create spec IDs just for this map.
+
+## Name a responsibility
+
+Within each project and table use `<domain>__<subject>--<kind>[-<qualifier>]` (semantic-id/1). For example, `reservation__last-seat--scenario-race` names the simultaneous booking scenario. Use lowercase English words separated by single hyphens. Each word starts with a letter and can contain meaningful digits. A complete ID is at most 96 characters. Use `scope`, `claim`, the element's `type`, `relationship`, `scenario` or `comparison` for the corresponding table. A claim's status and a relationship's interaction kind stay in their own fields. For a spec, use an ID such as `reservation__last-seat--specification` and a local item such as `no-overbooking`.
+
+Check the current source and IDs first. Keep an ID through moves and title changes. On the latest base, consolidate identical contributions and resolve conflicting definitions with the owner. Distinguish responsibilities by meaning, never by appending a sequence number. Use explicit links for all relationships.
 
 ## Check and update
 
@@ -40,3 +46,11 @@ Use paths that exist in the selected project. Never redirect output over the inp
 - For `guide MODEL GUIDE`, supply a committed structure at the exact guide revision. Optional element `links` contain a zero-based flow index and target node ID. Pipe the projected JSON through the existing local guide renderer to validate all original source references. Do not map an uncommitted change or proposal to a committed node.
 - Unknown, stale, partial, missing or contradictory references call for direct inspection. The CLI checks structural consistency and reports explicit comparable differences. It cannot infer business intent, semantic equivalence, completeness or execution success. Stop using an outdated view without deleting authored sources or changing release gates.
 - The diff lists changes to the relative reading order of existing IDs in metadata, for example `scenarios.order`. Additions and removals are reported separately.
+
+If the same responsibility genuinely needs a new ID, change its definition and references together. To compare two individually valid models, pass `diff before.json after.json --renames names.json`. Each entry pairs one removed and one added ID of the same table and type and explains their identity.
+
+```json
+[{"table":"elements","from":"reservation__browser--container","to":"reservation__client--container","reason":"Both identify the booking client that shows seat availability."}]
+```
+
+The diff reports these pairs under `renamed` and lists content changes separately under `changed`. A comparison never changes source files or permits outdated references. For a split or a new responsibility, leave the rows as separate removals and additions.

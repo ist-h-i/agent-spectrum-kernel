@@ -3,7 +3,7 @@
 SPEC/IMP/FVC-PERSONAL-TARGET-1@3 extends @2 only with a human-controlled
 recovery procedure and its artificial failure drill (M1-6). There is no new
 production recovery API, automatic retry, authority or rollback policy.
-Upstream: Issue379 PV1-1/6/7; ADR0005; Proposed ADR0014. Normal apply/restore
+Upstream: Issue379 PV1-1/6/7; evolution__decision-authority--adr; Proposed prompts__personal-application--adr. Normal apply/restore
 recovery remains separate from this owner-operation journal schema.
 
 ## Supported destination and scope

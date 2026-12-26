@@ -2,7 +2,7 @@
 name: implement
 description: Implement one bounded change through the fixed-entry Agent Spectrum Kernel profile.
 ---
-<!-- ASK_CLAUDE_FIXED_ENTRY_PROFILE {"v":"1.2","m":"implementation","k":"p","r":"ask-fixed-entry-assets-v1","p":"f4e081a44498828ab31d100bb5eecde482e306eed25b74f8618901d4a2171f54","a":"834446dc55f4a4925ec80f948304e067cac1556b03a4bc38b096098569451932"} -->
+<!-- ASK_CLAUDE_FIXED_ENTRY_PROFILE {"v":"1.2","m":"implementation","k":"p","r":"ask-fixed-entry-assets-v1","p":"713ee37aa9d156677cabcdeaf7f091cbb5f2e2ddbb5b037ed3af9a0003bbee62","a":"834446dc55f4a4925ec80f948304e067cac1556b03a4bc38b096098569451932"} -->
 
 # Implement
 

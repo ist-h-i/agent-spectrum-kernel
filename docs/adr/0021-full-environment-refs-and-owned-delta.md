@@ -1,8 +1,8 @@
-# ADR-0021: Separate Full environment refs from owned revisions
+# evaluation__environment-ownership--adr: Separate Full environment refs from owned revisions
 
 - Status: Proposed
 - Date: 2026-11-07
-- Upstream: ADR-0016; full-partial-assets@1; component candidate lifecycle.
+- Upstream: evaluation__instruction-environment--adr; full-partial-assets@1; component candidate lifecycle.
 - Supersedes: None.
 
 Registering all selected Full Skill parents fails when any selected Skill is

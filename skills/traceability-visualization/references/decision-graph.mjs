@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { annotationsFor, exact, keyOf, refOf, validate } from './decision-input.mjs';
 import { applicability, propose, relationEffect } from './decision-evaluation.mjs';
-import { name, requireValue } from './sources.mjs';
+import { fields, list, name, requireValue } from './sources.mjs';
 
 const unique = xs => [...new Set(xs)];
 const context = via => ['context','related'].includes(via);
@@ -143,7 +143,7 @@ export function explain(snapshot, { change, ref, notes, query_fingerprint }, bef
     }
   }
   const impact = {
-    contract:'ask.decision-impact@0.1.0', case_id:change?.case_id ?? 'explain',
+    contract:'ask.decision-impact@0.2.0', case_id:change?.case_id ?? 'explain',
     as_of:trace.as_of, source_fingerprint:trace.source_fingerprint,
     coverage:unknown.size || [...entries.values()].some(e => e.gaps.length) ? 'partial' : 'scoped',
     entries:[...entries.values()], gaps:[...unknown],
@@ -160,14 +160,38 @@ export function pathText(entry, separator = '  ') {
 
 // Compare resolved edges, including changes in observed revision. A removed
 // consumer is only discoverable in the base profile. Keep that evidence apart.
-function edges(data, keys) {
+// A comparison may pair identities. The original rows, versions and observed
+// edges remain attached to their own snapshot and never pass through an alias.
+function renameIndex(pairs, before, after) {
+  const forward = new Map(), reverse = new Map(), renamed = [];
+  for (const pair of list(pairs)) {
+    fields(pair, ['from','to','reason']);
+    const { from, to, reason } = pair;
+    name(reason);
+    const a = exact(before.rows, from), b = exact(after.rows, to);
+    requireValue(a.namespace === b.namespace && a.kind === b.kind && !!a.item_id === !!b.item_id &&
+      !a.external_index && !b.external_index && !after.rows.has(a.key) && !before.rows.has(b.key) &&
+      !forward.has(a.key) && !reverse.has(b.key), '改名には同じ名前空間・種別で一意の変更前後の組が必要です');
+    forward.set(a.key,b);
+    reverse.set(b.key,a);
+    const identity = ['artifact_id','item_id','key','links','checks','matrix','gaps','source'];
+    const changed_fields = unique([...Object.keys(a), ...Object.keys(b)])
+      .filter(k => !identity.includes(k) && !isDeepStrictEqual(a[k],b[k])).sort();
+    renamed.push({ from, to, reason, changed_fields });
+  }
+  return { forward, reverse, renamed };
+}
+
+function edges(data, keys, mapping = new Map()) {
+  const identity = row => refOf({ ...(mapping.get(row.key) ?? row), revision:row.revision });
   const result = new Map();
   for (const row of data.rows.values()) for (const link of row.links) {
     if (!keys.has(row.key)) continue;
     const basis = data.rows.get(link.key);
     const edge = { subject:refOf(row), via:link.relation, observed_revision:link.observed_revision,
       basis:basis ? refOf(basis) : { unresolved:link.label } };
-    result.set(JSON.stringify(edge), edge);
+    const aligned = { ...edge, subject:identity(row), basis:basis ? identity(basis) : edge.basis };
+    result.set(JSON.stringify(aligned), edge);
   }
   return result;
 }
@@ -185,7 +209,8 @@ function annotationChanges(previous, current) {
   return [...changes,...added.map(current => ({ current }))];
 }
 
-export function compare(before, data, result, previousNotes) {
+export function compare(before, data, result, previousNotes, pairs = []) {
+  const { forward, reverse, renamed } = renameIndex(pairs, before, data);
   const starts = new Set(result.impact.entries.map(e => keyOf(e.start)));
   const entries = new Map();
   const index = graph(before);
@@ -194,7 +219,7 @@ export function compare(before, data, result, previousNotes) {
   const gaps = new Set(problems);
   const previous = applicability(before, index, previousNotes, checked, gaps);
   for (const key of starts) {
-    const start = before.rows.get(key);
+    const start = reverse.get(key) ?? before.rows.get(key);
     if (!start?.revision) { gaps.add('変更前の起点を確認できません　' + key); continue; }
     for (const step of paths(start, index, gaps)) {
       const e = candidate(start, step);
@@ -202,9 +227,10 @@ export function compare(before, data, result, previousNotes) {
     }
   }
   const keys = new Set([...entries.values(), ...result.impact.entries].map(e => keyOf(e.subject)));
-  const old = edges(before, keys), now = edges(data, keys);
+  const old = edges(before, keys, forward), now = edges(data, keys);
   const difference = (a, b) => [...a].filter(([key]) => !b.has(key)).map(([,edge]) => edge);
   result.comparison = {
+    ...(renamed.length ? { renamed } : {}),
     previous:{ source_fingerprint:before.trace.source_fingerprint, entries:[...entries.values()],
       gaps:[...gaps], impact:before.trace.impact },
     removed:difference(old,now), added:difference(now,old),
