@@ -9,7 +9,7 @@ const labels = { upstream:'上流', constraint:'制約', context:'背景', relat
 export const label = r => [r.namespace, r.kind, r.artifact_id, r.item_id].filter(Boolean).join(' / ')
   + ' @' + (r.observed_revision ?? r.revision ?? '?');
 
-function graph({ rows, trace }) {
+export function graph({ rows, trace }) {
   const neighbors = new Map([...rows.keys()].map(k => [k, []]));
   const states = new Map();
   const unavailable = new Set(trace.projects.filter(p => p.state !== 'available').map(p => p.namespace));
@@ -40,12 +40,13 @@ function graph({ rows, trace }) {
     const current = !!l.observed_revision && other.revision === l.observed_revision;
     // Keep former versions out of an active interpretation even without
     // matrix columns. The trace retains conflicts and out-of-scope evidence.
-    if (via === 'supersedes' && current && ['active','accepted'].includes(row.status)
+    if (via === 'supersedes' && row.revision && current && ['active','accepted'].includes(row.status)
         && !unavailable.has(row.namespace) && !row.qualified && !(row.effective_until <= trace.as_of)
         && ![row.created_at,row.decided_at,row.effective_from,row.updated_at].some(d => d > trace.as_of))
       states.set(other.key,'inactive');
-    neighbors.get(row.key).push({ via, current, direction:'forward', row:other });
-    neighbors.get(other.key).push({ via, current, direction:'reverse', row });
+    const edge = { via, current, declared_revision:l.observed_revision ?? null };
+    neighbors.get(row.key).push({ ...edge, direction:'forward', row:other });
+    neighbors.get(other.key).push({ ...edge, direction:'reverse', row });
   }
   return { neighbors, state };
 }
@@ -53,15 +54,18 @@ function graph({ rows, trace }) {
 // Follow consumers first. Each consumer may have additional bases. Never walk
 // back down from such a basis into a sibling feature. Keep distinct incoming
 // edges, but expand each (origin, direction, evidence class, vertex) only once.
-function paths(start, { neighbors, state }, gaps, classify) {
+export function paths(start, { neighbors, state }, gaps, classify, follow) {
   const queue = [{ row:start, path:[], direction:'reverse', background:false, uncertain:state(start) !== 'active' }];
   const expanded = new Set(), results = [];
   for (const step of queue) {
-    const { row, path, direction, background, uncertain } = step;
+    const { row, path, direction, uncertain } = step;
     // Carry a blocked interpretation only along this path. A second,
     // independently applicable route to the same item must still be expanded.
     step.effect = step.inherited ?? classify?.(step);
     const inherited = ['conflict','unknown','excluded'].includes(step.effect) ? step.effect : undefined;
+    // A premise or alternative can explain a choice without imposing it on
+    // further consumers. Keep separate traversals for independent hard paths.
+    const background = step.background || (!!follow && ['premise','alternative'].includes(step.effect));
     const tag = JSON.stringify([row.key, direction, background, uncertain, inherited]);
     results.push(step);
     if (expanded.has(tag)) continue;
@@ -69,13 +73,15 @@ function paths(start, { neighbors, state }, gaps, classify) {
     for (const edge of neighbors.get(row.key)) {
       if (direction === 'forward' && edge.direction === 'reverse') continue;
       const next = edge.row;
-      if (!next.revision) {
+      if (follow && !follow(edge)) continue;
+      if (!next.revision && !follow) {
         gaps.add('版が不明なため経路を確定できません　' + label(next));
         continue;
       }
       if (next.key === start.key || path.some(p => keyOf(p.to) === next.key)) continue;
       queue.push({ row:next, direction:edge.direction, inherited,
-        path:[...path, { via:edge.via, direction:edge.direction, to:refOf(next) }],
+        path:[...path, { via:edge.via, direction:edge.direction, to:refOf(next),
+          ...(follow && !edge.current && { declared_revision:edge.declared_revision }) }],
         background:background || context(edge.via),
         uncertain:uncertain || !edge.current || state(next) !== 'active' });
     }

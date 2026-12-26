@@ -244,18 +244,18 @@ function readTests(text, path, namespace, add, checks, issue) {
   if (before === checks.length) issue('unmapped_test', path + ' 対応する検査を特定できない');
 }
 
-function safe(path) {
+export function safe(path) {
   requireValue(!/[\\:]/u.test(name(path)) && path.split('/').every((part) =>
     part && !/^(?:\.{1,2}|\.git|\.env(?:\..*)?|\.npmrc|credentials|id_rsa|id_ed25519|.*\.(?:key|pem|p12))$/iu.test(part)),
   '不正な相対パス');
   return path;
 }
 export function readProject(config, base, issues) {
-  fields(config, ['namespace','root','adrs','records','indexes','models','tests','inputs','evidence']);
+  fields(config, ['namespace','root','adrs','records','indexes','models','tests','inputs','evidence','bindings']);
   const namespace = name(config.namespace);
   requireValue(!namespace.includes(':'), '名前空間に : は使用できない');
   const root = resolve(base, name(config.root));
-  const records = [], checks = [], runs = [], sources = [], contexts = [], seen = new Set();
+  const records = [], checks = [], runs = [], sources = [], contexts = [], models = [], seen = new Set();
   const project = { namespace, state: 'available', fingerprint: null };
   function issue(code, message) {
     project.state = 'unavailable';
@@ -300,6 +300,7 @@ export function readProject(config, base, issues) {
         links.push({ path, ref, claim:claim.id, elements:claims.get(claim.id) });
       }
       contexts.push(...links);
+      models.push({ namespace, path, model });
       if (!links.length) issues.push({ code:'unmapped_model', namespace, message: path + ' spec_ref なし' });
     } else if (role === 'indexes') {
       // A foreign index has independent freshness rules. Keep it navigational.
@@ -354,5 +355,5 @@ export function readProject(config, base, issues) {
     for (const path of strings(config[role]).sort()) visit(path, role);
   if (!sources.length) issue('input', '読み取れる入力なし');
   project.fingerprint = hash(JSON.stringify([namespace, sources]));
-  return { project, records, checks, runs, sources, contexts };
+  return { project, records, checks, runs, sources, contexts, models, bindings:config.bindings };
 }

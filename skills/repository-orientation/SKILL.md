@@ -50,6 +50,7 @@ Understand enough of the repository to avoid random edits, invented conventions,
 
 4. Map target area.
    - Follow a representative input from the entry point through the responsible code to the consumer and result. Identify the purpose, upstream contract, downstream effect and relevant tests.
+   - If the boundary remains unclear and `traceability-visualization` is selected, its optional `--context` query with operation `understand` can locate relevant sources by namespace, responsibility or path. Skip the query when existing context suffices. Explore directly when no trusted profile is available.
    - If a current architecture model covers this question, use only the matching elements to find the sources. Check the actual contracts, code and tests directly. For missing, stale, partial or conflicting coverage, explore the affected paths normally without requiring a model.
    - target files/modules
    - nearby tests

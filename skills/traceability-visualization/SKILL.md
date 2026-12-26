@@ -11,6 +11,8 @@ Help a reader identify what governs a change, which checks apply and where evide
 
 ## Process
 
+When an operation needs additional context, use the [optional context query](references/context-guide.md) to locate sources. Skip it when common instructions and nearby evidence suffice. For a trusted profile use `--context` with compact bulk results for a small, closely related scope or selective retrieval for sparse or uncertain coverage. Verify required references across pages and investigate gaps directly. Retain only relevant references in the existing task context.
+
 Use `scripts/semantic-id.mjs` from the ASK core for `semantic-id/1`. Search the current sources for the same responsibility before calling `formatId({ domain, subject, kind, qualifier })`. For instance, `order__confirmed-total--requirement` and `order__confirmed-total--specification` share a subject. Only explicit references connect them. Keep namespace, item slug and observed revision separate.
 
 For independent additions run `node traceability.mjs profile.json --additions proposals.json` against the latest base with an array of `{namespace, record}` entries. Review matching titles and conflicting definitions with the owner. Reuse an identical definition once and validate the combined tree after resolving Git conflicts. For a diff only, `decision-impact.mjs --before base.json --renames pairs.json` accepts one-to-one pairs with exact `from` and `to` refs and a `reason`. Update all current references at their sources.

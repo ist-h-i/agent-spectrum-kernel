@@ -87,6 +87,10 @@ function sameItem(a, b) {
 
 function resolveLinks(rows, lookup, issues, asOf, missing) {
   const invalid = new Map(), dependents = new Map(), retired = new Set();
+  // A known version mismatch cannot resolve a separate missing or uncertain basis.
+  function markStale(key) {
+    if (!invalid.has(key)) invalid.set(key, 'stale');
+  }
   function warn(row, code, message) {
     row.gaps.push(message);
     issues.push({ namespace:row.namespace, code, message:label(row) + ' ' + message });
@@ -105,11 +109,16 @@ function resolveLinks(rows, lookup, issues, asOf, missing) {
       dependents.get(parent.key).add(row.key);
       if (ref.observed_revision !== undefined && ref.observed_revision !== parent.revision) {
         warn(row, 'revision', '参照先の版が不一致 ' + link.label);
-        invalid.set(row.key, 'stale');
+        markStale(row.key);
       } else if (relation === 'supersedes' && accepted(row) && !inactive(row, asOf) && !missing.has(row.namespace)) {
-        retired.add(parent.key);
         if (accepted(parent) && !inactive(parent, asOf))
           warn(parent, 'conflict', '置換元の状態を確認 ' + label(row));
+        if (!ref.observed_revision || !row.revision || row.updated_at > asOf) {
+          // Recheck dependent evidence without declaring the earlier rule inactive.
+          warn(row, 'unconfirmed_replacement', '置換の版と更新日を確認 ' + link.label);
+          invalid.set(row.key, 'unknown');
+          markStale(parent.key);
+        } else retired.add(parent.key);
       }
       if (['constraint','upstream'].includes(relation) && !ref.observed_revision) {
         const message = '版を指定していない参照 ' + link.label;
@@ -137,7 +146,8 @@ function resolveLinks(rows, lookup, issues, asOf, missing) {
       starts.push(validFrom.get(parent.key));
       if (state) {
         row.gaps.push('上流の状態を確認 ' + link.label);
-        invalid.set(row.key, state === 'inactive' ? 'stale' : state);
+        if (state === 'unknown') invalid.set(row.key, 'unknown');
+        else markStale(row.key);
       }
     }
     visiting.delete(row.key);
@@ -225,7 +235,8 @@ function matrix(rows, invalid, missing, issues) {
       columns.add(target);
       const checks = row.checks.filter((c) => c.target === target);
       let cell = invalid.get(row.key);
-      if (!cell && (missing.has(row.namespace) || missing.has(target) || checks.some((c) => missing.has(c.namespace))))
+      if ((!cell || cell === 'stale') &&
+        (missing.has(row.namespace) || missing.has(target) || checks.some((c) => missing.has(c.namespace))))
         cell = 'unknown';
       // The actual runner outcome remains available separately in evidence.
       if (cell) for (const check of checks) if (check.status === 'passed') check.status = cell;

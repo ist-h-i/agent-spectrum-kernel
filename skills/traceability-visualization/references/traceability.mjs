@@ -7,6 +7,7 @@ import { hash, requireValue, semanticPath } from './sources.mjs';
 
 const read = (path) => JSON.parse(readFileSync(path, 'utf8'));
 const usage = [
+  'node traceability.mjs profile.json --context query.json [--annotations notes.json] [--as-of YYYY-MM-DD]',
   'node traceability.mjs (profile.json | --adrs docs/adr)',
   '  [--as-of YYYY-MM-DD] [--format json|html|markdown] [--changed namespace:path ...]',
   '  [--additions proposals.json] [--spec-index namespace] [--check saved.json] [--fail-on-required]',
@@ -44,14 +45,21 @@ function specIndex(report, namespace, config) {
     source_fingerprint:hash(JSON.stringify([generator, source_scope, report.source_fingerprint])), items };
 }
 
-function main() {
+async function main() {
   const opt = { type:'string' }, flag = { type:'boolean' };
   const { positionals, values } = parseArgs({ allowPositionals:true, options: {
-    additions:opt, adrs:opt, 'as-of':opt, format:opt, changed:{ ...opt, multiple:true }, 'spec-index':opt,
+    context:opt, annotations:opt, additions:opt, adrs:opt, 'as-of':opt, format:opt, changed:{ ...opt, multiple:true }, 'spec-index':opt,
     check:opt, 'fail-on-required':flag, help:flag,
   } });
   if (values.help) return console.log(usage);
   requireValue(positionals.length === (values.adrs === undefined ? 1 : 0), usage);
+  if (values.context !== undefined) {
+    requireValue(positionals.length && Object.keys(values).every(k => ['context','annotations','as-of'].includes(k)), usage);
+    const { queryContext } = await import('./context-query.mjs');
+    const result = await queryContext(positionals[0], values.context, values.annotations, values['as-of']);
+    return console.log(JSON.stringify(result));
+  }
+  requireValue(values.annotations === undefined, usage);
   const profile = positionals.length ? read(positionals[0]) :
     { title:'設計判断の一覧', projects:[{ namespace:'local', root:'.', adrs:[values.adrs] }] };
   const base = positionals.length ? dirname(resolve(positionals[0])) : process.cwd();
@@ -90,7 +98,7 @@ function main() {
   console.log(format === 'html' ? html(output) : format === 'markdown' ? markdown(output) : JSON.stringify(output, null, 2));
 }
 
-try { main(); }
+try { await main(); }
 catch (error) {
   console.error(error instanceof SyntaxError ? 'JSONの記法を確認してください' : error.message);
   process.exitCode = 2;
