@@ -426,13 +426,13 @@ int main(int argc, char **argv) {
   mkdirSync(resolve(target, "graph-src"));
   mkdirSync(resolve(target, "graph-rules"));
   writeFileSync(graphProfile, stageProfile);
-  function runGraphStep(step, { prompt = "skill-implement.md", dry = false, exit = 0, status = "completed" } = {}) {
+  function runGraphStep(step, { prompt = "skill-implement.md", dry = false, exit = 0, status = "completed", args = [], env = {} } = {}) {
     const fixture = modeCases.find(entry => entry.prompt === prompt);
     const input = resolve(fixtureRoot, "graph-result.json");
     writeFileSync(input, JSON.stringify(structuredResult(fixture.response, { stop_reason: { status } })));
     const result = runNode([runner, "--target", target, "--prompt", prompt, "--codex-bin", fakeCodex,
-      "--json", ...(dry ? ["--dry-run"] : [])], {
-      cwd: target, env: { ASK_FAKE_RESULT_PATH: input, ASK_FAKE_GRAPH_STEP: step },
+      "--json", ...args, ...(dry ? ["--dry-run"] : [])], {
+      cwd: target, env: { ASK_FAKE_RESULT_PATH: input, ASK_FAKE_GRAPH_STEP: step, ...env },
     });
     assert.equal(result.status, exit, result.stderr || result.stdout);
     return JSON.parse(result.stdout);
@@ -463,10 +463,29 @@ int main(int argc, char **argv) {
   assert.equal(runGraphStep("failed", { exit: 1 }).model_graph, undefined);
   const previousState = readFileSync(graphState);
   const originalCLI = readFileSync(traceCLI);
-  for (const step of ["scope", "state", "projection"]) {
-    const failure = runGraphStep(step);
+  // A concurrent setup can replace a valid state while the prompt is built.
+  const gitFixture = resolve(fixtureRoot, "git");
+  writeFileSync(gitFixture, `#!/bin/sh
+case "$1" in
+  rev-parse) echo 0123456789012345678901234567890123456789 ;;
+  diff) printf ' ' >> .agent-spectrum-kernel/codex-install-state.json ;;
+esac
+`, { mode: 0o755 });
+  // Change to another valid scope as the graph CLI starts, after runner checks.
+  const switchScope = resolve(fixtureRoot, "switch-scope.mjs");
+  writeFileSync(switchScope, `import { writeFileSync } from "node:fs";
+if (process.argv[1]?.endsWith("/traceability.mjs")) writeFileSync("ask-model.json", '${stageProfile.replace("demo","other")}');
+`);
+  for (const [step, options] of [
+    ["scope"], ["state"], ["projection"],
+    ["startup", { env: { NODE_OPTIONS: `--import=${pathToFileURL(switchScope).href}` } }],
+    ["prompt", { args: ["--diff-base", "HEAD"], env: { PATH: `${fixtureRoot}:${process.env.PATH}` } }],
+  ]) {
+    const failure = runGraphStep(step, options);
+    if (step === "prompt") assert.notDeepEqual(readFileSync(graphState), previousState);
+    if (step === "startup") assert.match(readFileSync(graphProfile, "utf8"), /other/u);
     assert.equal(failure.status, "executed");
-    assert.equal(failure.model_graph?.status, "unavailable");
+    assert.equal(failure.model_graph?.status, "unavailable", step);
     assert.match(failure.warnings.join(" "), /model graph/iu);
     writeFileSync(graphProfile, stageProfile);
     writeFileSync(graphState, previousState);

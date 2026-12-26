@@ -54,7 +54,7 @@
       "scope": "profile_projection",
       "profile_id": "codex-local-projection-v1",
       "renderer_profile": "implementation",
-      "profile_fingerprint": "sha256:a346b8ae83dc3ee3793fa1900e123c81ce844e6f29bd93fc3059cb45bde244b7"
+      "profile_fingerprint": "sha256:c326856e88a65bfbd30f590a430c1fe5d3317b4fe5432dade8a5d303a9e01d5b"
     },
     {
       "record_id": "claude-canonical-metrics-collector",

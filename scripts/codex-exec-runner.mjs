@@ -408,10 +408,6 @@ not prove business correctness.
 `);
 }
 
-function readJson(path) {
-  return JSON.parse(readFileSync(path, "utf8"));
-}
-
 function preflight(args) {
   const failures = [];
   const warnings = [];
@@ -423,11 +419,14 @@ function preflight(args) {
   args.target = realpathSync(args.target);
   const statePath = resolve(args.target, CODEX_STATE_PATH);
   let state = null;
+  let stateDigest = null;
   if (!existsSync(statePath)) {
     failures.push(`Codex install state is missing: ${CODEX_STATE_PATH}`);
   } else {
     try {
-      state = readJson(statePath);
+      const bytes = readFileSync(statePath);
+      state = JSON.parse(bytes.toString("utf8"));
+      stateDigest = hashText(bytes);
     } catch (error) {
       failures.push(`Codex install state is invalid: ${error.message}`);
     }
@@ -540,7 +539,7 @@ function preflight(args) {
   args.envelopeRecordSchemaPath = resolve(args.target, "scripts/execution-envelope-record.schema.json");
   args.riskActionSchemaPath = resolve(args.target, "scripts/codex-risk-action.schema.json");
   args.riskApprovalSchemaPath = resolve(args.target, "scripts/codex-risk-approval.schema.json");
-  return { failures, warnings, capabilityMissing, state, promptPath, compactProfile };
+  return { failures, warnings, capabilityMissing, state, stateDigest, promptPath, compactProfile };
 }
 
 function gitRevision(target, revision) {
@@ -1184,7 +1183,7 @@ function resultStatus({ preflightResult, codexResult, sensorResult, dryRun, appr
 // The optional graph belongs to the selected project CLI. Keep it outside
 // the runner's static module dependencies and verify the projection again
 // after implementation, before starting the CLI.
-function prepareRunnerGraph(target, state) {
+function prepareRunnerGraph(target, { state, stateDigest }) {
   const entry = ".agents/skills/traceability-visualization/references/traceability.mjs";
   const plan = state.projection_plan;
   if (!plan.projected_managed_assets.some(asset => asset.asset_kind === "skills" && asset.path === entry))
@@ -1200,9 +1199,9 @@ function prepareRunnerGraph(target, state) {
   const profile = digest("ask-model.json");
   const output = ".agent-spectrum-kernel/model-graph.json";
   const previous = digest(output, true);
-  const installation = digest(CODEX_STATE_PATH);
+  const snapshot = hashText(JSON.stringify([stateDigest, profile, previous]));
   return () => {
-    if (digest(CODEX_STATE_PATH) !== installation || digest("ask-model.json") !== profile || digest(output, true) !== previous
+    if (digest(CODEX_STATE_PATH) !== stateDigest || digest("ask-model.json") !== profile || digest(output, true) !== previous
       || inspectCodexDiscoverySkillAssets(target, state).length
       || inspectCodexProjectionCanonicalInputs(target, plan, { selectedSkills: state.selected_skills }).length)
       throw new Error("Model inputs changed during execution");
@@ -1210,7 +1209,7 @@ function prepareRunnerGraph(target, state) {
       if (input.role === "runtime_source" && "sha256:" + digest(input.path) !== input.digest)
         throw new Error("Model runtime changed during execution");
     }
-    const result = spawnSync(process.execPath, [cli, "--sync-graph"], { cwd: target, encoding: "utf8" });
+    const result = spawnSync(process.execPath, [cli, "--sync-graph", "--if-snapshot", snapshot], { cwd: target, encoding: "utf8" });
     if (result.status !== 0) throw new Error("Model graph refresh failed");
     return JSON.parse(result.stdout);
   };
@@ -1500,7 +1499,7 @@ try {
             && preflightResult.state.selected_skills.includes("traceability-visualization")
             && existsSync(resolve(args.target, "ask-model.json"))) {
             spawnPrompt += "\nThe managed runner owns model graph refresh after completion. Update in-scope sources only. Do not write the generated graph.\n";
-            try { refreshGraph = prepareRunnerGraph(args.target, preflightResult.state); }
+            try { refreshGraph = prepareRunnerGraph(args.target, preflightResult); }
             catch { refreshGraph = () => ({ status: "unavailable" }); }
           }
           codexResult = riskContext

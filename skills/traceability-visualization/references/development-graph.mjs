@@ -146,18 +146,25 @@ function publish(root,before,bytes) {
   }
 }
 
-// A managed implementation pins the project and loads the selected runtime
-// before the child starts. Only source contents may change during the task.
-export async function prepareDevelopmentGraph(directory) {
-  requireValue(selectedSkill('traceability-visualization'),'capability_missing: traceability-visualization');
+// The managed runner pins the installation, profile and previous output
+// before implementation. Bind the CLI's own reads to that same snapshot.
+export async function prepareDevelopmentGraph(directory,expected) {
   const root = regularPath(directory,true);
+  const installation = () => expected === undefined ? undefined
+    : hash(readFileSync(regularPath(join(root,stateDir,'codex-install-state.json'))));
+  const installed = installation();
+  requireValue(selectedSkill('traceability-visualization',installed),'capability_missing: traceability-visualization');
   const file = join(root,'ask-model.json');
   const scope = readScope(file);
   const before = previous(root);
-  const inspect = scope.profile.projects.some(p => p.models?.length) ? await inspector() : undefined;
+  if (expected !== undefined) {
+    const snapshot = hash(JSON.stringify([installed,scope.digest,before === undefined ? null : hash(before)]));
+    requireValue(snapshot === expected,'Model snapshot changed during implementation');
+  }
+  const inspect = scope.profile.projects.some(p => p.models?.length) ? await inspector(installed) : undefined;
   return async ({check=false}={}) => {
-    const stable = () => requireValue(readScope(file).digest === scope.digest && previous(root) === before,
-      'Model profile or output changed during development');
+    const stable = () => requireValue(installation() === installed && readScope(file).digest === scope.digest && previous(root) === before,
+      'Model installation, profile or output changed during development');
     stable();
     const day = new Date().toISOString().slice(0,10);
     const result = await project(file,scope,day,inspect);
