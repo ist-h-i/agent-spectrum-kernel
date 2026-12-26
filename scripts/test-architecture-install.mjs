@@ -184,6 +184,13 @@ test('an implicit refresh preserves pre-model selections, explicit pack expansio
     for (const title of ['金額の算出は注文APIに集約する', '表示のモジュールは料金計算に依存しない', '金額計算の公開入口を一つに限定する']) {
       assert.ok(report.stdout.includes(title), surface + ' ' + title);
     }
+    const request = resolve(example,'query.json');
+    writeFileSync(request, JSON.stringify({operation:'implementation',namespace:'web',path:'order.mjs',symbol:'display'}));
+    const context = spawnSync(process.execPath, [
+      resolve(trace,'traceability.mjs'),resolve(trace,'example/projects.json'),'--context',request,
+    ], {cwd:example,encoding:'utf8'});
+    assert.equal(context.status,0,context.stderr);
+    assert.ok(JSON.parse(context.stdout).entries.some(e => e.classification === 'required' && e.ref.namespace === 'web'));
     const decision = spawnSync(process.execPath, [
       resolve(trace, 'decision-impact.mjs'), resolve(trace, 'example/projects.json'),
       '--explain', resolve(trace, 'example/decisions/ref.json'), '--as-of', '2026-12-16',

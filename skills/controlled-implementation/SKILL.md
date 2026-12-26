@@ -38,6 +38,8 @@ Use nearby repository evidence when context is missing, a template or stale. Sug
 
 When the project explicitly adopts `docs/ai/executable-spec-profile.md` (or a recorded equivalent), use its current source locations and the applicable `spec-driven-development` references for context retrieval and test writing. Read the actual test bodies and applicable current ADRs; a generated index alone is not sufficient context. Carry the profile reference through the existing contract instead of creating another report. Do not impose setup or migration on projects that have not adopted the method.
 
+If an affected constraint or consumer remains unclear and `traceability-visualization` is selected, use its optional `--context` query with operation `implementation` or `verification` on the bound path or versioned item. Check the returned sources and outstanding constraints directly. With incomplete coverage, continue ordinary exploration and hold only decisions that need the missing evidence. Reuse current references in the contract below.
+
 When `docs/ai/engineering-pattern-ledger.md` exists, consult it only when the task has a repeated implementation shape, project-specific pattern, or review finding that materially affects the implementation choice:
 
 - `template`: treat as no project-specific pattern evidence.

@@ -43,6 +43,9 @@ test('actual npm archive: linked CLI, Gitless persistent workspace and adoption'
       'skills/architecture-modeling/references/views.mjs', 'skills/engineering-documentation-generation/references/diagram-selection.md',
       'skills/traceability-visualization/references/decision-impact.mjs', 'skills/traceability-visualization/references/decision-view.js',
       'skills/traceability-visualization/references/schemas/decision-impact.schema.json',
+      'skills/traceability-visualization/references/context-query.mjs',
+      'skills/traceability-visualization/references/context-architecture.mjs',
+      'skills/traceability-visualization/references/context-guide.md',
       'skills/traceability-visualization/SKILL.md', 'skills/traceability-visualization/references/traceability.mjs',
       'skills/code-visualization/references/design-preview.mjs', 'skills/spec-driven-development/references/examples/javascript/candidate-preview.mjs']) {
       assert.ok(published.includes('dist/'+asset),asset);
@@ -58,6 +61,11 @@ test('actual npm archive: linked CLI, Gitless persistent workspace and adoption'
     const metadata=JSON.parse(readFileSync(join(app,'node_modules','@hiroshi.inoue','agent-spectrum-kernel','package.json'),'utf8'));
     assert.equal(metadata.license,'MIT');assert.equal(metadata.private,undefined);assert.equal(metadata.publishConfig.access,'public');
     assert.match(readFileSync(join(app,'node_modules','@hiroshi.inoue','agent-spectrum-kernel','LICENSE'),'utf8'),/MIT License/);
+    const trace=join(app,'node_modules','@hiroshi.inoue','agent-spectrum-kernel','dist/skills/traceability-visualization/references');
+    const query=join(root,'review.json');
+    writeFileSync(query,JSON.stringify({operation:'review',namespace:'orders',kind:'adr'}));
+    const context=JSON.parse(okay(run(process.execPath,[join(trace,'traceability.mjs'),join(trace,'example/projects.json'),'--context',query],{cwd:app})));
+    assert.ok(context.entries.some(e=>e.ref.namespace==='web'&&e.classification==='required'));
     const version=okay(run(process.execPath,[linked,'--version'],{cwd:app})).trim();assert.equal(version,metadata.version);
     const help=okay(run(process.execPath,[linked,'--help']));
     assert.match(help,/ask init/);

@@ -34,7 +34,7 @@ Do not create another signal map in prose or in an adapter.
 
 ## Process
 
-If a proposed change conflicts with a decision or check, trace both revisions, including removed links. Verify the actual behavior and neighboring counterexample before attributing a finding to code, spec or test. Keep all required review gates. Use `traceability-visualization` only if selected and useful. Otherwise inspect the relevant sources directly.
+If a proposed change conflicts with a decision or check, trace both revisions, including removed links. Verify the actual behavior and neighboring counterexample before attributing a finding to code, spec or test. Keep all required review gates. If `traceability-visualization` is selected and useful, its `--context` query with operation `review` can locate consumers and their constraints on each revision. Otherwise inspect the relevant sources directly. Always verify missing links and conflicts in the diff and primary sources.
 
 1. Classify the request and target.
    - A specialist-only evaluation still gets one baseline within the requested scope and the applicable specialized checks. Report any material out-of-scope discovery separately. Limited coverage cannot support whole-PR approval. A purely descriptive summary needs no review.

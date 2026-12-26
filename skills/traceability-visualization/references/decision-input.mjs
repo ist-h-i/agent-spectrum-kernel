@@ -48,7 +48,7 @@ export function exact(rows, ref) {
   return row;
 }
 
-export function snapshot(file, asOf, changes, read) {
+export function snapshot(file, asOf, changes, read, onScope) {
   const profile = read(file);
   const base = dirname(resolve(file));
   const roots = new Map();
@@ -68,6 +68,7 @@ export function snapshot(file, asOf, changes, read) {
   const declared = new Set();
   const trace = build(profile, base, { asOf:date(asOf), changes, onScope(scope) {
     for (const { row } of scope.records) declared.add(keyOf(row));
+    onScope?.(scope);
   } });
   const rows = new Map(trace.records.map(row => [row.key, row]));
   return { trace, rows, roots, blocked, declared };

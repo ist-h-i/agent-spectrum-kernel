@@ -9,7 +9,7 @@ const labels = { upstream:'上流', constraint:'制約', context:'背景', relat
 export const label = r => [r.namespace, r.kind, r.artifact_id, r.item_id].filter(Boolean).join(' / ')
   + ' @' + (r.observed_revision ?? r.revision ?? '?');
 
-function graph({ rows, trace }) {
+export function graph({ rows, trace }) {
   const neighbors = new Map([...rows.keys()].map(k => [k, []]));
   const states = new Map();
   const unavailable = new Set(trace.projects.filter(p => p.state !== 'available').map(p => p.namespace));
@@ -53,7 +53,7 @@ function graph({ rows, trace }) {
 // Follow consumers first. Each consumer may have additional bases. Never walk
 // back down from such a basis into a sibling feature. Keep distinct incoming
 // edges, but expand each (origin, direction, evidence class, vertex) only once.
-function paths(start, { neighbors, state }, gaps, classify) {
+export function paths(start, { neighbors, state }, gaps, classify, follow) {
   const queue = [{ row:start, path:[], direction:'reverse', background:false, uncertain:state(start) !== 'active' }];
   const expanded = new Set(), results = [];
   for (const step of queue) {
@@ -69,7 +69,8 @@ function paths(start, { neighbors, state }, gaps, classify) {
     for (const edge of neighbors.get(row.key)) {
       if (direction === 'forward' && edge.direction === 'reverse') continue;
       const next = edge.row;
-      if (!next.revision) {
+      if (follow && !follow(edge)) continue;
+      if (!next.revision && !follow) {
         gaps.add('版が不明なため経路を確定できません　' + label(next));
         continue;
       }

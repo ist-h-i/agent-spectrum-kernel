@@ -2,7 +2,9 @@
   "title": "注文金額の確定（架空の例）",
   "projects": [
     { "namespace": "orders", "root": "shared", "adrs": ["price.md"], "records": ["records.json"] },
-    { "namespace": "web", "root": "web", "records": ["rule.json"], "tests": ["boundary.test.mjs"], "inputs": ["order.mjs"] },
+    { "namespace": "web", "root": "web", "records": ["rule.json"], "tests": ["boundary.test.mjs"], "inputs": ["order.mjs"],
+      "bindings": [{ "path": "order.mjs", "symbol": "display",
+        "ref": { "namespace": "web", "kind": "architecture_constraint", "artifact_id": "order__price-calculation--architecture-constraint", "item_id": "imports", "observed_revision": 2 } }] },
     { "namespace": "api", "root": "api", "records": ["rule.json"], "tests": ["boundary.test.mjs"], "inputs": ["order.mjs"] }
   ]
 }

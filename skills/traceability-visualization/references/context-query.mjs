@@ -1,0 +1,222 @@
+// Read-only navigation. A result points back to the selected sources, never to a cached copy.
+import { readFileSync } from 'node:fs';
+import { architecture, selectedSkill } from './context-architecture.mjs';
+import { annotationsFor, inputReader, keyOf, refOf, regularPath, snapshot } from './decision-input.mjs';
+import { applicability, relationEffect } from './decision-evaluation.mjs';
+import { graph, paths } from './decision-graph.mjs';
+import { fields, hash, kinds, list, name, parseId, reference, requireValue, revision, safe, validateItem } from './sources.mjs';
+
+const axes = ['domain','subject','namespace','kind','layer','path','symbol','ref','spec_ref'];
+const operations = ['understand','specification','design','implementation','review','verification'];
+const relations = ['constraint','upstream','context','related','supersedes','parent','child','relationship','spec'];
+const structure = ['claim','component','container','system','person','relationship'];
+const order = ['required','unknown','candidate','background','historical'];
+const compare = (a,b) => a < b ? -1 : a > b ? 1 : 0;
+
+function exactRef(ref) {
+  reference(ref);
+  requireValue(ref.kind && ref.observed_revision, 'kind and observed_revision required');
+  return ref;
+}
+
+function normalize(input) {
+  fields(input,[...axes,'operation','direction','relations','target','mode','limit','cursor']);
+  const q = { mode:'auto', direction:operations.slice(0,3).includes(input.operation) ? 'upstream' : 'both', ...input };
+  requireValue(operations.includes(q.operation) && ['auto','bulk','selective'].includes(q.mode)
+    && ['both','upstream','downstream'].includes(q.direction), 'Unknown operation, mode or direction');
+  for (const k of ['domain','subject']) if (k in q) validateItem(q[k]);
+  for (const k of ['namespace','layer','target','symbol']) if (k in q) name(q[k]);
+  if ('path' in q) safe(q.path);
+  if ('kind' in q) requireValue([...kinds,...structure].includes(q.kind), 'Unknown kind');
+  if ('relations' in q) requireValue(list(q.relations).every(r => relations.includes(r)), 'Unknown relation');
+  if ('ref' in q) exactRef(q.ref);
+  if ('spec_ref' in q) {
+    requireValue(!q.ref && q.namespace && q.spec_ref?.item_id, 'Use a project and a single spec item');
+    fields(q.spec_ref,['artifact_id','item_id','observed_revision']);
+    exactRef({ namespace:q.namespace, kind:'specification', ...q.spec_ref });
+  }
+  if ('limit' in q) revision(q.limit);
+  if ('cursor' in q) {
+    fields(q.cursor,['offset','fingerprint']);
+    revision(q.cursor.offset);
+    name(q.cursor.fingerprint);
+  }
+  return q;
+}
+
+function locationsFor(scopes, rows, gaps) {
+  const result = new Map();
+  for (const {project, bindings, sources} of scopes) {
+    const inputs = new Set(sources.filter(([role]) => role === 'inputs').map(([,path]) => path));
+    for (const binding of list(bindings)) {
+      fields(binding,['path','symbol','ref']);
+      const { path, symbol, ref } = binding;
+      if (symbol !== undefined) name(symbol);
+      const key = keyOf(exactRef(ref));
+      if (!inputs.has(safe(path)) || rows.get(key)?.revision !== ref.observed_revision) {
+        gaps.add('unresolved_binding');
+        continue;
+      }
+      if (!result.has(key)) result.set(key,[]);
+      result.get(key).push({namespace:project.namespace, path, symbol});
+    }
+  }
+  return result;
+}
+
+function matches(q, row, locations, gaps) {
+  const id = parseId(row.artifact_id);
+  const ref = q.ref ?? (q.spec_ref && { namespace:q.namespace, kind:'specification', ...q.spec_ref });
+  if (ref && keyOf(ref) !== row.key) return false;
+  if (ref && row.revision !== ref.observed_revision) {
+    gaps.add('revision');
+    return false;
+  }
+  if ((q.namespace && row.namespace !== q.namespace) || (q.kind && row.kind !== q.kind)
+    || (q.domain && id.domain !== q.domain) || (q.subject && id.subject !== q.subject)) return false;
+  if ((q.path || q.symbol) && ![row.source, ...locations, ...row.checks].some(l =>
+    (!q.path || q.path === l.path) && (!q.symbol || q.symbol === (l.symbol ?? l.selector))
+    && (!q.namespace || !l.namespace || q.namespace === l.namespace))) return false;
+  if (q.layer && !row.layer) gaps.add('layer_unknown');
+  return !q.layer || row.layer === q.layer;
+}
+
+function evidence(row, locations) {
+  const { source, status, authority, applies_to, enforcement, priority, criticality, layer, matrix } = row;
+  const checks = row.checks.map(({ namespace, path, line, selector, status, observed_revision, target, evidence }) =>
+    ({ namespace, path, line, selector, status, observed_revision, target, evidence_path:evidence?.path }));
+  const unresolved = row.links.filter(l => !l.key).map(({ relation, label, observed_revision }) =>
+    ({ relation, label, observed_revision }));
+  return { ref:refOf(row), source, status, authority, applies_to, enforcement, priority, criticality, layer,
+    effective_from:row.effective_from, effective_until:row.effective_until, review_due:row.review_due,
+    ...(unresolved.length ? {unresolved} : {}),
+    ...(row.external_index && { index:row.external_index }), matrix, checks, locations };
+}
+
+function classify(step, index, q, gaps) {
+  const { row, effect } = step;
+  const state = index.state(row);
+  if (row.gaps.length) gaps.add('record_gap');
+  if (state === 'inactive') {
+    if ([row.created_at,row.decided_at,row.effective_from].some(d => d > q.as_of)) {
+      gaps.add('future');
+      return 'unknown';
+    }
+    return 'historical';
+  }
+  if (effect === 'conflict' || effect === 'unknown' || step.uncertain || state !== 'active') {
+    gaps.add(effect === 'conflict' ? 'conflict' : 'unconfirmed');
+    return 'unknown';
+  }
+  if (q.target && row.applies_to.length && !row.applies_to.includes(q.target)) {
+    gaps.add('out_of_scope');
+    return 'background';
+  }
+  if (step.background || ['excluded','alternative','premise'].includes(effect)
+    || step.path.some(s => s.via === 'supersedes')) return 'background';
+  if (row.enforcement === 'required' && !row.applies_to.length) {
+    gaps.add('scope_unknown');
+    return 'unknown';
+  }
+  return row.enforcement === 'required' ? 'required' : 'candidate';
+}
+
+async function resolveEntries(data, scopes, notes, query, gaps) {
+  const { rows, trace } = data;
+  const q = { ...query, as_of:trace.as_of };
+  const index = graph(data);
+  const problems = [];
+  const checked = annotationsFor(data, notes, problems);
+  const unresolved = new Set(problems);
+  const annotations = applicability(data, index, notes, checked, unresolved);
+  if (unresolved.size) gaps.add('annotation');
+  const locations = locationsFor(scopes, rows, gaps);
+  const entries = new Map();
+  const consumers = new Set();
+  const inventory = !axes.some(k => k in q);
+  if (inventory) gaps.add('choose_start');
+
+  // Keep distinct paths during evaluation. Emit a single deterministic witness
+  // per tuple, retaining mandatory evidence even when a weaker route exists.
+  function visit(start, via) {
+    const delta = { subject:refOf(start), targets:q.target ? [q.target] : undefined };
+    const evaluate = step => relationEffect(step, delta, annotations, index, rows);
+    function follow(edge) {
+      if (inventory) return false;
+      if ((via || q.direction === 'upstream') && edge.direction === 'reverse') return false;
+      if ((q.direction === 'downstream' && edge.direction === 'forward') ||
+        (q.relations && !q.relations.includes(edge.via))) {
+        if (edge.direction === 'forward' && ['constraint','upstream'].includes(edge.via)) gaps.add('filtered_relation');
+        return false;
+      }
+      return true;
+    }
+    for (const step of paths(start,index,gaps,evaluate,follow)) {
+      const {row, path, effect} = step;
+      if (!via && (!path.length || step.direction === 'reverse')) consumers.add(row.key);
+      const classification = classify(step,index,q,gaps);
+      const reason = path.length ? path.at(-1).via : via ? 'spec' : 'match';
+      const entry = { ...evidence(row, locations.get(row.key) ?? []), classification, reason,
+        start:via ?? refOf(start), path:via ? [{via:'spec',to:refOf(start)}, ...path] : path, effect };
+      const prev = entries.get(row.key);
+      if (!prev || order.indexOf(classification) < order.indexOf(prev.classification)
+        || (classification === prev.classification && entry.path.length < prev.path.length)) entries.set(row.key,entry);
+    }
+  }
+  for (const row of rows.values()) if (matches(q,row,locations.get(row.key) ?? [],gaps)) visit(row);
+  const c4 = await architecture(scopes.flatMap(s => s.models),data,q,consumers);
+  for (const gap of c4.gaps) gaps.add(gap);
+  for (const element of c4.entries) for (const ref of element.spec_refs ?? []) {
+    const key = keyOf(ref);
+    if (!entries.has(key)) visit(rows.get(key), element.ref);
+  }
+  const all = [...entries.values(), ...c4.entries];
+  if (!all.length) gaps.add('no_match');
+  all.sort((a,b) => order.indexOf(a.classification) - order.indexOf(b.classification)
+    || a.path.length - b.path.length || compare(JSON.stringify(a.ref),JSON.stringify(b.ref)));
+  return { all, architecture:c4.fingerprint };
+}
+
+async function collect(file, request, notes, asOf) {
+  requireValue(selectedSkill('traceability-visualization'), 'capability_missing: traceability-visualization');
+  const { read, identify } = inputReader();
+  const { cursor, ...query } = normalize(JSON.parse(readFileSync(regularPath(request),'utf8')));
+  const scopes = [];
+  const data = snapshot(file, asOf, [], read, scope => scopes.push(scope));
+  const gaps = new Set([...data.trace.issues, ...data.blocked].map(i => i.code));
+  const { all, architecture } = await resolveEntries(data, scopes, notes ? read(notes) : undefined, query, gaps);
+  const runtime = ['context-query','context-architecture','traceability'].map(n =>
+    hash(readFileSync(new URL('./' + n + '.mjs', import.meta.url))));
+  const fingerprint = identify(data, [runtime, architecture, query]);
+  const offset = cursor?.offset ?? 0;
+  const page = n => hash(JSON.stringify([fingerprint,n]));
+  requireValue(!cursor || (cursor.fingerprint === page(offset) && offset < all.length), 'stale query; refresh inputs');
+
+  const dense = all.length * 2 >= data.rows.size;
+  const small = all.length <= (query.limit ?? 12) && all.length <= 12;
+  const uncertain = gaps.size || all.some(e => e.criticality === 'critical' || e.classification === 'unknown');
+  const useBulk = dense && small && !uncertain;
+  const mode = query.mode === 'auto' ? useBulk ? 'bulk' : 'selective' : query.mode;
+  const limit = query.limit ?? (mode === 'bulk' ? all.length : 12);
+  const entries = all.slice(offset, offset + limit);
+  const end = offset + entries.length;
+  const remaining_required = all.slice(end).filter(e => e.classification === 'required').length;
+  const next = end < all.length ? { ...query, cursor:{offset:end, fingerprint:page(end)} } : undefined;
+  if (next) gaps.add('budget');
+  if (offset) gaps.add('continuation');
+  const unavailable = data.trace.projects.filter(p => p.state !== 'available').map(p => p.namespace);
+  return { contract:'ask.model-context@1.0.0', as_of:asOf, query, mode,
+    ...(unavailable.length ? { unavailable } : {}),
+    selection:query.mode !== 'auto' ? 'explicit' : !small ? 'size' : !dense ? 'sparse' : uncertain ? 'uncertain' : 'dense',
+    fingerprint, source_fingerprint:data.trace.source_fingerprint, coverage:gaps.size ? 'partial' : 'scoped',
+    offset, total:all.length, entries, gaps:[...gaps].sort(), remaining_required, next };
+}
+
+// Re-open both the profile and the query so a changed selector, source, model
+// scope or annotation cannot be paired with the previous result.
+export async function queryContext(file, request, notes, asOf = new Date().toISOString().slice(0,10)) {
+  const result = await collect(file,request,notes,asOf);
+  const again = await collect(file,request,notes,asOf);
+  requireValue(result.fingerprint === again.fingerprint && result.offset === again.offset, 'stale inputs');
+  return result;
+}
