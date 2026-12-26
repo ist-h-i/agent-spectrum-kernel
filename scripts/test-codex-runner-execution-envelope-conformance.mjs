@@ -319,6 +319,7 @@ case "$ASK_FAKE_GRAPH_STEP" in
   update) mv graph-src/display.js graph-src/total.js ;;
   failed) rm graph-src/total.js; exit 9 ;;
   state) printf '{}' > .agent-spectrum-kernel/codex-install-state.json ;;
+  projection) printf ' ' >> .agents/skills/traceability-visualization/references/traceability.mjs ;;
   scope) printf '{"projects":[]}' > ask-model.json ;;
 esac
 cp "$ASK_FAKE_RESULT_PATH" "$output"
@@ -425,13 +426,13 @@ int main(int argc, char **argv) {
   mkdirSync(resolve(target, "graph-src"));
   mkdirSync(resolve(target, "graph-rules"));
   writeFileSync(graphProfile, stageProfile);
-  function runGraphStep(step, { prompt = "skill-implement.md", dry = false, exit = 0, status = "completed" } = {}) {
+  function runGraphStep(step, { prompt = "skill-implement.md", dry = false, exit = 0, status = "completed", args = [], env = {} } = {}) {
     const fixture = modeCases.find(entry => entry.prompt === prompt);
     const input = resolve(fixtureRoot, "graph-result.json");
     writeFileSync(input, JSON.stringify(structuredResult(fixture.response, { stop_reason: { status } })));
     const result = runNode([runner, "--target", target, "--prompt", prompt, "--codex-bin", fakeCodex,
-      "--json", ...(dry ? ["--dry-run"] : [])], {
-      cwd: target, env: { ASK_FAKE_RESULT_PATH: input, ASK_FAKE_GRAPH_STEP: step },
+      "--json", ...args, ...(dry ? ["--dry-run"] : [])], {
+      cwd: target, env: { ASK_FAKE_RESULT_PATH: input, ASK_FAKE_GRAPH_STEP: step, ...env },
     });
     assert.equal(result.status, exit, result.stderr || result.stdout);
     return JSON.parse(result.stdout);
@@ -461,13 +462,59 @@ int main(int argc, char **argv) {
   assert.equal(runGraphStep("").model_graph?.status, "unchanged");
   assert.equal(runGraphStep("failed", { exit: 1 }).model_graph, undefined);
   const previousState = readFileSync(graphState);
-  for (const step of ["scope", "state"]) {
-    const failure = runGraphStep(step);
+  const originalCLI = readFileSync(traceCLI);
+  const graphModule = resolve(dirname(traceCLI), "development-graph.mjs");
+  const originalModule = readFileSync(graphModule);
+  const graphSchema = resolve(target, "schemas/architecture-model.schema.json");
+  const originalSchema = readFileSync(graphSchema);
+  // A concurrent setup can replace a valid state while the prompt is built.
+  const gitFixture = resolve(fixtureRoot, "git");
+  writeFileSync(gitFixture, `#!/bin/sh
+case "$1" in
+  rev-parse) echo 0123456789012345678901234567890123456789 ;;
+  diff) printf ' ' >> .agent-spectrum-kernel/codex-install-state.json ;;
+esac
+`, { mode: 0o755 });
+  // Simulate concurrent updates as the graph CLI starts, after runner checks.
+  const duringStartup = resolve(fixtureRoot, "during-startup.mjs");
+  const marker = graphState + ".in-progress.json";
+  writeFileSync(duringStartup, `import { appendFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+if (process.argv[1]?.endsWith("/traceability.mjs")) {
+  switch (process.env.ASK_FAKE_GRAPH_STEP) {
+    case "startup": writeFileSync("ask-model.json", '${stageProfile.replace("demo","other")}'); break;
+    case "installing": writeFileSync(".agent-spectrum-kernel/codex-install-state.json.in-progress.json","{}"); break;
+    case "replaced": appendFileSync(process.argv[1], " "); break;
+    case "schema": appendFileSync("schemas/architecture-model.schema.json", " "); break;
+    case "partial":
+      // A previous helper accepts a directory and ignores extra arguments.
+      writeFileSync(join(dirname(process.argv[1]), "development-graph.mjs"),
+        'export function prepareDevelopmentGraph(directory) { return async () => ({status:"updated"}); }');
+      break;
+  }
+}
+`);
+  const startup = { env: { NODE_OPTIONS: `--import=${pathToFileURL(duringStartup).href}` } };
+  for (const [step, options] of [
+    ["scope"], ["state"], ["projection"],
+    ["startup", startup], ["replaced", startup], ["installing", startup], ["schema", startup], ["partial", startup],
+    ["prompt", { args: ["--diff-base", "HEAD"], env: { PATH: `${fixtureRoot}:${process.env.PATH}` } }],
+  ]) {
+    const failure = runGraphStep(step, options);
+    if (step === "prompt") assert.notDeepEqual(readFileSync(graphState), previousState);
+    if (step === "startup") assert.match(readFileSync(graphProfile, "utf8"), /other/u);
+    if (step === "replaced") assert.notDeepEqual(readFileSync(traceCLI), originalCLI);
+    if (step === "partial") assert.notDeepEqual(readFileSync(graphModule), originalModule);
+    if (step === "schema") assert.notDeepEqual(readFileSync(graphSchema), originalSchema);
+    if (step === "installing") rmSync(marker);
     assert.equal(failure.status, "executed");
-    assert.equal(failure.model_graph?.status, "unavailable");
+    assert.equal(failure.model_graph?.status, "unavailable", step);
     assert.match(failure.warnings.join(" "), /model graph/iu);
     writeFileSync(graphProfile, stageProfile);
     writeFileSync(graphState, previousState);
+    if (step === "projection" || step === "replaced") writeFileSync(traceCLI, originalCLI);
+    if (step === "partial") writeFileSync(graphModule, originalModule);
+    if (step === "schema") writeFileSync(graphSchema, originalSchema);
   }
   assert.equal(readFileSync(graphPath, "utf8"), currentGraph);
   writeFileSync(graphPath, "project edits");

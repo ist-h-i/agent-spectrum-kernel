@@ -49,15 +49,18 @@ function specIndex(report, namespace, config) {
 async function main() {
   const opt = { type:'string' }, flag = { type:'boolean' };
   const { positionals, values } = parseArgs({ allowPositionals:true, options: {
-    'sync-graph':flag, 'check-graph':flag,
+    'sync-graph':flag, 'check-graph':flag, 'if-snapshot':opt,
     context:opt, annotations:opt, additions:opt, adrs:opt, 'as-of':opt, format:opt, changed:{ ...opt, multiple:true }, 'spec-index':opt,
     check:opt, 'fail-on-required':flag, help:flag,
   } });
+  const expected = values['if-snapshot'];
+  if (expected !== undefined) requireValue(values['sync-graph'] && expected,usage);
   if (values.help) return console.log(usage);
   if (values['sync-graph'] || values['check-graph']) {
-    requireValue(!positionals.length && Object.keys(values).length === 1,usage);
-    const {prepareDevelopmentGraph} = await import('./development-graph.mjs');
-    const refresh = await prepareDevelopmentGraph(process.cwd());
+    requireValue(!positionals.length && Object.keys(values).length === (expected ? 2 : 1),usage);
+    const graph = await import('./development-graph.mjs');
+    const refresh = expected ? await graph.prepareManagedGraph(process.cwd(),expected)
+      : await graph.prepareDevelopmentGraph(process.cwd());
     return console.log(JSON.stringify(await refresh({check:values['check-graph']})));
   }
   requireValue(positionals.length === (values.adrs === undefined ? 1 : 0), usage);

@@ -5,13 +5,15 @@ import { pathToFileURL } from 'node:url';
 import { keyOf, regularPath } from './decision-input.mjs';
 import { core, hash, parseId, safe } from './sources.mjs';
 
-export function selectedSkill(skill) {
+export function selectedSkill(skill, expectedInstall) {
   const surface = basename(resolve(import.meta.dirname, '../../..'));
   const adapter = { '.agents':'codex-', '.claude':'claude-' }[surface] ?? '';
   const file = resolve(core, '.agent-spectrum-kernel', adapter + 'install-state.json');
   if (!adapter && !existsSync(file)) return true;
   try {
-    const state = JSON.parse(readFileSync(regularPath(file), 'utf8'));
+    const bytes = readFileSync(regularPath(file));
+    if (expectedInstall && hash(bytes) !== expectedInstall) return false;
+    const state = JSON.parse(bytes.toString('utf8'));
     return state.install_status === 'installed' && Array.isArray(state.selected_skills)
       && state.selected_skills.includes(skill);
   } catch {
@@ -19,8 +21,8 @@ export function selectedSkill(skill) {
   }
 }
 
-export async function inspector() {
-  if (!selectedSkill('architecture-modeling')) return;
+export async function inspector(expectedInstall) {
+  if (!selectedSkill('architecture-modeling',expectedInstall)) return;
   const refs = resolve(import.meta.dirname, '../../architecture-modeling/references');
   regularPath(resolve(refs, 'views.mjs'));
   return (await import(pathToFileURL(regularPath(resolve(refs, 'architecture-model.mjs'))))).inspect;

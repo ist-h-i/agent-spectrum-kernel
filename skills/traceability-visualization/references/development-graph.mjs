@@ -146,23 +146,63 @@ function publish(root,before,bytes) {
   }
 }
 
-// A managed implementation pins the project and loads the selected runtime
-// before the child starts. Only source contents may change during the task.
-export async function prepareDevelopmentGraph(directory) {
-  requireValue(selectedSkill('traceability-visualization'),'capability_missing: traceability-visualization');
+// Setup writes projected files before committing the new install state.
+// Check the actual files even if the state digest has not changed.
+function checkProjection(root,state) {
+  const digest = path => hash(readFileSync(regularPath(join(root,safe(path)))));
+  for (const asset of state.projection_plan.projected_managed_assets) {
+    if (asset.asset_kind === 'skills') requireValue(digest(asset.path) === state.managed_files[asset.path].sha256,
+      'Installed skill changed during refresh');
+  }
+  for (const input of state.projection_plan.renderer_inputs.canonical) {
+    if (input.role === 'runtime_source' || input.path === 'schemas/architecture-model.schema.json'
+      || input.path === 'schemas/claim-evidence-status.schema.json') {
+      requireValue('sha256:' + digest(input.path) === input.digest,'Installed runtime or schema changed during refresh');
+    }
+  }
+}
+
+// A separate entry prevents a partially installed helper from silently
+// ignoring the managed snapshot as an extra argument to a manual refresh.
+export function prepareManagedGraph(directory,expected) {
+  requireValue(typeof expected === 'string' && /^[a-f0-9]{64}$/.test(expected),'Missing model snapshot');
+  return prepareDevelopmentGraph(directory,expected);
+}
+
+// The managed runner pins the installation, profile and previous output
+// before implementation. Bind the CLI's own reads to that same snapshot.
+export async function prepareDevelopmentGraph(directory,expected) {
   const root = regularPath(directory,true);
+  const installation = () => {
+    if (expected === undefined) return;
+    for (const state of ['install-state.json','codex-install-state.json']) {
+      requireValue(!lstatSync(join(root,stateDir,state+'.in-progress.json'),{throwIfNoEntry:false}),'Installation in progress');
+    }
+    return readFileSync(regularPath(join(root,stateDir,'codex-install-state.json')));
+  };
+  const stateBytes = installation();
+  const installed = stateBytes && hash(stateBytes);
+  requireValue(selectedSkill('traceability-visualization',installed),'capability_missing: traceability-visualization');
   const file = join(root,'ask-model.json');
   const scope = readScope(file);
   const before = previous(root);
-  const inspect = scope.profile.projects.some(p => p.models?.length) ? await inspector() : undefined;
+  let state;
+  if (expected !== undefined) {
+    const snapshot = hash(JSON.stringify([installed,scope.digest,before === undefined ? null : hash(before)]));
+    requireValue(snapshot === expected,'Model snapshot changed during implementation');
+    state = JSON.parse(stateBytes.toString('utf8'));
+    checkProjection(root,state);
+  }
+  const inspect = scope.profile.projects.some(p => p.models?.length) ? await inspector(installed) : undefined;
   return async ({check=false}={}) => {
-    const stable = () => requireValue(readScope(file).digest === scope.digest && previous(root) === before,
-      'Model profile or output changed during development');
+    const stable = () => requireValue((!state || hash(installation()) === installed) && readScope(file).digest === scope.digest && previous(root) === before,
+      'Model installation, profile or output changed during development');
     stable();
     const day = new Date().toISOString().slice(0,10);
     const result = await project(file,scope,day,inspect);
     const bytes = encode(result);
     requireValue(bytes === encode(await project(file,scope,day,inspect)),'Model inputs changed during refresh');
+    if (state) checkProjection(root,state);
     stable();
     const changed = before !== bytes;
     requireValue(!check || !changed,'Missing or stale development graph');
