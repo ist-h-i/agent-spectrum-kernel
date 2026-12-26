@@ -304,6 +304,8 @@ export function readProject(config, base, issues) {
     } else if (role === 'indexes') {
       // A foreign index has independent freshness rules. Keep it navigational.
       const index = JSON.parse(text);
+      if (index.source_scope !== undefined)
+        requireValue(index.source_scope?.namespace === namespace, '仕様索引の名前空間が一致しない');
       requireValue(list(index.items).length, '項目のない外部索引');
       for (const item of index.items) {
         fields(item.spec_ref, ['artifact_id','item_id','observed_revision']);

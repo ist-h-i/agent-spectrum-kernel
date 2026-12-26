@@ -459,3 +459,26 @@ test('an external index cannot silently change a qualified ref to a local spec',
     assert.deepEqual(report.records,[]);
   }
 });
+
+test('a generated spec index can only be imported under the namespace that owns it', t => {
+  const { put, get } = fixture(t);
+  put('projects.json',{projects:[{namespace:'api',root:'api',records:['spec.json']}]});
+  const spec = { kind:'specification', artifact_id:specificationId, item_id:'confirm', revision:1, status:'accepted' };
+  put('api/spec.json',[spec]);
+  const index = get('--spec-index','api');
+  put('web/index.json',index);
+  const contract = { kind:'contract',artifact_id:'order__total--contract',revision:1,status:'active',
+    upstream_refs:[{kind:spec.kind,artifact_id:spec.artifact_id,item_id:spec.item_id,observed_revision:1}] };
+  put('web/contract.json',contract);
+  const load = namespace => {
+    put('projects.json',{ projects:[{namespace,root:'web',indexes:['index.json'],records:['contract.json']}] });
+    return get();
+  };
+  const api = load('api');
+  assert.equal(api.records.length,2);
+  assert.ok(api.records.find(r => r.kind === 'contract').links[0].key);
+  const web = load('web');
+  assert.equal(web.records.length,1);
+  assert.ok(web.issues.some(i => i.code === 'input'));
+  assert.equal(web.records[0].links[0].key,undefined);
+});
