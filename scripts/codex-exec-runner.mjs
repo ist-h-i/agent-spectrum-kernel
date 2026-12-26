@@ -4,7 +4,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { closeSync, fstatSync, openSync, existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { spawn, spawnSync } from "node:child_process";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { ASK_SHARED_MODULE_PATH, CODEX_PROMPT_CONTRACTS, deriveReviewSignalGateRoute, inspectCodexDiscoverySkillAssets, inspectCodexProjectionCanonicalInputs, inspectCodexPromptContractBindings, parseCodexCompactProfileHeader, readReviewSignalGateMap } from "./ask-shared.mjs";
 import { mapCodexRunnerResult } from "./adapter-runtime-event.mjs";
 import { RISK_CODEX_POLICY_ARGS, canonicalRiskDigest, createRiskApprovalRequest, materializeRiskExecutionEnvironment, readRiskAction, resolveRiskCodexExecutor, resolveRiskExecutionEnvironment, riskCodexRuntimePolicy, verifyRiskApproval, verifyRiskCodexExecutor } from "./codex-risk-approval.mjs";
@@ -1181,26 +1181,38 @@ function resultStatus({ preflightResult, codexResult, sensorResult, dryRun, appr
   return { status: "insufficient_evidence", evidenceLevel: "executed" };
 }
 
-// Load the selected, preflight-checked projection before the child can edit
-// the workspace. Changes to the install or model profile must wait for a new run.
-async function prepareRunnerGraph(target, state) {
-  const entry = ".agents/skills/traceability-visualization/references/development-graph.mjs";
-  const statePath = resolve(target, CODEX_STATE_PATH);
-  const managed = state.projection_plan.projected_managed_assets;
-  if (!managed.some(asset => asset.asset_kind === "skills" && asset.path === entry))
+// The optional graph belongs to the selected project CLI. Keep it outside
+// the runner's static module dependencies and verify the projection again
+// after implementation, before starting the CLI.
+function prepareRunnerGraph(target, state) {
+  const entry = ".agents/skills/traceability-visualization/references/traceability.mjs";
+  const plan = state.projection_plan;
+  if (!plan.projected_managed_assets.some(asset => asset.asset_kind === "skills" && asset.path === entry))
     throw new Error("Missing managed model graph entry");
-  const coreRuntime = state.projection_plan.renderer_inputs.canonical.filter(input => input.role === "runtime_source");
-  for (const path of [statePath, ...coreRuntime.map(input => resolveWithinTarget(target, input.path, "model runtime"))]) {
-    if (realpathSync(path) !== path) throw new Error("Unexpected model runtime path");
-  }
-  const { prepareDevelopmentGraph } = await import(pathToFileURL(resolve(target, entry)));
-  const refresh = await prepareDevelopmentGraph(target);
-  return async () => {
-    if (realpathSync(statePath) !== statePath || JSON.stringify(readJson(statePath)) !== JSON.stringify(state)
+  const cli = resolveWithinTarget(target, entry, "model graph CLI");
+  const digest = (path, optional = false) => {
+    const file = resolveWithinTarget(target, path, "model input");
+    const stat = lstatSync(file, { throwIfNoEntry: false });
+    if (!stat && optional) return null;
+    if (!stat?.isFile() || realpathSync(file) !== file) throw new Error("Unexpected model input path");
+    return hashText(readFileSync(file));
+  };
+  const profile = digest("ask-model.json");
+  const output = ".agent-spectrum-kernel/model-graph.json";
+  const previous = digest(output, true);
+  const installation = digest(CODEX_STATE_PATH);
+  return () => {
+    if (digest(CODEX_STATE_PATH) !== installation || digest("ask-model.json") !== profile || digest(output, true) !== previous
       || inspectCodexDiscoverySkillAssets(target, state).length
-      || inspectCodexProjectionCanonicalInputs(target, state.projection_plan, { selectedSkills: state.selected_skills }).length)
-      throw new Error("Model runtime changed during execution");
-    return refresh();
+      || inspectCodexProjectionCanonicalInputs(target, plan, { selectedSkills: state.selected_skills }).length)
+      throw new Error("Model inputs changed during execution");
+    for (const input of plan.renderer_inputs.canonical) {
+      if (input.role === "runtime_source" && "sha256:" + digest(input.path) !== input.digest)
+        throw new Error("Model runtime changed during execution");
+    }
+    const result = spawnSync(process.execPath, [cli, "--sync-graph"], { cwd: target, encoding: "utf8" });
+    if (result.status !== 0) throw new Error("Model graph refresh failed");
+    return JSON.parse(result.stdout);
   };
 }
 
@@ -1488,7 +1500,7 @@ try {
             && preflightResult.state.selected_skills.includes("traceability-visualization")
             && existsSync(resolve(args.target, "ask-model.json"))) {
             spawnPrompt += "\nThe managed runner owns model graph refresh after completion. Update in-scope sources only. Do not write the generated graph.\n";
-            try { refreshGraph = await prepareRunnerGraph(args.target, preflightResult.state); }
+            try { refreshGraph = prepareRunnerGraph(args.target, preflightResult.state); }
             catch { refreshGraph = () => ({ status: "unavailable" }); }
           }
           codexResult = riskContext
@@ -1564,7 +1576,7 @@ try {
   const normalized = resultStatus({ preflightResult, codexResult, sensorResult, dryRun: args.dryRun, approvalBlocked, capabilityBlocked, record: envelopeRecord, published: publication?.published === true, structuredError });
   let modelGraph;
   if (refreshGraph && normalized.status === "executed" && envelopeRecord.envelope.stop_reason.status === "completed") {
-    try { modelGraph = await refreshGraph(); }
+    try { modelGraph = refreshGraph(); }
     catch { modelGraph = { status: "unavailable" }; }
     if (modelGraph.status === "unavailable") {
       preflightResult.warnings.push("Model graph unavailable. Use --check-graph and inspect model-graph.json for edits or concurrent updates. Check ask-model.json and the managed installation.");

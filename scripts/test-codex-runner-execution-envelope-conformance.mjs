@@ -319,6 +319,7 @@ case "$ASK_FAKE_GRAPH_STEP" in
   update) mv graph-src/display.js graph-src/total.js ;;
   failed) rm graph-src/total.js; exit 9 ;;
   state) printf '{}' > .agent-spectrum-kernel/codex-install-state.json ;;
+  projection) printf ' ' >> .agents/skills/traceability-visualization/references/traceability.mjs ;;
   scope) printf '{"projects":[]}' > ask-model.json ;;
 esac
 cp "$ASK_FAKE_RESULT_PATH" "$output"
@@ -461,13 +462,15 @@ int main(int argc, char **argv) {
   assert.equal(runGraphStep("").model_graph?.status, "unchanged");
   assert.equal(runGraphStep("failed", { exit: 1 }).model_graph, undefined);
   const previousState = readFileSync(graphState);
-  for (const step of ["scope", "state"]) {
+  const originalCLI = readFileSync(traceCLI);
+  for (const step of ["scope", "state", "projection"]) {
     const failure = runGraphStep(step);
     assert.equal(failure.status, "executed");
     assert.equal(failure.model_graph?.status, "unavailable");
     assert.match(failure.warnings.join(" "), /model graph/iu);
     writeFileSync(graphProfile, stageProfile);
     writeFileSync(graphState, previousState);
+    if (step === "projection") writeFileSync(traceCLI, originalCLI);
   }
   assert.equal(readFileSync(graphPath, "utf8"), currentGraph);
   writeFileSync(graphPath, "project edits");
