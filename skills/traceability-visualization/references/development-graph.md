@@ -19,7 +19,7 @@
 {"kind":"architecture_constraint","artifact_id":"order__summary--architecture-constraint","revision":1,"status":"active","enforcement":"required","applies_to":["web"],"title":"画面は金額を再計算しない"}
 ```
 
-3. `src/display.js` に対応を記す。既存の `bindings` も使える。注釈は1行の JSON で、JavaScript・TypeScript 系は `//`、Python は `#` を使う。別のプロジェクトの制約にはその `namespace` を指定する。
+3. `src/display.js` に対応を記す。既存の `bindings` も使える。注釈はコードやブロックコメントより前のファイル冒頭に1行の JSON で置く。JavaScript・TypeScript 系は `//`、Python は `#` を使う。別のプロジェクトの制約にはその `namespace` を指定する。
 
 ```js
 // @ask-implements {"kind":"architecture_constraint","artifact_id":"order__summary--architecture-constraint","observed_revision":1,"symbol":"display"}
@@ -50,12 +50,12 @@ node "$tool" ask-model.json --context query.json
 
 `query.json` の例は `{"operation":"implementation","view":"vocabulary","domain":"order"}`。続けて選んだ行の `query` を使う。
 
-生成先は `.agent-spectrum-kernel/model-graph.json`。ノードと辺、出典、版、入力の指紋と不足を保存する。`--check-graph` は保存内容が現在の投影と一致するかを調べる。検査の合否は実行記録で確認する。`partial` なら `gaps` を読み、対応のない実装や参照切れを調べる。生成物の編集や同時更新を検知した場合は変更せず、差分を確認してから再構築する。検索は常に最新の正本を読む。
+生成先は `.agent-spectrum-kernel/model-graph.json`。ノードと辺、出典、版、入力と検査結果ファイルの指紋、不足を保存する。`--check-graph` は保存内容が現在の投影と一致するかを調べる。検査の合否は実行記録で確認する。`partial` なら `gaps` を読み、対応のない実装や参照切れを調べる。生成物の編集や同時更新を検知した場合は変更せず、差分を確認してから再構築する。検索は常に最新の正本を読む。
 
 ## English
 
 Choose the trusted local inputs once by placing the profile above in `ask-model.json` at the workspace root. Use directory paths for automatic discovery of added, renamed or deleted files. Use separate namespaces for subprojects. Profiles that reach outside the workspace remain available for interactive queries only.
 
-With `traceability-visualization` selected, the implementing agent maintains approved source records and versioned links as it works. The example binds a display function to a rule with a single-line `@ask-implements` comment and a test with `@trace`. Existing profile bindings and test-owned specifications also work. Use established IDs. Preserve unsettled proposals and investigate stale C4 scopes before updating their evidence. Do not infer approval from code.
+With `traceability-visualization` selected, the implementing agent maintains approved source records and versioned links as it works. The example binds a display function to a rule with a single-line `@ask-implements` header before any code or block comment and a test with `@trace`. Existing profile bindings and test-owned specifications also work. Use established IDs. Preserve unsettled proposals and investigate stale C4 scopes before updating their evidence. Do not infer approval from code.
 
 After a completed, successful, ordinary writable implementation, the managed Codex runner refreshes the graph. For direct Codex and Claude Code, the implementation instructions direct the agent to run the refresh. The commands above also allow a first build, a read-only freshness check and a vocabulary lookup. For Claude Code use `.claude` in the tool path. The generated graph stores references and digests. Queries reopen the sources. Investigate `partial` coverage, unmapped files and outdated checks. Inspect local edits or conflicting writes before retrying an unavailable refresh.

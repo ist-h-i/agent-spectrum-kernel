@@ -62,6 +62,13 @@ test('actual npm archive: linked CLI, Gitless persistent workspace and adoption'
     assert.equal(metadata.license,'MIT');assert.equal(metadata.private,undefined);assert.equal(metadata.publishConfig.access,'public');
     assert.match(readFileSync(join(app,'node_modules','@hiroshi.inoue','agent-spectrum-kernel','LICENSE'),'utf8'),/MIT License/);
     const trace=join(app,'node_modules','@hiroshi.inoue','agent-spectrum-kernel','dist/skills/traceability-visualization/references');
+    const scoped=join(root,'model-project');
+    mkdirSync(scoped);
+    writeFileSync(join(scoped,'ask-model.json'),JSON.stringify({projects:[{namespace:'local',root:'.',inputs:['app.js']}]}));
+    writeFileSync(join(scoped,'app.js'),'export const answer=42;');
+    const graph=JSON.parse(okay(run(process.execPath,[join(trace,'traceability.mjs'),'--sync-graph'],{cwd:scoped})));
+    assert.equal(graph.status,'updated');
+    assert.ok(graph.gaps.includes('unmapped_input'));
     const query=join(root,'review.json');
     writeFileSync(query,JSON.stringify({operation:'review',view:'vocabulary',namespace:'orders',kind:'adr'}));
     const vocab=JSON.parse(okay(run(process.execPath,[join(trace,'traceability.mjs'),join(trace,'example/projects.json'),'--context',query],{cwd:app})));

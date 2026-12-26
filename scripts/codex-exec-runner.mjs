@@ -1567,7 +1567,7 @@ try {
     try { modelGraph = await refreshGraph(); }
     catch { modelGraph = { status: "unavailable" }; }
     if (modelGraph.status === "unavailable") {
-      preflightResult.warnings.push("Model graph unavailable. Check ask-model.json and the managed installation before using the graph.");
+      preflightResult.warnings.push("Model graph unavailable. Use --check-graph and inspect model-graph.json for edits or concurrent updates. Check ask-model.json and the managed installation.");
     }
   }
   const preflightPassed = preflightResult.failures.length === 0;

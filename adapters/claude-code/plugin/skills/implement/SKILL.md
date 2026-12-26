@@ -2,7 +2,7 @@
 name: implement
 description: Implement one bounded change through the fixed-entry Agent Spectrum Kernel profile.
 ---
-<!-- ASK_CLAUDE_FIXED_ENTRY_PROFILE {"v":"1.2","m":"implementation","k":"p","r":"ask-fixed-entry-assets-v1","p":"0f6eb715090e778c86a3b30f94bebe4f7db2ae8cdee7526cc7a94805112ba92a","a":"834446dc55f4a4925ec80f948304e067cac1556b03a4bc38b096098569451932"} -->
+<!-- ASK_CLAUDE_FIXED_ENTRY_PROFILE {"v":"1.2","m":"implementation","k":"p","r":"ask-fixed-entry-assets-v1","p":"3d859ed2ff53085e6ea16b2c0160dd978d9eef02d644e458e3080e950fbc90cb","a":"834446dc55f4a4925ec80f948304e067cac1556b03a4bc38b096098569451932"} -->
 
 # Implement
 
@@ -19,6 +19,8 @@ Conditional (each missing=>`capability_missing`): `unfamiliar_repository`=>`repo
 For interactive UI impact only, use `ui-ux-design` if available for affected states (draft loss, retry, focus). Skip for interaction-neutral copy-only or machine output. Preserve required gates.
 After independent work, only for explicit durable reuse: domain rule `explicit_knowledge_promotion`=>`domain-rule-ledger`; implementation pattern `explicit_engineering_pattern`=>`engineering-pattern-ledger`; verification rule `explicit_verification_pattern`=>`verification-pattern-ledger`. Local regression alone needs no write. Missing destination stops only saving (`capability_missing`). Report completed checks separately. Preserve explicit prerequisites.
 For reusable review findings needing classification, consider `review-finding-compiler` if selected. A local fix alone grants no write to a ledger.
+
+With a trusted `ask-model.json` and selected `traceability-visualization`, follow its development graph procedure for this change. Let a managed runner own refresh when indicated.
 
 [agent_activity] opt-in; report started, completed, and failed counts.
 

@@ -312,7 +312,10 @@ if [ -n "$ASK_FAKE_INVOCATION_PATH" ]; then printf '%s\n' "invoked" >> "$ASK_FAK
 if [ -n "$ASK_FAKE_STDIN_PATH" ]; then cat > "$ASK_FAKE_STDIN_PATH"; else cat > /dev/null; fi
 if [ -z "$ASK_FAKE_RESULT_PATH" ]; then exit 3; fi
 case "$ASK_FAKE_GRAPH_STEP" in
-  create) printf 'private fixture code' > graph-src/display.js ;;
+  create)
+    printf '%s\n' '{"artifact_id":"order__summary--requirement","kind":"requirement","status":"accepted","revision":1,"applies_to":["demo"]}' > graph-rules/summary.json
+    printf '%s\n' '// @ask-implements {"artifact_id":"order__summary--requirement","kind":"requirement","observed_revision":1}' 'private fixture code' > graph-src/display.js
+    ;;
   update) mv graph-src/display.js graph-src/total.js ;;
   failed) rm graph-src/total.js; exit 9 ;;
   state) printf '{}' > .agent-spectrum-kernel/codex-install-state.json ;;
@@ -418,8 +421,9 @@ int main(int argc, char **argv) {
   const graphPath = resolve(target, ".agent-spectrum-kernel/model-graph.json");
   const graphProfile = resolve(target, "ask-model.json");
   const graphState = resolve(target, ".agent-spectrum-kernel/codex-install-state.json");
-  const stageProfile = JSON.stringify({ projects: [{ namespace: "demo", root: ".", inputs: ["graph-src"] }] });
+  const stageProfile = JSON.stringify({ projects: [{ namespace: "demo", root: ".", inputs: ["graph-src"], records: ["graph-rules"] }] });
   mkdirSync(resolve(target, "graph-src"));
+  mkdirSync(resolve(target, "graph-rules"));
   writeFileSync(graphProfile, stageProfile);
   function runGraphStep(step, { prompt = "skill-implement.md", dry = false, exit = 0, status = "completed" } = {}) {
     const fixture = modeCases.find(entry => entry.prompt === prompt);
@@ -442,6 +446,18 @@ int main(int argc, char **argv) {
   const currentGraph = readFileSync(graphPath, "utf8");
   assert.match(currentGraph, /graph-src\/total\.js/u);
   assert.doesNotMatch(currentGraph, /display\.js|private fixture code/u);
+  assert.equal(JSON.parse(currentGraph).edges[0].via, "implements");
+  const traceCLI = resolve(target, ".agents/skills/traceability-visualization/references/traceability.mjs");
+  const explore = (query) => {
+    const file = resolve(fixtureRoot, "graph-query.json");
+    writeFileSync(file, JSON.stringify(query));
+    const result = runNode([traceCLI, graphProfile, "--context", file], { cwd:target });
+    assertPass("query updated model", result);
+    return JSON.parse(result.stdout);
+  };
+  const terms = explore({ operation: "implementation", view: "vocabulary" });
+  assert.equal(terms.entries[0].query.subject, "summary");
+  assert.equal(explore(terms.entries[0].query).entries[0].locations[0].path, "graph-src/total.js");
   assert.equal(runGraphStep("").model_graph?.status, "unchanged");
   assert.equal(runGraphStep("failed", { exit: 1 }).model_graph, undefined);
   const previousState = readFileSync(graphState);
@@ -454,6 +470,11 @@ int main(int argc, char **argv) {
     writeFileSync(graphState, previousState);
   }
   assert.equal(readFileSync(graphPath, "utf8"), currentGraph);
+  writeFileSync(graphPath, "project edits");
+  const edited = runGraphStep("");
+  assert.equal(edited.model_graph?.status, "unavailable");
+  assert.match(edited.warnings.join(" "), /--check-graph/u);
+  assert.equal(readFileSync(graphPath, "utf8"), "project edits");
   rmSync(graphProfile);
   rmSync(graphPath);
 

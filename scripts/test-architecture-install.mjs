@@ -176,6 +176,18 @@ test('an implicit refresh preserves pre-model selections, explicit pack expansio
     assert.equal(view.status, 0, view.stderr);
     assert.match(view.stdout, /unexpected-behavior/);
     const trace = resolve(target, surface, 'skills/traceability-visualization/references');
+    writeFileSync(resolve(example,'ask-model.json'),JSON.stringify({
+      projects:[{namespace:'tickets',root:'.',inputs:['src'],models:['pilot.json'],records:['ticket.json']}],
+    }));
+    writeFileSync(resolve(example,'ticket.json'),JSON.stringify({kind:'specification',revision:2,status:'accepted',
+      artifact_id:'reservation__last-seat--specification',item_id:'no-overbooking'}));
+    const refresh = spawnSync(process.execPath,[resolve(trace,'traceability.mjs'),'--sync-graph'],{cwd:example,encoding:'utf8'});
+    assert.equal(refresh.status,0,refresh.stderr);
+    const graph = JSON.parse(readFileSync(resolve(example,'.agent-spectrum-kernel/model-graph.json')));
+    for (const via of ['claim','parent','from','to','spec','source'])
+      assert.ok(graph.edges.some(e=>e.via===via),via);
+    assert.ok(graph.nodes.some(n=>n.ref.artifact_id==='reservation__arbitration--container' && n.state==='unknown'));
+    assert.ok(!graph.edges.some(e=>e.from.artifact_id==='reservation__arbitration--container'&&e.via==='spec'));
     const report = spawnSync(process.execPath, [
       resolve(trace, 'traceability.mjs'), resolve(trace, 'example/projects.json'), '--format', 'html',
     ], { cwd: example, encoding: 'utf8' });

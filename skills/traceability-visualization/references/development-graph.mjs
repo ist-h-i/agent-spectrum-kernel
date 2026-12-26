@@ -35,10 +35,11 @@ async function project(file, scope, day, inspect) {
   const gaps = new Set([...trace.issues,...data.blocked].map(issue => issue.code));
   const locations = locationsFor(scopes,rows,gaps);
   const {state} = graph(data);
-  const nodes = [], edges = [];
+  const nodes = [], edges = [], evidence = [];
   const inputs = new Map();
   const fileKey = (namespace,path) => JSON.stringify([namespace,path]);
-  for (const {project,sources} of scopes) {
+  for (const {project,sources,runs} of scopes) {
+    for (const {path,sha256} of runs) evidence.push({namespace:project.namespace,path,sha256});
     for (const [role,path,sha256] of sources) {
       if (role !== 'inputs' && role !== 'tests') continue;
       const ref = {namespace:project.namespace,kind:role === 'inputs' ? 'input' : 'test',path};
@@ -52,7 +53,8 @@ async function project(file, scope, day, inspect) {
     const status = state(row);
     if (status === 'unknown') gaps.add('unconfirmed');
     if (row.gaps.length) gaps.add('record_gap');
-    nodes.push({ref,source:row.source,state:status});
+    const source = row.external_index ? {path:row.external_index} : row.source;
+    nodes.push({ref,source,state:status});
     for (const link of row.links) {
       const target = rows.get(link.key);
       if (!target) continue;
@@ -60,18 +62,26 @@ async function project(file, scope, day, inspect) {
       edges.push({from:ref,to:refOf(target),via:link.relation,observed_revision:version,
         status:!version || !target.revision ? 'unknown' : version === target.revision ? 'current' : 'stale'});
     }
+    const implementations = new Set();
     for (const {namespace,path} of locations.get(row.key) ?? []) {
       const from = inputs.get(fileKey(namespace,path));
+      if (implementations.has(from)) continue;
+      implementations.add(from);
       mapped.add(from);
       edges.push({from,to:ref,via:'implements'});
     }
     if (!row.external_index) for (const check of row.checks) {
       const {namespace,path,line,observed_revision,status} = check;
-      edges.push({from:{namespace,kind:'test',path},to:ref,via:'checks',line,observed_revision,status});
+      edges.push({from:{namespace,kind:'test',path},to:ref,via:'checks',line,observed_revision,status,
+        evidence_path:check.evidence?.path});
     }
   }
 
   const models = scopes.flatMap(s => s.models);
+  for (const {model} of models) for (const s of model.scopes) {
+    for (const path of s.include) local(path);
+    for (const file of s.snapshot?.files ?? []) local(file.path);
+  }
   const c4 = await architecture(models,data,{direction:'both'},new Set(),async () => inspect);
   for (const gap of c4.gaps) gaps.add(gap);
   const ids = new Map();
@@ -104,7 +114,7 @@ async function project(file, scope, day, inspect) {
   if (mapped.size < inputs.size) gaps.add('unmapped_input');
   if (!nodes.length) gaps.add('empty');
   const body = {contract,as_of:day,profile_sha256:scope.digest,source_fingerprint:trace.source_fingerprint,
-    architecture_fingerprint:c4.fingerprint,coverage:gaps.size ? 'partial' : 'scoped',gaps:[...gaps].sort(),nodes,edges};
+    architecture_fingerprint:c4.fingerprint,coverage:gaps.size ? 'partial' : 'scoped',gaps:[...gaps].sort(),evidence,nodes,edges};
   return {...body,digest:hash(encode(body))};
 }
 

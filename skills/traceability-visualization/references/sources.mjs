@@ -324,7 +324,7 @@ export function readProject(config, base, issues) {
           target: name(check.target ?? namespace), status: 'unverified', observed_revision });
         add(row);
       }
-    } else if (role === 'evidence') runs.push({ path, run: JSON.parse(text) });
+    } else if (role === 'evidence') runs.push({ path, sha256:hash(text), run: JSON.parse(text) });
   }
   function visit(path, role) {
     try {
@@ -348,10 +348,14 @@ export function readProject(config, base, issues) {
       if (role !== 'evidence') sources.push([role, path, hash(bytes)]);
       if (role !== 'inputs') parse(path, role, new TextDecoder('utf-8', { fatal: true }).decode(bytes));
       else if (/\.(?:[mc]?[jt]sx?|py)$/iu.test(path)) {
-        // The containing file owns the locator. The annotation can point at
-        // an existing versioned record, never define a new rule or a path.
-        for (const line of bytes.toString('utf8').split(/\r?\n/u)) {
-          const match = line.match(/^\s*(?:\/\/|#)\s*@ask-implements\b(.*)$/u);
+        // File headers only. Once code or a block comment starts, a line
+        // resembling an annotation may be part of a string or example.
+        const prefix = /\.py$/iu.test(path) ? '#' : '//';
+        for (const raw of bytes.toString('utf8').split(/\r?\n/u)) {
+          const line = raw.trim();
+          if (!line) continue;
+          if (!line.startsWith(prefix)) break;
+          const match = line.slice(prefix.length).match(/^\s*@ask-implements\b(.*)$/u);
           if (!match) continue;
           try {
             const {symbol,...id} = JSON.parse(match[1]);

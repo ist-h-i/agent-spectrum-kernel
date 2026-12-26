@@ -130,3 +130,47 @@ test('graph isolates projects and flags missing definitions, unmapped code and d
   rmSync(path('rules/rule.json'));
   assert.ok(sync().gaps.includes('orphan'));
 });
+
+test('only header declarations create bindings, examples in strings and block comments do not', t => {
+  const {put,read,sync,query}=fixture(t);
+  const annotation = code.split('\n')[0];
+  put('src/cart.js','const example = `\n'+annotation+'\n`;');
+  put('src/docs.ts','/*\n'+annotation+'\n*/');
+  put('src/docs.py','"""Example\n'+annotation.replace('//','#')+'\n"""');
+  assert.ok(sync().gaps.includes('unmapped_input'));
+  assert.ok(!JSON.parse(read()).edges.some(e=>e.via==='implements'));
+  assert.equal(query({namespace:'web',symbol:'display'}).total,0);
+  put('src/action.py','#!/usr/bin/env python3\n# header\n'+annotation.replace('//','#')+'\ndef display(): pass');
+  sync();
+  assert.deepEqual(JSON.parse(read()).edges.filter(e=>e.via==='implements').map(e=>e.from.path),['src/action.py']);
+});
+
+test('external index text cannot become a saved source locator', t => {
+  const {put,read,sync}=fixture(t);
+  put('ask-model.json',{projects:[{namespace:'web',root:'.',indexes:['inventory.json']}]});
+  put('inventory.json',{items:[{spec_ref:{artifact_id:'order__status--specification',item_id:'pending',observed_revision:1},
+    status:'accepted',source:{path:'outside.json',pointer:'private document text'}}]});
+  sync();
+  assert.doesNotMatch(read(),/private|outside/);
+  const [node]=JSON.parse(read()).nodes;
+  assert.equal(node.source.path,'inventory.json');
+  assert.equal(node.state,'unknown');
+});
+
+test('the graph notices replacement evidence even when the test verdict stays the same', t => {
+  const {put,read,sync,run}=fixture(t);
+  sync();
+  const {source_fingerprint}=JSON.parse(read());
+  put('ask-model.json',{projects:[{...config.projects[0],evidence:['run.json']}]});
+  const record = {source_fingerprint,namespace:'web',run_id:'first',environment:'private host',command:'private command',
+    executed_at:'2026-01-01T00:00:00Z',results:[{path:'tests/cart.test.js',selector:'private selector',status:'passed'}]};
+  put('run.json',record);
+  sync();
+  const first=JSON.parse(read());
+  assert.equal(first.edges.find(e=>e.via==='checks').status,'passed');
+  put('run.json',{...record,run_id:'second'});
+  assert.notEqual(run('--check-graph').status,0);
+  assert.equal(sync().status,'updated');
+  assert.notEqual(JSON.parse(read()).digest,first.digest);
+  assert.doesNotMatch(read(),/private|second/);
+});
