@@ -19,18 +19,18 @@ export function selectedSkill(skill) {
   }
 }
 
-async function inspector() {
+export async function inspector() {
   if (!selectedSkill('architecture-modeling')) return;
   const refs = resolve(import.meta.dirname, '../../architecture-modeling/references');
   regularPath(resolve(refs, 'views.mjs'));
   return (await import(pathToFileURL(regularPath(resolve(refs, 'architecture-model.mjs'))))).inspect;
 }
 
-export async function architecture(models, snapshot, query, selected) {
+export async function architecture(models, snapshot, query, selected, inspectModel = inspector) {
   const entries = [], checks = [], gaps = new Set();
   const finish = () => ({ entries, gaps:[...gaps], fingerprint:hash(JSON.stringify([checks, [...gaps]])) });
   if (!models.length) return finish();
-  const inspect = await inspector().catch(() => undefined);
+  const inspect = await inspectModel().catch(() => undefined);
   if (!inspect) {
     gaps.add('c4_capability_missing');
     return finish();

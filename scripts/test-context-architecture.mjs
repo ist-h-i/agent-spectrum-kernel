@@ -268,3 +268,15 @@ test('vocabulary lists selected current C4 terms and invalidates a page after a 
   assert.equal(stale.total,0);
   assert.ok(stale.gaps.includes('c4_stale'));
 });
+
+test('automatic graphs reject C4 scopes containing the generated graph', async t => {
+  const {root,model}=fixture(t,draft=>draft.scopes[1].include.push('.agent-spectrum-kernel'));
+  const {prepareDevelopmentGraph}=await import('../skills/traceability-visualization/references/development-graph.mjs');
+  writeFileSync(join(root,'model.json'),JSON.stringify(model));
+  writeFileSync(join(root,'ask-model.json'),JSON.stringify({
+    projects:[{namespace:'tickets',root:'.',inputs:['src'],models:['model.json']}],
+  }));
+  const refresh=await prepareDevelopmentGraph(root);
+  await assert.rejects(refresh,/output cannot be an input/);
+  assert.throws(()=>readFileSync(join(root,'.agent-spectrum-kernel/model-graph.json')),/ENOENT/);
+});

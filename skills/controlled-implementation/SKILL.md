@@ -150,6 +150,10 @@ Conditional fields, omit when irrelevant:
 - Approved deltas:
 ```
 
+## Project model
+
+When the project has adopted a trusted root `ask-model.json` and selected `traceability-visualization`, keep affected model references with the implementation and tests in the same change. Use the selected skill’s development graph procedure. For a successful ordinary writable implementation, refresh before reporting completion unless the managed runner owns refresh. Respect read-only tasks, approval boundaries and project scope.
+
 ## Exit criteria
 
 Implementation is complete only when:

@@ -21,6 +21,12 @@ For independent additions run `node traceability.mjs profile.json --additions pr
 2. Inspect paths and evidence before using the local [report tool](references/traceability.mjs). Run it with Node 24 on trusted local inputs. Never run application code to discover tests, upload data, include raw requests or credentials, or overwrite source documents. Use a new output path outside the input scopes.
 3. For a change, inspect both revisions and follow changed records through their dependents to specific checks. Verify the sources, actual assertions, environment and current execution evidence before drawing a conclusion. Preserve unknowns, including unsupported formats and incomplete project coverage. A linked test or a passing cell cannot establish agreement, sufficient coverage, or release readiness.
 
+## Development graph
+
+With a project-approved root `ask-model.json` and this skill selected, follow the [development graph guide](references/development-graph.md). During implementation, maintain in-scope records, test annotations and code bindings from the task’s actual decisions. Reuse existing IDs. Record unsettled intent as proposed only where authorized. Inspect changed C4 scopes and keep missing links visible. Never promote decisions or write reusable knowledge implicitly.
+
+After successful verification of an ordinary writable implementation, run this skill’s `node <references>/traceability.mjs --sync-graph` at the project root unless the runner owns refresh. Check the summary and report material gaps. Skip writes on review, read-only, stopped, failed and scoped risk runs. Keep the same profile throughout. Use the profile for fresh vocabulary and context queries.
+
 ## Design reasons and changes
 
 For “why this way?”, “can we change it?” or conflicting checks, use the [decision guide](references/decision-guide.md) and [decision tool](references/decision-impact.mjs) if the relevant records exist. Start with the smallest versioned item. Derive a temporary change from the request and source fingerprint. Compare explicit alternatives only. Separate a change in outcome from a reassignment of responsibility or a refactor. If unclear, inspect first. Never infer intent from keywords, a test result, or the current implementation.

@@ -54,7 +54,7 @@
       "scope": "profile_projection",
       "profile_id": "codex-local-projection-v1",
       "renderer_profile": "implementation",
-      "profile_fingerprint": "sha256:342a453dd2901b038d9178eb1b11e6d532a64a169e7ddeb0605437e8d3139a74"
+      "profile_fingerprint": "sha256:1f060a141ead8fe9cc21a3c44a0ec91600fdc61975445c9a730b629fa1c42030"
     },
     {
       "record_id": "claude-canonical-metrics-collector",
@@ -86,7 +86,7 @@
         "scripts/test-adapter-runtime-event.mjs",
         "scripts/test-claude-metrics-collector.mjs"
       ],
-      "subject_digest": "sha256:3748623b57056466e6deeaa2d56a2d5f3d8936cc5b1b278aeb8896fc0bd77118",
+      "subject_digest": "sha256:1952b4377e65ab4780c5b0aa363b33b8e23af87ed066668d5d8b3ea45b6d6c84",
       "verification": {
         "verifier_path": "scripts/test-claude-metrics-collector.mjs",
         "fixture_id": "claude-canonical-metrics-collector",

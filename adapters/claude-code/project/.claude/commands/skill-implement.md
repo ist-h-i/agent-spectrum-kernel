@@ -8,6 +8,8 @@ Fixed implementation entry. Primary contract: `controlled-implementation`; apply
 
 {{ASK_COMPACT_DIRECT_TRIGGERS}}
 
+With a trusted `ask-model.json` and selected `traceability-visualization`, follow its development graph procedure for this change. Let a managed runner own refresh when indicated.
+
 [agent_activity] opt-in; report started/completed/failed.
 
 For behavior change, use `compact_proof` only with complete localized eligibility; otherwise use `formal_verification_contract`. Link upstream refs without copying them.

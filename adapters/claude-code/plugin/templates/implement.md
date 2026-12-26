@@ -11,6 +11,8 @@ Entry mode is fixed to implementation. Primary contract: `controlled-implementat
 
 {{ASK_COMPACT_DIRECT_TRIGGERS}}
 
+With a trusted `ask-model.json` and selected `traceability-visualization`, follow its development graph procedure for this change. Let a managed runner own refresh when indicated.
+
 [agent_activity] opt-in; report started, completed, and failed counts.
 
 For behavior changes, select `compact_proof` only from complete localized eligibility evidence; otherwise use `formal_verification_contract`.

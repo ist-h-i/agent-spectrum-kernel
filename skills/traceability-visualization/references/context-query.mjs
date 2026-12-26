@@ -47,7 +47,7 @@ function normalize(input) {
   return input.view ? input : q;
 }
 
-function locationsFor(scopes, rows, gaps) {
+export function locationsFor(scopes, rows, gaps) {
   const result = new Map();
   for (const {project, bindings, sources} of scopes) {
     const inputs = new Set(sources.filter(([role]) => role === 'inputs').map(([,path]) => path));
