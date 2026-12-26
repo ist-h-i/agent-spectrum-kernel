@@ -1,5 +1,23 @@
 # タスクから根拠を引く / Finding sources for a task
 
+## 登録語から探す / Choose a registered BEM term
+
+「注文金額の計算」を調べるとき、責務名が分からなければ次の JSON をこのガイドの外に保存し、下のコマンドの `query.json` に指定する。業務領域も分からなければ `domain` を省ける。
+
+```json
+{"operation":"implementation","view":"vocabulary","domain":"order"}
+```
+
+注文例では `orders` の `price-calculation` が ADR と契約に使われている。同じ責務の `web` と `api` は別の候補になる。LLM は依頼に合う行の `query` だけを次の入力にして同じコマンドで原文の位置と関連制約を取得する。次は `orders` の行を選んだ例。
+
+```json
+{"operation":"implementation","namespace":"orders","domain":"order","subject":"price-calculation"}
+```
+
+語彙はプロジェクト・領域・責務別の登録項目数 `count` と種別 `kinds` を返す。採否は原文で確認する。既知の `namespace`、`domain`、`subject`、`kind` で完全一致に絞れる。既定は24行、`limit` は1〜100。続きは `next` を使う。0件や部分取得なら条件を広げるか原文を調べる。注釈は語彙を選んだ後の照会で指定する。
+
+For an unfamiliar term, pass the first JSON object above to `--context`. Filter by any known namespace, domain, subject or kind. Use `next` to continue (24 groups by default, limit 1–100). Each group lists the kinds and count of registered items, including trace records and confirmed current C4 entries. Choose the appropriate project and responsibility, then pass that entry’s `query` as the next input, as in the second example. Apply annotations on this second call. Read the sources to establish authority. On a miss, broaden the filters or inspect the project directly.
+
 ## 画面で注文金額を再計算してよいか
 
 共通指示と近くのコードで判断できる作業は、そのまま進める。複数の判断やプロジェクトにまたがる場合は、選択済みの `traceability-visualization` から必要な資料の位置を調べられる。対象や操作は依頼を読んで指定する。

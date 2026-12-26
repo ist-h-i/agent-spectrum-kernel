@@ -340,3 +340,47 @@ test('a stale link cannot restore authority to an unconfirmed replacement', t =>
     assert.deepEqual(required(result),[basis.artifact_id]);
   }
 });
+
+const vocabulary = {operation:'implementation', view:'vocabulary'};
+test('registered vocabulary leads to exact cross-project context without exposing source text', t => {
+  const {get,run} = fixture(t);
+  const result = get({...vocabulary,domain:'order'},example);
+  assert.equal(result.contract,'ask.model-vocabulary@1.0.0');
+  assert.deepEqual(result,get({...vocabulary,domain:'order'},example));
+  assert.doesNotMatch(JSON.stringify(result), /price\.md|order__|imports|owner|checks|classification|表示|料金/);
+  const price = result.entries.filter(e => e.query.subject==='price-calculation');
+  assert.deepEqual(price.map(e=>e.query.namespace),['api','orders','web']);
+  assert.deepEqual(price[1].kinds,['adr','contract']);
+  assert.equal(price[1].count,2);
+  const selected = get({...vocabulary,namespace:'orders',kind:'adr',subject:'price-calculation'},example);
+  assert.equal(selected.entries.length,1);
+  const q = selected.entries[0].query;
+  assert.deepEqual(q,{operation:'implementation',namespace:'orders',domain:'order',subject:'price-calculation',kind:'adr'});
+  const next = get(q,example);
+  assert.deepEqual(seeds(next).map(e=>e.ref.artifact_id),['order__price-calculation--adr-placement']);
+  assert.deepEqual(next.entries.filter(e=>e.classification==='required').map(e=>e.ref.namespace).sort(),['api','orders','web']);
+  const miss = get({...vocabulary,subject:'pricing'},example);
+  assert.equal(miss.coverage,'partial');
+  assert.ok(miss.gaps.includes('no_match'));
+  for (const invalid of [{view:'guess'},{limit:101},{path:'order.mjs'},{domain:'*'},{kind:'ad'}])
+    assert.equal(run({...vocabulary,...invalid},example).status,2);
+});
+
+test('vocabulary is bounded, refreshed and excludes ambiguous records and unregistered terms', t => {
+  const {get,put,run} = fixture(t);
+  const rows = Array.from({length:26},(_,i)=>row('shop__price-'+String.fromCharCode(97+i)+'--adr','adr',{note:'never-emit'}));
+  put('records.json',[...rows,local,shared,shared]);
+  const first = get(vocabulary);
+  assert.equal(first.entries.length,24);
+  assert.equal(first.total,27);
+  assert.ok(first.gaps.includes('duplicate'));
+  const more = get(first.next);
+  assert.equal(new Set([...first.entries,...more.entries].map(e=>JSON.stringify(e.query))).size,27);
+  assert.equal(more.next,undefined);
+  put('records.json',[local,sibling]);
+  assert.match(run(first.next).stderr,/stale query/);
+  assert.deepEqual(get(vocabulary).entries.map(e=>e.query.domain),['billing','order']);
+  const other = put('another.json',{projects:[{namespace:'web',root:'.',records:['records.json']},
+    {namespace:'unknown',root:'missing'}]});
+  assert.deepEqual(get(vocabulary,other).unavailable,['unknown']);
+});

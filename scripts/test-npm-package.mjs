@@ -63,7 +63,10 @@ test('actual npm archive: linked CLI, Gitless persistent workspace and adoption'
     assert.match(readFileSync(join(app,'node_modules','@hiroshi.inoue','agent-spectrum-kernel','LICENSE'),'utf8'),/MIT License/);
     const trace=join(app,'node_modules','@hiroshi.inoue','agent-spectrum-kernel','dist/skills/traceability-visualization/references');
     const query=join(root,'review.json');
-    writeFileSync(query,JSON.stringify({operation:'review',namespace:'orders',kind:'adr'}));
+    writeFileSync(query,JSON.stringify({operation:'review',view:'vocabulary',namespace:'orders',kind:'adr'}));
+    const vocab=JSON.parse(okay(run(process.execPath,[join(trace,'traceability.mjs'),join(trace,'example/projects.json'),'--context',query],{cwd:app})));
+    assert.equal(vocab.entries[0].query.subject,'price-calculation');
+    writeFileSync(query,JSON.stringify(vocab.entries[0].query));
     const context=JSON.parse(okay(run(process.execPath,[join(trace,'traceability.mjs'),join(trace,'example/projects.json'),'--context',query],{cwd:app})));
     assert.ok(context.entries.some(e=>e.ref.namespace==='web'&&e.classification==='required'));
     const version=okay(run(process.execPath,[linked,'--version'],{cwd:app})).trim();assert.equal(version,metadata.version);
