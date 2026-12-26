@@ -2,7 +2,7 @@
 name: handoff
 description: Produce a precise next-task handoff through the fixed-entry Agent Spectrum Kernel profile.
 ---
-<!-- ASK_CLAUDE_FIXED_ENTRY_PROFILE {"v":"1.2","m":"handoff","k":"p","r":"ask-fixed-entry-assets-v1","p":"5c82962a81a3c549603b65a26580bbc12086f51cc4308f2b9a7b32c08f83038b","a":"834446dc55f4a4925ec80f948304e067cac1556b03a4bc38b096098569451932"} -->
+<!-- ASK_CLAUDE_FIXED_ENTRY_PROFILE {"v":"1.2","m":"handoff","k":"p","r":"ask-fixed-entry-assets-v1","p":"0f6eb715090e778c86a3b30f94bebe4f7db2ae8cdee7526cc7a94805112ba92a","a":"834446dc55f4a4925ec80f948304e067cac1556b03a4bc38b096098569451932"} -->
 
 # Handoff
 

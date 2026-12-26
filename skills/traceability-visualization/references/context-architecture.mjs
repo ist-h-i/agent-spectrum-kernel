@@ -88,6 +88,13 @@ export async function architecture(models, snapshot, query, selected) {
 
     if (!hits.size) continue;
     if (model.unknowns.length) gaps.add('c4_unknown');
+    if (query.view === 'vocabulary') {
+      for (const [id,hit] of hits) {
+        if (!hit.current) gaps.add('c4_unconfirmed');
+        else entries.push({ref:{namespace,kind:parseId(id).kind,artifact_id:id}});
+      }
+      continue;
+    }
     // Follow a hierarchy in one direction at a time. Only seeds can cross a relationship.
     const children = new Map();
     for (const e of model.elements) {

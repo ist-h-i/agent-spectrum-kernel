@@ -20,7 +20,10 @@ function exactRef(ref) {
 }
 
 function normalize(input) {
-  fields(input,[...axes,'operation','direction','relations','target','mode','limit','cursor']);
+  if ('view' in input) {
+    fields(input,['view','operation','namespace','domain','subject','kind','limit','cursor']);
+    requireValue(input.view === 'vocabulary' && (input.limit ?? 24) <= 100, 'Invalid vocabulary view or limit');
+  } else fields(input,[...axes,'operation','direction','relations','target','mode','limit','cursor']);
   const q = { mode:'auto', direction:operations.slice(0,3).includes(input.operation) ? 'upstream' : 'both', ...input };
   requireValue(operations.includes(q.operation) && ['auto','bulk','selective'].includes(q.mode)
     && ['both','upstream','downstream'].includes(q.direction), 'Unknown operation, mode or direction');
@@ -41,7 +44,7 @@ function normalize(input) {
     revision(q.cursor.offset);
     name(q.cursor.fingerprint);
   }
-  return q;
+  return input.view ? input : q;
 }
 
 function locationsFor(scopes, rows, gaps) {
@@ -189,6 +192,33 @@ async function resolveEntries(data, scopes, notes, query, gaps) {
   return { all, architecture:c4.fingerprint };
 }
 
+// Group only registered roots. Related records are discovered after a term
+// is chosen, so a shared dependency cannot introduce a spurious search term.
+async function vocabulary(data, scopes, query, gaps) {
+  const groups = new Map();
+  const { operation, kind } = query;
+  function add({namespace, artifact_id, kind:registered}) {
+    const {domain,subject} = parseId(artifact_id);
+    const key = JSON.stringify([namespace,domain,subject]);
+    if (!groups.has(key)) groups.set(key, {
+      query:{ operation, namespace, domain, subject, ...(kind && {kind}) }, kinds:new Set(), count:0,
+    });
+    const group = groups.get(key);
+    group.kinds.add(registered);
+    group.count++;
+  }
+  for (const row of data.rows.values()) if (matches(query,row,[],gaps)) add(row);
+  const c4 = await architecture(scopes.flatMap(s => s.models),data,query,new Set());
+  for (const gap of c4.gaps) gaps.add(gap);
+  for (const entry of c4.entries) add(entry.ref);
+  const all = [...groups.keys()].sort().map(key => {
+    const group = groups.get(key);
+    return { ...group, kinds:[...group.kinds].sort() };
+  });
+  if (!all.length) gaps.add('no_match');
+  return { all, architecture:c4.fingerprint };
+}
+
 async function collect(file, request, notes, asOf) {
   requireValue(selectedSkill('traceability-visualization'), 'capability_missing: traceability-visualization');
   const { read, identify } = inputReader();
@@ -196,7 +226,10 @@ async function collect(file, request, notes, asOf) {
   const scopes = [];
   const data = snapshot(file, asOf, [], read, scope => scopes.push(scope));
   const gaps = new Set([...data.trace.issues, ...data.blocked].map(i => i.code));
-  const { all, architecture } = await resolveEntries(data, scopes, notes ? read(notes) : undefined, query, gaps);
+  const terms = query.view === 'vocabulary';
+  requireValue(!terms || notes === undefined, 'Use annotations with the selected context query');
+  const { all, architecture } = terms ? await vocabulary(data,scopes,query,gaps)
+    : await resolveEntries(data, scopes, notes ? read(notes) : undefined, query, gaps);
   const runtime = ['context-query','context-architecture','traceability'].map(n =>
     hash(readFileSync(new URL('./' + n + '.mjs', import.meta.url))));
   const fingerprint = identify(data, [runtime, architecture, query]);
@@ -209,19 +242,21 @@ async function collect(file, request, notes, asOf) {
   const uncertain = gaps.size || all.some(e => e.criticality === 'critical' || e.classification === 'unknown');
   const useBulk = dense && small && !uncertain;
   const mode = query.mode === 'auto' ? useBulk ? 'bulk' : 'selective' : query.mode;
-  const limit = query.limit ?? (mode === 'bulk' ? all.length : 12);
+  const limit = query.limit ?? (terms ? 24 : mode === 'bulk' ? all.length : 12);
   const entries = all.slice(offset, offset + limit);
   const end = offset + entries.length;
-  const remaining_required = all.slice(end).filter(e => e.classification === 'required').length;
   const next = end < all.length ? { ...query, cursor:{offset:end, fingerprint:page(end)} } : undefined;
   if (next) gaps.add('budget');
   if (offset) gaps.add('continuation');
   const unavailable = data.trace.projects.filter(p => p.state !== 'available').map(p => p.namespace);
-  return { contract:'ask.model-context@1.0.0', as_of:asOf, query, mode,
+  const result = { as_of:asOf, query,
     ...(unavailable.length ? { unavailable } : {}),
-    selection:query.mode !== 'auto' ? 'explicit' : !small ? 'size' : !dense ? 'sparse' : uncertain ? 'uncertain' : 'dense',
     fingerprint, source_fingerprint:data.trace.source_fingerprint, coverage:gaps.size ? 'partial' : 'scoped',
-    offset, total:all.length, entries, gaps:[...gaps].sort(), remaining_required, next };
+    offset, total:all.length, entries, gaps:[...gaps].sort(), next };
+  if (terms) return { contract:'ask.model-vocabulary@1.0.0', ...result };
+  const remaining_required = all.slice(end).filter(e => e.classification === 'required').length;
+  const selection = query.mode !== 'auto' ? 'explicit' : !small ? 'size' : !dense ? 'sparse' : uncertain ? 'uncertain' : 'dense';
+  return { contract:'ask.model-context@1.0.0', ...result, mode, selection, remaining_required };
 }
 
 // Re-open both the profile and the query so a changed selector, source, model

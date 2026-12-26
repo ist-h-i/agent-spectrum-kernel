@@ -185,6 +185,12 @@ test('an implicit refresh preserves pre-model selections, explicit pack expansio
       assert.ok(report.stdout.includes(title), surface + ' ' + title);
     }
     const request = resolve(example,'query.json');
+    writeFileSync(request, JSON.stringify({operation:'implementation',view:'vocabulary',namespace:'web'}));
+    const terms = spawnSync(process.execPath, [
+      resolve(trace,'traceability.mjs'),resolve(trace,'example/projects.json'),'--context',request,
+    ], {cwd:example,encoding:'utf8'});
+    assert.equal(terms.status,0,terms.stderr);
+    assert.equal(JSON.parse(terms.stdout).entries[0].query.subject,'price-calculation');
     writeFileSync(request, JSON.stringify({operation:'implementation',namespace:'web',path:'order.mjs',symbol:'display'}));
     const context = spawnSync(process.execPath, [
       resolve(trace,'traceability.mjs'),resolve(trace,'example/projects.json'),'--context',request,

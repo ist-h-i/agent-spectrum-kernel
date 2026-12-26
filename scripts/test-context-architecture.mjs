@@ -246,3 +246,25 @@ test('a recorded premise stays background through a consumer and its C4 model', 
     assert.equal(result.entries.find(e => e.ref.kind === ref.kind).classification,'background');
   }
 });
+
+test('vocabulary lists selected current C4 terms and invalidates a page after a code change', async t => {
+  const {root,model} = fixture(t);
+  const {queryContext} = await import('../skills/traceability-visualization/references/context-query.mjs');
+  const put = (file,doc) => { const path=join(root,file); writeFileSync(path,JSON.stringify(doc)); return path; };
+  put('model.json',model);
+  const profile = put('profile.json',{projects:[{namespace:'tickets',root:'.',models:['model.json']}]});
+  const get = q=>queryContext(profile,put('input.json',q));
+  const request = {operation:'design',view:'vocabulary',kind:'component'};
+  const first = await get({...request,kind:undefined,limit:1});
+  const result = await get(request);
+  assert.equal(result.entries.length,1);
+  const {query,kinds} = result.entries[0];
+  assert.deepEqual(kinds,['component']);
+  assert.equal(query.namespace,'tickets');
+  assert.ok((await get(query)).entries.some(e => e.reason==='match' && e.ref.kind==='component'));
+  writeFileSync(join(root,'src/action'),'changed\n');
+  await assert.rejects(get(first.next),/stale query/);
+  const stale = await get(request);
+  assert.equal(stale.total,0);
+  assert.ok(stale.gaps.includes('c4_stale'));
+});
