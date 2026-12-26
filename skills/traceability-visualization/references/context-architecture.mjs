@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { keyOf, regularPath } from './decision-input.mjs';
-import { core, hash, parseId } from './sources.mjs';
+import { core, hash, parseId, safe } from './sources.mjs';
 
 export function selectedSkill(skill) {
   const surface = basename(resolve(import.meta.dirname, '../../..'));
@@ -43,7 +43,15 @@ export async function architecture(models, snapshot, query, selected) {
       gaps.add('c4_unavailable');
       continue;
     }
-    checks.push([namespace, path, states]);
+    // inspect reports stale paths. A second edit to an already stale file
+    // must also invalidate a continuation, even when that list stays fixed.
+    const changed = states.flatMap(s => s.paths ?? []).map(p => {
+      try {
+        const file = regularPath(resolve(snapshot.roots.get(namespace), safe(p)));
+        return [p, hash(readFileSync(file))];
+      } catch { return [p, null]; }
+    });
+    checks.push([namespace, path, states, changed]);
     const freshness = new Map(states.map(s => [s.id, s.state]));
     for (const s of states) if (s.state !== 'current') gaps.add('c4_' + s.state);
     const claims = new Map(model.claims.map(c => [c.id, c]));
@@ -87,17 +95,26 @@ export async function architecture(models, snapshot, query, selected) {
       if (!children.has(e.parent)) children.set(e.parent, []);
       children.get(e.parent).push(e.id);
     }
+    const queue = [...hits];
     function link(from, to, via) {
       const previous = hits.get(from);
-      if (!previous || hits.has(to)) return;
-      hits.set(to, { path:[...previous.path, { via, from, to }], reason:via,
-        current:previous.current && nodes.get(to).current });
+      if (!previous) return;
+      const current = previous.current && nodes.get(to).current;
+      if (hits.has(to) && (hits.get(to).current || !current)) return;
+      const hit = { path:[...previous.path, { via, from, to }], reason:via, current };
+      hits.set(to, hit);
+      // A confirmed route can replace an earlier tentative one. Propagate it
+      // through the hierarchy, keeping relationship crossings seed-only.
+      if (via !== 'relationship') queue.push([to,hit]);
     }
     const starts = new Set(hits.keys());
-    for (const [id, hit] of hits) {
+    for (const [id, hit] of queue) {
+      if (hits.get(id) !== hit) continue;
       const { row } = nodes.get(id);
-      if (up && permits('parent') && row.parent && hit.reason !== 'child')
-        link(id, row.parent, 'parent');
+      if (row.parent && hit.reason !== 'child') {
+        if (up && permits('parent')) link(id, row.parent, 'parent');
+        else gaps.add('filtered_relation');
+      }
       if (down && permits('child') && hit.reason !== 'parent')
         for (const child of children.get(id) ?? []) link(id, child, 'child');
     }
@@ -113,6 +130,7 @@ export async function architecture(models, snapshot, query, selected) {
       const { claim, specs, pointer } = nodes.get(id);
       if (!hit.current) gaps.add('c4_unconfirmed');
       if (specs.some(r => !valid(r))) gaps.add('c4_spec_unresolved');
+      if (specs.length && (!up || !permits('spec'))) gaps.add('filtered_relation');
       const refs = up && permits('spec') && hit.current ? specs.filter(valid) : [];
       entries.push({
         ref:{ namespace, kind:parseId(id).kind, artifact_id:id, model:path },

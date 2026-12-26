@@ -11,7 +11,7 @@ import { keyOf } from '../skills/traceability-visualization/references/decision-
 
 const spec_ref = { artifact_id:'reservation__last-seat--specification', item_id:'no-overbooking', observed_revision:2 };
 const ref = { ...spec_ref, namespace:'tickets', kind:'specification' };
-function fixture(t) {
+function fixture(t, prepare) {
   const root = mkdtempSync(join(tmpdir(), 'ask-context-architecture-'));
   t.after(() => rmSync(root, { recursive:true, force:true }));
   const git = (...args) => execFileSync('git', ['-C', root, '-c', 'user.name=Example', '-c',
@@ -27,6 +27,7 @@ function fixture(t) {
   git('commit', '-qm', 'fixture');
   const draft = JSON.parse(readFileSync(new URL('../skills/architecture-modeling/references/last-seat.json', import.meta.url)));
   draft.claims[1].sources[0].anchor = 'updateCounter';
+  prepare?.(draft);
   const model = bind(draft, root);
   const models = [{ namespace:'tickets', path:'model.json', model }];
   const snapshot = { roots:new Map([['tickets', root]]), rows:new Map([[keyOf(ref), { revision:2 }]]) };
@@ -45,6 +46,9 @@ test('C4 uses exact anchors, distinguishes logical layers and walks ancestors wi
   const system = result.entries.find(e => e.ref.kind === 'system');
   assert.deepEqual(system.path.map(p => p.via), ['parent','parent']);
   assert.deepEqual(system.spec_refs, [ref]);
+  const filtered = await query({...input,relations:['parent']});
+  assert.ok(filtered.gaps.includes('filtered_relation'));
+  assert.ok(!filtered.entries.some(e => e.spec_refs));
   assert.ok(!JSON.stringify(result).includes('updateCounter'));
   assert.ok(!JSON.stringify(result).includes('Both may accept'));
   for (const wrong of [{ namespace:'booking' }, { subject:'local' }, { symbol:'update' }, { layer:'component' }])
@@ -138,4 +142,23 @@ test('the CLI follows a current C4 parent to the exact spec and invalidates stal
   assert.equal(stale.coverage,'partial');
   assert.ok(stale.gaps.includes('c4_stale'));
   assert.ok(!stale.entries.some(e => e.ref.kind === 'specification'));
+  const changed = run({...q,limit:1});
+  assert.ok(changed.next);
+  writeFileSync(join(root,'src/action'),'changed again\n');
+  assert.throws(() => run(changed.next),/stale/);
+});
+
+test('a current path still reaches the parent spec when an unconfirmed sibling is visited first', async t => {
+  for (const first of [true,false]) {
+    const {query} = fixture(t, draft => {
+      const proposal = {...draft.elements[3], id:'reservation__proposed--component',claim:draft.claims[2].id};
+      if (first) draft.elements.unshift(proposal);
+      else draft.elements.push(proposal);
+    });
+    const r = await query({kind:'component',direction:'upstream'});
+    const system = r.entries.find(e => e.ref.kind === 'system');
+    assert.deepEqual(system.spec_refs,[ref]);
+    assert.equal(system.path[0].from,'reservation__local-counter--component');
+    assert.ok(r.gaps.includes('c4_unconfirmed'));
+  }
 });

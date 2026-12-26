@@ -40,12 +40,13 @@ export function graph({ rows, trace }) {
     const current = !!l.observed_revision && other.revision === l.observed_revision;
     // Keep former versions out of an active interpretation even without
     // matrix columns. The trace retains conflicts and out-of-scope evidence.
-    if (via === 'supersedes' && current && ['active','accepted'].includes(row.status)
+    if (via === 'supersedes' && row.revision && current && ['active','accepted'].includes(row.status)
         && !unavailable.has(row.namespace) && !row.qualified && !(row.effective_until <= trace.as_of)
         && ![row.created_at,row.decided_at,row.effective_from,row.updated_at].some(d => d > trace.as_of))
       states.set(other.key,'inactive');
-    neighbors.get(row.key).push({ via, current, direction:'forward', row:other });
-    neighbors.get(other.key).push({ via, current, direction:'reverse', row });
+    const edge = { via, current, declared_revision:l.observed_revision ?? null };
+    neighbors.get(row.key).push({ ...edge, direction:'forward', row:other });
+    neighbors.get(other.key).push({ ...edge, direction:'reverse', row });
   }
   return { neighbors, state };
 }
@@ -76,7 +77,8 @@ export function paths(start, { neighbors, state }, gaps, classify, follow) {
       }
       if (next.key === start.key || path.some(p => keyOf(p.to) === next.key)) continue;
       queue.push({ row:next, direction:edge.direction, inherited,
-        path:[...path, { via:edge.via, direction:edge.direction, to:refOf(next) }],
+        path:[...path, { via:edge.via, direction:edge.direction, to:refOf(next),
+          ...(follow && !edge.current && { declared_revision:edge.declared_revision }) }],
         background:background || context(edge.via),
         uncertain:uncertain || !edge.current || state(next) !== 'active' });
     }

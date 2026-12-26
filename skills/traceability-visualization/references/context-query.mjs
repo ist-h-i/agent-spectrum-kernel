@@ -72,11 +72,14 @@ function matches(q, row, locations, gaps) {
     gaps.add('revision');
     return false;
   }
-  if ((q.namespace && row.namespace !== q.namespace) || (q.kind && row.kind !== q.kind)
-    || (q.domain && id.domain !== q.domain) || (q.subject && id.subject !== q.subject)) return false;
-  if ((q.path || q.symbol) && ![row.source, ...locations, ...row.checks].some(l =>
-    (!q.path || q.path === l.path) && (!q.symbol || q.symbol === (l.symbol ?? l.selector))
-    && (!q.namespace || !l.namespace || q.namespace === l.namespace))) return false;
+  if ((q.kind && row.kind !== q.kind) || (q.domain && id.domain !== q.domain)
+    || (q.subject && id.subject !== q.subject)) return false;
+  // The namespace of a file or selector may differ from the owner of its subject.
+  if (q.path || q.symbol) {
+    if (![row.source, ...locations, ...row.checks].some(l =>
+      (!q.path || q.path === l.path) && (!q.symbol || q.symbol === (l.symbol ?? l.selector))
+      && (!q.namespace || q.namespace === (l.namespace ?? row.namespace)))) return false;
+  } else if (q.namespace && row.namespace !== q.namespace) return false;
   if (q.layer && !row.layer) gaps.add('layer_unknown');
   return !q.layer || row.layer === q.layer;
 }

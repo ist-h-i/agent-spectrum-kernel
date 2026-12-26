@@ -255,3 +255,49 @@ test('auto chooses bounded density only for known small scopes and lists unknown
   assert.equal(get(design).mode,'selective');
   assert.ok(get({operation:'understand'}).gaps.includes('choose_start'));
 });
+
+test('a locator belongs to the checking project while the requirement keeps its owner', t => {
+  const {get,put} = fixture(t);
+  const query = {operation:'verification',namespace:'web',path:'boundary.test.mjs',symbol:'応答の総額をそのまま表示する'};
+  const [target] = seeds(get(query,example));
+  assert.equal(target.ref.namespace,'orders');
+  assert.equal(target.ref.artifact_id,'order__confirmed-total--requirement');
+  assert.deepEqual(seeds(get({...query,namespace:'api'},example)),[]);
+  const profile = JSON.parse(readFileSync(example));
+  for (const p of profile.projects) p.root = resolve(dir,'example',p.root);
+  profile.projects[1].bindings.push({path:'order.mjs',symbol:'display',ref:adr});
+  const bound = get({operation:'design',namespace:'web',path:'order.mjs',symbol:'display',kind:'adr'},put('bound.json',profile));
+  assert.deepEqual(seeds(bound).map(e => e.ref),[adr]);
+});
+
+test('an undated reference or future edit cannot retire a current rule', t => {
+  const { get, put } = fixture(t);
+  const basis = row('orders__placement--adr','adr',{ enforcement:'required' });
+  const replacement = row('orders__confirmation--adr','adr',{supersedes:[ref(basis)]});
+  const q = {operation:'design',ref:ref(basis)};
+  for (const other of [
+    {...replacement, supersedes:[{...ref(basis),observed_revision:undefined}]},
+    {...replacement, updated_at:'2027-01-01'},
+    {...replacement, revision:undefined},
+  ]) {
+    put('records.json',[basis,other]);
+    const result = get(q);
+    assert.deepEqual(required(result),[basis.artifact_id]);
+    assert.equal(result.coverage,'partial');
+  }
+  put('records.json',[basis,replacement]);
+  assert.equal(get(q).entries[0].classification,'historical');
+});
+
+test('a stale edge preserves the observed version in both directions', t => {
+  const { get, put } = fixture(t);
+  const changed = {...shared,revision:4};
+  put('records.json',[local,changed]);
+  for (const seed of [local,changed]) {
+    const result = get({operation:'review',ref:ref(seed)});
+    const step = result.entries.find(e => e.path.length).path[0];
+    assert.equal(step.declared_revision,1);
+    assert.equal((step.direction === 'forward' ? step.to : result.query.ref).observed_revision,4);
+    assert.equal(result.coverage,'partial');
+  }
+});

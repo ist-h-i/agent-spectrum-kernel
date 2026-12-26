@@ -26,7 +26,7 @@ node traceability.mjs example/projects.json --context query.json --as-of 2026-12
 | --- | --- |
 | 狭い範囲の大半が関連する | `mode: bulk` で到達した参照をまとめて読む |
 | 大半が無関係、入力枠が小さい、または範囲が不明 | `selective` で絞り込む。判断に迷う場合は `auto` を使う |
-| どのプロジェクトの何を調べるか | `namespace` で参照先を区別し、業務 `domain`、責務 `subject`、種別 `kind`、論理層 `layer` を組み合わせる。適用先は `target` で指定する |
+| どのプロジェクトの何を調べるか | `namespace` で参照先を区別し、業務 `domain`、責務 `subject`、種別 `kind`、論理層 `layer` を組み合わせる。適用先は `target` で指定する。パス・シンボル検索時の `namespace` はファイルの所属先を指し、参照先は自身の名前空間を保つ |
 | 根拠、利用側、両方 | `direction` に `upstream`、`downstream`、`both` のいずれかを指定する。起点の絞り込み後は明示した関係をたどる |
 
 `entries` の `required` は必ず確認する制約、`candidate` は照合候補、`background` は背景、`historical` は過去の記録、`unknown` は未確定を表す。正本で版、適用条件、例外と決定権を確かめる。`limit` は1回に返す件数で、`next` があればそのオブジェクトを次の照会に使う。必須事項は分割してでも確認する。入力が変わったら最初から照会し直す。
@@ -48,7 +48,7 @@ For the acceptance item and its rationale, try this query.
 ```
 
 - Select roots with exact filters. `namespace` identifies the project. `domain` and `subject` identify a business area and responsibility. `kind` selects a record type such as `architecture_constraint`. `layer` uses explicit technical metadata. A C4 `component` can belong to different layers. Similar IDs never establish an edge.
-- For code, declare a project’s `bindings` against its listed inputs. Each entry associates a relative `path` and optional `symbol` with an exact `ref` as in [the web project](example/projects.json). Inspect the code to confirm the mapping. Use C4 structure only with `architecture-modeling` selected and a current model.
+- For file or symbol searches, qualify the locator with its project namespace. The returned reference retains its own namespace. For code, declare a project’s `bindings` against its listed inputs. Each entry associates a relative `path` and optional `symbol` with an exact `ref` as in [the web project](example/projects.json). Inspect the code to confirm the mapping. Use C4 structure only with `architecture-modeling` selected and a current model.
 - `understand`, `specification` and `design` default to upstream sources. `implementation`, `verification` and `review` also follow consumers. Narrow `relations` only when appropriate. Available edges are `upstream`, `constraint`, `context`, `related`, `supersedes`, `parent`, `child`, `relationship` and `spec`.
 - Choose `bulk` for a small dense scope, `selective` for sparse or uncertain work, or let `auto` choose. An operation alone lists starting points. Automatic bulk retrieval requires at most 12 entries within budget, at least half of the trace records in scope and no gaps, critical entries or unknowns. Selective pages default to 12 entries. Pass `next` as the entire query with the same options to retrieve remaining entries, including every required constraint. Reuse results only on the same snapshot. Start again after input changes.
 - Read the cited sources for scope, authority, exceptions and dates. Distinguish required constraints from candidates, background, historical material and unknowns. Inspect uncovered paths directly when results are partial, empty or unavailable. Hold only decisions that need unresolved evidence.
