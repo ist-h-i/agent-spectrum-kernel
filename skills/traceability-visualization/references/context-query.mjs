@@ -177,6 +177,8 @@ async function resolveEntries(data, scopes, notes, query, gaps) {
   const linked = new Set();
   for (const element of c4.entries) for (const ref of element.spec_refs ?? []) {
     const key = keyOf(ref);
+    const origin = element.path[0];
+    if (origin?.via === 'spec' && keyOf(origin.from) === key) continue;
     if (!linked.has(key)) visit(rows.get(key), element.ref);
     linked.add(key);
   }

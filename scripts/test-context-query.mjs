@@ -324,3 +324,19 @@ test('a supersession warning cannot override an inaccessible target on the rule 
     }
   }
 });
+
+test('a stale link cannot restore authority to an unconfirmed replacement', t => {
+  const {get,put} = fixture(t);
+  const basis = row('order__placement--adr','adr',{enforcement:'required'});
+  const update = row('order__updated--adr','adr',{enforcement:'required',
+    supersedes:[{...ref(basis),observed_revision:undefined}]});
+  for (const links of [{},{context_refs:[{...ref(basis),observed_revision:2}]},{constraint_refs:[ref(basis)]}]) {
+    put('records.json',[basis,{...update,...links}]);
+    const result = get({operation:'review',namespace:'web',target:'web'});
+    assert.ok(result.gaps.includes('unconfirmed_replacement'));
+    const changed = result.entries.find(e => e.ref.artifact_id === update.artifact_id);
+    assert.equal(changed.matrix.web,'unknown');
+    assert.equal(changed.classification,'unknown');
+    assert.deepEqual(required(result),[basis.artifact_id]);
+  }
+});

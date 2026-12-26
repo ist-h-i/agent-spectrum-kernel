@@ -211,3 +211,38 @@ test('a reverse context link cannot make itself mandatory via a C4 round trip', 
     assert.deepEqual(item.start,basis);
   }
 });
+
+test('a recorded premise stays background through a consumer and its C4 model', async t => {
+  const {root,model} = fixture(t);
+  const {createHash} = await import('node:crypto');
+  const {queryContext} = await import('../skills/traceability-visualization/references/context-query.mjs');
+  const put = (file, value) => {
+    const path = join(root,file);
+    writeFileSync(path, JSON.stringify(value));
+    return path;
+  };
+  put('model.json',model);
+  const basis = {namespace:'tickets',kind:'adr',artifact_id:'reservation__booking--adr',observed_revision:2};
+  const mid = {...basis,artifact_id:'reservation__seat--adr'};
+  const anchor = '[justified_by tickets/adr/reservation__booking--adr@2]';
+  const common = { status:'accepted', applies_to:['tickets'], revision:2, enforcement:'required' };
+  const source = put('records.json',[
+    {...common,kind:'adr',artifact_id:basis.artifact_id},
+    {...common,kind:'adr',artifact_id:mid.artifact_id,note:anchor,upstream_refs:[basis]},
+    {...common,kind:ref.kind,artifact_id:ref.artifact_id,item_id:ref.item_id,constraint_refs:[mid]},
+  ]);
+  const sha256 = createHash('sha256').update(readFileSync(source)).digest('hex');
+  const notes = put('notes.json',{contract:'ask.decision-annotations@0.2.0',annotations:[
+    {subject:mid,basis,standing:'recorded',via:'upstream',meaning:'justified_by',
+      source:{namespace:'tickets',path:'records.json',anchor,sha256}},
+  ]});
+  const q = put('request.json',{operation:'review',ref:basis});
+  for (const models of [[],['model.json']]) {
+    const profile = put('profile.json',{projects:[{namespace:'tickets',root:'.',models,records:['records.json']}]});
+    const result = await queryContext(profile,q,notes);
+    const middle = result.entries.find(e => e.ref.artifact_id === mid.artifact_id);
+    assert.equal(middle.effect,'premise');
+    assert.equal(middle.classification,'background');
+    assert.equal(result.entries.find(e => e.ref.kind === ref.kind).classification,'background');
+  }
+});

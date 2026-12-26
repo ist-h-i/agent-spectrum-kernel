@@ -58,11 +58,14 @@ export function paths(start, { neighbors, state }, gaps, classify, follow) {
   const queue = [{ row:start, path:[], direction:'reverse', background:false, uncertain:state(start) !== 'active' }];
   const expanded = new Set(), results = [];
   for (const step of queue) {
-    const { row, path, direction, background, uncertain } = step;
+    const { row, path, direction, uncertain } = step;
     // Carry a blocked interpretation only along this path. A second,
     // independently applicable route to the same item must still be expanded.
     step.effect = step.inherited ?? classify?.(step);
     const inherited = ['conflict','unknown','excluded'].includes(step.effect) ? step.effect : undefined;
+    // A premise or alternative can explain a choice without imposing it on
+    // further consumers. Keep separate traversals for independent hard paths.
+    const background = step.background || (!!follow && ['premise','alternative'].includes(step.effect));
     const tag = JSON.stringify([row.key, direction, background, uncertain, inherited]);
     results.push(step);
     if (expanded.has(tag)) continue;
