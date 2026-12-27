@@ -41,6 +41,50 @@ test("recognized legacy Claude commands migrate without claiming a same-name loc
   assert.deepEqual(normalizeClaudeManagedHooks(hooks).map(record => record.command).sort(), commands.slice(0, 3).sort());
 });
 
+for (const flag of ["--skip-hooks", "--skip-runtime"]) {
+  test(`Claude ${flag} removes original legacy commands without claiming previously unowned settings`, t => {
+    const { target, run } = installerFixture(t);
+    run("install-kernel.mjs", "--merge-agents");
+    const path = ".claude/settings.json";
+    const settings = resolve(target, path);
+    mkdirSync(dirname(settings), { recursive: true });
+    const local = { type: "command", command: "node tools/local.mjs" };
+    const legacy = { type: "command", command: "node ${CLAUDE_PROJECT_DIR}/scripts/ai-metrics-record.mjs --hook-event Stop --event-kind task_stop" };
+    const other = { PreToolUse: [], PostToolUse: [{ matcher: "Write", hooks: [] }] };
+    writeFileSync(settings, JSON.stringify({ localPreference: true, hooks: { ...other, Stop: [{ hooks: [legacy, local] }] } }));
+    run("install-claude-adapter.mjs", "--profile", "daily", flag);
+    const state = readJson(resolve(target, ".agent-spectrum-kernel/claude-install-state.json"));
+    assert.ok(state.selected_skills.includes("ask-japanese-writing"));
+    assert.equal(state.managed_partial_files[path], undefined);
+    assert.equal(state.actual_installed_inventory.some(asset => asset.path === path), false);
+    assert.deepEqual(readJson(settings), { localPreference: true, hooks: { ...other, Stop: [{ hooks: [local] }] } });
+  });
+}
+
+test("Claude runtime diagnostics distinguish local and managed recorder commands", t => {
+  const { target, run, attempt } = installerFixture(t);
+  run("install-kernel.mjs", "--merge-agents");
+  const local = resolve(target, "tools/scripts/ai-metrics-record.mjs");
+  mkdirSync(dirname(local), { recursive: true });
+  writeFileSync(local, "// local recorder\n");
+  const settings = resolve(target, ".claude/settings.json");
+  mkdirSync(dirname(settings), { recursive: true });
+  const configure = command => writeFileSync(settings, JSON.stringify({ hooks: { Stop: [{ hooks: [{ type: "command", command }] }] } }));
+  configure("node tools/scripts/ai-metrics-record.mjs --team-report");
+  run("install-claude-adapter.mjs", "--profile", "daily", "--skip-runtime");
+  const diagnostics = () => {
+    const doctor = JSON.parse(attempt("ask-doctor.mjs", "--runtime-probe", "--json").stdout);
+    const smoke = JSON.parse(attempt("adapter-runtime-smoke.mjs", "--adapter", "claude", "--dry-run", "--json").stdout);
+    return {
+      doctor: doctor.runtimeProbe.failures.some(message => message.includes("hook executable is missing")),
+      smoke: smoke.adapters[0].checks.some(entry => entry.id === "hook_executable" && entry.status === "fail"),
+    };
+  };
+  assert.deepEqual(diagnostics(), { doctor: false, smoke: false });
+  configure("node ${CLAUDE_PROJECT_DIR}/scripts/ai-metrics-record.mjs --hook-event Stop --event-kind task_stop");
+  assert.deepEqual(diagnostics(), { doctor: true, smoke: true });
+});
+
 test("Claude keeps similarly named project hooks across detach, reinstall and skipped surfaces", t => {
   const { target, run } = installerFixture(t);
   const claude = (...args) => run("install-claude-adapter.mjs", ...args);

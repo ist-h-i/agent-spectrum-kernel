@@ -16,7 +16,7 @@ import {
 } from "./ask-shared.mjs";
 import { DEFAULT_RUNTIME_EVENT_STORE, resolveObservabilityPath } from "./observability-paths.mjs";
 import { buildCodexProjectionPlan } from "./install-codex-adapter.mjs";
-import { buildClaudeProjectionPlan } from "./install-claude-adapter.mjs";
+import { buildClaudeProjectionPlan, isClaudeAdapterHookCommand } from "./install-claude-adapter.mjs";
 import { FIXED_ENTRY_NAMES } from "./fixed-entry-profile.mjs";
 import { skillAssets } from "./skill-assets.mjs";
 
@@ -828,7 +828,7 @@ function checkClaudeHookExecutables(target, probe) {
     return;
   }
   for (const command of collectHookCommands(settings.hooks ?? {})) {
-    if (command.includes("scripts/ai-metrics-record.mjs") && !existsSync(resolve(target, "scripts/ai-metrics-record.mjs"))) {
+    if (isClaudeAdapterHookCommand(command) && command.includes("scripts/ai-metrics-record.mjs") && !existsSync(resolve(target, "scripts/ai-metrics-record.mjs"))) {
       probe.failures.push("Claude adapter hook executable is missing: scripts/ai-metrics-record.mjs");
     }
     if (command.includes("${CLAUDE_PLUGIN_ROOT}") && !process.env.CLAUDE_PLUGIN_ROOT) {

@@ -749,9 +749,11 @@ function removeManagedHooks(args, writes) {
     }
   }
   removeLegacyHooksFile(args, writes);
-  if (args.prune) {
+  // Removing an old command from settings without a prior installation
+  // record does not establish ongoing ownership of the user's settings.
+  if (args.prune || !args.previousState?.managed_partial_files?.[".claude/settings.json"]) {
     delete args.managedPartialFiles[".claude/settings.json"];
-  } else if (!args.managedPartialFiles[".claude/settings.json"] && args.previousState?.managed_partial_files?.[".claude/settings.json"]) {
+  } else if (!args.managedPartialFiles[".claude/settings.json"]) {
     args.managedPartialFiles[".claude/settings.json"] = args.previousState.managed_partial_files[".claude/settings.json"];
   }
 }
@@ -801,12 +803,16 @@ function removeAdapterOwnedHooks(existingHooks) {
     }
     const nextGroups = [];
     for (const group of groups) {
-      const hooks = (Array.isArray(group.hooks) ? group.hooks : []).filter((hook) => !isAdapterOwnedHook(hook));
+      if (!Array.isArray(group.hooks) || !group.hooks.some(isAdapterOwnedHook)) {
+        nextGroups.push(group);
+        continue;
+      }
+      const hooks = group.hooks.filter((hook) => !isAdapterOwnedHook(hook));
       if (hooks.length > 0) {
         nextGroups.push({ ...group, hooks });
       }
     }
-    if (nextGroups.length > 0) {
+    if (nextGroups.length > 0 || groups.length === 0) {
       cleaned[eventName] = nextGroups;
     }
   }
@@ -814,8 +820,11 @@ function removeAdapterOwnedHooks(existingHooks) {
 }
 
 function isAdapterOwnedHook(hook) {
-  const command = typeof hook?.command === "string" ? hook.command : "";
-  return hook?.type === "command" && (command.trimEnd().endsWith("# " + HOOK_MARKER) || LEGACY_HOOK_COMMANDS.has(command));
+  return hook?.type === "command" && isClaudeAdapterHookCommand(hook.command);
+}
+
+export function isClaudeAdapterHookCommand(command) {
+  return typeof command === "string" && (command.trimEnd().endsWith("# " + HOOK_MARKER) || LEGACY_HOOK_COMMANDS.has(command));
 }
 
 function hookIdentity(eventName, group, hook) {

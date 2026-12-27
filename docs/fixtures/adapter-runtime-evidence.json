@@ -22,11 +22,11 @@
         "adapters/claude-code/project/.claude/hooks/hooks.json",
         "scripts/install-claude-adapter.mjs"
       ],
-      "subject_digest": "sha256:84faf6c3816cea970f40303cb7ea28124703b8e9d2000997d4620d6c8e7cb023",
+      "subject_digest": "sha256:75fee92f38098fd2cca94379dbf65bc61a483c4209308d731f13eaa354db3624",
       "scope": "profile_projection",
       "profile_id": "claude-code-local-observed-v1",
       "renderer_profile": "observability",
-      "profile_fingerprint": "sha256:18f1b751a0c704c7fc2cf52e1979d414503cb509f152d4d92c63f0b6ed4847d5"
+      "profile_fingerprint": "sha256:94ad11eda14264831a47185ca9ca27454f72668491d86b94af81b8de5fa21c54"
     },
     {
       "record_id": "codex-projection-manifest",
@@ -54,7 +54,7 @@
       "scope": "profile_projection",
       "profile_id": "codex-local-projection-v1",
       "renderer_profile": "implementation",
-      "profile_fingerprint": "sha256:c0e0034ff1635011d0185cffb9b15770d710a61b3ddaa23549c5394ecbf41a7d"
+      "profile_fingerprint": "sha256:9f7d659ad9c8d5fd5bf5a4baebe561b415379808da19b98fda5f05cc1d4d0496"
     },
     {
       "record_id": "claude-canonical-metrics-collector",
@@ -86,7 +86,7 @@
         "scripts/test-adapter-runtime-event.mjs",
         "scripts/test-claude-metrics-collector.mjs"
       ],
-      "subject_digest": "sha256:1952b4377e65ab4780c5b0aa363b33b8e23af87ed066668d5d8b3ea45b6d6c84",
+      "subject_digest": "sha256:c91fb691e946f403bbce98e417a813670f80c34b31f73e2d5d3ca49c3d36e125",
       "verification": {
         "verifier_path": "scripts/test-claude-metrics-collector.mjs",
         "fixture_id": "claude-canonical-metrics-collector",
