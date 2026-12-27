@@ -16,6 +16,12 @@ test('a guide runs repository checks, a mixed PR also tests each affected consum
   assert.deepEqual(jobs.filter(job => job.suite === 'platform').map(job => job.os).sort(), ['macos-15', 'ubuntu-24.04']);
 });
 
+test('a change to a shared implementation runs its direct test outside the usual group', () => {
+  const jobs = selectSuites(['scripts/review-rule-lifecycle.mjs']);
+  assert.ok(suites(jobs).has('package'));
+  assert.ok(jobs.length < selectSuites([]).length);
+});
+
 test('a test shared by the current scorer and the historical projection exercises both', () => {
   const jobs = selectSuites(['scripts/test-ask-benchmark-portfolio-score.mjs']);
   assert.ok(suites(jobs).has('evolution') && suites(jobs).has('core'));

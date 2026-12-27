@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 // Use a narrow plan only for known inputs. Each row names the consumers that
@@ -27,13 +27,23 @@ const rules = [
   [/^(?:benchmarks\/|scripts\/(?:ask-benchmark|prompt-v2-|prompt-successor-))/, ['fixtures', 'core', 'successor', 'instructions', 'package', ...primary]],
 ];
 const all = [...new Set(['contracts', ...rules.flatMap(([, suites]) => suites)])];
-// A direct test edit needs the jobs that actually run that file. Helpers,
-// indirect imports and unrecognised commands fall back to the complete plan.
+// Supplement the domain rules with direct consumers in other suites. Include
+// subprocess calls as well as imports, and follow test helpers that wrap them.
 const commands = all.map(suite => {
   const source = suite === 'package'
     ? JSON.parse(readFileSync(new URL('../../../package.json', import.meta.url))).scripts['test:package']
     : readFileSync(new URL(`./${suite}.sh`, import.meta.url), 'utf8');
-  return [suite, new Set(source.split(/\s+/))];
+  const entries = source.split(/\s+/).filter(word => /^(?:scripts\/)?[\w.-]+\.(?:mjs|py)$/.test(word));
+  const direct = new Set(entries.map(word => word.replace(/^scripts\//, '')));
+  const inputs = new Set(direct);
+  for (const name of inputs) {
+    if (!direct.has(name) && !name.startsWith('test-')) continue;
+    const file = new URL(`../../../scripts/${name}`, import.meta.url);
+    if (!existsSync(file)) continue;
+    const refs = readFileSync(file, 'utf8').matchAll(/["'](?:\.\/|scripts\/)?([\w.-]+\.mjs)["']/g);
+    for (const [, script] of refs) inputs.add(script);
+  }
+  return { suite, direct, inputs };
 });
 
 const matrix = suites => suites.flatMap(suite => {
@@ -45,11 +55,13 @@ export function selectSuites(paths) {
   if (!paths.length) return matrix(all);
   const selected = new Set(['contracts']);
   for (const path of paths) {
-    if (/^scripts\/test-[\w.-]+\.(?:mjs|py)$/.test(path)) {
-      const owners = commands.filter(([, files]) => files.has(path) || files.has(path.slice('scripts/'.length)));
-      if (!owners.length) return matrix(all);
-      for (const [suite] of owners) selected.add(suite);
-      continue;
+    const script = /^scripts\/([\w.-]+\.(?:mjs|py))$/.exec(path)?.[1];
+    if (script) {
+      for (const { suite, inputs } of commands) if (inputs.has(script)) selected.add(suite);
+      if (script.startsWith('test-')) {
+        if (!commands.some(({ direct }) => direct.has(script))) return matrix(all);
+        continue;
+      }
     }
     const matches = rules.filter(([pattern]) => pattern.test(path));
     if (!matches.length) return matrix(all);

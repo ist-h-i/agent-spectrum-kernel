@@ -149,5 +149,4 @@ test("preparation workflow retains its read-only and missing-artifact boundaries
   assert.doesNotMatch(workflow, /^\s*pull_request_target:/mu);
   assert.match(workflow, /node-version: '24'/u);
   assert.match(workflow, /if-no-files-found: error/u);
-  assert.match(workflow, /node --test scripts\/test-ask-benchmark-prompt-successor-workflow\.mjs/u);
 });

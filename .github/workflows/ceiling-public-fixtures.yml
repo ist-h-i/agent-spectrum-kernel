@@ -15,6 +15,7 @@ on:
       - 'scripts/*challenge*'
       - 'scripts/ask-benchmark-atomic-publication.mjs'
       - 'scripts/ask-benchmark-stable-file.mjs'
+      - 'scripts/build-npm-package.mjs'
       - 'scripts/content-addressed-store.mjs'
       - 'scripts/instruction-environment.mjs'
       - 'scripts/practical-*.mjs'
