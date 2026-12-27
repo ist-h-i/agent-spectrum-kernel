@@ -65,6 +65,8 @@ Kernel のみを計画する場合は `kernel-only` を指定します。`--prof
 node scripts/ask-setup.mjs plan --target /path/to/project --adapter kernel-only --json
 ```
 
+既存の選択を維持する更新では、現在のプロファイルを選び直すと対象のスキルが変わる場合に差分を表示します。候補の算出には、プロンプトやコマンドなどを無効にした既存の設定も反映します。`recommend --json` では `basis.profile_difference`、保存した計画では `recommendation.basis.profile_difference` に、選び直した場合に加わる `would_select` と外れる `would_deselect` が入ります。今回適用する選択は引き続き `application.selected_skills` です。プロファイルの差分からファイル削除やフックの変更まで推定しないでください。
+
 ## Recommendation の境界
 
 profile 名は Codex / Claude installer が現在公開している profile から取得します。未登録の profile を別 profile へ暗黙に読み替えません。特に `full` を fallback として選びません。

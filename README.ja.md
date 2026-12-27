@@ -21,6 +21,10 @@ npx --no-install ask init --workspace ../my-ask
 
 ここまでで、CLIとワークスペースの準備ができます。[導入計画を確認して適用](docs/npm-distribution-ja.md#プロジェクトに適用する)してから、対象のプロジェクトでAIとの会話を始めます。[初回の導入](docs/quickstart-ja.md)でCodexかClaude Codeを選ぶと `daily` が候補になります。更新時は構成と目的の指定を省くと、既存の選択を維持できます。
 
+## 画面や日本語の文面を作る
+
+「スマホからも使える申請画面を作って」「このメールを取引先向けに整えて」と依頼できます。画面では操作と結果を区別し、文面では相手の立場や期限、確定したことと予定の違いを保ちます。スキル名の指定は不要です。[このソースから導入する場合の構成と確認方法](docs/npm-distribution-ja.md#画面と日本語の表現)を参照してください。公開済みの 2.0.0 には今回の追加分が含まれていません。
+
 ## 必要なときに、調べ方や範囲を指定する
 
 「このADRを変更すると、画面とAPIのどの制約・テストに影響するか一覧にして」と依頼できます。「この設計は仕様で必須なのか、チームの判断で変更できるのか」と尋ねると、[設計の根拠と変更案ごとの影響](skills/traceability-visualization/references/decision-guide.md)を確認できます。[横断レポートの使い方](skills/traceability-visualization/references/guide.md)では、同じIDを持つ2つの制約と、単体テストだけでは確認できない連携を例にしています。新規に `daily` を導入すると、この機能を提供する `traceability-visualization` が含まれます。

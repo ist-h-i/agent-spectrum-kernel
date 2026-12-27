@@ -37,6 +37,9 @@ test('actual npm archive: linked CLI, Gitless persistent workspace and adoption'
     assert.ok(published.includes('LICENSE'));assert.ok(published.includes('dist/LICENSE'));
     assert.ok(published.includes('dist/docs/npm-distribution.md'));assert.ok(published.includes('dist/docs/npm-distribution-ja.md'));
     for (const asset of ['docs/engineering-experiments-ja.md', 'scripts/semantic-id.mjs', 'scripts/practical-ablation.mjs', 'skills/review-code-health/references/prevention.md',
+      'adapters/claude-code/project/.claude/rules/ask-reader-output.md',
+      'skills/ask-japanese-writing/references/check.mjs', 'skills/ask-japanese-writing/references/ui-and-notifications.md',
+      'skills/ask-ui-build/references/rendered-checks.md', 'skills/ask-ui-review/references/review-questions.md',
       'skills/grill-design/references/prototype.mjs', 'skills/doubt-driven-development/references/measure.mjs',
       'skills/test-first-verification/references/state-space.mjs', 'skills/test-first-verification/references/runtime-check.mjs',
       'skills/test-first-verification/references/last-seat/acceptance.json', 'schemas/architecture-model.schema.json', 'skills/architecture-modeling/references/architecture-model.mjs',
@@ -104,6 +107,14 @@ test('actual npm archive: linked CLI, Gitless persistent workspace and adoption'
     assert.equal(existsSync(join(target,'.agent-spectrum-kernel')),false);
     const applied=JSON.parse(okay(invoke(['setup','apply','--target',target,'--plan',plan,'--json'])));
     assert.equal(applied.status,'applied');
+    const {selected_skills}=JSON.parse(readFileSync(join(target,'.agent-spectrum-kernel','codex-install-state.json'),'utf8'));
+    for(const skill of ['ui-ux-design','ask-ui-build','ask-ui-review','ask-japanese-writing']){
+      assert.ok(selected_skills.includes(skill),skill);
+      assert.ok(existsSync(join(target,'.agents','skills',skill,'SKILL.md')),skill);
+    }
+    const check=join(target,'.agents','skills','ask-japanese-writing','references','check.mjs');
+    const lint=JSON.parse(okay(run(process.execPath,[check,'--kind','ui','-'],{cwd:target,env,input:'送信'})));
+    assert.deepEqual(lint.warnings,[]);
     assert.equal(managedSetupIdentities(target)[0].source_revision,created.source_revision);
     const source=join(workspace,'source');
     const audit=JSON.parse(okay(run(process.execPath,[linked,'--workspace',workspace,'findings','audit',

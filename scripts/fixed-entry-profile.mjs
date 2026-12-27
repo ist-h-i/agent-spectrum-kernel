@@ -37,6 +37,9 @@ const COMMON_CANONICAL_SOURCES = Object.freeze([
   "skills/scope-control/SKILL.md",
   "skills/test-first-verification/SKILL.md",
   "skills/ui-ux-design/SKILL.md",
+  "skills/ask-ui-build/SKILL.md",
+  "skills/ask-ui-review/SKILL.md",
+  "skills/ask-japanese-writing/SKILL.md",
 ]);
 
 function readJson(path) {
@@ -182,7 +185,8 @@ export function renderFixedEntryDirectTriggers(triggers) {
   const after = triggers.filter(trigger => trigger.action === "after_independent_work");
   return [
     before.length && `Conditional (each missing=>\`capability_missing\`): ${before.map(link).join("; ")}.`,
-    "For interactive UI impact only, use `ui-ux-design` if available for affected states (draft loss, retry, focus). Skip for interaction-neutral copy-only or machine output. Preserve required gates.",
+    "For interactive UI impact only, use `ui-ux-design` if available for affected states (draft loss, retry, focus). Read selected `ask-ui-build` for authorized implementation and `ask-ui-review` for rendered review. Skip these UI steps for interaction-neutral copy-only or machine output. Preserve required gates.",
+    "Independently read selected `ask-japanese-writing` for reader-facing Japanese, including labels, errors and localized JSON values regardless of request language. Leave literal copies and machine fields intact.",
     after.length && `After independent work, only for explicit durable reuse: ${after.map(trigger => `${trigger.signal} ${link(trigger)}`).join("; ")}. Local regression alone needs no write. Missing destination stops only saving (\`capability_missing\`). Report completed checks separately. Preserve explicit prerequisites.`,
     !after.length && "For explicit reuse, hand off a domain rule to `domain-rule-ledger`, an implementation pattern to `engineering-pattern-ledger`, or a verification rule to `verification-pattern-ledger`. Preserve entry limits. A missing destination blocks only saving.",
     "For reusable review findings needing classification, consider `review-finding-compiler` if selected. A local fix alone grants no write to a ledger.",

@@ -24,6 +24,8 @@ Implement the required behavior without scope drift, speculative architecture, o
 
 ## Process
 
+For user interfaces use the active adapter's selected `ui-ux-design` decisions, `ask-ui-build` implementation checks and `ask-ui-review` rendered inspection. For reader-facing Japanese, even in localized data, read `ask-japanese-writing` when selected. Keep these supplements within the requested scope.
+
 Check that the proposed edit is authorized for the current target. Carry the reproduction and applicable proof by reference. If a local repair changes a public promise, pause the affected edit, revisit that decision and update proof before proceeding. Preserve independent checks.
 
 1. Read `docs/lifecycle-artifact-contract.md` and start the Implementation Contract before editing. When the implementation will feed a completion, merge, or release claim, use `docs/lifecycle-traceability-contract.md` to retain current upstream revisions and assign stable change refs; trivial/localized changes remain exempt.

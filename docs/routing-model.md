@@ -2,6 +2,8 @@
 
 Start with the [outcome you need](workflow-examples.md#choose-a-task). A local copy edit with no behavioral impact stays in the Kernel. For a resolved explicit request, combine available methods in dependency order within the stated limits. Fixed commands enter their primary contract directly. These shortcuts retain all required risk, review, verification and approval conditions.
 
+For wording, choose by the intended output. A Japanese button label can need a reader check without a redesign. A verbatim copy requires no rewriting. For UI work select only the requested phases, including an actual rendered check when making a visual claim. See the [skill matrix](skill-matrix.md) and [ordinary request examples](npm-distribution.md#interfaces-and-japanese-writing). These supplements also apply inside fixed entries without restarting the router.
+
 ## When to refine a route
 
 Select the outcome first. Resolve only uncertainty that would change the next decision. Keep the scope, revision, relevant evidence and outstanding decision with the work. Reuse the existing artifact or conversation. Resume at the first affected step.

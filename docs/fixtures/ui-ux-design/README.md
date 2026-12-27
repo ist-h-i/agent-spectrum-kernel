@@ -34,3 +34,7 @@ selection remaining focused when a save finishes.
 The adapter integration suite (`node --test scripts/test-ui-ux-adapter-assets.mjs`)
 checks ordinary profiles and actual reference-file install, update, local-edit
 conflict, stale retention, prune and rollback for both adapters.
+
+Use the [reader and interface cases](reader-checks.md) to check ordinary
+requests in an installed project. Keep local fixture behavior, model output
+and observed reader comprehension separate.

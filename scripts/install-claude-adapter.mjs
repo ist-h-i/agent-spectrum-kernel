@@ -4,7 +4,9 @@ import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as lifecycle from "./installer-lifecycle.mjs";
 import { readReviewSignalGateMap } from "./ask-shared.mjs";
-import { skillAssets } from "./skill-assets.mjs";
+// Historical Full loads this module with a sealed inventory that predates reader skills.
+// Resolve the ownership check only when installing the current Claude adapter.
+import * as skillInventory from "./skill-assets.mjs";
 import { personalPromptTargetActive, withPersonalPromptTargetLock } from './ask-personal-prompt-target-lock.mjs';
 import { ADAPTER_RENDERER_METADATA, CLAUDE_RUNTIME_FILES } from "./adapter-runtime-inventory.mjs";
 import { renderClaudeFixedEntryProfile, measureClaudeFixedEntryProfiles } from "./claude-fixed-entry-profile.mjs";
@@ -18,14 +20,38 @@ const CORE_OWNED_IMMUTABLE_ASSETS = lifecycle.CORE_OWNED_IMMUTABLE_ASSETS;
 const CORE_PRESERVE_PATHS = [CANONICAL_REGISTRY_PATH, ...CORE_OWNED_IMMUTABLE_ASSETS];
 const DEFAULT_PROFILE = "full";
 const HOOK_MARKER = "agent-spectrum-kernel:claude-adapter-hook";
+// Only these project adapter commands predate the ownership marker.
+// A script basename alone can also belong to a local tool or a plugin.
+const LEGACY_RECORDER = "node ${CLAUDE_PROJECT_DIR}/scripts/ai-metrics-record.mjs --hook-event ";
+const LEGACY_HOOK_COMMANDS = new Set([
+  "PostToolUse --event-kind file_change",
+  "PostToolUse --event-kind verification_attempt",
+  "Stop --event-kind task_stop",
+].flatMap(event => {
+  const command = LEGACY_RECORDER + event;
+  const sidecar = event.startsWith("Stop ") ? " --sidecar ${CLAUDE_PROJECT_DIR}/.claude/metrics/current-task.json" : "";
+  const nonBlocking = command + sidecar + " --non-blocking";
+  return [command, nonBlocking, nonBlocking + " >/dev/null 2>&1 || true"];
+}));
 const SKILL_NAME_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
 const PLANE_ORDER = ["execution", "knowledge", "control"];
+const READER_RULE = ".claude/rules/ask-reader-output.md";
+const READER_SOURCE = `adapters/claude-code/project/${READER_RULE}`;
+
+function includesReaderRule({ selectedSkills }) {
+  // The original design skill alone does not opt a retained selection into the new rule.
+  return selectedSkills.some(skill => skill !== "ui-ux-design" && skillInventory.isReaderSkill(skill));
+}
+
 const DEFAULT_SKILLS = [
   "adr-review",
   "angular-implementation-architecture",
   "application-boundary-architecture",
   "architecture-decision-memory",
   "architecture-modeling",
+  "ask-japanese-writing",
+  "ask-ui-build",
+  "ask-ui-review",
   "code-visualization",
   "controlled-implementation",
   "documentation-knowledge-compiler",
@@ -178,6 +204,9 @@ const CLAUDE_PROFILES = {
     skills: [
       "code-visualization",
       "ui-ux-design",
+      "ask-ui-build",
+      "ask-ui-review",
+      "ask-japanese-writing",
       "operating-mode-router",
       "skill-router",
       "requirement-grill",
@@ -194,6 +223,9 @@ const CLAUDE_PROFILES = {
   investigation: {
     skills: [
       "ui-ux-design",
+      "ask-ui-build",
+      "ask-ui-review",
+      "ask-japanese-writing",
       "operating-mode-router",
       "skill-router",
       "doubt-driven-development",
@@ -209,6 +241,9 @@ const CLAUDE_PROFILES = {
     skills: [
       "code-visualization",
       "ui-ux-design",
+      "ask-ui-build",
+      "ask-ui-review",
+      "ask-japanese-writing",
       "review-router",
       "review-automated-gate",
       "review-ai-quality",
@@ -495,6 +530,7 @@ function copyFilePlanned(source, destination, args, writes, record = { kind: "cl
     relativePath,
     content,
     reason: record.kind,
+    requireOwnership: skillInventory.isReaderSkill(record.skill) || record.config === READER_SOURCE,
     previousState: args.previousState,
     force: args.force,
     rollback: args.rollback,
@@ -621,6 +657,10 @@ function deleteFilePlanned(destination, args, writes) {
 }
 
 function installSkills(args, writes) {
+  if (includesReaderRule(args)) {
+    copyFilePlanned(resolve(REPO_ROOT, READER_SOURCE), resolve(args.target, READER_RULE), args, writes,
+      { kind: "claude_config", config: READER_SOURCE });
+  }
   for (const { skill, relativePath, sourcePath } of args.skillFiles) {
     const source = resolve(REPO_ROOT, sourcePath);
     const destination = resolve(args.target, ".claude", "skills", skill, relativePath);
@@ -711,9 +751,11 @@ function removeManagedHooks(args, writes) {
     }
   }
   removeLegacyHooksFile(args, writes);
-  if (args.prune) {
+  // Removing an old command from settings without a prior installation
+  // record does not establish ongoing ownership of the user's settings.
+  if (args.prune || !args.previousState?.managed_partial_files?.[".claude/settings.json"]) {
     delete args.managedPartialFiles[".claude/settings.json"];
-  } else if (!args.managedPartialFiles[".claude/settings.json"] && args.previousState?.managed_partial_files?.[".claude/settings.json"]) {
+  } else if (!args.managedPartialFiles[".claude/settings.json"]) {
     args.managedPartialFiles[".claude/settings.json"] = args.previousState.managed_partial_files[".claude/settings.json"];
   }
 }
@@ -741,11 +783,12 @@ function removeLegacyHooksFile(args, writes) {
   } catch {
     return;
   }
-  const hooks = hookConfig.hooks ?? {};
+  const hooks = hookConfig?.hooks;
+  if (!hooks || Object.keys(hookConfig).length !== 1 || !Object.keys(hooks).length) return;
   const hasOnlyAdapterHooks = Object.values(hooks).every((groups) =>
-    Array.isArray(groups) &&
+    Array.isArray(groups) && groups.length > 0 &&
     groups.every((group) =>
-      (group.hooks ?? []).every((hook) => isAdapterOwnedHook(hook)),
+      Array.isArray(group?.hooks) && group.hooks.length > 0 && group.hooks.every(isAdapterOwnedHook),
     ),
   );
   if (hasOnlyAdapterHooks) {
@@ -762,12 +805,16 @@ function removeAdapterOwnedHooks(existingHooks) {
     }
     const nextGroups = [];
     for (const group of groups) {
-      const hooks = (Array.isArray(group.hooks) ? group.hooks : []).filter((hook) => !isAdapterOwnedHook(hook));
+      if (!Array.isArray(group.hooks) || !group.hooks.some(isAdapterOwnedHook)) {
+        nextGroups.push(group);
+        continue;
+      }
+      const hooks = group.hooks.filter((hook) => !isAdapterOwnedHook(hook));
       if (hooks.length > 0) {
         nextGroups.push({ ...group, hooks });
       }
     }
-    if (nextGroups.length > 0) {
+    if (nextGroups.length > 0 || groups.length === 0) {
       cleaned[eventName] = nextGroups;
     }
   }
@@ -775,8 +822,11 @@ function removeAdapterOwnedHooks(existingHooks) {
 }
 
 function isAdapterOwnedHook(hook) {
-  const command = typeof hook?.command === "string" ? hook.command : "";
-  return command.includes(HOOK_MARKER) || command.includes("ai-metrics-record.mjs") || command.includes("ai-skills-metrics-record");
+  return hook?.type === "command" && isClaudeAdapterHookCommand(hook.command);
+}
+
+export function isClaudeAdapterHookCommand(command) {
+  return typeof command === "string" && (command.trimEnd().endsWith("# " + HOOK_MARKER) || LEGACY_HOOK_COMMANDS.has(command));
 }
 
 function hookIdentity(eventName, group, hook) {
@@ -978,7 +1028,7 @@ function resolveSelection(args) {
   const initialProjectStateAssets = [...new Set(selectedCommands.flatMap((command) => COMMAND_METADATA[command].initialProjectStateAssets ?? []))].sort();
   const runtimeDirectories = [...new Set(selectedCommands.flatMap((command) => COMMAND_METADATA[command].runtimeDirectories ?? []))].sort();
   args.selectedSkills = selectedSkills;
-  args.skillFiles = skillAssets(REPO_ROOT, selectedSkills);
+  args.skillFiles = skillInventory.skillAssets(REPO_ROOT, selectedSkills);
   args.manifest = manifest;
   args.selectedCommands = selectedCommands;
   args.requiredAssets = requiredAssets;
@@ -1008,6 +1058,7 @@ function claudeRendererInputsForSelection(args, { skipHooks, skipRuntime }) {
   const adapterOwned = [
     { path: "scripts/install-claude-adapter.mjs", role: "renderer" },
     { path: "scripts/skill-assets.mjs", role: "inventory" },
+    ...(includesReaderRule(args) ? [{ path: READER_SOURCE, role: "config_source" }] : []),
     ...(fixedCommands.length > 0 ? [{ path: "scripts/fixed-entry-profile.mjs", role: "renderer" }] : []),
     ...(fixedCommands.length > 0 ? [{ path: "scripts/claude-fixed-entry-profile.mjs", role: "renderer" }] : []),
     { path: "scripts/installer-lifecycle.mjs", role: "runtime_source" },
@@ -1026,6 +1077,7 @@ function claudeRendererInputsForSelection(args, { skipHooks, skipRuntime }) {
 function claudeProjectedManagedAssets(args, { skipHooks, skipRuntime }) {
   const inventorySourceRef = "scripts/install-claude-adapter.mjs";
   const assets = [
+    ...(includesReaderRule(args) ? [{ path: READER_RULE, asset_kind: "configuration", ownership_mode: "full_file", inventory_source_ref: inventorySourceRef }] : []),
     ...args.skillFiles.map(({ skill, relativePath }) => ({ path: `.claude/skills/${skill}/${relativePath}`, asset_kind: "skills", ownership_mode: "full_file", inventory_source_ref: inventorySourceRef })),
     ...args.selectedCommands.map((command) => ({ path: `.claude/commands/${command}`, asset_kind: "commands", ownership_mode: "full_file", inventory_source_ref: inventorySourceRef })),
     ...(!skipHooks && !skipRuntime ? [{ path: ".claude/settings.json", asset_kind: "hooks", ownership_mode: "partial_file", inventory_source_ref: inventorySourceRef }] : []),
@@ -1055,6 +1107,7 @@ export function setupProjection(profileName, state, retainCurrent = false) {
 }
 
 export function buildClaudeProjectionPlan({ profileName, skills = null, skipHooks = false, skipRuntime = false, skipCommands = false, previousState = null, prune = false } = {}) {
+  previousState = lifecycle.owningInstallation(previousState);
   const args = { profile: profileName, skills, skipCommands };
   resolveSelection(args);
   const planShapingOptions = { skills: skills ? [...new Set(skills)].sort() : null, skip_hooks: skipHooks, skip_runtime: skipRuntime, ...(skipCommands ? { skip_commands: true } : {}) };
@@ -1363,6 +1416,10 @@ function runMain(args) {
   }
   if (args.detach) {
     const state = readJson(resolve(args.target, STATE_PATH));
+    if (state?.install_status === "detached") {
+      console.log(`Claude adapter already detached: ${args.target}`);
+      return;
+    }
     const hookArgs = {
       ...args,
       previousState: state,
@@ -1385,7 +1442,7 @@ function runMain(args) {
   }
 
   const manifest = readManifest();
-  args.previousState = readPreviousState(args.target);
+  args.previousState = lifecycle.owningInstallation(readPreviousState(args.target));
   lifecycle.retainAdapterSelection(args, args.previousState, CLAUDE_PROFILES, manifest);
   args.operations = [];
   args.managedFiles = {};

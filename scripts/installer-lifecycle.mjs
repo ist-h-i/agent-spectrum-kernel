@@ -292,6 +292,12 @@ export function stripRollbackState(state) {
   return rest;
 }
 
+// A detached record is historical. A matching file created afterwards belongs
+// to the project, including when a different profile would have kept it stale.
+export function owningInstallation(state) {
+  return state?.install_status === "detached" ? null : state;
+}
+
 export function buildLifecycleState({
   manifest,
   repoRoot,
@@ -461,7 +467,7 @@ export function captureRollbackBlock(rollback, target, relativePath, blockKey) {
     : { path: relativePath, content: null, sha256: null };
 }
 
-export function assertManagedWriteSafe({ target, relativePath, content, previousState, force = false, allowUnmanaged = false }) {
+export function assertManagedWriteSafe({ target, relativePath, content, previousState, force = false, allowUnmanaged = false, requireOwnership = false }) {
   const destination = resolve(target, relativePath);
   if (!existsSync(destination)) {
     return;
@@ -469,10 +475,14 @@ export function assertManagedWriteSafe({ target, relativePath, content, previous
   const current = readText(destination);
   const currentHash = hashText(current);
   const newHash = hashText(content);
+  const record = previousManagedRecord(owningInstallation(previousState), relativePath);
   if (currentHash === newHash) {
+    // Recording an unchanged file as managed also grants permission to delete it.
+    if (requireOwnership && !record && !allowUnmanaged && !force) {
+      throw new Error(`unmanaged target file matches the incoming content: ${relativePath}. Refusing to take ownership because detach would remove it.`);
+    }
     return;
   }
-  const record = previousManagedRecord(previousState, relativePath);
   if (!record) {
     if (!allowUnmanaged && !force) {
       throw new Error(`unmanaged target file would be overwritten: ${relativePath}. Use --force to overwrite.`);
@@ -532,8 +542,8 @@ export function assertManagedBlockSafe({ target, relativePath, blockKey, previou
   }
 }
 
-export function planWriteManaged(operations, { target, relativePath, content, reason, previousState, force = false, rollback, allowUnmanaged = false }) {
-  assertManagedWriteSafe({ target, relativePath, content, previousState, force, allowUnmanaged });
+export function planWriteManaged(operations, { target, relativePath, content, reason, previousState, force = false, rollback, allowUnmanaged = false, requireOwnership = false }) {
+  assertManagedWriteSafe({ target, relativePath, content, previousState, force, allowUnmanaged, requireOwnership });
   if (rollback) {
     captureRollbackFile(rollback, target, relativePath);
   }
@@ -738,6 +748,7 @@ export function detachLifecycleState({ target, statePath, dryRun = false, force 
   if (!state) {
     throw new Error(`install state is missing: ${statePath}`);
   }
+  if (!owningInstallation(state)) return [];
   const preserveSet = new Set(preserve);
   const operations = [];
   for (const relativePath of Object.keys(state.managed_files ?? {}).sort()) {

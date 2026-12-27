@@ -239,9 +239,11 @@ test('an implicit refresh preserves pre-model selections, explicit pack expansio
 test('requesting an expanded profile preserves disabled runtime surfaces and setup replays an implicit refresh', async (t) => {
   const { createAdoptionPlan, verifySavedPlan } = await import('./ask-setup.mjs');
   const { applyAdoptionPlan } = await import('./ask-setup-apply.mjs');
+  const { validateJsonSchema } = await import('./json-schema-validation.mjs');
   const root = resolve(import.meta.dirname, '..');
   const manifest = JSON.parse(readFileSync(resolve(root, 'manifest.json'), 'utf8'));
-  const old = manifest.projection_packs.daily_delivery.skills.filter(skill => !understandingSkills.includes(skill)).sort();
+  const additions = [...understandingSkills, 'ask-japanese-writing', 'ask-ui-build', 'ask-ui-review'].sort();
+  const old = manifest.projection_packs.daily_delivery.skills.filter(skill => !additions.includes(skill)).sort();
   for (const [name, adapter, suppressed] of [
     ['claude', 'claude-code', ['--skip-runtime']],
     ['codex', 'codex', ['--skip-prompts', '--skip-command']],
@@ -272,6 +274,14 @@ test('requesting an expanded profile preserves disabled runtime surfaces and set
     verifySettings();
     const refresh = await createAdoptionPlan({ target, adapter });
     assert.deepEqual(refresh.application.selected_skills, old);
+    assert.deepEqual(refresh.recommendation.basis.profile_difference, {
+      would_select: additions, would_deselect: [],
+    });
+    const schemaPath = resolve(root, 'schemas/adoption-plan.schema.json');
+    assert.deepEqual(validateJsonSchema(refresh, { schemaPath }), []);
+    const invalid = structuredClone(refresh);
+    invalid.recommendation.basis.profile_difference.apply = true;
+    assert.ok(validateJsonSchema(invalid, { schemaPath }).length);
     assert.ok(!refresh.operations.some(op => op.path === 'CUSTOM_INSTRUCTIONS.md' && op.action === 'create'));
     assert.equal((await verifySavedPlan(refresh, { target })).valid, true);
     const applied = await applyAdoptionPlan(refresh, { target, authorized: true });
@@ -281,6 +291,7 @@ test('requesting an expanded profile preserves disabled runtime surfaces and set
     assert.deepEqual(coreState().selected_skills, coreSkills);
     assert.throws(() => readFileSync(resolve(target, 'CUSTOM_INSTRUCTIONS.md')), /ENOENT/);
     const expanded = await createAdoptionPlan({ target, adapter, profile: 'daily' });
+    assert.equal(expanded.recommendation.basis.profile_difference, undefined);
     assert.deepEqual(expanded.application.selected_skills, [...manifest.projection_packs.daily_delivery.skills].sort());
     assert.ok(!expanded.operations.some(op => op.path === '.claude/settings.json' || op.path.startsWith('.agents/prompts/')));
     const result = await applyAdoptionPlan(expanded, { target, authorized: true });
