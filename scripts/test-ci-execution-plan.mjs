@@ -29,6 +29,11 @@ test('a test shared by the current scorer and the historical projection exercise
   assert.ok(suites(jobs).has('evolution') && suites(jobs).has('core'));
 });
 
+test('an independent workflow test does not request the full matrix', () => {
+  const jobs = selectSuites(['scripts/test-ask-benchmark-prompt-successor-workflow.mjs']);
+  assert.deepEqual(suites(jobs), new Set(['contracts']));
+});
+
 test('Git selects both sides of a move from the tested merge, even after base advances', t => {
   const cwd = mkdtempSync(join(tmpdir(), 'ask-ci-'));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));

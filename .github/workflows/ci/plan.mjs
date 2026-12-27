@@ -52,6 +52,12 @@ const commands = all.map(suite => {
   return { suite, direct, inputs, assets };
 });
 
+// These workflows have their own PR triggers. Only count tests named on
+// execution lines, never helpers that appear solely in a path filter.
+const standalone = new Set(['ceiling-public-fixtures', 'issue291-measured', 'validate-calibration-input-package']
+  .flatMap(workflow => readFileSync(new URL(`../${workflow}.yml`, import.meta.url), 'utf8')
+    .split('\n').filter(line => line.includes('node --test ')).flatMap(line => line.trim().split(/\s+/))));
+
 const matrix = suites => suites.flatMap(suite => {
   const os = ['platform', 'core'].includes(suite) ? ['ubuntu-24.04', 'macos-15'] : ['ubuntu-24.04'];
   return os.map(os => ({ suite, os }));
@@ -66,7 +72,7 @@ export function selectSuites(paths) {
       if (inputs.has(script) || assets.has(path)) selected.add(suite);
     }
     if (script?.startsWith('test-')) {
-      if (!commands.some(({ direct }) => direct.has(script))) return matrix(all);
+      if (!standalone.has(path) && !commands.some(({ direct }) => direct.has(script))) return matrix(all);
       continue;
     }
     const matches = rules.filter(([pattern]) => pattern.test(path));

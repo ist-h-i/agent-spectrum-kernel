@@ -10,7 +10,8 @@ supersedes the previous validation run.
 
 The [suite scripts](../.github/workflows/ci/) are the command list. A test file
 listed directly by a suite or by `npm run test:package` selects its owners.
-An unlisted test helper takes the full path. The planner also includes suites
+A test run by a separate workflow stays there. An unlisted helper takes the
+full path. The planner also includes suites
 that name a changed script in their commands, tests or test helpers, including
 literal imports and subprocess calls. Direct references to documents and test
 data in suite entry points also select their owners. Domain rules cover known
@@ -41,8 +42,9 @@ once on Linux with v8. The v7 selection and one-task lifecycle remain covered.
 The verification measurement artifact comes from the tested CLI invocation.
 Public challenge, measured-successor preparation and calibration input workflows
 keep separate path triggers and runtime requirements. Within the measured
-successor workflow, changes to execution, scoring or their inputs run both
-native integrations, including the ordered 28-case collection. Editing only
+successor workflow, changes to the runner, evaluator, admission, score,
+result set or the listed inputs run both native integrations, including the
+ordered 28-case collection. Editing only
 the packaging, documentation or an independent unit test runs the preparation
 checks without repeating that collection. No check runs a real model.
 

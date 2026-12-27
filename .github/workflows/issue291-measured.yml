@@ -7,6 +7,11 @@ on:
       - 'scripts/test-successor-process-state.mjs'
       - 'scripts/ask-benchmark-execution.mjs'
       - 'scripts/ask-benchmark-normalized-results.mjs'
+      - 'scripts/ask-benchmark-evaluator-boundary.mjs'
+      - 'scripts/ask-benchmark-admission-decision.mjs'
+      - 'scripts/ask-benchmark-portfolio-score.mjs'
+      - 'scripts/ask-benchmark-portfolio-result-set.mjs'
+      - 'scripts/content-addressed-store.mjs'
       - 'scripts/test-fixtures/prompt-successor-fake-codex.c'
       - 'benchmarks/prompt-successor-execution.config.json'
       - 'benchmarks/schemas/portfolio-attempt-result.schema.json'
@@ -91,7 +96,7 @@ jobs:
           # Packaging, documentation and independent unit tests do not change
           # the native runner. Run both integrations on changed or uncertain inputs.
           if git diff --quiet --no-renames "$PR_BASE_SHA" HEAD -- \
-            'scripts/ask-benchmark-*' 'benchmarks/' 'scripts/test-fixtures/' \
+            'scripts/ask-benchmark-*' 'scripts/content-addressed-store.mjs' 'benchmarks/' 'scripts/test-fixtures/' \
             'scripts/test-successor-process-state.mjs' 'scripts/test-prompt-successor-*.mjs' \
             'scripts/test-ask-benchmark-prompt-successor-execution.mjs' \
             'scripts/test-ask-benchmark-prompt-successor-scoring.mjs'; then
