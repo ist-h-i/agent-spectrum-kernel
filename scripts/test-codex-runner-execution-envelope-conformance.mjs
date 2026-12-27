@@ -931,7 +931,6 @@ Layer summary:
       assert.equal(existsSync(resolve(target, outputRelative)), true, `${fixture.label} output publication`);
       if (fixture.label.startsWith("approve with comments")) {
         assert.equal(report.execution_envelope_record?.envelope?.review_decision, "approve_with_comments", "accepted approve_with_comments must remain exact in the published Envelope");
-        assert.notEqual(report.execution_envelope_record?.envelope?.review_decision, "approve", "approve_with_comments must not degrade to plain approve");
       }
     } else {
       assert.notEqual(result.status, 0, `${fixture.label} must fail closed`);

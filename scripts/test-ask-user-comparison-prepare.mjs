@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { devNull, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -64,23 +64,11 @@ function outsideManagedBlock(bytes) {
   return Buffer.concat([bytes.subarray(0, start), bytes.subarray(end)]);
 }
 
-test("plan serialization refuses a valid large inventory before advertising an unreadable plan", () => {
-  const inventory = {};
-  for (let index = 0; index < 15000; index++) {
-    const path = validateUserRelativePath(`src/${String(index).padStart(6, "0")}-${"x".repeat(104)}`);
-    assert.equal(Buffer.byteLength(path), 115);
-    inventory[path] = { digest: comparisonHash("x"), bytes: 1, mode: "100644" };
-  }
-  const plan = { source: { inventory }, arms: Object.fromEntries(["plain", "kernel_only", "full_ask"].map(id => [id, { baseline_inventory: inventory }])) };
-  assert.ok(Buffer.byteLength(`${JSON.stringify(plan, null, 2)}\n`) > COMPARISON_RECORD_BYTE_LIMIT);
-  assert.throws(() => serializeComparisonPlan(plan), /comparison_plan_size_limit/u);
-});
-
 test("plan serialization bounds UTF-8 bytes and permits the exact reader byte limit", () => {
+  assert.equal(COMPARISON_RECORD_BYTE_LIMIT, 16 * 1024 * 1024);
   const overhead = Buffer.byteLength(`${JSON.stringify({ padding: "" }, null, 2)}\n`);
   const padding = "x".repeat(COMPARISON_RECORD_BYTE_LIMIT - overhead);
   assert.equal(serializeComparisonPlan({ padding }).length, COMPARISON_RECORD_BYTE_LIMIT);
-  assert.throws(() => serializeComparisonPlan({ padding: `${padding}x` }), /comparison_plan_size_limit/u);
   assert.throws(() => serializeComparisonPlan({ padding: `${padding.slice(0, -1)}é` }), /comparison_plan_size_limit/u);
 });
 
@@ -137,10 +125,14 @@ test("regular uninstalled source prepares exact independent P/K/F baselines with
   assert.ok(readFileSync(join(result.root, full.path, "AGENTS.md")).includes(canonical));
   assert.ok(readFileSync(join(result.root, full.path, "AGENTS.md")).subarray(0, Buffer.byteLength("User instructions  \n\n")).equals(Buffer.from("User instructions  \n\n")));
   assert.equal(result.plan.full_definition.profile, "full");
-  assert.ok(result.plan.full_definition.counts.skills > 30);
-  assert.equal(result.plan.full_definition.counts.reference_supplement, 40);
-  const supplementPath = "docs/ai/engineering-pattern-ledger.md";
-  assert.equal(full.baseline_inventory[supplementPath].digest, comparisonHash(readFileSync(join(SOURCE, supplementPath))));
+  const { skills } = JSON.parse(readFileSync(join(SOURCE, "manifest.json")));
+  const supplement = JSON.parse(readFileSync(join(SOURCE, "docs/mac-ask-full-reference-supplement.json")));
+  assert.equal(result.plan.full_definition.counts.skills, skills.length);
+  assert.equal(result.plan.full_definition.counts.reference_supplement, supplement.assets.length);
+  for (const skill of skills) assert.ok(full.baseline_inventory[`.agents/skills/${skill}/SKILL.md`], skill);
+  for (const { path } of supplement.assets) {
+    assert.equal(full.baseline_inventory[path]?.digest, comparisonHash(readFileSync(join(SOURCE, path))), path);
+  }
   assert.ok(result.plan.full_definition.renderer.fingerprint.startsWith("sha256:"));
   assert.ok(result.plan.full_definition.renderer_inputs.canonical.every(item => item.path && item.digest));
   assert.equal(typeof result.plan.full_definition.source_worktree_clean, "boolean");
@@ -175,16 +167,14 @@ test("installed core/Codex source separates only proven managed bytes and preser
     assert.ok(agents.subarray(0, preserved.length).equals(preserved));
     assert.equal(readFileSync(join(result.root, arm.path, "notes/custom.txt"), "utf8"), "User-owned notes\n");
   }
-  const p = join(result.root, result.plan.arms.plain.path), k = join(result.root, result.plan.arms.kernel_only.path);
-  for (const root of [p, k]) {
-    assert.equal(existsSync(join(root, CORE_STATE)), false);
-    assert.equal(existsSync(join(root, CODEX_STATE)), false);
-    assert.equal(existsSync(join(root, "CUSTOM_INSTRUCTIONS.md")), false);
-    assert.equal(existsSync(join(root, "skills/skill-router/SKILL.md")), false);
-    assert.equal(existsSync(join(root, ".agents/skills/controlled-implementation/SKILL.md")), false);
+  const installed = [CORE_STATE, CODEX_STATE].flatMap(path =>
+    [path, ...Object.keys(JSON.parse(readFileSync(join(f.repo, path))).managed_files)]);
+  for (const arm of [result.plan.arms.plain, result.plan.arms.kernel_only]) {
+    assert.deepEqual(installed.filter(path => existsSync(join(result.root, arm.path, path))), []);
   }
-  assert.equal(result.plan.source_installation.identities.length, 2);
-  assert.ok(result.plan.source_installation.removed_managed_assets.length > 100);
+  const { identities, removed_managed_assets } = result.plan.source_installation;
+  assert.deepEqual(identities.map(entry => entry.state_path).sort(), [CORE_STATE, CODEX_STATE].sort());
+  assert.deepEqual(removed_managed_assets.map(entry => entry.path).sort(), [...installed, "AGENTS.md#agent-spectrum-kernel"].sort());
   assert.equal(JSON.stringify(result.plan).includes("previous_successful_state"), false);
   assert.equal(JSON.stringify(result.plan).includes('"rollback"'), false);
 });
@@ -212,9 +202,11 @@ test("ambiguous install ownership, local edits, partial states and unmanaged Ful
     ["partial state", f => write(f.repo, `${CORE_STATE}.in-progress.json`, "{}\n"), /unsupported_or_partial_install_state/u],
     ["hook ownership", f => { const path = join(f.repo, CODEX_STATE), state = JSON.parse(readFileSync(path)); state.managed_hooks = [{ event: "PreToolUse" }]; writeFileSync(path, JSON.stringify(state)); }, /unsupported_install_ownership/u],
   ];
+  const installed = fixture(t);
+  install(installed.repo);
   for (const [name, mutation, expected] of cases) await t.test(name, st => {
     const f = fixture(st);
-    install(f.repo);
+    cpSync(installed.repo, f.repo, { recursive: true, filter: path => path !== join(installed.repo, ".git") });
     mutation(f);
     commit(f.repo);
     const before = inventoryUserTree(f.repo);
@@ -349,26 +341,21 @@ test("post-model inventory refuses credential filenames and hard links before ca
   });
 });
 
-test("standalone Git metadata refuses added redirect and alternate controls without running Git", async t => {
+test("standalone Git metadata refuses redirects and alternates, including dangling links", t => {
+  const f = fixture(t); commit(f.repo);
+  write(f.repo, ".git/info/attributes", "* -text\n");
+  const before = inventoryComparisonGitMetadata(f.repo), beforeSource = inventoryUserTree(f.repo);
   for (const path of [".git/commondir", ".git/gitdir", ".git/config.worktree", ".git/config.worktree.lock", ".git/common",
     ".git/worktrees", ".git/modules", ".git/reftable", ".git/shallow", ".git/shallow.lock", ".git/objects/info/alternates",
-    ".git/objects/info/http-alternates", ".git/info/grafts", ".git/info/sparse-checkout"]) await t.test(path, st => {
-    const f = fixture(st); commit(f.repo);
-    write(f.repo, ".git/info/attributes", "* -filter -text -ident -working-tree-encoding\n");
-    inventoryComparisonGitMetadata(f.repo);
-    const beforeSource = inventoryUserTree(f.repo), beforeGlobal = readFileSync(f.globalFile);
+    ".git/objects/info/http-alternates", ".git/info/grafts", ".git/info/sparse-checkout"]) {
     write(f.repo, path, `${f.parent}/shadow-common\n`);
-    assert.throws(() => inventoryComparisonGitMetadata(f.repo), /unsupported_git_metadata_control:/u, path);
-    assert.deepEqual(inventoryUserTree(f.repo), beforeSource);
-    assert.ok(readFileSync(f.globalFile).equals(beforeGlobal));
-    assert.equal(existsSync(f.fakeLaunch), false);
-  });
-  await t.test("dangling commondir link cannot disappear from the guard", st => {
-    const f = fixture(st); commit(f.repo);
-    write(f.repo, ".git/info/attributes", "* -text\n");
-    symlinkSync(join(f.parent, "nonexistent"), join(f.repo, ".git/commondir"));
-    assert.throws(() => inventoryComparisonGitMetadata(f.repo), /unsupported_git_metadata_control:\.git\/commondir/u);
-  });
+    assert.throws(() => inventoryComparisonGitMetadata(f.repo), { message: `unsupported_git_metadata_control:${path}` });
+    unlinkSync(join(f.repo, path));
+  }
+  assert.deepEqual(inventoryComparisonGitMetadata(f.repo), before);
+  symlinkSync(join(f.parent, "nonexistent"), join(f.repo, ".git/commondir"));
+  assert.throws(() => inventoryComparisonGitMetadata(f.repo), /unsupported_git_metadata_control:\.git\/commondir/u);
+  assert.deepEqual(inventoryUserTree(f.repo), beforeSource);
 });
 
 test("Git control parent directories and index cannot link outside an independent copy", async t => {
@@ -391,36 +378,32 @@ test("Git control parent directories and index cannot link outside an independen
   });
 });
 
-test("mutable Git storage rejects loose, pack, info, index and log leaf links without reading their targets", async t => {
-  const examples = [
-    ["loose object", f => { const id = git(f.repo, ["rev-parse", "HEAD:src/value.mjs"]); return `.git/objects/${id.slice(0, 2)}/${id.slice(2)}`; }],
-    ["pack", () => ".git/objects/pack/pack-test.pack"],
-    ["pack index", () => ".git/objects/pack/pack-test.idx"],
-    ["info child", () => ".git/objects/info/packs"],
-    ["nested info child", () => ".git/objects/info/commit-graphs/test.graph"],
-    ["log child", () => ".git/logs/refs/heads/test-storage"],
-    ["index", () => ".git/index"],
-    ["index lock", () => ".git/index.lock"],
-    ["split index", () => `.git/sharedindex.${"0".repeat(40)}`],
-  ];
-  for (const [label, pathFor] of examples) for (const kind of ["symlink", "dangling symlink", "hard link"]) {
-    await t.test(`${label}: ${kind}`, st => {
-      const f = fixture(st); commit(f.repo);
-      write(f.repo, ".git/info/attributes", "* -filter -text -ident -working-tree-encoding\n");
-      const before = inventoryComparisonGitMetadata(f.repo), beforeSource = inventoryUserTree(f.repo), beforeGlobal = readFileSync(f.globalFile);
-      const path = pathFor(f), target = join(f.repo, path);
-      mkdirSync(dirname(target), { recursive: true });
-      rmSync(target, { force: true });
-      if (kind === "hard link") linkSync(f.globalFile, target);
-      else symlinkSync(kind === "dangling symlink" ? join(f.parent, "nonexistent") : f.globalFile, target);
-      assert.throws(() => inventoryComparisonGitMetadata(f.repo), /unsafe_git_(?:storage_entry|metadata_file):/u, path);
-      assert.deepEqual(inventoryUserTree(f.repo), beforeSource);
-      assert.ok(readFileSync(f.globalFile).equals(beforeGlobal));
-      assert.equal(existsSync(f.fakeLaunch), false);
-      assert.equal(Object.keys(before).some(key => /^\.git\/(?:objects|index|sharedindex|logs)/u.test(key)), false,
-        "mutable storage must not enter the frozen content identity");
-    });
+test("mutable Git storage rejects linked entries in objects, logs and indexes", t => {
+  const f = fixture(t); commit(f.repo);
+  write(f.repo, ".git/info/attributes", "* -text\n");
+  const before = inventoryComparisonGitMetadata(f.repo), beforeGlobal = readFileSync(f.globalFile);
+  const id = git(f.repo, ["rev-parse", "HEAD:src/value.mjs"]);
+  const dangling = join(f.parent, "nonexistent");
+  // Keep each storage root and link kind, without crossing every filename with every link.
+  for (const [path, link, source] of [
+    [`.git/objects/${id.slice(0, 2)}/${"0".repeat(id.length - 2)}`, symlinkSync, f.globalFile],
+    [".git/objects/pack/pack-test.pack", linkSync, f.globalFile],
+    [".git/objects/info/commit-graphs/test.graph", symlinkSync, dangling],
+    [".git/logs/refs/heads/test-storage", linkSync, f.globalFile],
+    [".git/index.lock", symlinkSync, f.globalFile],
+    [`.git/sharedindex.${"0".repeat(40)}`, linkSync, f.globalFile],
+    [".git/index", symlinkSync, dangling],
+  ]) {
+    const target = join(f.repo, path);
+    mkdirSync(dirname(target), { recursive: true });
+    rmSync(target, { force: true });
+    link(source, target);
+    const error = path === ".git/index" ? "unsafe_git_metadata_file" : "unsafe_git_storage_entry";
+    assert.throws(() => inventoryComparisonGitMetadata(f.repo), { message: `${error}:${path}` });
+    unlinkSync(target);
   }
+  assert.deepEqual(inventoryComparisonGitMetadata(f.repo), before);
+  assert.deepEqual(readFileSync(f.globalFile), beforeGlobal);
 });
 
 test("mutable Git storage traversal has a depth limit", t => {

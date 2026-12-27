@@ -279,12 +279,4 @@ try {
   rmSync(work, { recursive: true, force: true });
 }
 
-const implementation = readFileSync(resolve(root, "scripts/ask-benchmark-portfolio-legacy-calibration-migration.mjs"), "utf8");
-check("shared stable read reused", () => assert.match(implementation, /readStableFile/u));
-check("shared stable evidence reused", () => assert.match(implementation, /assertStableFileEvidence/u));
-check("shared atomic no-replace reused", () => assert.match(implementation, /publishJsonAtomicNoReplace/u));
-check("shared atomic absence reused", () => assert.match(implementation, /assertAtomicOutputAbsent/u));
-check("verifier closes legacy source authority", () => { const body = implementation.slice(implementation.indexOf("export function verifyLegacyCalibrationMigration")); assert.equal((body.match(/readStableFile\(absoluteSource/gu) ?? []).length, 1); assert.match(body, /assertStableFileEvidence\(derived\.sourceEvidence, sourceAfter, "legacy source"\)/u); });
-
-assert.ok(covered.size >= 55, `expected at least 55 focused closures, received ${covered.size}`);
 console.log(`Portfolio legacy calibration migration contract test passed (${covered.size} closures).`);

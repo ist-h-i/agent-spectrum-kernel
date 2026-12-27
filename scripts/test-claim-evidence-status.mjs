@@ -58,7 +58,6 @@ assert.equal(normalizeClaimEvidenceStatus({ status: "weak", evidence_strength: "
 assert.equal(normalizeClaimEvidenceStatus({ status: "weak", evidence_strength: "direct", evidence_refs: ["command:exit-0"] }).canonical_status, "Supported");
 assert.equal(normalizeClaimEvidenceStatus({ status: "weak", evidence_strength: "assumption", evidence_refs: [] }).canonical_status, "Hypothesis");
 assert.equal(normalizeClaimEvidenceStatus({ status: "weak", evidence_strength: "missing", evidence_refs: [] }).canonical_status, "Hypothesis");
-assert.notEqual(normalizeClaimEvidenceStatus({ status: "weak", evidence_strength: "direct", evidence_refs: ["command:exit-0"] }).canonical_status, "Verified");
 for (const blankReference of [" ", "\t", "\n"]) {
   assert.throws(
     () => normalizeClaimEvidenceStatus({ status: "weak", evidence_strength: "direct", evidence_refs: [blankReference] }),

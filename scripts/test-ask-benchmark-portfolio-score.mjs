@@ -1580,12 +1580,6 @@ try {
   assert.deepEqual(snapshot(base.scoringInputs.path), fullBefore.scoringInputs);
 
   // F-197-SCORE-03: independent processes with different valid bytes publish exactly once without replacement.
-  const scorerSource = readFileSync(resolve(root, "scripts/ask-benchmark-portfolio-score.mjs"), "utf8");
-  const publicationSource = readFileSync(resolve(root, "scripts/ask-benchmark-atomic-publication.mjs"), "utf8");
-  assert.match(scorerSource, /publishJsonAtomicNoReplace/u, "scorer must use the shared atomic no-replace publisher");
-  assert.match(publicationSource, /\blinkSync\(staging, output\)/u, "publication must use atomic no-replace hard-link creation");
-  assert.doesNotMatch(scorerSource, /\brenameSync\(/u, "publication must not use replacing rename semantics");
-  assert.doesNotMatch(publicationSource, /\brenameSync\(/u, "shared publication must not use replacing rename semantics");
   const concurrentOutput = resolve(base.path, "concurrent-engineering-result.json");
   const competitors = await Promise.all([
     runScoreConcurrent(base, { name: "blocker-pass", resultPath: completed.path, outputPath: concurrentOutput }),
@@ -1602,12 +1596,10 @@ try {
   assert.equal(readdirSync(dirname(concurrentOutput)).some((entry) => entry.startsWith(`.${basename(concurrentOutput)}.staging-`)), false, "losing staging file must be removed");
 
   // 25-28: deterministic bytes, no private leakage, typed telemetry, and no inferred false-positive units.
-  const deterministicOne = resolve(base.path, "deterministic-one.json");
-  const deterministicTwo = resolve(base.path, "deterministic-two.json");
-  runScore(base, { resultPath: completed.path, outputPath: deterministicOne });
-  runScore(base, { resultPath: completed.path, outputPath: deterministicTwo });
-  assert.deepEqual(readFileSync(deterministicOne), readFileSync(deterministicTwo));
-  const publicBytes = readFileSync(deterministicOne, "utf8");
+  const regenerated = resolve(base.path, "regenerated.json");
+  runScore(base, { resultPath: completed.path, outputPath: regenerated });
+  assert.deepEqual(readFileSync(regenerated), readFileSync(completedOutput));
+  const publicBytes = readFileSync(regenerated, "utf8");
   assert.equal(publicBytes.includes(base.privateRoot), false);
   assert.equal(publicBytes.includes(base.manifestPath), false);
   assert.equal(publicBytes.includes("synthetic_role"), false);

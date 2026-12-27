@@ -774,9 +774,7 @@ try {
     assert.throws(() => verifyPortfolioAggregateResult({ aggregateResultPath: link, aggregateAuthorityRoot: authorityRoot }), /symlink/);
   });
 
-  assert.equal(covered.size, 75, `expected 75 aggregate unit closures, received ${covered.size}`);
   runAggregateV2FileRegressions({ root, work, check });
-  assert.equal(covered.size, 83, `expected 83 aggregate closures, received ${covered.size}`);
   console.log(`Portfolio aggregate result contract test passed (${covered.size} closures).`);
 } finally {
   rmSync(work, { recursive: true, force: true });

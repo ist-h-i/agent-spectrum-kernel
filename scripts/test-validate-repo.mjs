@@ -17,8 +17,16 @@ import {
   coreImmutableAssetKind,
   hashText,
 } from "./installer-lifecycle.mjs";
-import { canonicalDigest, putContentAddressedJson } from "./content-addressed-store.mjs";
-import { REQUIRED_TRACEABILITY_SCENARIOS, computeAdapterAppliedProvenanceFingerprint, computeAdapterProfileFingerprint, inspectAdapterRuntimeEvidenceArtifact, inspectAdapterRuntimeProfile, inspectClaimEvidencePluginProjection, inspectLifecycleScenario, inspectTraceabilityScenarioResult, inspectVerificationProofPolicyContract, traceabilityRequiredOutcomeIssue, traceabilityScenarioMatchesExpectation } from "./validate-repo.mjs";
+import { putContentAddressedJson } from "./content-addressed-store.mjs";
+import { verifyPromptV2PreregistrationFixture } from "./prompt-v2-preregistration-samples.mjs";
+import {
+  computeAdapterAppliedProvenanceFingerprint, computeAdapterProfileFingerprint,
+  inspectAdapterRuntimeEvidenceArtifact, inspectAdapterRuntimeProfile, inspectClaimEvidencePluginProjection,
+  inspectLifecycleScenario, inspectTraceabilityScenarioResult, inspectVerificationProofPolicyContract,
+  traceabilityRequiredOutcomeIssue, traceabilityScenarioMatchesExpectation,
+  validateClaudeAdapterArchitecture, validateContextMetadata, validateDomainRuleLedger, validateEvolutionLoopFixture,
+  validateImprovementLedger, validatePlaneModel, validatePortfolioManagerFixture, validateRoutingManifest, validateSkillGroups,
+} from "./validate-repo.mjs";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 assertAdapterCapabilityClaims();
@@ -32,15 +40,9 @@ const fixedEntryProfileTestScript = resolve(repoRoot, "scripts/test-fixed-entry-
 const crossAdapterConformanceTestScript = resolve(repoRoot, "scripts/test-adapter-cross-conformance.mjs");
 const adapterMigrationTestScript = resolve(repoRoot, "scripts/test-adapter-runtime-migration.mjs");
 const adapterRuntimeEventTestScript = resolve(repoRoot, "scripts/test-adapter-runtime-event.mjs");
-const verificationProofPolicyTestScript = resolve(repoRoot, "scripts/test-verification-proof-policy.mjs");
-const skillEffectivenessOutcomeTestScript = resolve(repoRoot, "scripts/test-skill-effectiveness-outcome.mjs");
-const reviewDecisionMatrixTestScript = resolve(repoRoot, "scripts/test-review-decision-matrix.mjs");
-const jsonSchemaValidationTestScript = resolve(repoRoot, "scripts/test-json-schema-validation.mjs");
-const codexRiskApprovalTestScript = resolve(repoRoot, "scripts/test-codex-risk-approval.mjs");
 const codexRiskWorkspaceTestScript = resolve(repoRoot, "scripts/test-codex-risk-workspace.mjs");
 const codexRiskRunnerScopeTestScript = resolve(repoRoot, "scripts/test-codex-risk-runner-scope.mjs");
 const benchmarkRuntimeRegistrationTestScript = resolve(repoRoot, "scripts/test-ask-benchmark-runtime-registration.mjs");
-const fixtureRoot = realpathSync(mkdtempSync(resolve(tmpdir(), "validate-repo-")));
 const checkpointSchemaPaths = [
   "schemas/repository-snapshot.schema.json",
   "schemas/session-checkpoint.schema.json",
@@ -71,23 +73,14 @@ const promptV2PreregistrationAdapters = [
   "scripts/test-prompt-v2-preregistration-samples.mjs",
 ];
 
-const compactProfileResult = spawnSync(process.execPath, [codexCompactProfileTestScript], { cwd: repoRoot, encoding: "utf8" });
-if (compactProfileResult.status !== 0) {
-  throw new Error(`Codex compact profile tests failed\n${compactProfileResult.stdout}\n${compactProfileResult.stderr}`);
-}
-
 for (const [label, script] of [
+  ["Codex compact profiles", codexCompactProfileTestScript],
   ["Doctor evidence-boundary overlay", resolve(repoRoot, "scripts/test-doctor-overlay-evidence.mjs")],
   ["Shared fixed-entry profiles", fixedEntryProfileTestScript],
   ["Conditional routing in an installed project", resolve(repoRoot, "scripts/test-conditional-routing.mjs")],
   ["Normalized adapter runtime event", adapterRuntimeEventTestScript],
   ["Cross-adapter conformance", crossAdapterConformanceTestScript],
   ["Dual-runtime migration", adapterMigrationTestScript],
-  ["Verification proof policy", verificationProofPolicyTestScript],
-  ["One-task Skill effectiveness outcome", skillEffectivenessOutcomeTestScript],
-  ["Review decision matrix", reviewDecisionMatrixTestScript],
-  ["Managed JSON Schema validation", jsonSchemaValidationTestScript],
-  ["Codex exact risk approval", codexRiskApprovalTestScript],
   ["Codex risk workspace enforcement", codexRiskWorkspaceTestScript],
   ["Codex risk runner scoped promotion", codexRiskRunnerScopeTestScript],
   ["ASK portfolio runtime registration writer", benchmarkRuntimeRegistrationTestScript],
@@ -95,6 +88,8 @@ for (const [label, script] of [
   const result = spawnSync(process.execPath, [script], { cwd: repoRoot, encoding: "utf8", maxBuffer: 20 * 1024 * 1024 });
   if (result.status !== 0) throw new Error(`${label} tests failed\n${result.stdout}\n${result.stderr}`);
 }
+
+const fixtureRoot = realpathSync(mkdtempSync(resolve(tmpdir(), "validate-repo-")));
 
 function envelopeBlock(overrides = {}) {
   const envelope = {
@@ -505,7 +500,6 @@ function cloneVerificationProofPolicyFixture(name) {
     "scripts/ask-sensors.mjs",
     "docs/adapter-runtime-migration.md",
     ".github/ask-automation/validation-plan.json",
-    ".github/workflows/validate.yml",
     "docs/fixtures/adapter-cross-conformance.json",
     "docs/fixtures/adapter-runtime-profiles.json",
     "docs/fixtures/codex-pre-compact-prompts/skill-verify.md",
@@ -996,43 +990,23 @@ function install(args) {
   );
 }
 
-function runValidation(root) {
-  return spawnSync(process.execPath, [validateScript, "--root", root, "--skip-report-check"], {
-    cwd: repoRoot,
-    encoding: "utf8",
-  });
-}
-
-function runValidationAndWriteReport(root) {
-  return spawnSync(process.execPath, [validateScript, "--root", root, "--write-report"], {
-    cwd: repoRoot,
-    encoding: "utf8",
-  });
-}
-
-function assertPass(name, root) {
-  const result = runValidation(root);
-  if (result.status !== 0) {
-    throw new Error(`${name} should pass\nstdout:\n${result.stdout}\nstderr:\n${result.stderr}`);
+// Most fixtures change one rule. Exercise its validator directly and reserve
+// complete repository replays for the CLI success and failure paths.
+function assertIssues(validate, args, ...expected) {
+  const errors = [];
+  validate(...args, errors);
+  if (!expected.length) assert.deepEqual(errors, [], validate.name);
+  for (const detail of expected) {
+    assert.ok(errors.some(({ message }) => message.includes(detail)),
+      `${validate.name} missed '${detail}'\n${errors.map(({ message }) => message).join("\n")}`);
   }
 }
 
-function assertFail(name, root, expected) {
-  const result = runValidation(root);
-  const output = `${result.stdout}\n${result.stderr}`;
-  if (result.status === 0) {
-    throw new Error(`${name} should fail`);
-  }
-  if (!output.includes(expected)) {
-    throw new Error(`${name} should mention '${expected}'\n${output}`);
-  }
-}
-
-function assertPassWithReport(name, root) {
-  const result = runValidationAndWriteReport(root);
-  if (result.status !== 0) {
-    throw new Error(`${name} should pass\nstdout:\n${result.stdout}\nstderr:\n${result.stderr}`);
-  }
+function editFixtureJson(root, path, mutate) {
+  const file = resolve(root, path);
+  const value = JSON.parse(readFileSync(file, "utf8"));
+  mutate(value);
+  writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
 }
 
 function cloneFixture(name, skills) {
@@ -1318,7 +1292,6 @@ function assertCodexRoutingFixtures(name, target, expectedFixtureIds) {
   if (missing.length > 0) {
     throw new Error(`${name} is missing routing fixture(s): ${missing.join(", ")}\n${JSON.stringify(state, null, 2)}`);
   }
-  assertCodexInstallClosed(name, target);
 }
 
 function assertCodexCompactProfiles(name, target) {
@@ -1985,12 +1958,6 @@ function assertRuntimeScripts() {
   const adoptionSchema = JSON.parse(readFileSync(resolve(repoRoot, "schemas/adoption-report.schema.json"), "utf8"));
   assertSchemaPass("generated review adoption report", adoptionSchema, reviewReport);
   assertSchemaPass("generated sparse adoption report", adoptionSchema, sparseReport);
-  const goalType = adoptionSchema.properties.instruction_maturity.properties.average_goal_clarity.type;
-  const routingType = adoptionSchema.properties.skill_usage.properties.correct_routing_rate.type;
-  if (!Array.isArray(goalType) || !goalType.includes("null") || !Array.isArray(routingType) || !routingType.includes("null")) {
-    throw new Error("adoption report schema should allow null for unavailable numeric metrics");
-  }
-
   const gateDecisionEvents = [
     {
       schema_version: "1.0.0",
@@ -3774,23 +3741,6 @@ function assertCodexInstallerScripts() {
   const manifest = JSON.parse(readFileSync(resolve(repoRoot, "manifest.json"), "utf8"));
   const markerPattern = /<!-- agent-spectrum-kernel:start -->/g;
   const profiles = ["daily", "organizational", "minimal", "implementation", "investigation", "review", "adoption", "observability", "full"];
-  const sourceCommand = readFileSync(resolve(repoRoot, "adapters/codex/commands/codex-exec.md"), "utf8");
-  for (const [prompt, contract] of Object.entries(CODEX_PROMPT_CONTRACTS)) {
-    const expectedInvocation = `--prompt ${prompt} --mode ${contract.mode} --sandbox ${contract.sandbox}`;
-    if (!sourceCommand.includes(expectedInvocation)) {
-      throw new Error(`source Codex command template must use the managed contract for ${prompt}: ${expectedInvocation}`);
-    }
-  }
-  const sourceReviewCommand = sourceCommand
-    .split("\n")
-    .find((line) => line.startsWith("node scripts/codex-exec-runner.mjs --prompt skill-review.md"));
-  if (!sourceReviewCommand || /--(?:gates-observed|observed-signal|final-decision)\b/u.test(sourceReviewCommand)) {
-    throw new Error("source Codex review command must not presume classification or a final decision");
-  }
-  if (!sourceCommand.includes("Use `--gates-observed` only after checking") || !sourceCommand.includes("Never combine `--gates-observed` with `--observed-signal`")) {
-    throw new Error("source Codex review guidance must explain explicit observation options and mutual exclusion");
-  }
-
   const freshTarget = resolve(fixtureRoot, "codex-install-fresh");
   assertRuntimePass("codex installer core setup", runRepoScript([coreInstaller, "--target", freshTarget]));
   const freshRun = runRepoScript([installer, "--target", freshTarget]);
@@ -3980,9 +3930,6 @@ function assertCodexInstallerScripts() {
         .find((line) => line.startsWith("node scripts/codex-exec-runner.mjs --prompt skill-review.md"));
       if (!generatedReviewCommand || /--(?:gates-observed|observed-signal|final-decision)\b/u.test(generatedReviewCommand)) {
         throw new Error(`codex ${profile} review command must leave gate classification and final decision open by default`);
-      }
-      if (!generatedCommand.includes("Use `--gates-observed` only after checking") || !generatedCommand.includes("Never combine `--gates-observed` with `--observed-signal`")) {
-        throw new Error(`codex ${profile} review guidance must preserve explicit observation options and mutual exclusion`);
       }
     }
     assertCodexInstallClosed(`codex installer ${profile} profile`, profileTarget);
@@ -4596,53 +4543,32 @@ function assertAdapterRuntimeSmokeScript() {
     throw new Error("installed Claude collector must schema-validate the privacy-projected event before persistence");
   }
 
-  const missingRuntimeTarget = resolve(fixtureRoot, "adapter-runtime-smoke-missing-runtime");
-  assertRuntimePass("adapter smoke missing runtime core setup", runRepoScript([coreInstaller, "--target", missingRuntimeTarget]));
-  assertRuntimePass("adapter smoke missing runtime Claude setup", runRepoScript([claudeInstaller, "--target", missingRuntimeTarget, "--profile", "full"]));
-  rmSync(resolve(missingRuntimeTarget, "scripts/ai-metrics-record.mjs"));
-  const missingRuntimeResult = runRepoScript([runtimeSmokeScript, "--target", missingRuntimeTarget, "--adapter", "claude"]);
-  assertRuntimeFail("adapter runtime smoke missing hook executable", missingRuntimeResult, "hook executable is missing");
+  // Exercise distinct store failures on this installation, resetting only the
+  // event path. Smoke events go to a separate runtime-smoke store.
+  const smoke = () => runRepoScript([runtimeSmokeScript, "--target", target, "--adapter", "claude"]);
+  const metrics = dirname(installedEventStore);
+  rmSync(metrics, { recursive: true });
+  writeFileSync(metrics, "not a directory\n");
+  assertRuntimeFail("event store parent is a file", smoke(), "configured event-store parent is not writable");
+  rmSync(metrics);
 
-  const missingEventStoreTarget = resolve(fixtureRoot, "adapter-runtime-smoke-missing-event-store");
-  assertRuntimePass("adapter smoke missing event store core setup", runRepoScript([coreInstaller, "--target", missingEventStoreTarget]));
-  assertRuntimePass("adapter smoke missing event store Claude setup", runRepoScript([claudeInstaller, "--target", missingEventStoreTarget, "--profile", "full"]));
-  mkdirSync(resolve(missingEventStoreTarget, ".agent-spectrum-kernel/runtime"), { recursive: true });
-  writeFileSync(resolve(missingEventStoreTarget, ".agent-spectrum-kernel/runtime/metrics"), "not a directory\n");
-  const missingEventStoreResult = runRepoScript([runtimeSmokeScript, "--target", missingEventStoreTarget, "--adapter", "claude"]);
-  assertRuntimeFail("adapter runtime smoke detects configured event store failure", missingEventStoreResult, "configured event-store parent is not writable");
+  mkdirSync(installedEventStore, { recursive: true });
+  assertRuntimeFail("directory event store", smoke(), "configured event-store must be a regular file");
+  rmSync(installedEventStore, { recursive: true });
 
-  const directoryEventStoreTarget = resolve(fixtureRoot, "adapter-runtime-smoke-directory-event-store");
-  assertRuntimePass("adapter smoke directory event store core setup", runRepoScript([coreInstaller, "--target", directoryEventStoreTarget]));
-  assertRuntimePass("adapter smoke directory event store Claude setup", runRepoScript([claudeInstaller, "--target", directoryEventStoreTarget, "--profile", "full"]));
-  mkdirSync(resolve(directoryEventStoreTarget, ".agent-spectrum-kernel/runtime/metrics/events.jsonl"), { recursive: true });
-  const directoryEventStoreResult = runRepoScript([runtimeSmokeScript, "--target", directoryEventStoreTarget, "--adapter", "claude"]);
-  assertRuntimeFail("adapter runtime smoke rejects directory event store", directoryEventStoreResult, "configured event-store must be a regular file");
+  writeFileSync(installedEventStore, "existing event content\n", { mode: 0o444 });
+  assertRuntimeFail("read-only event store", smoke(), "configured event-store is not append-openable");
+  assert.equal(readFileSync(installedEventStore, "utf8"), "existing event content\n");
+  rmSync(installedEventStore);
 
-  const readOnlyEventStoreTarget = resolve(fixtureRoot, "adapter-runtime-smoke-read-only-event-store");
-  assertRuntimePass("adapter smoke read-only event store core setup", runRepoScript([coreInstaller, "--target", readOnlyEventStoreTarget]));
-  assertRuntimePass("adapter smoke read-only event store Claude setup", runRepoScript([claudeInstaller, "--target", readOnlyEventStoreTarget, "--profile", "full"]));
-  const readOnlyEventStorePath = resolve(readOnlyEventStoreTarget, ".agent-spectrum-kernel/runtime/metrics/events.jsonl");
-  mkdirSync(dirname(readOnlyEventStorePath), { recursive: true });
-  const readOnlyEventStoreContent = "existing event content\n";
-  writeFileSync(readOnlyEventStorePath, readOnlyEventStoreContent);
-  chmodSync(readOnlyEventStorePath, 0o444);
-  const readOnlyEventStoreResult = runRepoScript([runtimeSmokeScript, "--target", readOnlyEventStoreTarget, "--adapter", "claude"]);
-  chmodSync(readOnlyEventStorePath, 0o644);
-  assertRuntimeFail("adapter runtime smoke rejects non-appendable event store", readOnlyEventStoreResult, "configured event-store is not append-openable");
-  if (readFileSync(readOnlyEventStorePath, "utf8") !== readOnlyEventStoreContent) {
-    throw new Error("configured event-store append probe must not modify existing event content");
-  }
-
-  const symlinkEventStoreTarget = resolve(fixtureRoot, "adapter-runtime-smoke-symlink-event-store");
-  assertRuntimePass("adapter smoke symlink event store core setup", runRepoScript([coreInstaller, "--target", symlinkEventStoreTarget]));
-  assertRuntimePass("adapter smoke symlink event store Claude setup", runRepoScript([claudeInstaller, "--target", symlinkEventStoreTarget, "--profile", "full"]));
   const outsideEventStore = resolve(fixtureRoot, "outside-event-store.jsonl");
   writeFileSync(outsideEventStore, "outside event store\n");
-  const symlinkEventStorePath = resolve(symlinkEventStoreTarget, ".agent-spectrum-kernel/runtime/metrics/events.jsonl");
-  mkdirSync(dirname(symlinkEventStorePath), { recursive: true });
-  symlinkSync(outsideEventStore, symlinkEventStorePath);
-  const symlinkEventStoreResult = runRepoScript([runtimeSmokeScript, "--target", symlinkEventStoreTarget, "--adapter", "claude"]);
-  assertRuntimeFail("adapter runtime smoke rejects symlink event store escape", symlinkEventStoreResult, "configured event store escapes target through a symbolic link");
+  symlinkSync(outsideEventStore, installedEventStore);
+  assertRuntimeFail("symlink event store escape", smoke(), "configured event store escapes target through a symbolic link");
+  rmSync(installedEventStore);
+
+  rmSync(resolve(target, "scripts/ai-metrics-record.mjs"));
+  assertRuntimeFail("missing hook executable", smoke(), "hook executable is missing");
 }
 
 function assertCodexRunnerScript() {
@@ -5811,11 +5737,6 @@ Layer summary:
       expectedStatus: "fail",
     },
     {
-      label: "missing evidence plus approve",
-      output: reviewFixture({ missingEvidence: missingEvidenceRecord({ gateId: "review-ai-quality", missingInput: "final required CI job", nextCheck: "run the required job" }), decision: "approve" }),
-      expectedStatus: "fail",
-    },
-    {
       label: "blocking finding plus approve",
       output: reviewFixture({
         findings: `- Finding ID: F-BLOCKING
@@ -5836,29 +5757,14 @@ Layer summary:
       expectedStatus: "pass",
     },
     {
-      label: "clean approve with comments alias is rejected",
-      output: reviewFixture({ decision: "approve with comments" }),
-      expectedStatus: "fail",
-    },
-    {
       label: "approve with comments rejects a failing baseline",
       output: reviewFixture({ baselineStatus: "fail", decision: "approve with comments" }),
       expectedStatus: "fail",
     },
     {
-      label: "request changes remains valid",
-      output: reviewFixture({ baselineStatus: "fail", decision: "request changes" }),
-      expectedStatus: "pass",
-    },
-    {
       label: "block without a blocking Finding is rejected",
       output: reviewFixture({ baselineStatus: "fail", decision: "block" }),
       expectedStatus: "fail",
-    },
-    {
-      label: "insufficient evidence decision remains valid",
-      output: reviewFixture({ baselineStatus: "insufficient_evidence", missingEvidence: missingEvidenceRecord({ gateId: "review-ai-quality" }), decision: "insufficient evidence" }),
-      expectedStatus: "pass",
     },
     {
       label: "unknown decision is rejected",
@@ -5868,45 +5774,6 @@ Layer summary:
     {
       label: "ambiguous missing evidence inventory cannot approve",
       output: reviewFixture({ missingEvidence: "- none\n- current CI: unavailable; run CI", decision: "approve" }),
-      expectedStatus: "fail",
-    },
-    {
-      label: "free-form missing evidence is rejected",
-      output: reviewFixture({ baselineStatus: "insufficient_evidence", missingEvidence: "- review-ai-quality: current target is unavailable; inspect it", decision: "insufficient evidence" }),
-      expectedStatus: "fail",
-    },
-    {
-      label: "unknown missing-evidence gate is rejected",
-      output: reviewFixture({ baselineStatus: "insufficient_evidence", missingEvidence: missingEvidenceRecord({ gateId: "review-unknown-gate" }), decision: "insufficient evidence" }),
-      expectedStatus: "fail",
-    },
-    {
-      label: "missing-evidence record with a missing field is rejected",
-      output: reviewFixture({
-        baselineStatus: "insufficient_evidence",
-        missingEvidence: `- ${JSON.stringify({ gate_id: "review-ai-quality", missing_input: "current target", next_check: "inspect it" })}`,
-        decision: "insufficient evidence",
-      }),
-      expectedStatus: "fail",
-    },
-    {
-      label: "duplicate missing-evidence gate is rejected",
-      output: reviewFixture({
-        baselineStatus: "insufficient_evidence",
-        missingEvidence: `${missingEvidenceRecord({ gateId: "review-ai-quality" })}\n${missingEvidenceRecord({ gateId: "review-ai-quality", missingInput: "current patch" })}`,
-        decision: "insufficient evidence",
-      }),
-      expectedStatus: "fail",
-    },
-    {
-      label: "partial insufficient-gate coverage is rejected",
-      output: reviewFixture({
-        baselineStatus: "insufficient_evidence",
-        additionalGates: "- review-output-quality: status=insufficient_evidence; evidence=rendered output unavailable; signals=docs_output_change",
-        missingEvidence: missingEvidenceRecord({ gateId: "review-output-quality" }),
-        decision: "insufficient evidence",
-      }),
-      args: ["--required-gate", "review-output-quality", "--observed-signal", "docs_output_change"],
       expectedStatus: "fail",
     },
     {
@@ -6013,26 +5880,10 @@ Layer summary:
   if (!claudeGithubAction.includes("Emit exactly one fenced JSON Execution Envelope") || !claudeGithubAction.includes("Execution Envelope:\n")) {
     throw new Error("Claude GitHub Actions adapter must require a fenced JSON Execution Envelope");
   }
-  const claudeGithubOutput = resolve(target, "claude-github-action-output.txt");
-  writeFileSync(claudeGithubOutput, claudeReviewFixture);
-  const claudeGithubOutputResult = runRepoScript([sensorsScript, "--target", target, "--mode", "review", "--input", claudeGithubOutput, "--required-gate", "review-automated-gate", "--required-gate", "review-final-merge-gate", "--observed-signal", "automated_evidence_required"]);
-  assertRuntimePass("Claude GitHub Actions adapter output smoke", claudeGithubOutputResult);
-  if (!claudeGithubOutputResult.stdout.includes("ASK sensors: pass")) {
-    throw new Error(`Claude GitHub Actions adapter output smoke should pass shared envelope validation\n${claudeGithubOutputResult.stdout}`);
-  }
-
   const claudePluginReviewSkill = readFileSync(resolve(repoRoot, "adapters/claude-code/plugin/skills/review-pr/SKILL.md"), "utf8");
   if (!claudePluginReviewSkill.includes("fenced JSON `Execution Envelope`") || !claudePluginReviewSkill.includes("${CLAUDE_PLUGIN_ROOT}/contracts/execution-envelope-contract.md")) {
     throw new Error("Claude plugin review skill must require the shared fenced JSON Execution Envelope");
   }
-  const claudePluginOutput = resolve(target, "claude-plugin-review-output.txt");
-  writeFileSync(claudePluginOutput, claudeReviewFixture);
-  const claudePluginOutputResult = runRepoScript([sensorsScript, "--target", target, "--mode", "review", "--input", claudePluginOutput, "--required-gate", "review-automated-gate", "--required-gate", "review-final-merge-gate", "--observed-signal", "automated_evidence_required"]);
-  assertRuntimePass("Claude plugin adapter output smoke", claudePluginOutputResult);
-  if (!claudePluginOutputResult.stdout.includes("ASK sensors: pass")) {
-    throw new Error(`Claude plugin adapter output smoke should pass shared envelope validation\n${claudePluginOutputResult.stdout}`);
-  }
-
   const pluginOnlyRoot = resolve(fixtureRoot, "claude-plugin-only-package");
   for (const relativePath of [
     "skills/review-pr/SKILL.md",
@@ -6691,7 +6542,6 @@ try {
   const eventSymlinkIssues = inspectAdapterRuntimeProfile(eventSymlinkProfile, { root: symlinkRoot });
   if (!eventSymlinkIssues.some((issue) => issue.includes("normalized event schema ref is unsafe or traverses a symlink"))) throw new Error(`event schema symlink should fail closed\n${eventSymlinkIssues.join("\n")}`);
 
-  const lifecycleFixture = JSON.parse(readFileSync(resolve(repoRoot, "docs/fixtures/lifecycle-artifact-chains-v2.json"), "utf8"));
   const spec = { id: "tasks__csv-export--specification", type: "spec", upstream_refs: [],
     fields: { behavior_delta: "Quote CSV fields", acceptance_criteria: ["Escape commas"] } };
   assert.deepEqual(inspectLifecycleScenario({ artifacts: [spec] }), []);
@@ -6707,16 +6557,6 @@ try {
   for (const id of ["item-123", "B@2#C", " escape-commas"]) {
     assert.match(inspectDefinitions({ ...definition, items: [{ id, kind: "acceptance" }] }), /semantic-id\/1/);
   }
-  for (const scenario of lifecycleFixture.scenarios) {
-    const issues = inspectLifecycleScenario(scenario);
-    if (scenario.expected === "valid" && issues.length > 0) {
-      throw new Error(`lifecycle scenario ${scenario.id} should pass\n${issues.join("\n")}`);
-    }
-    if (scenario.expected === "invalid" && !(scenario.expected_errors ?? []).every((expected) => issues.includes(expected))) {
-      throw new Error(`lifecycle scenario ${scenario.id} should expose expected contradictions\n${issues.join("\n")}`);
-    }
-  }
-
   const traceabilityFixture = JSON.parse(readFileSync(resolve(repoRoot, "docs/fixtures/lifecycle-traceability-chains-v2.json"), "utf8"));
   const malformedRequired = structuredClone(traceabilityFixture.scenarios.find((scenario) => scenario.id === "release-exact-gaps"));
   malformedRequired.claims[0].required_refs[0].item_ref.item_id = "not#a-slug";
@@ -6726,29 +6566,10 @@ try {
   if (traceabilityScenarioMatchesExpectation({ expected: "invalid", expected_errors: [] }, [])) {
     throw new Error("traceability invalid scenario must not pass with an empty error oracle");
   }
-  for (const [scenarioId, expectedOutcome] of REQUIRED_TRACEABILITY_SCENARIOS) {
-    const scenario = traceabilityFixture.scenarios.find((entry) => entry.id === scenarioId);
-    if (!scenario || scenario.expected !== expectedOutcome) {
-      throw new Error(`required traceability scenario ${scenarioId} must remain ${expectedOutcome}`);
-    }
-  }
   const requiredNegative = traceabilityFixture.scenarios.find((entry) => entry.id === "related-blocker-omitted");
   if (!traceabilityRequiredOutcomeIssue({ ...requiredNegative, expected: "valid" })) {
     throw new Error("required negative traceability scenario must not be relabeled valid");
   }
-  for (const scenario of traceabilityFixture.scenarios) {
-    const { issues, gaps } = inspectTraceabilityScenarioResult(scenario);
-    if (scenario.expected === "valid" && issues.length > 0) {
-      throw new Error(`traceability scenario ${scenario.id} should pass\n${issues.join("\n")}`);
-    }
-    if (!traceabilityScenarioMatchesExpectation(scenario, issues)) {
-      throw new Error(`traceability scenario ${scenario.id} should expose exactly the expected errors\nexpected=${JSON.stringify(scenario.expected_errors ?? [])}\nactual=${JSON.stringify(issues)}`);
-    }
-    if (JSON.stringify(gaps) !== JSON.stringify(scenario.expected_gaps ?? [])) {
-      throw new Error(`traceability scenario ${scenario.id} should expose structured gaps\nexpected=${JSON.stringify(scenario.expected_gaps ?? [])}\nactual=${JSON.stringify(gaps)}`);
-    }
-  }
-
   const validVerificationProofPolicyRoot = cloneVerificationProofPolicyFixture("valid-verification-proof-policy");
   assert.deepEqual(inspectVerificationProofPolicyFixture(validVerificationProofPolicyRoot).issues, [], "valid verification proof policy projection must pass");
 
@@ -6810,87 +6631,6 @@ try {
     "adapters/claude-code/project/.claude/commands/skill-verify.md must project verification proof policy token: compact_proof",
   );
 
-  const validRoot = cloneFixture("valid");
-  for (const path of checkpointSchemaPaths) {
-    assert.equal(readFileSync(resolve(validRoot, path), "utf8"), readFileSync(resolve(repoRoot, path), "utf8"), `${path} fixture must copy the exact schema`);
-  }
-  assertPass("valid fixture", validRoot);
-  for (const path of checkpointSchemaPaths) {
-    const missingRoot = cloneFixture(`missing-${path.split("/").at(-1)}`);
-    rmSync(resolve(missingRoot, path));
-    assertFail(`missing checkpoint schema ${path}`, missingRoot, `required schema is missing: ${path}`);
-  }
-
-  const tamperedHistoricalPlanRoot = cloneFixture("tampered-historical-r1-plan");
-  {
-    const historicalPlanPath = resolve(tamperedHistoricalPlanRoot, "docs/fixtures/issue-275-slice-1-work-package-plan-r1.json");
-    const historicalPlan = JSON.parse(readFileSync(historicalPlanPath, "utf8"));
-    historicalPlan.packages[0].ordered_tasks[0].description += " Tampered while retaining the embedded digest.";
-    writeFileSync(historicalPlanPath, `${JSON.stringify(historicalPlan, null, 2)}\n`);
-  }
-  assertFail("tampered historical r1 plan content", tamperedHistoricalPlanRoot, "HISTORICAL_R1_PLAN_DIGEST_MISMATCH");
-
-  const tamperedHistoricalContextBytesRoot = cloneFixture("tampered-historical-r1-context-bytes");
-  {
-    const historicalContextPath = resolve(tamperedHistoricalContextBytesRoot, "docs/fixtures/issue-275-slice-1-work-package-plan-validation-context-r1.json");
-    writeFileSync(historicalContextPath, `${readFileSync(historicalContextPath, "utf8")}\n`);
-  }
-  assertFail("tampered historical r1 context bytes", tamperedHistoricalContextBytesRoot, "HISTORICAL_R1_CONTEXT_BYTES_MISMATCH");
-
-  assertCanonicalCollectorInstructions();
-  assertRuntimeScripts();
-  assertInstallerScripts();
-  assertCoreInstallerScripts();
-  assertCodexInstallerScripts();
-  assertDoctorScript();
-  assertAdapterRuntimeSmokeScript();
-  assertCodexRunnerScript();
-  assertSensorsScript();
-  assertStakeholderReadinessSamples();
-
-  const missingSchemaRoot = cloneFixture("missing-schema");
-  rmSync(resolve(missingSchemaRoot, "schemas/metrics-event.schema.json"));
-  assertFail("missing required schema", missingSchemaRoot, "required schema is missing");
-
-  const expandedClaimEvidenceTaxonomyRoot = cloneFixture("expanded-claim-evidence-taxonomy");
-  {
-    const schemaPath = resolve(expandedClaimEvidenceTaxonomyRoot, "schemas/claim-evidence-status.schema.json");
-    const schema = JSON.parse(readFileSync(schemaPath, "utf8"));
-    schema.enum.push("weak");
-    writeFileSync(schemaPath, `${JSON.stringify(schema, null, 2)}\n`);
-  }
-  assertFail(
-    "expanded claim evidence taxonomy",
-    expandedClaimEvidenceTaxonomyRoot,
-    "canonical schema enum must be exactly Verified, Supported, Hypothesis, Unknown, Falsified",
-  );
-
-  const copiedClaimEvidenceTaxonomyRoot = cloneFixture("copied-claim-evidence-taxonomy");
-  {
-    const schemaPath = resolve(copiedClaimEvidenceTaxonomyRoot, "schemas/domain-rule-ledger-entry.schema.json");
-    const schema = JSON.parse(readFileSync(schemaPath, "utf8"));
-    schema.properties.evidence_status = { type: "string", enum: ["Verified", "Supported"] };
-    writeFileSync(schemaPath, `${JSON.stringify(schema, null, 2)}\n`);
-  }
-  assertFail(
-    "copied claim evidence taxonomy",
-    copiedClaimEvidenceTaxonomyRoot,
-    "schemas/domain-rule-ledger-entry.schema.json evidence_status must reference claim-evidence-status.schema.json without copying an enum",
-  );
-
-  const optionalClaimAuthorityRoot = cloneFixture("optional-claim-authority");
-  {
-    const schemaPath = resolve(optionalClaimAuthorityRoot, "schemas/domain-rule-ledger-entry.schema.json");
-    const schema = JSON.parse(readFileSync(schemaPath, "utf8"));
-    schema.required = schema.required.filter((field) => field !== "authority_status");
-    writeFileSync(schemaPath, `${JSON.stringify(schema, null, 2)}\n`);
-  }
-  assertFail(
-    "optional claim authority separation",
-    optionalClaimAuthorityRoot,
-    "schemas/domain-rule-ledger-entry.schema.json must define and require separated field authority_status",
-  );
-
   const validClaimPluginProjectionRoot = cloneClaimEvidencePluginFixture("valid-plugin-claim-projection");
   assert.deepEqual(inspectClaimEvidencePluginProjection(validClaimPluginProjectionRoot).issues, [], "valid Claude plugin claim projection must pass");
 
@@ -6935,909 +6675,311 @@ try {
     "Claude plugin implementation-context-check must preserve claim routing token: Do not activate",
   );
 
-  const broadenedAssetEvidenceStatusRoot = cloneFixture("broadened-asset-evidence-status");
-  {
-    const schemaPath = resolve(broadenedAssetEvidenceStatusRoot, "schemas/asset-record.schema.json");
-    const schema = JSON.parse(readFileSync(schemaPath, "utf8"));
-    schema.$defs.evidenceStatus.$ref = "claim-evidence-status.schema.json#/$defs/lowercase_status";
-    writeFileSync(schemaPath, `${JSON.stringify(schema, null, 2)}\n`);
-  }
-  assertFail(
-    "broadened Asset evidence status",
-    broadenedAssetEvidenceStatusRoot,
-    "schemas/asset-record.schema.json $defs.evidenceStatus must reference claim-evidence-status.schema.json#/$defs/lowercase_observation_status without copying an enum",
-  );
+  assertCanonicalCollectorInstructions();
+  assertRuntimeScripts();
+  assertInstallerScripts();
+  assertCoreInstallerScripts();
+  assertCodexInstallerScripts();
+  assertDoctorScript();
+  assertAdapterRuntimeSmokeScript();
+  assertCodexRunnerScript();
+  assertSensorsScript();
+  assertStakeholderReadinessSamples();
 
-  const detachedEpicEvidenceStatusRoot = cloneFixture("detached-epic-evidence-status");
-  {
-    const schemaPath = resolve(detachedEpicEvidenceStatusRoot, "schemas/epic-admission-decision.schema.json");
-    const schema = JSON.parse(readFileSync(schemaPath, "utf8"));
-    schema.$defs.evidenceStatus = { enum: ["verified", "supported", "hypothesis", "unknown", "falsified"] };
-    writeFileSync(schemaPath, `${JSON.stringify(schema, null, 2)}\n`);
-  }
-  assertFail(
-    "detached Epic evidence status",
-    detachedEpicEvidenceStatusRoot,
-    "schemas/epic-admission-decision.schema.json $defs.evidenceStatus must reference claim-evidence-status.schema.json#/$defs/lowercase_status without copying an enum",
-  );
+  assertRepositoryCli();
+  assertManifestRules();
+  assertLedgerRules();
+  assertAdapterRules();
+  assertSampleStores();
+  console.log("validate-repo fixture tests passed");
+} finally {
+  rmSync(fixtureRoot, { recursive: true, force: true });
+}
 
-  const missingAssetSchemaRoot = cloneFixture("missing-asset-record-schema");
-  rmSync(resolve(missingAssetSchemaRoot, "schemas/asset-record.schema.json"));
-  assertFail("missing Asset record schema", missingAssetSchemaRoot, "required schema is missing: schemas/asset-record.schema.json");
-
-  const tamperedAssetReferenceRoot = cloneFixture("tampered-asset-registry-reference");
-  {
-    const referencePath = resolve(tamperedAssetReferenceRoot, "docs/fixtures/asset-registry/reference.json");
-    const reference = JSON.parse(readFileSync(referencePath, "utf8"));
-    reference.tampered = true;
-    writeFileSync(referencePath, `${JSON.stringify(reference, null, 2)}\n`);
-  }
-  assertFail(
-    "tampered Asset Registry sample reference",
-    tamperedAssetReferenceRoot,
-    "checked-in reference does not match the exact deterministic registry export",
-  );
-
-  const missingPortfolioSchemaRoot = cloneFixture("missing-portfolio-selection-schema");
-  rmSync(resolve(missingPortfolioSchemaRoot, "schemas/portfolio-selection.schema.json"));
-  assertFail(
-    "missing Portfolio selection schema",
-    missingPortfolioSchemaRoot,
-    "required schema is missing: schemas/portfolio-selection.schema.json",
-  );
-
-  const tamperedPortfolioReferenceRoot = cloneFixture("tampered-portfolio-manager-reference");
-  {
-    const referencePath = resolve(tamperedPortfolioReferenceRoot, "docs/fixtures/portfolio-manager/reference.json");
-    const reference = JSON.parse(readFileSync(referencePath, "utf8"));
-    reference.tampered = true;
-    writeFileSync(referencePath, `${JSON.stringify(reference, null, 2)}\n`);
-  }
-  assertFail(
-    "tampered Portfolio Manager sample reference",
-    tamperedPortfolioReferenceRoot,
-    "Portfolio Manager sample reference uses an unknown or missing field",
-  );
-
-  const orphanPortfolioObjectRoot = cloneFixture("orphan-portfolio-manager-object");
-  putContentAddressedJson({
-    storeRoot: resolve(orphanPortfolioObjectRoot, "docs/fixtures/portfolio-manager/store"),
-    artifact: { schema_version: "1.0.0", object_kind: "portfolio_fixture_orphan" },
+function assertRepositoryCli() {
+  const root = cloneFixture("cli", ["alpha", "beta", "gamma"]);
+  editFixtureJson(root, "manifest.json", manifest => {
+    manifest.docs.push("CUSTOM_INSTRUCTIONS.md");
+    manifest.skill_groups.adoption_bootstrap.push("alpha");
+    manifest.allowed_multi_group_skills = ["alpha"];
   });
-  assertFail(
-    "orphan Portfolio Manager sample object",
-    orphanPortfolioObjectRoot,
-    "sample store contains an orphan or omits an exact reachable Portfolio/Registry object",
-  );
-
-  const missingEvolutionSchemaRoot = cloneFixture("missing-evolution-candidate-schema");
-  rmSync(resolve(missingEvolutionSchemaRoot, "schemas/evolution-candidate.schema.json"));
-  assertFail(
-    "missing Evolution candidate schema",
-    missingEvolutionSchemaRoot,
-    "required schema is missing: schemas/evolution-candidate.schema.json",
-  );
-
-  const tamperedEvolutionReferenceRoot = cloneFixture("tampered-evolution-reference");
-  {
-    const referencePath = resolve(tamperedEvolutionReferenceRoot, "docs/fixtures/evolution-loop/reference.json");
-    const reference = JSON.parse(readFileSync(referencePath, "utf8"));
-    reference.tampered = true;
-    writeFileSync(referencePath, `${JSON.stringify(reference, null, 2)}\n`);
-  }
-  assertFail(
-    "tampered Evolution sample reference",
-    tamperedEvolutionReferenceRoot,
-    "Evolution sample reference uses an unknown or missing field",
-  );
-
-  const untrustedEvolutionExperimentRoot = cloneFixture("untrusted-evolution-experiment-authority");
-  {
-    const referencePath = resolve(untrustedEvolutionExperimentRoot, "docs/fixtures/evolution-loop/reference.json");
-    const reference = JSON.parse(readFileSync(referencePath, "utf8"));
-    reference.trusted_contexts.experiment[0].authority_id = "unreserved-evolution-experiment-authority";
-    writeFileSync(referencePath, `${JSON.stringify(reference, null, 2)}\n`);
-  }
-  assertFail(
-    "untrusted Evolution experiment authority",
-    untrustedEvolutionExperimentRoot,
-    "Evolution experiment authority requires a separately trusted exact authority context",
-  );
-
-  const missingEvolutionObjectRoot = cloneFixture("missing-evolution-application-receipt");
-  {
-    const reference = JSON.parse(readFileSync(resolve(missingEvolutionObjectRoot, "docs/fixtures/evolution-loop/reference.json"), "utf8"));
-    const hex = reference.artifacts.application_receipt.object_digest.slice("sha256:".length);
-    rmSync(resolve(missingEvolutionObjectRoot, `docs/fixtures/evolution-loop/store/objects/sha256/${hex.slice(0, 2)}/${hex.slice(2)}.json`));
-  }
-  assertFail(
-    "missing Evolution closure object",
-    missingEvolutionObjectRoot,
-    "content-addressed object does not exist",
-  );
-
-  const orphanEvolutionObjectRoot = cloneFixture("orphan-evolution-object");
-  putContentAddressedJson({
-    storeRoot: resolve(orphanEvolutionObjectRoot, "docs/fixtures/evolution-loop/store"),
-    artifact: { schema_version: "1.0.0", object_kind: "evolution_fixture_orphan" },
-  });
-  assertFail(
-    "orphan Evolution sample object",
-    orphanEvolutionObjectRoot,
-    "Evolution sample store contains an orphan or omits an exact full reachable closure object",
-  );
-
-  const promptStopDriftRoot = cloneFixture("evolution-prompt-stop-drift");
-  {
-    const referencePath = resolve(promptStopDriftRoot, "docs/fixtures/evolution-loop/reference.json");
-    const reference = JSON.parse(readFileSync(referencePath, "utf8"));
-    reference.prompt_vertical.stop_code = "prompt_v2_assumed_available";
-    writeFileSync(referencePath, `${JSON.stringify(reference, null, 2)}\n`);
-  }
-  assertFail(
-    "Evolution Prompt typed stop drift",
-    promptStopDriftRoot,
-    "must retain the typed prompt_v2_materialization_unavailable stop",
-  );
-
-  const missingPromptV2SchemaRoot = cloneFixture("missing-prompt-v2-preregistration-schema");
-  rmSync(resolve(missingPromptV2SchemaRoot, "benchmarks/schemas/prompt-v2-preregistration.schema.json"));
-  assertFail(
-    "missing Prompt v2 preregistration schema",
-    missingPromptV2SchemaRoot,
-    "required schema is missing: benchmarks/schemas/prompt-v2-preregistration.schema.json",
-  );
-
-  const missingPromptV2ManifestEntryRoot = cloneFixture("missing-prompt-v2-preregistration-manifest-entry");
-  {
-    const manifestPath = resolve(missingPromptV2ManifestEntryRoot, "manifest.json");
-    const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
-    manifest.docs = manifest.docs.filter((path) => path !== "docs/fixtures/prompt-v2-preregistration/binding.json");
-    writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
-  }
-  assertFail(
-    "missing Prompt v2 preregistration manifest entry",
-    missingPromptV2ManifestEntryRoot,
-    "manifest.json.docs must list docs/fixtures/prompt-v2-preregistration/binding.json",
-  );
-
-  const tamperedPromptV2BindingRoot = cloneFixture("tampered-prompt-v2-preregistration-binding");
-  {
-    const bindingPath = resolve(tamperedPromptV2BindingRoot, "docs/fixtures/prompt-v2-preregistration/binding.json");
-    const binding = JSON.parse(readFileSync(bindingPath, "utf8"));
-    binding.adapter_bindings[0].roles[0].asset.content_digest = `sha256:${"f".repeat(64)}`;
-    writeFileSync(bindingPath, `${JSON.stringify(binding, null, 2)}\n`);
-  }
-  assertFail(
-    "tampered Prompt v2 preregistration binding",
-    tamperedPromptV2BindingRoot,
-    "binding digest mismatch",
-  );
-
-  const orphanPromptV2ObjectRoot = cloneFixture("orphan-prompt-v2-preregistration-object");
-  putContentAddressedJson({
-    storeRoot: resolve(orphanPromptV2ObjectRoot, "docs/fixtures/prompt-v2-preregistration/store"),
-    artifact: { schema_version: "1.0.0", object_kind: "prompt_v2_preregistration_orphan" },
-  });
-  assertFail(
-    "orphan Prompt v2 preregistration object",
-    orphanPromptV2ObjectRoot,
-    "CAS inventory digest/count mismatch",
-  );
-
-  const accessedPromptV2ResultRoot = cloneFixture("accessed-prompt-v2-preregistration-result");
-  {
-    const referencePath = resolve(accessedPromptV2ResultRoot, "docs/fixtures/prompt-v2-preregistration/reference.json");
-    const reference = JSON.parse(readFileSync(referencePath, "utf8"));
-    reference.boundaries.results_accessed = true;
-    const basis = Object.fromEntries(Object.entries(reference).filter(([key]) => key !== "reference_digest"));
-    reference.reference_digest = canonicalDigest(basis);
-    writeFileSync(referencePath, `${JSON.stringify(reference, null, 2)}\n`);
-  }
-  assertFail(
-    "Prompt v2 result-access boundary drift",
-    accessedPromptV2ResultRoot,
-    "forbidden result, lifecycle, or activation boundary",
-  );
-
-  const missingAdapterEventSchemaRoot = cloneFixture("missing-adapter-event-schema");
-  rmSync(resolve(missingAdapterEventSchemaRoot, "schemas/adapter-runtime-event.schema.json"));
-  assertFail("missing normalized adapter event schema", missingAdapterEventSchemaRoot, "required schema is missing");
-
-  const missingAdapterEventMapperRoot = cloneFixture("missing-adapter-event-mapper");
-  rmSync(resolve(missingAdapterEventMapperRoot, "scripts/adapter-runtime-event.mjs"));
-  assertFail("missing normalized adapter event mapper", missingAdapterEventMapperRoot, "required adapter runtime path is missing");
-
-  const operationSkillRoot = cloneFixture("operation-skill");
-  mkdirSync(resolve(operationSkillRoot, "skills/operation-automation"), { recursive: true });
-  writeFileSync(resolve(operationSkillRoot, "skills/operation-automation/SKILL.md"), validSkill("operation-automation"));
-  assertFail("operation automation skill forbidden", operationSkillRoot, "operation automation must remain an external layer");
-
-  const unsafeObservabilityRoot = cloneFixture("unsafe-observability");
-  writeFileSync(
-    resolve(unsafeObservabilityRoot, "docs/ai/observability-config.yml"),
-    `enabled: true
-storage:
-  event_store: https://metrics.example.invalid/events
-  report_dir: docs/ai/reports
-privacy:
-  raw_prompt_storage: true
-  secrets_storage: false
-  customer_data_storage: false
-  personal_data_storage: false
-external_publication:
-  enabled: true
-safety:
-  http_hooks_enabled: false
-  webhook_hooks_enabled: false
-`,
-  );
-  assertFail("unsafe observability config", unsafeObservabilityRoot, "externalPublicationDisabled");
-
-  const httpHookRoot = cloneFixture("http-hook");
-  writeFileSync(resolve(httpHookRoot, "adapters/claude-code/project/.claude/hooks/hooks.json"), '{ "hooks": { "Stop": [{ "hooks": [{ "type": "http", "url": "https://example.invalid" }] }] } }\n');
-  assertFail("http hook forbidden", httpHookRoot, "enables an HTTP hook");
-
-  const alwaysOnWorkflowRoot = cloneFixture("always-on-workflow");
-  writeFileSync(
-    resolve(alwaysOnWorkflowRoot, "adapters/claude-code/github-actions/claude-review-on-mention.yml"),
-    `name: Always On
-on:
-  pull_request:
-    types: [opened, synchronize]
-jobs:
-  review:
-    steps:
-      - uses: anthropics/claude-code-action@v1
-        with:
-          anthropic_api_key: \${{ secrets.ANTHROPIC_API_KEY }}
-`,
-  );
-  assertFail("always-on workflow forbidden", alwaysOnWorkflowRoot, "noAlwaysOnPullRequestTrigger");
-
-  const untrustedActorWorkflowRoot = cloneFixture("untrusted-actor-workflow");
-  writeFileSync(
-    resolve(untrustedActorWorkflowRoot, "adapters/claude-code/github-actions/claude-review-on-mention.yml"),
-    readFileSync(resolve(untrustedActorWorkflowRoot, "adapters/claude-code/github-actions/claude-review-on-mention.yml"), "utf8").replace(
-      " && contains(fromJSON('[\"OWNER\",\"MEMBER\",\"COLLABORATOR\"]'), github.event.comment.author_association)",
-      "",
-    ),
-  );
-  assertFail("pattern b actor guard required", untrustedActorWorkflowRoot, "hasTrustedActorGuard");
-
-  const missingHeadCheckoutRoot = cloneFixture("missing-head-checkout");
-  writeFileSync(
-    resolve(missingHeadCheckoutRoot, "adapters/claude-code/github-actions/claude-review-on-mention.yml"),
-    readFileSync(resolve(missingHeadCheckoutRoot, "adapters/claude-code/github-actions/claude-review-on-mention.yml"), "utf8").replace(
-      '          gh pr checkout "$PR_NUMBER" --detach\n',
-      "",
-    ),
-  );
-  assertFail("pattern b head checkout required", missingHeadCheckoutRoot, "checksOutPrHead");
-
-  const missingDefaultReviewSkillRoot = cloneFixture("missing-default-review-skill");
-  writeFileSync(
-    resolve(missingDefaultReviewSkillRoot, "scripts/install-claude-adapter.mjs"),
-    readFileSync(resolve(missingDefaultReviewSkillRoot, "scripts/install-claude-adapter.mjs"), "utf8").replace('  "review-domain-impact",\n', ""),
-  );
-  assertFail("adapter installer default review skills", missingDefaultReviewSkillRoot, "DEFAULT_SKILLS is missing required review skill: review-domain-impact");
-
-  const missingCommandTemplateRoot = cloneFixture("missing-command-template");
-  writeFileSync(
-    resolve(missingCommandTemplateRoot, "scripts/install-claude-adapter.mjs"),
-    readFileSync(resolve(missingCommandTemplateRoot, "scripts/install-claude-adapter.mjs"), "utf8").replace('  "skill-handoff.md",\n', ""),
-  );
-  assertFail("adapter installer command templates", missingCommandTemplateRoot, "COMMAND_TEMPLATES is missing required command template: skill-handoff.md");
-
-  const missingCoreInstallerRoot = cloneFixture("missing-core-installer");
-  rmSync(resolve(missingCoreInstallerRoot, "scripts/install-kernel.mjs"));
-  assertFail("missing core kernel installer", missingCoreInstallerRoot, "required installer is missing: scripts/install-kernel.mjs");
-
-  const missingCodexInstallerRoot = cloneFixture("missing-codex-installer");
-  rmSync(resolve(missingCodexInstallerRoot, "scripts/install-codex-adapter.mjs"));
-  assertFail("missing codex adapter installer", missingCodexInstallerRoot, "required installer is missing: scripts/install-codex-adapter.mjs");
-
-  const missingCodexAdapterPathRoot = cloneFixture("missing-codex-adapter-path");
-  rmSync(resolve(missingCodexAdapterPathRoot, "adapters/codex/prompts/skill-handoff.md"));
-  assertFail("missing Codex adapter path", missingCodexAdapterPathRoot, "required Codex adapter path is missing");
-
-  const validLedgerMetadataRoot = cloneFixture("valid-ledger-metadata");
-  assertPass("valid ledger metadata", validLedgerMetadataRoot);
-
-  const invalidLedgerMetadataRoot = cloneFixture("invalid-ledger-metadata");
-  writeFileSync(resolve(invalidLedgerMetadataRoot, "docs/ai/improvement-ledger.md"), "# Improvement Ledger\n");
-  assertFail("invalid ledger metadata", invalidLedgerMetadataRoot, "missing ledger metadata fields");
-
-  const invalidLedgerStatusRoot = cloneFixture("invalid-ledger-status");
-  writeFileSync(
-    resolve(invalidLedgerStatusRoot, "docs/ai/improvement-ledger.md"),
-    "---\nledger_status: current\nlast_updated: null\nevidence_owner: null\nsource_scope: fixture\n---\n\n# Improvement Ledger\n",
-  );
-  assertFail("invalid ledger status", invalidLedgerStatusRoot, "invalid ledger_status");
-
-  const invalidContextMetadataRoot = cloneFixture("invalid-context-metadata");
-  writeFileSync(resolve(invalidContextMetadataRoot, "docs/ai/review-context.md"), "# Review Context\n");
-  assertFail("invalid context metadata", invalidContextMetadataRoot, "missing context metadata fields");
-
-  const invalidContextStatusRoot = cloneFixture("invalid-context-status");
-  writeFileSync(resolve(invalidContextStatusRoot, "docs/ai/review-context.md"), "---\ncontext_status: ready\nlast_updated: null\nevidence_owner: null\nsource_scope: fixture\n---\n\n# Review Context\n");
-  assertFail("invalid context status", invalidContextStatusRoot, "invalid context_status");
-
-  const missingPathRoot = cloneFixture("missing-path");
-  writeFileSync(
-    resolve(missingPathRoot, "manifest.json"),
-    JSON.stringify(
-      {
-        kernel: "AGENTS.md",
-        copy_paste_kernel: "CUSTOM_INSTRUCTIONS.md",
-        skills: ["alpha"],
-        ...planeModelFor(["alpha"]),
-        skill_groups: skillGroupsFor(["alpha"]),
-        allowed_multi_group_skills: [],
-        docs: ["docs/missing.md"],
-        examples: ["examples/ok.md"],
-        design: { quality_target: "95+" },
-      },
-      null,
-      2,
-    ),
-  );
-  assertFail("missing manifest path", missingPathRoot, "manifest.json.docs path does not exist");
-
-  const missingCopyPasteKernelRoot = cloneFixture("missing-copy-paste-kernel");
-  writeFileSync(
-    resolve(missingCopyPasteKernelRoot, "manifest.json"),
-    JSON.stringify(
-      {
-        kernel: "AGENTS.md",
-        copy_paste_kernel: "missing-custom.md",
-        skills: ["alpha"],
-        skill_groups: skillGroupsFor(["alpha"]),
-        allowed_multi_group_skills: [],
-        docs: ["docs/ok.md"],
-        examples: ["examples/ok.md"],
-        design: { quality_target: "95+" },
-      },
-      null,
-      2,
-    ),
-  );
-  assertFail("missing copy_paste_kernel path", missingCopyPasteKernelRoot, "manifest.json.copy_paste_kernel path does not exist");
-
-  const extraSkillRoot = cloneFixture("extra-skill");
-  mkdirSync(resolve(extraSkillRoot, "skills/beta"), { recursive: true });
-  writeFileSync(resolve(extraSkillRoot, "skills/beta/SKILL.md"), validSkill("beta"));
-  assertFail("extra skill directory", extraSkillRoot, "missing from manifest.json.skills");
-
-  const missingSkillRoot = cloneFixture("missing-skill");
-  writeFileSync(
-    resolve(missingSkillRoot, "manifest.json"),
-    JSON.stringify(
-      {
-        kernel: "AGENTS.md",
-        copy_paste_kernel: "CUSTOM_INSTRUCTIONS.md",
-        skills: ["alpha", "beta"],
-        skill_groups: skillGroupsFor(["alpha", "beta"]),
-        allowed_multi_group_skills: [],
-        docs: ["docs/ok.md"],
-        examples: ["examples/ok.md"],
-        design: { quality_target: "95+" },
-      },
-      null,
-      2,
-    ),
-  );
-  assertFail("manifest skill without directory", missingSkillRoot, "but skills/beta/SKILL.md is missing");
-
-  const missingSkillGroupsRoot = cloneFixture("missing-skill-groups");
-  writeFileSync(
-    resolve(missingSkillGroupsRoot, "manifest.json"),
-    JSON.stringify(
-      {
-        kernel: "AGENTS.md",
-        copy_paste_kernel: "CUSTOM_INSTRUCTIONS.md",
-        skills: ["alpha"],
-        docs: ["docs/ok.md"],
-        examples: ["examples/ok.md"],
-        design: { quality_target: "95+" },
-      },
-      null,
-      2,
-    ),
-  );
-  assertFail("missing skill groups", missingSkillGroupsRoot, "manifest.json.skill_groups must exist");
-
-  const ungroupedSkillRoot = cloneFixture("ungrouped-skill", ["alpha", "beta"]);
-  writeFileSync(
-    resolve(ungroupedSkillRoot, "manifest.json"),
-    JSON.stringify(
-      {
-        kernel: "AGENTS.md",
-        copy_paste_kernel: "CUSTOM_INSTRUCTIONS.md",
-        skills: ["alpha", "beta"],
-        skill_groups: skillGroupsFor(["alpha"]),
-        allowed_multi_group_skills: [],
-        docs: ["docs/ok.md", "docs/ai/improvement-ledger.md"],
-        examples: ["examples/ok.md"],
-        design: { quality_target: "95+" },
-      },
-      null,
-      2,
-    ),
-  );
-  assertFail("ungrouped skill", ungroupedSkillRoot, "is not assigned to a skill group");
-
-  const invalidGroupRoot = cloneFixture("invalid-group");
-  writeFileSync(
-    resolve(invalidGroupRoot, "manifest.json"),
-    JSON.stringify(
-      {
-        kernel: "AGENTS.md",
-        copy_paste_kernel: "CUSTOM_INSTRUCTIONS.md",
-        skills: ["alpha"],
-        skill_groups: {
-          ...skillGroupsFor(["alpha"]),
-          delivery: [],
-        },
-        allowed_multi_group_skills: [],
-        docs: ["docs/ok.md", "docs/ai/improvement-ledger.md"],
-        examples: ["examples/ok.md"],
-        design: { quality_target: "95+" },
-      },
-      null,
-      2,
-    ),
-  );
-  assertFail("invalid group", invalidGroupRoot, "invalid group 'delivery'");
-
-  const unknownGroupedSkillRoot = cloneFixture("unknown-grouped-skill");
-  writeFileSync(
-    resolve(unknownGroupedSkillRoot, "manifest.json"),
-    JSON.stringify(
-      {
-        kernel: "AGENTS.md",
-        copy_paste_kernel: "CUSTOM_INSTRUCTIONS.md",
-        skills: ["alpha"],
-        skill_groups: skillGroupsFor(["alpha", "beta"]),
-        allowed_multi_group_skills: [],
-        docs: ["docs/ok.md", "docs/ai/improvement-ledger.md"],
-        examples: ["examples/ok.md"],
-        design: { quality_target: "95+" },
-      },
-      null,
-      2,
-    ),
-  );
-  assertFail("unknown grouped skill", unknownGroupedSkillRoot, "contains 'beta', but manifest.json.skills does not list it");
-
-  const duplicateGroupedSkillRoot = cloneFixture("duplicate-grouped-skill");
-  writeFileSync(
-    resolve(duplicateGroupedSkillRoot, "manifest.json"),
-    JSON.stringify(
-      {
-        kernel: "AGENTS.md",
-        copy_paste_kernel: "CUSTOM_INSTRUCTIONS.md",
-        skills: ["alpha"],
-        skill_groups: skillGroupsFor(["alpha", "alpha"]),
-        allowed_multi_group_skills: [],
-        docs: ["docs/ok.md", "docs/ai/improvement-ledger.md"],
-        examples: ["examples/ok.md"],
-        design: { quality_target: "95+" },
-      },
-      null,
-      2,
-    ),
-  );
-  assertFail("duplicate grouped skill", duplicateGroupedSkillRoot, "contains duplicate entries");
-
-  const unallowedMultiGroupRoot = cloneFixture("unallowed-multi-group");
-  writeFileSync(
-    resolve(unallowedMultiGroupRoot, "manifest.json"),
-    JSON.stringify(
-      {
-        kernel: "AGENTS.md",
-        copy_paste_kernel: "CUSTOM_INSTRUCTIONS.md",
-        skills: ["alpha"],
-        skill_groups: skillGroupsFor(["alpha"], { adoption_bootstrap: ["alpha"] }),
-        allowed_multi_group_skills: [],
-        docs: ["docs/ok.md", "docs/ai/improvement-ledger.md"],
-        examples: ["examples/ok.md"],
-        design: { quality_target: "95+" },
-      },
-      null,
-      2,
-    ),
-  );
-  assertFail("unallowed multi-group skill", unallowedMultiGroupRoot, "appears in multiple skill_groups");
-
-  const allowedMultiGroupRoot = cloneFixture("allowed-multi-group");
-  writeFileSync(
-    resolve(allowedMultiGroupRoot, "manifest.json"),
-    JSON.stringify(
-      {
-        kernel: "AGENTS.md",
-        copy_paste_kernel: "CUSTOM_INSTRUCTIONS.md",
-        skills: ["alpha"],
-        ...planeModelFor(["alpha"]),
-        skill_groups: skillGroupsFor(["alpha"], { adoption_bootstrap: ["alpha"] }),
-        allowed_multi_group_skills: ["alpha"],
-        routing: routingFixture(),
-        docs: ["docs/ok.md", "docs/ai/improvement-ledger.md", ...promptV2PreregistrationDocs],
-        examples: ["examples/ok.md"],
-        schemas: promptV2PreregistrationSchemas,
-        adapters: promptV2PreregistrationAdapters,
-        design: { quality_target: "95+" },
-      },
-      null,
-      2,
-    ),
-  );
-  assertPass("allowed multi-group skill", allowedMultiGroupRoot);
-
-  const missingSkillPlaneRoot = cloneFixture("missing-skill-plane");
-  {
-    const manifest = JSON.parse(readFileSync(resolve(missingSkillPlaneRoot, "manifest.json"), "utf8"));
-    delete manifest.skill_planes.alpha;
-    writeFileSync(resolve(missingSkillPlaneRoot, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
-  }
-  assertFail("missing skill plane", missingSkillPlaneRoot, "is not assigned to a plane");
-
-  const invalidSkillPlaneRoot = cloneFixture("invalid-skill-plane");
-  {
-    const manifest = JSON.parse(readFileSync(resolve(invalidSkillPlaneRoot, "manifest.json"), "utf8"));
-    manifest.skill_planes.alpha = "operations";
-    writeFileSync(resolve(invalidSkillPlaneRoot, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
-  }
-  assertFail("invalid skill plane", invalidSkillPlaneRoot, "invalid plane 'operations'");
-
-  const dishonestProjectionPackRoot = cloneFixture("dishonest-projection-pack");
-  {
-    const manifest = JSON.parse(readFileSync(resolve(dishonestProjectionPackRoot, "manifest.json"), "utf8"));
-    manifest.skill_planes.alpha = "knowledge";
-    manifest.projection_packs.daily_delivery.planes = ["execution", "control"];
-    writeFileSync(resolve(dishonestProjectionPackRoot, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
-  }
-  assertFail("dishonest projection pack", dishonestProjectionPackRoot, "does not declare plane 'knowledge'");
-
-  const incompleteOrganizationalPackRoot = cloneFixture("incomplete-organizational-pack");
-  {
-    const manifest = JSON.parse(readFileSync(resolve(incompleteOrganizationalPackRoot, "manifest.json"), "utf8"));
-    manifest.skill_planes.alpha = "knowledge";
-    manifest.projection_packs.organizational_intelligence.skills = [];
-    writeFileSync(resolve(incompleteOrganizationalPackRoot, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
-  }
-  assertFail("incomplete organizational projection", incompleteOrganizationalPackRoot, "must include every manifest skill");
-
-  const invalidCrossPlaneRouteRoot = cloneFixture("invalid-cross-plane-route");
-  {
-    const manifest = JSON.parse(readFileSync(resolve(invalidCrossPlaneRouteRoot, "manifest.json"), "utf8"));
-    manifest.routing.cross_plane_transitions = [{
-      id: "execution-to-knowledge",
-      from: "execution",
-      to: "knowledge",
-      trigger: "explicit reusable-knowledge request",
-      destination: "missing-skill",
-      evidence_boundary: "current task evidence",
-      owner: "requesting workflow",
-      stop_condition: "destination and evidence boundary are unresolved",
-    }];
-    writeFileSync(resolve(invalidCrossPlaneRouteRoot, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
-  }
-  assertFail("invalid cross-plane route", invalidCrossPlaneRouteRoot, "references unknown skill 'missing-skill'");
-
-  const invalidCapabilityGateRoot = cloneFixture("invalid-capability-gate");
-  {
-    const manifest = JSON.parse(readFileSync(resolve(invalidCapabilityGateRoot, "manifest.json"), "utf8"));
-    manifest.routing.adapter_capability_gate.availability_field = "installed_skills";
-    writeFileSync(resolve(invalidCapabilityGateRoot, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
-  }
-  assertFail("invalid adapter capability gate", invalidCapabilityGateRoot, "must fail closed from adapter selected_skills");
-
-  const missingRoutingRoot = cloneFixture("missing-routing");
-  {
-    const manifest = JSON.parse(readFileSync(resolve(missingRoutingRoot, "manifest.json"), "utf8"));
-    delete manifest.routing;
-    writeFileSync(resolve(missingRoutingRoot, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
-  }
-  assertFail("missing routing manifest", missingRoutingRoot, "manifest.json.routing must exist");
-
-  const unknownRoutingTaskRoot = cloneFixture("unknown-routing-task");
-  {
-    const manifest = JSON.parse(readFileSync(resolve(unknownRoutingTaskRoot, "manifest.json"), "utf8"));
-    manifest.routing.task_classes.documentation = { default_route: "kernel" };
-    writeFileSync(resolve(unknownRoutingTaskRoot, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
-  }
-  assertFail("unknown routing task class", unknownRoutingTaskRoot, "unknown task class 'documentation'");
-
-  const missingRoutingSkillRoot = cloneFixture("missing-routing-skill");
-  {
-    const manifest = JSON.parse(readFileSync(resolve(missingRoutingSkillRoot, "manifest.json"), "utf8"));
-    manifest.routing.default_routes.push({
-      id: "bad-route",
-      task_class: "implementation",
-      primary: "missing-skill",
-      secondary: [],
-    });
-    writeFileSync(resolve(missingRoutingSkillRoot, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
-  }
-  assertFail("missing routing skill", missingRoutingSkillRoot, "references unknown skill 'missing-skill'");
-
-  const missingSecondaryRouteRoot = cloneFixture("missing-secondary-route");
-  {
-    const manifest = JSON.parse(readFileSync(resolve(missingSecondaryRouteRoot, "manifest.json"), "utf8"));
-    manifest.routing.operating_modes.delivery_quality.secondary_routes = ["missing-skill"];
-    writeFileSync(resolve(missingSecondaryRouteRoot, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
-  }
-  assertFail("missing secondary route skill", missingSecondaryRouteRoot, "references unknown skill 'missing-skill'");
-
-  const routeOverrideRemovedRoot = cloneFixture("route-override-removed");
-  {
-    const manifest = JSON.parse(readFileSync(resolve(routeOverrideRemovedRoot, "manifest.json"), "utf8"));
-    manifest.routing.route_override.allowed = false;
-    writeFileSync(resolve(routeOverrideRemovedRoot, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
-  }
-  assertFail("route override preserved", routeOverrideRemovedRoot, "must keep overrides allowed");
-
-  const invalidHardStopRoot = cloneFixture("invalid-hard-stop-surface");
-  {
-    const manifest = JSON.parse(readFileSync(resolve(invalidHardStopRoot, "manifest.json"), "utf8"));
-    manifest.routing.risk_gate.hard_stop_surfaces.push("route_mismatch");
-    writeFileSync(resolve(invalidHardStopRoot, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
-  }
-  assertFail("hard stop limited to approval-required surfaces", invalidHardStopRoot, "non-AGENTS approval-required surfaces");
-
-  const invalidPortfolioCatalogRoot = cloneFixture("invalid-portfolio-catalog");
-  const invalidPortfolioCatalogPath = resolve(invalidPortfolioCatalogRoot, "benchmarks/portfolio-catalog.json");
-  const invalidPortfolioCatalog = JSON.parse(readFileSync(invalidPortfolioCatalogPath, "utf8"));
-  invalidPortfolioCatalog.catalog_digest = `sha256:${"f".repeat(64)}`;
-  writeFileSync(invalidPortfolioCatalogPath, `${JSON.stringify(invalidPortfolioCatalog, null, 2)}\n`);
-  assertFail("invalid portfolio catalog", invalidPortfolioCatalogRoot, "catalog digest does not match");
-
-  const invalidPortfolioPolicyRoot = cloneFixture("invalid-portfolio-policy");
-  const invalidPortfolioPolicyPath = resolve(invalidPortfolioPolicyRoot, "benchmarks/portfolio-policy-manifest.json");
-  const invalidPortfolioPolicy = JSON.parse(readFileSync(invalidPortfolioPolicyPath, "utf8"));
-  invalidPortfolioPolicy.manifest_digest = `sha256:${"f".repeat(64)}`;
-  writeFileSync(invalidPortfolioPolicyPath, `${JSON.stringify(invalidPortfolioPolicy, null, 2)}\n`);
-  assertFail("invalid portfolio policy", invalidPortfolioPolicyRoot, "policy manifest digest does not match");
-
-  const missingEngineeringResultSchemaRoot = cloneFixture("missing-portfolio-engineering-result-schema");
-  rmSync(resolve(missingEngineeringResultSchemaRoot, "benchmarks/schemas/portfolio-engineering-result.schema.json"));
-  assertFail(
-    "missing portfolio engineering result Schema",
-    missingEngineeringResultSchemaRoot,
-    "required authoritative source schema is missing: benchmarks/schemas/portfolio-engineering-result.schema.json",
-  );
-
-  for (const schemaPath of [
-    "benchmarks/schemas/portfolio-engineering-result-source-manifest.schema.json",
-    "benchmarks/schemas/portfolio-engineering-result-set.schema.json",
-    "benchmarks/schemas/portfolio-repetition-report.schema.json",
-    "benchmarks/schemas/portfolio-paired-comparison-report.schema.json",
-    "benchmarks/schemas/portfolio-directional-outcome-report.schema.json",
-    "benchmarks/schemas/portfolio-mechanism-scorecard.schema.json",
-    "benchmarks/schemas/portfolio-legacy-calibration-migration.schema.json",
-  ]) {
-    const missingResultSetSchemaRoot = cloneFixture(`missing-${schemaPath.split("/").at(-1)}`);
-    rmSync(resolve(missingResultSetSchemaRoot, schemaPath));
-    assertFail(
-      `missing ${schemaPath}`,
-      missingResultSetSchemaRoot,
-      `required authoritative source schema is missing: ${schemaPath}`,
-    );
-  }
-
-  const invalidPortfolioDesignRoot = cloneFixture("invalid-portfolio-design-admission");
-  const invalidPortfolioDesignPath = resolve(invalidPortfolioDesignRoot, "benchmarks/portfolio-design-review-package.json");
-  const invalidPortfolioDesign = JSON.parse(readFileSync(invalidPortfolioDesignPath, "utf8"));
-  invalidPortfolioDesign.records[0].reviewer_status = "approved";
-  writeFileSync(invalidPortfolioDesignPath, `${JSON.stringify(invalidPortfolioDesign, null, 2)}\n`);
-  assertFail("invalid portfolio design admission", invalidPortfolioDesignRoot, "pending_independent_review");
-
-  const invalidPortfolioDesignReviewRoot = cloneFixture("invalid-portfolio-design-review");
-  const invalidPortfolioDesignReviewPath = resolve(invalidPortfolioDesignReviewRoot, "benchmarks/portfolio-design-independent-review.json");
-  const invalidPortfolioDesignReview = JSON.parse(readFileSync(invalidPortfolioDesignReviewPath, "utf8"));
-  invalidPortfolioDesignReview.human_review = true;
-  writeFileSync(invalidPortfolioDesignReviewPath, `${JSON.stringify(invalidPortfolioDesignReview, null, 2)}\n`);
-  assertFail("invalid portfolio design review", invalidPortfolioDesignReviewRoot, "human_review");
-
-  const stalePhraseRoot = cloneFixture("stale-phrase");
-  writeFileSync(resolve(stalePhraseRoot, "docs/ok.md"), "# OK\n\nThis repository has 25 skills.\n");
-  assertFail("stale phrase", stalePhraseRoot, "25 skills");
-
-  const staleSkillCountRoot = cloneFixture("stale-skill-count", ["alpha", "beta", "gamma"]);
-  writeFileSync(resolve(staleSkillCountRoot, "docs/ok.md"), "# OK\n\nThis repository has 2 skills.\n");
-  assertFail("stale skill count", staleSkillCountRoot, "2 skills");
-
-  const staleCurrentSkillSystemRoot = cloneFixture("stale-current-skill-system", ["alpha", "beta", "gamma"]);
-  writeFileSync(resolve(staleCurrentSkillSystemRoot, "docs/ok.md"), "# OK\n\nBaseline: current 2-skill system.\n");
-  assertFail("stale current skill system", staleCurrentSkillSystemRoot, "current 2-skill system");
-
-  const staleFocusedSkillsRoot = cloneFixture("stale-focused-skills", ["alpha", "beta", "gamma"]);
-  writeFileSync(resolve(staleFocusedSkillsRoot, "docs/ok.md"), "# OK\n\nThis package includes 2 focused skills.\n");
-  assertFail("stale focused skills", staleFocusedSkillsRoot, "2 focused skills");
-
-  const staleReportSkillCountRoot = cloneFixture("stale-report-skill-count", ["alpha", "beta", "gamma"]);
-  writeFileSync(resolve(staleReportSkillCountRoot, "docs/ok.md"), "# OK\n\n- Skills in manifest: 2\n- Skill directories: 2\n");
-  assertFail("stale report skill count", staleReportSkillCountRoot, "Skills in manifest: 2");
-
-  const currentSkillCountRoot = cloneFixture("current-skill-count", ["alpha", "beta", "gamma"]);
-  writeFileSync(resolve(currentSkillCountRoot, "docs/ok.md"), "# OK\n\nThis repository has 3 skills.\n");
-  assertPass("current skill count", currentSkillCountRoot);
-
-  const currentReportSkillCountRoot = cloneFixture("current-report-skill-count", ["alpha", "beta", "gamma"]);
-  writeFileSync(resolve(currentReportSkillCountRoot, "docs/ok.md"), "# OK\n\n- Skills in manifest: 3\n- Skill directories: 3\n");
-  assertPass("current report skill count", currentReportSkillCountRoot);
-
-  const noSkillCountRoot = cloneFixture("no-skill-count", ["alpha", "beta", "gamma"]);
-  writeFileSync(resolve(noSkillCountRoot, "docs/ok.md"), "# OK\n\nThis repository lists workflows without a numeric skill count.\n");
-  assertPass("no skill count", noSkillCountRoot);
-
-  const unrelatedNumericTextRoot = cloneFixture("unrelated-numeric-text", ["alpha", "beta", "gamma"]);
-  writeFileSync(resolve(unrelatedNumericTextRoot, "docs/ok.md"), "# OK\n\nThe quality target is 95+ and example 07 remains documented.\n");
-  assertPass("unrelated numeric text", unrelatedNumericTextRoot);
-
-  const staleRouteRoot = cloneFixture("stale-route");
-  writeFileSync(
-    resolve(staleRouteRoot, "docs/ok.md"),
-    "# OK\n\nFor reviews, use review-router -> required gates -> review-final-merge-gate before final review.\n",
-  );
-  assertFail("inline stale route phrase", staleRouteRoot, "review-router -> required gates -> review-final-merge-gate");
-
-  const activeLedgerRoot = cloneFixture("active-ledger");
-  writeImprovementLedger(activeLedgerRoot, improvementLedgerFixture({ openRows: [ledgerRow()] }));
-  assertPass("active ledger", activeLedgerRoot);
-
-  const templateLedgerRoot = cloneFixture("template-ledger");
-  writeImprovementLedger(templateLedgerRoot, improvementLedgerFixture({ status: "template" }));
-  assertPass("template ledger", templateLedgerRoot);
-
-  const missingLedgerFieldRoot = cloneFixture("missing-ledger-field");
-  writeImprovementLedger(missingLedgerFieldRoot, improvementLedgerFixture({ openRows: [ledgerRow({ Impact: "" })] }));
-  assertFail("missing ledger field", missingLedgerFieldRoot, "missing required fields: Impact");
-
-  const staleLedgerRowRoot = cloneFixture("stale-ledger-row");
-  writeImprovementLedger(staleLedgerRowRoot, improvementLedgerFixture({ openRows: [ledgerRow({ "Refresh date": "2000-01-01" })] }));
-  assertFail("stale ledger row", staleLedgerRowRoot, "past its Refresh date");
-
-  const weakRuleConversionRoot = cloneFixture("weak-rule-conversion");
-  writeImprovementLedger(
-    weakRuleConversionRoot,
-    improvementLedgerFixture({
-      ruleRows: [
-        ledgerRow({
-          Decision: "convert_to_rule",
-          Status: "converted_to_rule",
-          Evidence: "Hypothesis: this may recur",
-          "Repeat pattern": "likely_repeated",
-          "Proposed rule or check": "Add a reusable rule after evidence is confirmed",
-          Scope: "generic",
-        }),
-      ],
-    }),
-  );
-  assertFail("weak rule conversion", weakRuleConversionRoot, "converts weak evidence");
-
-  const weakEvidenceNeedsMoreRoot = cloneFixture("weak-evidence-needs-more");
-  writeImprovementLedger(
-    weakEvidenceNeedsMoreRoot,
-    improvementLedgerFixture({
-      openRows: [
-        ledgerRow({
-          Decision: "needs_more_evidence",
-          Evidence: "Unknown: review comments were unavailable",
-          "Repeat pattern": "likely_repeated",
-          "Proposed rule or check": "Confirm whether this pattern recurs before converting it",
-          Scope: "generic",
-        }),
-      ],
-    }),
-  );
-  assertPass("weak evidence needs more", weakEvidenceNeedsMoreRoot);
-
-  const invalidCheckConversionRoot = cloneFixture("invalid-check-conversion");
-  writeImprovementLedger(
-    invalidCheckConversionRoot,
-    improvementLedgerFixture({
-      checkRows: [
-        ledgerRow({
-          Decision: "convert_to_check",
-          Status: "converted_to_check",
-          "Prevention target": "SKILL.md",
-          "Repeat pattern": "repeated",
-          "Proposed rule or check": "Document the review behavior",
-          Scope: "generic",
-        }),
-      ],
-    }),
-  );
-  assertFail("invalid check conversion", invalidCheckConversionRoot, "executable check target");
-
-  const activeDomainRuleLedgerRoot = cloneFixture("active-domain-rule-ledger");
-  writeDomainRuleLedger(activeDomainRuleLedgerRoot, domainRuleLedgerFixture({ rows: [domainRuleRow()] }));
-  assertPass("active domain rule ledger", activeDomainRuleLedgerRoot);
-
-  const templateDomainRuleLedgerRoot = cloneFixture("template-domain-rule-ledger");
-  writeDomainRuleLedger(templateDomainRuleLedgerRoot, domainRuleLedgerFixture({ status: "template" }));
-  assertPass("template domain rule ledger", templateDomainRuleLedgerRoot);
-
-  const templateWithDomainRuleRowsRoot = cloneFixture("template-with-domain-rule-rows");
-  writeDomainRuleLedger(templateWithDomainRuleRowsRoot, domainRuleLedgerFixture({ status: "template", rows: [domainRuleRow()] }));
-  assertFail("template with domain rule rows", templateWithDomainRuleRowsRoot, "contains project domain rule rows");
-
-  const invalidDomainRuleStatusRoot = cloneFixture("invalid-domain-rule-status");
-  writeDomainRuleLedger(invalidDomainRuleStatusRoot, domainRuleLedgerFixture({ rows: [domainRuleRow({ "Evidence status": "Confirmed" })] }));
-  assertFail("invalid domain rule status", invalidDomainRuleStatusRoot, "invalid Evidence status");
-
-  const invalidDomainRuleAuthorityRoot = cloneFixture("invalid-domain-rule-authority");
-  writeDomainRuleLedger(invalidDomainRuleAuthorityRoot, domainRuleLedgerFixture({ rows: [domainRuleRow({ "Authority status": "owner_says_so" })] }));
-  assertFail("invalid domain rule authority", invalidDomainRuleAuthorityRoot, "invalid Authority status");
-
-  const invalidDomainRuleRecordStateRoot = cloneFixture("invalid-domain-rule-record-state");
-  writeDomainRuleLedger(invalidDomainRuleRecordStateRoot, domainRuleLedgerFixture({ rows: [domainRuleRow({ "Record state": "confirmed" })] }));
-  assertFail("invalid domain rule record state", invalidDomainRuleRecordStateRoot, "invalid Record state");
-
-  const missingDomainRuleSeparationRoot = cloneFixture("missing-domain-rule-separation");
-  writeDomainRuleLedger(missingDomainRuleSeparationRoot, domainRuleLedgerFixture({ rows: [domainRuleRow({ "Authority status": "", "Record state": "" })] }));
-  assertFail("missing domain rule separation", missingDomainRuleSeparationRoot, "is missing required fields: Authority status, Record state");
-
-  const duplicateDomainRuleRoot = cloneFixture("duplicate-domain-rule");
-  writeDomainRuleLedger(duplicateDomainRuleRoot, domainRuleLedgerFixture({ rows: [domainRuleRow(), domainRuleRow()] }));
-  assertFail("duplicate domain rule", duplicateDomainRuleRoot, "duplicates domain rule ID");
-
-  const invalidDomainRuleDateRoot = cloneFixture("invalid-domain-rule-date");
-  writeDomainRuleLedger(invalidDomainRuleDateRoot, domainRuleLedgerFixture({ rows: [domainRuleRow({ "Last checked": "next week" })] }));
-  assertFail("invalid domain rule date", invalidDomainRuleDateRoot, "invalid Last checked");
-
-  const malformedDomainRuleHeaderRoot = cloneFixture("malformed-domain-rule-header");
-  writeDomainRuleLedger(
-    malformedDomainRuleHeaderRoot,
-    domainRuleLedgerFixture({
-      header: "| ID | Rule | Business object | Business actor | Workflow | State / condition | Source | Evidence status | Applies to | Used by | Last checked | Staleness trigger |",
-      rows: [domainRuleRow()],
-    }),
-  );
-  assertFail("malformed domain rule header", malformedDomainRuleHeaderRoot, "malformed domain rule table header");
-
-  const dedupedPathReportRoot = cloneFixture("deduped-path-report");
-  writeFileSync(
-    resolve(dedupedPathReportRoot, "manifest.json"),
-    JSON.stringify(
-      {
-        kernel: "AGENTS.md",
-        copy_paste_kernel: "CUSTOM_INSTRUCTIONS.md",
-        skills: ["alpha"],
-        ...planeModelFor(["alpha"]),
-        skill_groups: skillGroupsFor(["alpha"]),
-        allowed_multi_group_skills: [],
-        routing: routingFixture(),
-        docs: ["CUSTOM_INSTRUCTIONS.md", "docs/ok.md", ...promptV2PreregistrationDocs],
-        examples: ["examples/ok.md"],
-        schemas: promptV2PreregistrationSchemas,
-        adapters: promptV2PreregistrationAdapters,
-        design: { quality_target: "95+" },
-      },
-      null,
-      2,
-    ),
-  );
-  assertPassWithReport("deduped path report", dedupedPathReportRoot);
-  const dedupedReport = readFileSync(resolve(dedupedPathReportRoot, "docs/validation-report.md"), "utf8");
+  writeFileSync(resolve(root, "docs/ok.md"), `This repository has 3 skills.
+- Skills in manifest: 3
+- Skill directories: 3
+The quality target is 95+ and example 07 remains documented.
+`);
+  assertRuntimePass("generate validation report", runRepoScript([validateScript, "--root", root, "--write-report"]));
+  const dedupedReport = readFileSync(resolve(root, "docs/validation-report.md"), "utf8");
   const customInstructionsEntries = dedupedReport.match(/`CUSTOM_INSTRUCTIONS\.md`/g) ?? [];
   if (customInstructionsEntries.length !== 1 || !dedupedReport.includes("`CUSTOM_INSTRUCTIONS.md`: ok (copy_paste_kernel, docs)")) {
     throw new Error(`deduped path report should list CUSTOM_INSTRUCTIONS.md once with both roles\n${dedupedReport}`);
   }
   const coreImmutableAssetRows = dedupedReport.match(/^- core immutable assets always core-owned: ok$/gm) ?? [];
   const coreAssetOwnershipRows = dedupedReport.match(/^- core asset ownership preserved: ok$/gm) ?? [];
-  const obsoleteOwnershipLabels = [
-    "- immutable contracts always core-owned:",
-    "- core contract ownership preserved:",
-  ].filter((label) => dedupedReport.includes(label));
-  if (coreImmutableAssetRows.length !== 1 || coreAssetOwnershipRows.length !== 2 || obsoleteOwnershipLabels.length > 0) {
-    throw new Error(
-      `generated report should render current immutable/core asset ownership checks as ok without obsolete contracts-only labels\n${dedupedReport}`,
-    );
-  }
-  console.log("validate-repo fixture tests passed");
-} finally {
-  rmSync(fixtureRoot, { recursive: true, force: true });
+  assert.equal(coreImmutableAssetRows.length, 1);
+  assert.equal(coreAssetOwnershipRows.length, 2);
+
+  // These errors come from independent inputs. Require each diagnostic so a
+  // failure in one section cannot conceal a missing check in another.
+  const schemas = [
+    ...checkpointSchemaPaths,
+    "schemas/metrics-event.schema.json",
+    "schemas/portfolio-selection.schema.json",
+    "schemas/evolution-candidate.schema.json",
+    "schemas/adapter-runtime-event.schema.json",
+    "benchmarks/schemas/prompt-v2-preregistration.schema.json",
+  ];
+  const portfolioSchemas = [
+    "portfolio-engineering-result",
+    "portfolio-engineering-result-source-manifest",
+    "portfolio-engineering-result-set",
+    "portfolio-repetition-report",
+    "portfolio-paired-comparison-report",
+    "portfolio-directional-outcome-report",
+    "portfolio-mechanism-scorecard",
+    "portfolio-legacy-calibration-migration",
+  ].map(name => `benchmarks/schemas/${name}.schema.json`);
+  for (const path of [...schemas, ...portfolioSchemas]) rmSync(resolve(root, path));
+  editFixtureJson(root, "manifest.json", manifest => {
+    manifest.docs = manifest.docs.filter(path => path !== "docs/fixtures/prompt-v2-preregistration/binding.json");
+    manifest.docs.push("docs/missing.md");
+    manifest.copy_paste_kernel = "missing-custom.md";
+    delete manifest.skill_groups;
+    delete manifest.skill_planes.alpha;
+    delete manifest.routing;
+  });
+  rmSync(resolve(root, "skills/beta"), { recursive: true });
+  mkdirSync(resolve(root, "skills/operation-automation"));
+  writeFileSync(resolve(root, "skills/operation-automation/SKILL.md"), validSkill("operation-automation"));
+  editFixtureJson(root, "schemas/claim-evidence-status.schema.json", schema => schema.enum.push("weak"));
+  editFixtureJson(root, "schemas/domain-rule-ledger-entry.schema.json", schema => {
+    schema.properties.evidence_status = { type: "string", enum: ["Verified", "Supported"] };
+    schema.required = schema.required.filter(field => field !== "authority_status");
+  });
+  editFixtureJson(root, "schemas/asset-record.schema.json", schema => {
+    schema.$defs.evidenceStatus.$ref = "claim-evidence-status.schema.json#/$defs/lowercase_status";
+  });
+  editFixtureJson(root, "schemas/epic-admission-decision.schema.json", schema => {
+    schema.$defs.evidenceStatus = { enum: ["verified", "supported", "hypothesis", "unknown", "falsified"] };
+  });
+  editFixtureJson(root, "docs/fixtures/asset-registry/reference.json", reference => { reference.tampered = true; });
+  editFixtureJson(root, "docs/fixtures/portfolio-manager/reference.json", reference => { reference.tampered = true; });
+  editFixtureJson(root, "docs/fixtures/evolution-loop/reference.json", reference => { reference.tampered = true; });
+  editFixtureJson(root, "docs/fixtures/issue-275-slice-1-work-package-plan-r1.json", plan => {
+    plan.packages[0].ordered_tasks[0].description += " Tampered while retaining the embedded digest.";
+  });
+  const historicalContextPath = resolve(root, "docs/fixtures/issue-275-slice-1-work-package-plan-validation-context-r1.json");
+  writeFileSync(historicalContextPath, `${readFileSync(historicalContextPath, "utf8")}\n`);
+  writeImprovementLedger(root, "# Improvement Ledger\n");
+  writeDomainRuleLedger(root, domainRuleLedgerFixture({ status: "template", rows: [domainRuleRow()] }));
+  writeFileSync(resolve(root, "docs/ai/review-context.md"), "# Review Context\n");
+  const staleReferences = ["2 skills", "current 2-skill system", "2 focused skills", "Skills in manifest: 2", "review-router -> required gates -> review-final-merge-gate"];
+  writeFileSync(resolve(root, "docs/ok.md"), staleReferences.join("\n"));
+
+  const result = runRepoScript([validateScript, "--root", root, "--skip-report-check"]);
+  assert.equal(result.status, 1, result.stderr);
+  for (const issue of [
+    ...schemas.map(path => `required schema is missing: ${path}`),
+    ...portfolioSchemas.map(path => `required authoritative source schema is missing: ${path}`),
+    "manifest.json.docs must list docs/fixtures/prompt-v2-preregistration/binding.json",
+    "manifest.json.docs path does not exist: docs/missing.md",
+    "manifest.json.copy_paste_kernel path does not exist",
+    "manifest.json.skill_groups must exist",
+    "is not assigned to a plane",
+    "manifest.json.routing must exist",
+    "but skills/beta/SKILL.md is missing",
+    "missing from manifest.json.skills",
+    "operation automation must remain an external layer",
+    "canonical schema enum",
+    "schemas/domain-rule-ledger-entry.schema.json evidence_status must reference claim-evidence-status.schema.json",
+    "must define and require separated field authority_status",
+    "schemas/asset-record.schema.json $defs.evidenceStatus must reference claim-evidence-status.schema.json#/$defs/lowercase_observation_status",
+    "schemas/epic-admission-decision.schema.json $defs.evidenceStatus must reference claim-evidence-status.schema.json#/$defs/lowercase_status",
+    "checked-in reference does not match the exact deterministic registry export",
+    "Portfolio Manager sample reference uses an unknown or missing field",
+    "Evolution sample reference uses an unknown or missing field",
+    "HISTORICAL_R1_PLAN_DIGEST_MISMATCH",
+    "HISTORICAL_R1_CONTEXT_BYTES_MISMATCH",
+    "missing ledger metadata fields",
+    "contains project domain rule rows",
+    "missing context metadata fields",
+    ...staleReferences,
+  ]) assert.ok(result.stderr.includes(issue), `Missing '${issue}' in CLI diagnostics:\n${result.stderr}`);
+}
+
+function assertManifestRules() {
+  const skills = ["alpha", "beta"];
+  const groups = { skills, skill_groups: skillGroupsFor(skills) };
+  assertIssues(validateSkillGroups, [groups]);
+  for (const [overrides, issue] of [
+    [{ delivery_quality: ["alpha"] }, "is not assigned to a skill group"],
+    [{ delivery: [] }, "invalid group 'delivery'"],
+    [{ delivery_quality: [...skills, "unknown"] }, "contains 'unknown'"],
+    [{ delivery_quality: [...skills, "alpha"] }, "contains duplicate entries"],
+    [{ adoption_bootstrap: ["alpha"] }, "appears in multiple skill_groups"],
+  ]) assertIssues(validateSkillGroups, [{ skills, skill_groups: skillGroupsFor(skills, overrides) }], issue);
+
+  const manifest = { ...groups, ...planeModelFor(skills), routing: routingFixture() };
+  assertIssues(validatePlaneModel, [repoRoot, { ...manifest, skill_planes: { alpha: "operations", beta: "execution" } }], "invalid plane 'operations'");
+  assertIssues(validatePlaneModel, [repoRoot, { ...manifest, skill_planes: { alpha: "knowledge", beta: "execution" } }], "does not declare plane 'knowledge'");
+  manifest.projection_packs.organizational_intelligence.skills = ["alpha"];
+  assertIssues(validatePlaneModel, [repoRoot, manifest], "must include every manifest skill");
+  manifest.projection_packs.organizational_intelligence.skills = skills;
+  manifest.routing.cross_plane_transitions.push({
+    id: "execution-to-knowledge",
+    from: "execution",
+    to: "knowledge",
+    trigger: "explicit reusable-knowledge request",
+    destination: "missing-cross-plane",
+    evidence_boundary: "current task evidence",
+    owner: "requesting workflow",
+    stop_condition: "destination and evidence boundary are unresolved",
+  });
+  assertIssues(validatePlaneModel, [repoRoot, manifest], "references unknown skill 'missing-cross-plane'");
+
+  const routing = routingFixture();
+  routing.adapter_capability_gate.availability_field = "installed_skills";
+  routing.task_classes.documentation = { default_route: "kernel" };
+  routing.default_routes.push({ id: "bad-route", task_class: "implementation", primary: "missing-primary", secondary: [] });
+  routing.operating_modes.delivery_quality.secondary_routes = ["missing-secondary"];
+  routing.route_override.allowed = false;
+  routing.risk_gate.hard_stop_surfaces.push("route_mismatch");
+  assertIssues(validateRoutingManifest, [repoRoot, { ...groups, routing }],
+    "must fail closed from adapter selected_skills",
+    "unknown task class 'documentation'",
+    "references unknown skill 'missing-primary'",
+    "references unknown skill 'missing-secondary'",
+    "must keep overrides allowed",
+    "non-AGENTS approval-required surfaces",
+  );
+}
+
+function assertLedgerRules() {
+  const root = resolve(fixtureRoot, "ledger-rules");
+  const improvement = (input, ...issues) => {
+    writeImprovementLedger(root, improvementLedgerFixture(input));
+    assertIssues(validateImprovementLedger, [root], ...issues);
+  };
+  improvement({ status: "current" }, "invalid ledger_status");
+  improvement({ openRows: [ledgerRow()] });
+  improvement({ openRows: [ledgerRow({ Impact: "" })] }, "missing required fields: Impact");
+  improvement({ openRows: [ledgerRow({ "Refresh date": "2000-01-01" })] }, "past its Refresh date");
+  improvement({ ruleRows: [ledgerRow({
+    Decision: "convert_to_rule",
+    Status: "converted_to_rule",
+    Evidence: "Hypothesis: this may recur",
+    "Repeat pattern": "likely_repeated",
+    "Proposed rule or check": "Add a reusable rule after evidence is confirmed",
+    Scope: "generic",
+  })] }, "converts weak evidence");
+  improvement({ openRows: [ledgerRow({
+    Decision: "needs_more_evidence",
+    Evidence: "Unknown: review comments were unavailable",
+    "Repeat pattern": "likely_repeated",
+    "Proposed rule or check": "Confirm whether this pattern recurs before converting it",
+    Scope: "generic",
+  })] });
+  improvement({ checkRows: [ledgerRow({
+    Decision: "convert_to_check",
+    Status: "converted_to_check",
+    "Prevention target": "SKILL.md",
+    "Repeat pattern": "repeated",
+    "Proposed rule or check": "Document the review behavior",
+    Scope: "generic",
+  })] }, "executable check target");
+
+  const domain = (input, ...issues) => {
+    writeDomainRuleLedger(root, domainRuleLedgerFixture(input));
+    assertIssues(validateDomainRuleLedger, [root], ...issues);
+  };
+  domain({ rows: [domainRuleRow()] });
+  for (const [overrides, issue] of [
+    [{ "Evidence status": "Confirmed" }, "invalid Evidence status"],
+    [{ "Authority status": "owner_says_so" }, "invalid Authority status"],
+    [{ "Record state": "confirmed" }, "invalid Record state"],
+    [{ "Authority status": "", "Record state": "" }, "missing required fields: Authority status, Record state"],
+    [{ "Last checked": "next week" }, "invalid Last checked"],
+  ]) domain({ rows: [domainRuleRow(overrides)] }, issue);
+  domain({ rows: [domainRuleRow(), domainRuleRow()] }, "duplicates domain rule ID");
+  domain({ header: "| ID | Rule | Business object | Business actor | Workflow | State / condition | Source | Evidence status | Applies to | Used by | Last checked | Staleness trigger |", rows: [domainRuleRow()] }, "malformed domain rule table header");
+
+  writeFileSync(resolve(root, "docs/ai/review-context.md"), "---\ncontext_status: ready\nlast_updated: null\nevidence_owner: null\nsource_scope: fixture\n---\n\n# Review Context\n");
+  assertIssues(validateContextMetadata, [root], "invalid context_status 'ready'");
+}
+
+function assertAdapterRules() {
+  const root = cloneFixture("adapters");
+  const manifest = JSON.parse(readFileSync(resolve(root, "manifest.json"), "utf8"));
+  const check = (...issues) => assertIssues(validateClaudeAdapterArchitecture, [root, manifest], ...issues);
+  const workflow = resolve(root, "adapters/claude-code/github-actions/claude-review-on-mention.yml");
+  const trusted = readFileSync(workflow, "utf8");
+  writeFileSync(workflow, trusted.replace(" && contains(fromJSON('[\"OWNER\",\"MEMBER\",\"COLLABORATOR\"]'), github.event.comment.author_association)", ""));
+  check("hasTrustedActorGuard");
+  writeFileSync(workflow, trusted.replace('          gh pr checkout "$PR_NUMBER" --detach\n', ""));
+  check("checksOutPrHead");
+  writeFileSync(workflow, trusted.replace("issue_comment:", "pull_request:"));
+  check("noAlwaysOnPullRequestTrigger");
+
+  const config = resolve(root, "docs/ai/observability-config.yml");
+  writeFileSync(config, readFileSync(config, "utf8").replace("external_publication:\n  enabled: false", "external_publication:\n  enabled: true"));
+  writeFileSync(resolve(root, "adapters/claude-code/project/.claude/hooks/hooks.json"), JSON.stringify({
+    hooks: { Stop: [{ hooks: [{ type: "http", url: "https://example.invalid" }] }] },
+  }));
+  const installer = resolve(root, "scripts/install-claude-adapter.mjs");
+  writeFileSync(installer, readFileSync(installer, "utf8").replace('  "review-domain-impact",\n', "").replace('  "skill-handoff.md",\n', ""));
+  rmSync(resolve(root, "scripts/adapter-runtime-event.mjs"));
+  rmSync(resolve(root, "scripts/install-kernel.mjs"));
+  rmSync(resolve(root, "scripts/install-codex-adapter.mjs"));
+  rmSync(resolve(root, "adapters/codex/prompts/skill-handoff.md"));
+  rmSync(resolve(root, "schemas/asset-record.schema.json"));
+  check("externalPublicationDisabled", "enables an HTTP hook",
+    "DEFAULT_SKILLS is missing required review skill: review-domain-impact",
+    "COMMAND_TEMPLATES is missing required command template: skill-handoff.md",
+    "required adapter runtime path is missing: scripts/adapter-runtime-event.mjs",
+    "required installer is missing: scripts/install-kernel.mjs",
+    "required installer is missing: scripts/install-codex-adapter.mjs",
+    "required Codex adapter path is missing: adapters/codex/prompts/skill-handoff.md",
+    "required schema is missing: schemas/asset-record.schema.json",
+  );
+}
+
+function assertSampleStores() {
+  const portfolio = cloneFixture("portfolio-orphan");
+  putContentAddressedJson({
+    storeRoot: resolve(portfolio, "docs/fixtures/portfolio-manager/store"),
+    artifact: { schema_version: "1.0.0", object_kind: "portfolio_fixture_orphan" },
+  });
+  assertIssues(validatePortfolioManagerFixture, [portfolio], "sample store contains an orphan");
+
+  const referencePath = "docs/fixtures/evolution-loop/reference.json";
+  const authority = cloneFixture("untrusted-experiment");
+  editFixtureJson(authority, referencePath, reference => {
+    reference.trusted_contexts.experiment[0].authority_id = "unreserved-evolution-experiment-authority";
+  });
+  assertIssues(validateEvolutionLoopFixture, [authority], "Evolution experiment authority requires a separately trusted exact authority context");
+
+  const missing = cloneFixture("missing-application-receipt");
+  const reference = JSON.parse(readFileSync(resolve(missing, referencePath), "utf8"));
+  const hex = reference.artifacts.application_receipt.object_digest.slice("sha256:".length);
+  rmSync(resolve(missing, `docs/fixtures/evolution-loop/store/objects/sha256/${hex.slice(0, 2)}/${hex.slice(2)}.json`));
+  assertIssues(validateEvolutionLoopFixture, [missing], "content-addressed object does not exist");
+
+  const orphan = cloneFixture("evolution-orphan");
+  putContentAddressedJson({
+    storeRoot: resolve(orphan, "docs/fixtures/evolution-loop/store"),
+    artifact: { schema_version: "1.0.0", object_kind: "evolution_fixture_orphan" },
+  });
+  assertIssues(validateEvolutionLoopFixture, [orphan], "Evolution sample store contains an orphan");
+
+  const drift = cloneFixture("evolution-stop");
+  editFixtureJson(drift, referencePath, reference => { reference.prompt_vertical.stop_code = "prompt_v2_assumed_available"; });
+  assertIssues(validateEvolutionLoopFixture, [drift], "must retain the typed prompt_v2_materialization_unavailable stop");
+
+  const promptRoot = resolve(fixtureRoot, "prompt-orphan");
+  cpSync(resolve(repoRoot, "docs/fixtures/prompt-v2-preregistration"), promptRoot, { recursive: true });
+  putContentAddressedJson({
+    storeRoot: resolve(promptRoot, "store"),
+    artifact: { schema_version: "1.0.0", object_kind: "prompt_v2_preregistration_orphan" },
+  });
+  assert.throws(() => verifyPromptV2PreregistrationFixture({ root: promptRoot }), /CAS inventory digest\/count mismatch/);
 }

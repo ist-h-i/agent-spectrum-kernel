@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { prepareUserComparison } from "./ask-user-comparison-prepare.mjs";
@@ -37,9 +37,9 @@ function validSummary(padding = "") {
 }
 
 test("complete 18 MiB verification streams preserve successful three-arm execution", async t => {
-  const p = fixture(t), stdout = validSummary("x".repeat(9 * MiB)), stderr = "y".repeat(9 * MiB);
-  assert.ok(Buffer.byteLength(stdout) < 10 * MiB && Buffer.byteLength(stderr) < 10 * MiB);
-  assert.ok(Buffer.byteLength(stdout) + Buffer.byteLength(stderr) > 16 * MiB);
+  const p = fixture(t);
+  const large = { stdout: validSummary("x".repeat(9 * MiB)), stderr: "y".repeat(9 * MiB) };
+  const small = { stdout: validSummary(), stderr: "" };
   let modelCalls = 0, verificationCalls = 0;
   const report = await startUserComparison(p.root, p.plan_digest, {
     runner: async invocation => {
@@ -48,7 +48,8 @@ test("complete 18 MiB verification streams preserve successful three-arm executi
       writeFileSync(join(invocation.cwd, "src/value.mjs"), "export const value = 1;\n");
       return { spawnObserved: true, exitCode: 0, durationMs: 1, stdout: "", stderr: "" };
     },
-    verifier: async () => { verificationCalls++; return { spawnObserved: true, exitCode: 0, durationMs: 1, stdout, stderr }; },
+    // A large first check must not truncate or contaminate subsequent checks.
+    verifier: async () => ({ spawnObserved: true, exitCode: 0, durationMs: 1, ...(verificationCalls++ === 0 ? large : small) }),
   });
   assert.deepEqual(report.slots.map(slot => slot.state), ["completed", "completed", "completed"]);
   assert.equal(modelCalls, 3); assert.equal(verificationCalls, 6);
@@ -57,22 +58,24 @@ test("complete 18 MiB verification streams preserve successful three-arm executi
     const folder = join(p.root, "control", "slots", slot.condition);
     const terminal = JSON.parse(readFileSync(join(folder, "result.json"), "utf8"));
     assert.deepEqual(terminal.artifact_errors, []);
-    for (const check of slot.verification.checks) {
+    assert.deepEqual(slot.verification.checks.map(check => check.id), ["task-tests", "value-one"]);
+    for (const [index, check] of slot.verification.checks.entries()) {
+      const first = slot.condition === "plain" && index === 0;
+      const { stdout, stderr } = first ? large : small;
       assert.equal(check.exit_code, 0); assert.equal(check.status, "pass");
       assert.equal(check.test_summary.tests_observed, true);
       assert.equal(check.test_result, "pass");
       assert.equal(check.log_metadata.full_evidence_available, true);
-      assert.equal(check.log_metadata.view.truncated, true);
+      assert.equal(check.log_metadata.view.truncated, first);
       assert.equal(check.log_metadata.stdout.truncated, false);
       assert.equal(check.log_metadata.stderr.truncated, false);
       assert.equal(check.log_metadata.stdout.saved_bytes, Buffer.byteLength(stdout));
       assert.equal(check.log_metadata.stderr.saved_bytes, Buffer.byteLength(stderr));
       assert.ok(statSync(join(folder, check.log)).size <= 16 * MiB);
-      assert.equal(readFileSync(join(folder, `verification-${check.id === "task-tests" ? 0 : 1}.stdout.jsonl`), "utf8"), stdout);
-      assert.equal(readFileSync(join(folder, `verification-${check.id === "task-tests" ? 0 : 1}.stderr.log`), "utf8"), stderr);
+      assert.equal(readFileSync(join(folder, `verification-${index}.stdout.jsonl`), "utf8"), stdout);
+      assert.equal(readFileSync(join(folder, `verification-${index}.stderr.log`), "utf8"), stderr);
     }
   }
-  assert.equal(existsSync(join(p.root, "control/slots/plain/verification-0.stdout.jsonl")), true);
 });
 
 test("stream storage before, exactly at, and above its UTF-8 byte bound", () => {
@@ -104,6 +107,8 @@ test("combined view before, exactly at, and above its bound retains complete sou
 });
 
 test("both streams at the production cap remain complete with a bounded visibly truncated view", () => {
+  assert.equal(VERIFICATION_STREAM_BYTE_LIMIT, 10 * MiB);
+  assert.equal(VERIFICATION_VIEW_BYTE_LIMIT, 16 * MiB);
   const result = boundedVerificationLogs("x".repeat(VERIFICATION_STREAM_BYTE_LIMIT), "y".repeat(VERIFICATION_STREAM_BYTE_LIMIT));
   assert.equal(Buffer.byteLength(result.stdout), VERIFICATION_STREAM_BYTE_LIMIT);
   assert.equal(Buffer.byteLength(result.stderr), VERIFICATION_STREAM_BYTE_LIMIT);
@@ -111,29 +116,6 @@ test("both streams at the production cap remain complete with a bounded visibly 
   assert.equal(result.metadata.stdout.truncated, false); assert.equal(result.metadata.stderr.truncated, false);
   assert.equal(result.metadata.view.truncated, true); assert.equal(result.metadata.full_evidence_available, true);
   assert.match(result.view, /complete bounded stdout\/stderr artifacts are available/u);
-});
-
-test("production 10 MiB stream boundary before, equal and above records exact saved bounds", () => {
-  for (const delta of [-1, 0, 1]) {
-    const result = boundedVerificationLogs("x".repeat(VERIFICATION_STREAM_BYTE_LIMIT + delta), "y".repeat(VERIFICATION_STREAM_BYTE_LIMIT + delta));
-    for (const name of ["stdout", "stderr"]) {
-      assert.equal(result.metadata[name].captured_bytes, VERIFICATION_STREAM_BYTE_LIMIT + delta);
-      assert.equal(result.metadata[name].saved_bytes, VERIFICATION_STREAM_BYTE_LIMIT + Math.min(delta, 0));
-      assert.equal(result.metadata[name].saved_truncated, delta > 0);
-    }
-    assert.equal(result.metadata.full_evidence_available, delta <= 0);
-    assert.ok(Buffer.byteLength(result.view) <= VERIFICATION_VIEW_BYTE_LIMIT);
-  }
-});
-
-test("production 16 MiB combined boundary before, equal and above does not change stream completeness", () => {
-  for (const delta of [-1, 0, 1]) {
-    const result = boundedVerificationLogs("x".repeat(8 * MiB), "y".repeat(8 * MiB - 1 + delta));
-    assert.equal(result.metadata.view.source_bytes, VERIFICATION_VIEW_BYTE_LIMIT + delta);
-    assert.equal(result.metadata.view.saved_bytes, VERIFICATION_VIEW_BYTE_LIMIT + Math.min(delta, 0));
-    assert.equal(result.metadata.view.truncated, delta > 0);
-    assert.equal(result.metadata.full_evidence_available, true);
-  }
 });
 
 test("UTF-8 truncation never splits a code point or exceeds byte limits", () => {

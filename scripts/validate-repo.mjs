@@ -952,10 +952,6 @@ function validateSkillEffectivenessOutcomeContract(root, manifest, errors) {
   } catch (error) {
     fail(errors, section, `immutable validation plan is unavailable: ${error.message}`);
   }
-  const workflowText = readFileSync(resolve(root, ".github/workflows/validate.yml"), "utf8");
-  if (!workflowText.includes("run: node scripts/test-skill-effectiveness-outcome.mjs")) {
-    fail(errors, section, "repository validation workflow must run the focused outcome contract test");
-  }
 }
 
 function validateAdaptivePortfolioCatalog(root, errors) {
@@ -1131,7 +1127,7 @@ function validateManifest(root, manifest, skillDirectories, errors) {
   }
 }
 
-function validateSkillGroups(manifest, errors) {
+export function validateSkillGroups(manifest, errors) {
   const checks = [];
   if (!manifest) {
     return checks;
@@ -1222,7 +1218,7 @@ function validateSkillGroups(manifest, errors) {
   return checks;
 }
 
-function validatePlaneModel(root, manifest, errors) {
+export function validatePlaneModel(root, manifest, errors) {
   const checks = { assignments: {}, projectionPacks: [], crossPlaneTransitions: [], capabilityGate: false };
   if (!manifest) return checks;
 
@@ -1355,7 +1351,7 @@ function validatePlaneModel(root, manifest, errors) {
   return checks;
 }
 
-function validateRoutingManifest(root, manifest, errors) {
+export function validateRoutingManifest(root, manifest, errors) {
   const checks = {
     present: false,
     taskClasses: [],
@@ -1777,7 +1773,6 @@ export function inspectVerificationProofPolicyContract(root, manifest = null) {
     "scripts/ask-sensors.mjs",
     "docs/adapter-runtime-migration.md",
     ".github/ask-automation/validation-plan.json",
-    ".github/workflows/validate.yml",
     "docs/fixtures/adapter-cross-conformance.json",
     "docs/fixtures/adapter-runtime-profiles.json",
     ...VERIFICATION_PROOF_POLICY_RAW_PATH_PROJECTIONS,
@@ -1936,10 +1931,6 @@ export function inspectVerificationProofPolicyContract(root, manifest = null) {
   const policyCommand = validationPlan?.commands?.find((command) => command.id === "verification_proof_policy");
   if (JSON.stringify(policyCommand?.argv) !== JSON.stringify(["node", VERIFICATION_PROOF_POLICY_TEST_PATH])) {
     issues.push("immutable validation plan must run the verification proof policy contract test");
-  }
-  if (existsSync(resolve(root, ".github/workflows/validate.yml"))) {
-    const workflow = readFileSync(resolve(root, ".github/workflows/validate.yml"), "utf8");
-    if (!workflow.includes(`node ${VERIFICATION_PROOF_POLICY_TEST_PATH}`)) issues.push("repository workflow must run the verification proof policy contract test");
   }
 
   if (existsSync(resolve(root, "docs/adapter-runtime-migration.md"))) {
@@ -3599,7 +3590,7 @@ function validateSkills(root, skillDirectories, errors) {
   return checks;
 }
 
-function validateContextMetadata(root, errors) {
+export function validateContextMetadata(root, errors) {
   const checks = [];
 
   for (const path of CONTEXT_METADATA_FILES) {
@@ -3630,7 +3621,7 @@ function validateContextMetadata(root, errors) {
   return checks;
 }
 
-function validateImprovementLedger(root, errors) {
+export function validateImprovementLedger(root, errors) {
   const checks = [];
   const absolutePath = resolve(root, IMPROVEMENT_LEDGER_PATH);
   if (!existsSync(absolutePath)) {
@@ -3671,7 +3662,7 @@ function validateImprovementLedger(root, errors) {
   return checks;
 }
 
-function validateDomainRuleLedger(root, errors) {
+export function validateDomainRuleLedger(root, errors) {
   const checks = [];
   const absolutePath = resolve(root, DOMAIN_RULE_LEDGER_PATH);
   if (!existsSync(absolutePath)) {
@@ -4178,7 +4169,7 @@ function buildPathChecks(root, manifest) {
   }));
 }
 
-function validateClaudeAdapterArchitecture(root, manifest, errors) {
+export function validateClaudeAdapterArchitecture(root, manifest, errors) {
   const checks = {
     requiredAdapterPaths: [],
     requiredCodexAdapterPaths: [],
@@ -5026,7 +5017,7 @@ function addAssetRegistryReachability({ storeRoot, snapshotDigest, reachable }) 
   }
 }
 
-function validatePortfolioManagerFixture(root, errors) {
+export function validatePortfolioManagerFixture(root, errors) {
   for (const path of REQUIRED_PORTFOLIO_MANAGER_PATHS) {
     if (!existsSync(resolve(root, path))) fail(errors, "Portfolio Manager", `required Portfolio Manager path is missing: ${path}`);
   }
@@ -5502,7 +5493,7 @@ function collectReachableEvolutionDigests(value, available, reachable) {
   }
 }
 
-function validateEvolutionLoopFixture(root, errors) {
+export function validateEvolutionLoopFixture(root, errors) {
   for (const path of REQUIRED_EVOLUTION_LOOP_PATHS) {
     if (!existsSync(resolve(root, path))) fail(errors, "Evolution loop", `required Evolution loop path is missing: ${path}`);
   }

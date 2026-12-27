@@ -1,0 +1,83 @@
+import { execFileSync } from 'node:child_process';
+import { appendFileSync, readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+
+// Use a narrow plan only for known inputs. Each row names the consumers that
+// need more than the repository-wide contract checks. Overlapping rows add up.
+const adapters = ['repository', 'installation', 'package', 'environment', 'instructions', 'platform'];
+const personal = ['personal', 'personal-cli', 'catalog', 'platform'];
+const primary = ['primary', 'scoring', 'benchmark', 'evolution', ...personal];
+const rules = [
+  [/^(?:README(?:\.ja)?|CHANGELOG|docs\/(?:architecture\/|adr\/)?[^/]+)\.md$/, []],
+  [/^docs\/(?:adapter-|execution-envelope|verification-proof|review-finding|validation-report)/, ['repository', 'installation', 'instructions']],
+  [/^docs\/personal-evolution-bridge\.md$/, ['personal']],
+  [/^docs\/prompt-successor-/, ['successor']],
+  [/^(?:docs\/(?:npm-|engineering-experiments|adoption-setup|ai\/)|package\.json$|bin\/|LICENSE$|scripts\/(?:ask-package-|build-npm-package|finding-intake|semantic-id))/, ['package']],
+  [/^(?:AGENTS\.md$|CUSTOM_INSTRUCTIONS\.md$|manifest\.json$|adapters\/|skills\/|docs\/fixtures\/(?:ui-ux-design\/|adapter-|verification-proof-policy))/, adapters],
+  [/^scripts\/(?:adapter-|install|update-adapter|fixed-entry|claude-fixed-|claude-plugin-|codex-|ask-(?:setup|doctor|sensors)|skill-)/, [...adapters, 'personal', 'verification']],
+  [/^scripts\/(?:validate-repo|review-|claim-evidence|epic-admission)/, ['repository', 'installation', 'instructions']],
+  [/^schemas\/adoption-plan\.schema\.json$/, adapters],
+  [/^scripts\/(?:verification-|context-|execution-envelope|session-checkpoint)/, ['verification', 'repository', 'installation', 'package']],
+  [/^(?:scripts\/(?:instruction-|environment-|supervised-|retained-|practical-|claude-native-|evaluation-task-|seal-evaluation-)|benchmarks\/(?:challenge-candidates|task-revisions)\/)/, ['environment', 'instructions', 'package']],
+  [/^scripts\/(?:evolution-loop|asset-registry|portfolio-manager)/, ['evolution', 'environment', 'instructions', 'package', ...personal]],
+  [/^scripts\/(?:ask-personal-|personal-prompt-|target-snapshot-)/, [...personal, 'evolution', 'environment', 'package']],
+  [/^(?:products\/|scripts\/(?:ask-core-|generate-ask-core-|prepare-historical-|ask-local-|local-codex-))/, ['core', 'primary', 'package', ...personal]],
+  [/^scripts\/(?:ask-user-comparison|ask-comparison-|ask-synthetic-|kernel-principles)/, ['core', 'instructions', 'package', ...primary]],
+  [/^scripts\/(?:ask-primary-|generate-ask-primary-|ask-review-|ask-saved-|ask-rule-batch|ask-pragmatic-)/, [...primary, 'instructions', 'package']],
+  [/^(?:benchmarks\/|scripts\/(?:ask-benchmark|prompt-v2-|prompt-successor-))/, ['fixtures', 'core', 'successor', 'instructions', 'package', ...primary]],
+];
+const all = [...new Set(['contracts', ...rules.flatMap(([, suites]) => suites)])];
+// A direct test edit needs the jobs that actually run that file. Helpers,
+// indirect imports and unrecognised commands fall back to the complete plan.
+const commands = all.map(suite => {
+  const source = suite === 'package'
+    ? JSON.parse(readFileSync(new URL('../../../package.json', import.meta.url))).scripts['test:package']
+    : readFileSync(new URL(`./${suite}.sh`, import.meta.url), 'utf8');
+  return [suite, new Set(source.split(/\s+/))];
+});
+
+const matrix = suites => suites.flatMap(suite => {
+  const os = ['platform', 'core'].includes(suite) ? ['ubuntu-24.04', 'macos-15'] : ['ubuntu-24.04'];
+  return os.map(os => ({ suite, os }));
+});
+
+export function selectSuites(paths) {
+  if (!paths.length) return matrix(all);
+  const selected = new Set(['contracts']);
+  for (const path of paths) {
+    if (/^scripts\/test-[\w.-]+\.(?:mjs|py)$/.test(path)) {
+      const owners = commands.filter(([, files]) => files.has(path) || files.has(path.slice('scripts/'.length)));
+      if (!owners.length) return matrix(all);
+      for (const [suite] of owners) selected.add(suite);
+      continue;
+    }
+    const matches = rules.filter(([pattern]) => pattern.test(path));
+    if (!matches.length) return matrix(all);
+    for (const [, suites] of matches) for (const suite of suites) selected.add(suite);
+  }
+  return matrix([...selected]);
+}
+
+export function planForPullRequest({ base, head, cwd = process.cwd() }) {
+  if (![base, head].every(sha => /^[a-f0-9]{40}$/.test(sha))) return matrix(all);
+  const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8' });
+  try {
+    // Compare the actual merge tree with its first parent. A rename must cover
+    // both the old and the new consumer, including changes from a stale branch.
+    if (git('show', '-s', '--format=%P', 'HEAD').trim() !== `${base} ${head}`) return matrix(all);
+    const diff = git('diff', '--no-renames', '--name-only', '-z', base, 'HEAD', '--');
+    if (!diff.endsWith('\0') || /[\x01-\x1f\x7f\ufffd]/.test(diff)) return matrix(all);
+    return selectSuites(diff.slice(0, -1).split('\0'));
+  } catch (error) {
+    console.warn('Unable to determine the PR changes, running all suites.', error.message);
+    return matrix(all);
+  }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const pr = process.env.GITHUB_EVENT_NAME === 'pull_request'
+    ? JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8')).pull_request : null;
+  const jobs = planForPullRequest({ base: pr?.base?.sha, head: pr?.head?.sha });
+  console.log(jobs);
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `matrix=${JSON.stringify({ include: jobs })}\n`);
+}

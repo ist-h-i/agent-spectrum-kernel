@@ -195,11 +195,9 @@ Formal Verification Contract `FVC-TASK-EVIDENCE-1`, revision 1, selects
 | O7: usable retained-source reader | Reuse a 32-record artificial result set; preserve every original result/input byte, source numeric/null values and stops; reject mixed profile/private input, source/result corruption and subset inventories |
 
 Command: `node --test scripts/test-ask-task-evidence-profile.mjs`.
-Saved-reader connection check:
-`node scripts/test-ask-benchmark-portfolio-result-set.mjs --task-evidence-readout-only`.
-This reuses that test's existing artificial source/normalization/result-set
-builders only; it executes no evaluator worker or scorer. Normal invocation
-retains the original result-set suite and coverage inventory.
+The saved-reader check runs inside
+`node scripts/test-ask-benchmark-portfolio-result-set.mjs`. It shares the
+artificial source, normalization and result-set fixtures with the other cases.
 Affected public checks: `node scripts/test-ask-benchmark-portfolio-policy.mjs`,
 `node --test scripts/test-ask-benchmark-runtime-observation.mjs`, and
 `node scripts/validate-repo.mjs`. CI adds only the new model-free test entry.
