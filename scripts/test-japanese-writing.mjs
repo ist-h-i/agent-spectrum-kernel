@@ -43,6 +43,23 @@ test("labels, short replies and legitimate templates need no punctuation or rewr
   assert.deepEqual(check(["-"], "申請書の内容を確認しました。\n".repeat(25)), []);
 });
 
+test("glossary handles shortening, lengthening and separate occurrences without joining fragments", t => {
+  const terms = join(folder(t), "words.json");
+  writeFileSync(terms, JSON.stringify({ "サーバー": "サーバ", "ユーザ": "ユーザー", "介護": "支援" }));
+  const warnings = check(["--terms", terms, "-"],
+    "サーバーです\nサーバです\nユーザ名\nユーザー名\nユーザー別のユーザ\n介支援護");
+  assert.deepEqual(warnings, [1, 3, 5].map(line => ({ rule: "term", line })));
+});
+
+test("comparison preserves minus signs and URL characters after parentheses", t => {
+  const source = join(folder(t), "source.txt");
+  writeFileSync(source, "差額は−1,200円。詳細 (https://example.org/a(b)c)");
+  const args = ["--source", source, "-"];
+  assert.deepEqual(check(args, "差額は-1200円。詳細「https://example.org/a(b)c」"), []);
+  assert.deepEqual(check(args, "差額は1200円。詳細「https://example.org/a(b)d」").map(w => w.rule).sort(),
+    ["link-change", "number-change"]);
+});
+
 test("compare exact variable counts, quantities and destinations independently of order", t => {
   const source = join(folder(t), "original.txt");
   writeFileSync(source, "{{user}}と{{user}}、1,200円と２件。https://example.org/a");

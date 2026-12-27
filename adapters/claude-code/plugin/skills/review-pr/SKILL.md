@@ -2,7 +2,7 @@
 name: review-pr
 description: Review a target through the fixed-entry Agent Spectrum Kernel profile.
 ---
-<!-- ASK_CLAUDE_FIXED_ENTRY_PROFILE {"v":"1.2","m":"review","k":"p","r":"ask-fixed-entry-assets-v1","p":"f68e5730869c48ffccf11dddf77ad1c8e35ad69ba69ded63fe1791bae89dde1f","a":"834446dc55f4a4925ec80f948304e067cac1556b03a4bc38b096098569451932"} -->
+<!-- ASK_CLAUDE_FIXED_ENTRY_PROFILE {"v":"1.2","m":"review","k":"p","r":"ask-fixed-entry-assets-v1","p":"879911ba33b9a1e732edc208bb37297aeaf5f10f4ce42362c01107d68eac2b4f","a":"834446dc55f4a4925ec80f948304e067cac1556b03a4bc38b096098569451932"} -->
 
 # Review PR
 

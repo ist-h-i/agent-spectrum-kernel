@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, statSync, 
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as lifecycle from "./installer-lifecycle.mjs";
-import { skillAssets } from "./skill-assets.mjs";
+import { isReaderSupplement, skillAssets } from "./skill-assets.mjs";
 import { CODEX_PROMPT_CONTRACTS, readReviewSignalGateMap } from "./ask-shared.mjs";
 import { ADAPTER_RENDERER_METADATA, CODEX_RUNTIME_FILES } from "./adapter-runtime-inventory.mjs";
 import { codexCompactCanonicalContractForPaths, codexCompactProfileCanonicalPaths, codexDirectTriggersForPrompt, renderCodexCompactProfile } from "./codex-runtime-profile.mjs";
@@ -1269,6 +1269,7 @@ function buildPlan(args) {
       relativePath,
       content,
       reason: `codex_skill:${skill}`,
+      requireOwnership: isReaderSupplement(skill),
       previousState,
       force: args.force,
       rollback,

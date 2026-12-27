@@ -279,6 +279,11 @@
         }
       }
     },
+    "skillNames": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$" },
+      "uniqueItems": true
+    },
     "recommendation": {
       "type": "object",
       "additionalProperties": false,
@@ -296,6 +301,15 @@
           "properties": {
             "source": { "const": "current_adapter_projection_and_runtime_capability_contracts" },
             "effectiveness_proven": { "const": false },
+            "profile_difference": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["would_select", "would_deselect"],
+              "properties": {
+                "would_select": { "$ref": "#/$defs/skillNames" },
+                "would_deselect": { "$ref": "#/$defs/skillNames" }
+              }
+            },
             "note": { "type": "string", "minLength": 1 }
           }
         },

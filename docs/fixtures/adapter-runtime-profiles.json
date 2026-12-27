@@ -75,7 +75,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:0f2d49f5d829fec637dc977bdbde26c44af24b1a48438a8a1691a3e1d8891938"
+              "artifact_digest": "sha256:7d8fc6dd3ac1460a0b4c57413056041e272f3c432d51999daf98cbf0880909b6"
             }
           ],
           "limitations": [
@@ -94,7 +94,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:0f2d49f5d829fec637dc977bdbde26c44af24b1a48438a8a1691a3e1d8891938"
+              "artifact_digest": "sha256:7d8fc6dd3ac1460a0b4c57413056041e272f3c432d51999daf98cbf0880909b6"
             }
           ],
           "limitations": [
@@ -113,7 +113,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:0f2d49f5d829fec637dc977bdbde26c44af24b1a48438a8a1691a3e1d8891938"
+              "artifact_digest": "sha256:7d8fc6dd3ac1460a0b4c57413056041e272f3c432d51999daf98cbf0880909b6"
             }
           ],
           "limitations": [
@@ -132,7 +132,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:0f2d49f5d829fec637dc977bdbde26c44af24b1a48438a8a1691a3e1d8891938"
+              "artifact_digest": "sha256:7d8fc6dd3ac1460a0b4c57413056041e272f3c432d51999daf98cbf0880909b6"
             }
           ],
           "limitations": [
@@ -151,7 +151,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:0f2d49f5d829fec637dc977bdbde26c44af24b1a48438a8a1691a3e1d8891938"
+              "artifact_digest": "sha256:7d8fc6dd3ac1460a0b4c57413056041e272f3c432d51999daf98cbf0880909b6"
             }
           ],
           "limitations": [
@@ -180,7 +180,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:0f2d49f5d829fec637dc977bdbde26c44af24b1a48438a8a1691a3e1d8891938"
+              "artifact_digest": "sha256:7d8fc6dd3ac1460a0b4c57413056041e272f3c432d51999daf98cbf0880909b6"
             }
           ],
           "limitations": [
@@ -199,7 +199,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "behavior_verified",
-              "artifact_digest": "sha256:0f2d49f5d829fec637dc977bdbde26c44af24b1a48438a8a1691a3e1d8891938"
+              "artifact_digest": "sha256:7d8fc6dd3ac1460a0b4c57413056041e272f3c432d51999daf98cbf0880909b6"
             }
           ],
           "limitations": [
@@ -218,7 +218,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:0f2d49f5d829fec637dc977bdbde26c44af24b1a48438a8a1691a3e1d8891938"
+              "artifact_digest": "sha256:7d8fc6dd3ac1460a0b4c57413056041e272f3c432d51999daf98cbf0880909b6"
             }
           ],
           "limitations": [
@@ -650,12 +650,12 @@
             {
               "path": "scripts/install-claude-adapter.mjs",
               "role": "renderer",
-              "digest": "sha256:ffa875e017105615dd80ec49f135a1c0414f6a81eb4492faaaaea7fa0dd26f20"
+              "digest": "sha256:21848080ed69464d7b2905d37a919b58ef126f3fd040227216c6366dbba940ef"
             },
             {
               "path": "scripts/installer-lifecycle.mjs",
               "role": "runtime_source",
-              "digest": "sha256:9793ef5e4441581c9eaf68cc480152fb067932730152f8f56a8f87fb66d61790"
+              "digest": "sha256:bc62a451eb18ed767c3516b2071d0b271b1b07d95f0189cdca1b1379f2ac7344"
             },
             {
               "path": "scripts/observability-paths.mjs",
@@ -665,7 +665,7 @@
             {
               "path": "scripts/skill-assets.mjs",
               "role": "inventory",
-              "digest": "sha256:ff4dc939bfbc714ccd83677510c81c8daffb30bf113394600314ec24ec23283e"
+              "digest": "sha256:05f04593a07775d47f85e26f5727c969c1ceb5bb86a7d2cc52df34b06d870711"
             }
           ]
         },
@@ -721,8 +721,8 @@
             ],
             "canonical_revision": "ask-3.0.0",
             "canonical_source_digest": "sha256:e942a35b7bd08f33e807fe1557b9154080ae63d3d61d493a7bcd0063f663ee8a",
-            "profile_fingerprint": "sha256:6700cfeab69a38bbb448a0320a46dba8c7626a05933b64d3ec26eb088ce47f1c",
-            "rendered_sha256": "sha256:c4d7da2ff9049170011d72c13ef046df770ce4b79eb59371d86661aaddb01d0f",
+            "profile_fingerprint": "sha256:2cc41f674498866e6d6432de20a5fd32b2548b7998f5244e04af631cd06a107e",
+            "rendered_sha256": "sha256:a806776c37396cbbeffb19658f882f819b27ce0eca3a8d58718d86ace1f75b32",
             "rendered_bytes": 4760
           },
           {
@@ -765,8 +765,8 @@
             ],
             "canonical_revision": "ask-3.0.0",
             "canonical_source_digest": "sha256:e942a35b7bd08f33e807fe1557b9154080ae63d3d61d493a7bcd0063f663ee8a",
-            "profile_fingerprint": "sha256:6700cfeab69a38bbb448a0320a46dba8c7626a05933b64d3ec26eb088ce47f1c",
-            "rendered_sha256": "sha256:aa4bd14e85a431050c7a21a9c180156bf9451077ca0d0474c94a3a695fb17105",
+            "profile_fingerprint": "sha256:2cc41f674498866e6d6432de20a5fd32b2548b7998f5244e04af631cd06a107e",
+            "rendered_sha256": "sha256:b110176a4d1fae10eabb6c19a215b95b1c4635b7b16860f38660cfbf9b4ff174",
             "rendered_bytes": 4532
           }
         ]
@@ -1051,7 +1051,7 @@
         "schemas/adapter-runtime-event.schema.json",
         "schemas/metrics-event.schema.json"
       ],
-      "profile_fingerprint": "sha256:6700cfeab69a38bbb448a0320a46dba8c7626a05933b64d3ec26eb088ce47f1c"
+      "profile_fingerprint": "sha256:2cc41f674498866e6d6432de20a5fd32b2548b7998f5244e04af631cd06a107e"
     },
     {
       "schema_version": "1.2.0",
@@ -1059,7 +1059,7 @@
       "adapter_id": "codex",
       "canonical_contract": {
         "revision": "ask-3.0.0",
-        "source_digest": "sha256:cd588c03466ea6027d22242b44efa97ff07c898a4d6c341124c30c644a0ae3f3",
+        "source_digest": "sha256:958569665c6d34025d7ec2c7e8d27519f6073db5829c47f214492ae731e5c119",
         "source_paths": [
           "AGENTS.md",
           "docs/adapter-runtime-boundary-contract.md",
@@ -1157,7 +1157,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:0f2d49f5d829fec637dc977bdbde26c44af24b1a48438a8a1691a3e1d8891938"
+              "artifact_digest": "sha256:7d8fc6dd3ac1460a0b4c57413056041e272f3c432d51999daf98cbf0880909b6"
             }
           ],
           "limitations": [
@@ -1176,7 +1176,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:0f2d49f5d829fec637dc977bdbde26c44af24b1a48438a8a1691a3e1d8891938"
+              "artifact_digest": "sha256:7d8fc6dd3ac1460a0b4c57413056041e272f3c432d51999daf98cbf0880909b6"
             }
           ],
           "limitations": [
@@ -1195,7 +1195,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:0f2d49f5d829fec637dc977bdbde26c44af24b1a48438a8a1691a3e1d8891938"
+              "artifact_digest": "sha256:7d8fc6dd3ac1460a0b4c57413056041e272f3c432d51999daf98cbf0880909b6"
             }
           ],
           "limitations": [
@@ -1214,7 +1214,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:0f2d49f5d829fec637dc977bdbde26c44af24b1a48438a8a1691a3e1d8891938"
+              "artifact_digest": "sha256:7d8fc6dd3ac1460a0b4c57413056041e272f3c432d51999daf98cbf0880909b6"
             }
           ],
           "limitations": [
@@ -1233,7 +1233,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:0f2d49f5d829fec637dc977bdbde26c44af24b1a48438a8a1691a3e1d8891938"
+              "artifact_digest": "sha256:7d8fc6dd3ac1460a0b4c57413056041e272f3c432d51999daf98cbf0880909b6"
             }
           ],
           "limitations": [
@@ -1252,7 +1252,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:0f2d49f5d829fec637dc977bdbde26c44af24b1a48438a8a1691a3e1d8891938"
+              "artifact_digest": "sha256:7d8fc6dd3ac1460a0b4c57413056041e272f3c432d51999daf98cbf0880909b6"
             }
           ],
           "limitations": [
@@ -1271,7 +1271,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:0f2d49f5d829fec637dc977bdbde26c44af24b1a48438a8a1691a3e1d8891938"
+              "artifact_digest": "sha256:7d8fc6dd3ac1460a0b4c57413056041e272f3c432d51999daf98cbf0880909b6"
             }
           ],
           "limitations": [
@@ -1290,7 +1290,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:0f2d49f5d829fec637dc977bdbde26c44af24b1a48438a8a1691a3e1d8891938"
+              "artifact_digest": "sha256:7d8fc6dd3ac1460a0b4c57413056041e272f3c432d51999daf98cbf0880909b6"
             }
           ],
           "limitations": [
@@ -1309,7 +1309,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:0f2d49f5d829fec637dc977bdbde26c44af24b1a48438a8a1691a3e1d8891938"
+              "artifact_digest": "sha256:7d8fc6dd3ac1460a0b4c57413056041e272f3c432d51999daf98cbf0880909b6"
             }
           ],
           "limitations": [
@@ -1492,7 +1492,7 @@
             {
               "path": "skills/ask-japanese-writing/references/check.mjs",
               "role": "skill",
-              "digest": "sha256:c1fda1b95406e7391a9cc808fceea31956a12e75296e73dae5997f5f83cd8f96"
+              "digest": "sha256:3392af0c0f9d9bbae764d6e85bfe137a595da015248aa6dd09ac3abe1240f148"
             },
             {
               "path": "skills/ask-japanese-writing/references/conversation-and-politeness.md",
@@ -1542,7 +1542,7 @@
             {
               "path": "skills/ask-ui-build/references/rendered-checks.md",
               "role": "skill",
-              "digest": "sha256:49cc1fc1da99245a6e4d8e3878922c20cf80577d62675fe20d9cb4af6dab1384"
+              "digest": "sha256:81cf5f0f828dd00522dadf72b58ccab21e39ce904b65c57ad111fc754e56a6fe"
             },
             {
               "path": "skills/ask-ui-review/SKILL.md",
@@ -1849,12 +1849,12 @@
             {
               "path": "scripts/install-codex-adapter.mjs",
               "role": "renderer",
-              "digest": "sha256:4cc95e900eb3b5d98b203def15bc6510259128f204ea419b313d40ef1983f54d"
+              "digest": "sha256:89283ff64b1cdf3dda2566898000e19b28479af83c050bf66c1dc15247aaeaca"
             },
             {
               "path": "scripts/installer-lifecycle.mjs",
               "role": "runtime_source",
-              "digest": "sha256:9793ef5e4441581c9eaf68cc480152fb067932730152f8f56a8f87fb66d61790"
+              "digest": "sha256:bc62a451eb18ed767c3516b2071d0b271b1b07d95f0189cdca1b1379f2ac7344"
             },
             {
               "path": "scripts/observability-paths.mjs",
@@ -1864,7 +1864,7 @@
             {
               "path": "scripts/skill-assets.mjs",
               "role": "inventory",
-              "digest": "sha256:ff4dc939bfbc714ccd83677510c81c8daffb30bf113394600314ec24ec23283e"
+              "digest": "sha256:05f04593a07775d47f85e26f5727c969c1ceb5bb86a7d2cc52df34b06d870711"
             }
           ]
         },
@@ -1929,9 +1929,9 @@
               }
             ],
             "canonical_revision": "ask-3.0.0",
-            "canonical_source_digest": "sha256:cd588c03466ea6027d22242b44efa97ff07c898a4d6c341124c30c644a0ae3f3",
-            "profile_fingerprint": "sha256:cd82d3ad05967220a878db0452620f8b08e4a56a2202dc22699753967fd4ef84",
-            "rendered_sha256": "sha256:f6ee0fe968213e3ead9a018357ed902fe6aba2384bfbd179ce24b6623f394ed4",
+            "canonical_source_digest": "sha256:958569665c6d34025d7ec2c7e8d27519f6073db5829c47f214492ae731e5c119",
+            "profile_fingerprint": "sha256:a22e3148bd86cf487bda42ca1ca5f49e9d4d3629336ced2da2f8993d48f39b04",
+            "rendered_sha256": "sha256:f33c07162ccfb1ac34a4b677e3310633442298c972d9554595ae7d068760e4f4",
             "rendered_bytes": 5391
           },
           {
@@ -1973,9 +1973,9 @@
               }
             ],
             "canonical_revision": "ask-3.0.0",
-            "canonical_source_digest": "sha256:cd588c03466ea6027d22242b44efa97ff07c898a4d6c341124c30c644a0ae3f3",
-            "profile_fingerprint": "sha256:cd82d3ad05967220a878db0452620f8b08e4a56a2202dc22699753967fd4ef84",
-            "rendered_sha256": "sha256:e66e7f0fc31be73928f802228f241d81b12f443cbc1d239b69df2b200390706c",
+            "canonical_source_digest": "sha256:958569665c6d34025d7ec2c7e8d27519f6073db5829c47f214492ae731e5c119",
+            "profile_fingerprint": "sha256:a22e3148bd86cf487bda42ca1ca5f49e9d4d3629336ced2da2f8993d48f39b04",
+            "rendered_sha256": "sha256:9e7d80eebbb76a71b3c67f7e2c63e0fcf994f0170206fe3c0a28445dd82f5bf5",
             "rendered_bytes": 4770
           },
           {
@@ -2017,9 +2017,9 @@
               }
             ],
             "canonical_revision": "ask-3.0.0",
-            "canonical_source_digest": "sha256:cd588c03466ea6027d22242b44efa97ff07c898a4d6c341124c30c644a0ae3f3",
-            "profile_fingerprint": "sha256:cd82d3ad05967220a878db0452620f8b08e4a56a2202dc22699753967fd4ef84",
-            "rendered_sha256": "sha256:4cf1e7bc4f30a3ddc714a40785b9024fa50055fc526f2d67b9b57631e30b7e02",
+            "canonical_source_digest": "sha256:958569665c6d34025d7ec2c7e8d27519f6073db5829c47f214492ae731e5c119",
+            "profile_fingerprint": "sha256:a22e3148bd86cf487bda42ca1ca5f49e9d4d3629336ced2da2f8993d48f39b04",
+            "rendered_sha256": "sha256:5f3686ba9aca686403072e21b0dfa55c9b23912ff308c742a323c9e5355e4695",
             "rendered_bytes": 4415
           }
         ]
@@ -2507,7 +2507,7 @@
       "normalized_event_schema_refs": [
         "schemas/adapter-runtime-event.schema.json"
       ],
-      "profile_fingerprint": "sha256:cd82d3ad05967220a878db0452620f8b08e4a56a2202dc22699753967fd4ef84"
+      "profile_fingerprint": "sha256:a22e3148bd86cf487bda42ca1ca5f49e9d4d3629336ced2da2f8993d48f39b04"
     }
   ]
 }

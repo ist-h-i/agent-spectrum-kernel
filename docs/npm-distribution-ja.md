@@ -82,6 +82,8 @@ Codex と Claude Code の新規導入では `daily`、`organizational`、`full`�
 
 **既存の導入先**では、構成を指定しない更新は現在の選択を保ちます。`setup recommend` と `setup plan` は、今のプロファイルを明示し直した場合に加わるスキルと外れるスキルを差があれば表示します。希望する場合は `--profile daily` などを付けた別の計画を確認してください。個別設定がある場合は差分を確認してから選びます。
 
+今回追加した3つのスキルや Claude Code の `ask-reader-output.md` と同じ場所に、ASK の管理外のファイルがあると、通常の導入は内容が一致していても止まります。解除時に利用先のファイルを削除しないためです。表示されたパスを確認し、利用先のファイルを残す場合は、重なるスキルを除いた構成を選ぶか、ファイルの保管場所を分けてください。
+
 **導入と利用を分けて確認します。** `.agent-spectrum-kernel/` 内の `codex-install-state.json` または `claude-install-state.json` の `selected_skills` を確認します。対応する資料は `.agents/skills/` または `.claude/skills/` にあります。Claude Code ではプロジェクトの規則を有効にしてください。配置や診断の成功だけでは利用を確認できません。新しいセッションで上の例のように依頼し、読み込んだ資料と実際の出力や操作を確認します。
 
 文章の表記や数値を照合する場合は[任意のローカル検査](../skills/ask-japanese-writing/references/editing-and-translation.md)も使えます。検査は原稿を変更しません。既存の textlint 設定を尊重し、警告の有無だけで文章の意味や自然さを判定しません。

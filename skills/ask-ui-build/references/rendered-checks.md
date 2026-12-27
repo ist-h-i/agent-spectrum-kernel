@@ -1,6 +1,6 @@
 # Rendered checks during implementation
 
-Choose checks that could change this implementation. Inspect the running artifact with available project tools. Never use a live submission, destructive action, private record or failure injection just to complete a test. Use permitted disposable data. Track any temporary preview you start and stop only resources you own on completion or failure.
+Choose checks that could change this implementation. Inspect the running artifact with available project tools. Use permitted disposable data and simulate failures in an authorized test environment to check isolation and recovery. Never disturb live services, submit real transactions, destroy data or use private records just to complete a test. Track any temporary preview you start and stop only resources you own on completion or failure.
 
 ## Start with the whole screen
 

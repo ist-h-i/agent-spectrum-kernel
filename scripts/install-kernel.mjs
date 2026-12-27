@@ -25,7 +25,7 @@ import {
   rollbackLifecycleState,
   applyLifecyclePlan,
 } from "./installer-lifecycle.mjs";
-import { skillAssets } from "./skill-assets.mjs";
+import { isReaderSupplement, skillAssets } from "./skill-assets.mjs";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const STATE_PATH = ".agent-spectrum-kernel/install-state.json";
@@ -315,6 +315,7 @@ function buildPlan(args) {
       relativePath,
       content,
       reason: `skill:${asset.skill}`,
+      requireOwnership: isReaderSupplement(asset.skill),
       previousState,
       force: args.force,
       rollback,

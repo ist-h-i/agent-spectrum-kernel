@@ -3,6 +3,10 @@ import { resolve } from "node:path";
 
 const SKILL_NAME = /^[a-z0-9][a-z0-9-]*$/;
 
+export function isReaderSupplement(skill) {
+  return ["ask-japanese-writing", "ask-ui-build", "ask-ui-review"].includes(skill);
+}
+
 // One inventory for installation, canonical input hashing and managed assets.
 // Only SKILL.md and references/ belong to this textual projection contract.
 export function skillAssets(repoRoot, selectedSkills) {

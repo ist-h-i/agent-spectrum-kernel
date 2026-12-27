@@ -4,7 +4,7 @@ import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as lifecycle from "./installer-lifecycle.mjs";
 import { readReviewSignalGateMap } from "./ask-shared.mjs";
-import { skillAssets } from "./skill-assets.mjs";
+import { isReaderSupplement, skillAssets } from "./skill-assets.mjs";
 import { personalPromptTargetActive, withPersonalPromptTargetLock } from './ask-personal-prompt-target-lock.mjs';
 import { ADAPTER_RENDERER_METADATA, CLAUDE_RUNTIME_FILES } from "./adapter-runtime-inventory.mjs";
 import { renderClaudeFixedEntryProfile, measureClaudeFixedEntryProfiles } from "./claude-fixed-entry-profile.mjs";
@@ -24,7 +24,7 @@ const READER_RULE = ".claude/rules/ask-reader-output.md";
 const READER_SOURCE = `adapters/claude-code/project/${READER_RULE}`;
 
 function includesReaderRule({ selectedSkills }) {
-  return selectedSkills.some(skill => ["ask-japanese-writing", "ask-ui-build", "ask-ui-review"].includes(skill));
+  return selectedSkills.some(isReaderSupplement);
 }
 
 const DEFAULT_SKILLS = [
@@ -514,6 +514,7 @@ function copyFilePlanned(source, destination, args, writes, record = { kind: "cl
     relativePath,
     content,
     reason: record.kind,
+    requireOwnership: isReaderSupplement(record.skill) || record.config === READER_SOURCE,
     previousState: args.previousState,
     force: args.force,
     rollback: args.rollback,

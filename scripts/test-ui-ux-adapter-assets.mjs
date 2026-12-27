@@ -2,7 +2,7 @@ import "./test-japanese-writing.mjs";
 import assert from "node:assert/strict";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, resolve } from "node:path";
+import { basename, dirname, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
@@ -20,6 +20,18 @@ const definitions = [
 const additions = ["ask-ui-build", "ask-ui-review", "ask-japanese-writing"];
 const claudeRule = ".claude/rules/ask-reader-output.md";
 const selection = (plan) => plan.selectedSkills ?? plan.skills;
+
+function checkIdenticalLocalCopy(source, destination, statePath, attempt) {
+  mkdirSync(dirname(destination), { recursive: true });
+  const localCopy = readFileSync(source);
+  writeFileSync(destination, localCopy);
+  const result = attempt();
+  assert.match(result.stderr, /unmanaged target file.*detach/u);
+  assert.ok(result.stderr.includes(basename(destination)));
+  assert.deepEqual(readFileSync(destination), localCopy);
+  assert.equal(existsSync(statePath), false);
+  rmSync(destination);
+}
 
 for (const { adapter, surface, plan, update } of definitions) {
   test(`${adapter}: reader-facing supplements work in a new project without widening retained choices`, () => {
@@ -97,7 +109,12 @@ for (const { adapter, surface, plan, update } of definitions) {
     const collision = install([], false);
     assert.match(collision.stderr, /unmanaged target file would be overwritten.*ask-japanese-writing/u);
     assert.equal(readFileSync(localSkill, "utf8"), "Existing project-owned Japanese skill\n");
-    rmSync(localSkill);
+    const statePath = resolve(target, `.agent-spectrum-kernel/${adapter}-install-state.json`);
+    checkIdenticalLocalCopy(resolve(source, "skills/ask-japanese-writing/SKILL.md"), localSkill, statePath, () => install([], false));
+    if (adapter === "claude") {
+      checkIdenticalLocalCopy(resolve(source, "adapters/claude-code/project", claudeRule),
+        resolve(target, claudeRule), statePath, () => install([], false));
+    }
     install();
     for (const skill of additions) {
       const base = resolve(target, surface, "skills", skill);
@@ -122,7 +139,6 @@ for (const { adapter, surface, plan, update } of definitions) {
     const destination = resolve(target, relative);
     const sourceRef = resolve(source, "skills/ui-ux-design/references/principles.md");
     const before = readFileSync(sourceRef, "utf8");
-    const statePath = resolve(target, `.agent-spectrum-kernel/${adapter}-install-state.json`);
     const state = () => readJson(statePath);
     for (const ref of refs) assert.equal(readFileSync(resolve(target, `${surface}/skills/ui-ux-design/references/${ref}`), "utf8"), readFileSync(resolve(source, `skills/ui-ux-design/references/${ref}`), "utf8"));
     if (adapter === "codex") {
@@ -176,11 +192,14 @@ test("core: UI skill references are installed, retained safely, pruned and rollb
     return result;
   };
 
+  const statePath = resolve(target, ".agent-spectrum-kernel/install-state.json");
+  const localFile = "skills/ask-ui-build/references/rendered-checks.md";
+  checkIdenticalLocalCopy(resolve(source, localFile), resolve(target, localFile), statePath,
+    () => run(["--skills", "ask-ui-build"], false));
   run(["--skills", "ui-ux-design"]);
   const relative = "skills/ui-ux-design/references/principles.md";
   const destination = resolve(target, relative);
   const sourceRef = resolve(source, relative);
-  const statePath = resolve(target, ".agent-spectrum-kernel/install-state.json");
   const state = () => readJson(statePath);
   for (const ref of refs) {
     assert.equal(
