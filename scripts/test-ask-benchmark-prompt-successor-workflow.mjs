@@ -144,6 +144,22 @@ test("whitespace introduced by the pinned PR head fails", (t) => {
   assert.match(result.stdout, /bad\.txt:1: trailing whitespace/u);
 });
 
+test("native integration runs for a runner change even alongside an unrelated test edit", (t) => {
+  const f = fixture(t);
+  const select = shellStep("Select native integration");
+  const output = resolve(f.runnerTemp, "outputs");
+  function selection() {
+    writeFileSync(output, "");
+    succeeds(f.run(select, { GITHUB_OUTPUT: output }));
+    return readFileSync(output, "utf8").trim();
+  }
+  mkdirSync(resolve(f.repo, "scripts"));
+  f.commit("scripts/test-ask-benchmark-prompt-successor.mjs", "// ordinary test");
+  assert.equal(selection(), "required=false");
+  f.commit("scripts/ask-benchmark-execution.mjs", "// native execution");
+  assert.equal(selection(), "required=true");
+});
+
 test("preparation workflow retains its read-only and missing-artifact boundaries", () => {
   assert.match(workflow, /^permissions:\n  contents: read$/mu);
   assert.doesNotMatch(workflow, /^\s*pull_request_target:/mu);

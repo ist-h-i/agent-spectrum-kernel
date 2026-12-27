@@ -3,14 +3,20 @@ name: Check measured successor preparation
 on:
   pull_request:
     paths:
-      - 'scripts/*successor*'
+      - 'scripts/*prompt-successor*'
+      - 'scripts/test-successor-process-state.mjs'
       - 'scripts/ask-benchmark-execution.mjs'
       - 'scripts/ask-benchmark-normalized-results.mjs'
       - 'scripts/test-fixtures/prompt-successor-fake-codex.c'
+      - 'benchmarks/prompt-successor-execution.config.json'
       - 'benchmarks/schemas/portfolio-attempt-result.schema.json'
       - 'benchmarks/schemas/portfolio-run-identity.schema.json'
       - 'docs/prompt-successor-measured-execution.md'
       - '.github/workflows/issue291-measured.yml'
+
+concurrency:
+  group: measured-successor-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -79,9 +85,25 @@ jobs:
         run: node --test scripts/test-ask-benchmark-prompt-successor-usage.mjs scripts/test-ask-benchmark-prompt-successor-control.mjs
       - name: Verify measured recovery state transitions
         run: node --test scripts/test-ask-benchmark-prompt-successor-measured-recovery.mjs
+      - name: Select native integration
+        id: native
+        run: |
+          # Packaging, documentation and independent unit tests do not change
+          # the native runner. Run both integrations on changed or uncertain inputs.
+          if git diff --quiet --no-renames "$PR_BASE_SHA" HEAD -- \
+            'scripts/ask-benchmark-*' 'benchmarks/' 'scripts/test-fixtures/' \
+            'scripts/test-successor-process-state.mjs' 'scripts/test-prompt-successor-*.mjs' \
+            'scripts/test-ask-benchmark-prompt-successor-execution.mjs' \
+            'scripts/test-ask-benchmark-prompt-successor-scoring.mjs'; then
+            echo 'required=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'required=true' >> "$GITHUB_OUTPUT"
+          fi
       - name: Verify native successor transport and normalized usage
+        if: steps.native.outputs.required != 'false'
         run: node --test scripts/test-ask-benchmark-prompt-successor-execution.mjs
       - name: Verify native collection and existing scoring boundaries
+        if: steps.native.outputs.required != 'false'
         run: node --test scripts/test-ask-benchmark-prompt-successor-scoring.mjs
       - name: Check exact PR whitespace
         run: |

@@ -40,7 +40,11 @@ suites also exercise macOS process and file behavior. The populated CLI runs
 once on Linux with v8. The v7 selection and one-task lifecycle remain covered.
 The verification measurement artifact comes from the tested CLI invocation.
 Public challenge, measured-successor preparation and calibration input workflows
-keep separate path triggers and runtime requirements. No check runs a real model.
+keep separate path triggers and runtime requirements. Within the measured
+successor workflow, changes to execution, scoring or their inputs run both
+native integrations, including the ordered 28-case collection. Editing only
+the packaging, documentation or an independent unit test runs the preparation
+checks without repeating that collection. No check runs a real model.
 
 When changing a test, identify the incorrect observable result it catches.
 Assert the required outcome directly. Keep a separate rejection case when it

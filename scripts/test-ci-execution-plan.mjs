@@ -47,7 +47,7 @@ test('Git selects both sides of a move from the tested merge, even after base ad
   const base = git('rev-parse', 'HEAD');
   git('merge', '-q', '--no-edit', 'topic');
   const jobs = planForPullRequest({ base, head, cwd });
-  assert.ok(suites(jobs).has('package'));
+  assert.ok(suites(jobs).has('package') && suites(jobs).has('repository'));
   assert.ok(jobs.length < selectSuites([]).length);
   assert.deepEqual(planForPullRequest({ base: head, head: base, cwd }), selectSuites([]));
 });
