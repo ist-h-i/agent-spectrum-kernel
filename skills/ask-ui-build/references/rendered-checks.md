@@ -25,6 +25,8 @@ Measure contrast on the actual backgrounds for relevant labels, supporting text,
 
 ## Check language, input and state together
 
+Inspect the screen with optional details closed. Keep essential conditions, warnings and recovery visible. If instructions crowd out the task, trim repetition and move each step beside its control. Verify that optional explanations can be found and opened by keyboard and touch. For Japanese, avoid adding 「。」 to headings or button labels and 「、」 just for emphasis. Keep the punctuation that separates sentences in body copy.
+
 Read localized strings with realistic names, units, dates and counts. Inspect text direction and enlargement where relevant. For Japanese, keep action and object intelligible when wrapping. Check mixed scripts and punctuation. Losing the end of a label can reverse the meaning if 「できません」 is clipped. Give the layout room before removing words that affect scope, cost or consequence.
 
 On the web, try balanced wrapping for short headings and notices when supported. Inspect Japanese phrases at 200% as well as normal size. If a single character or the last part of a negative verb falls onto its own line, let decorative elements yield, adjust phrasing or provide a natural break between phrases. Allow even a long unbroken value to fit. A placeholder can clip inside a short field while the page shows no overflow. Use a shorter example or move it outside. Keep essential constraints visible. After submitting a long name, inspect the result with focus away from the field. A disabled one-line input may hide the only distinction between two items. Where that distinction matters, let the submitted value wrap in a read-only summary or provide an equivalent way to inspect it.

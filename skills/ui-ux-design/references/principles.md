@@ -19,6 +19,10 @@ Apply the decisions that affect this task. Keep the product's vocabulary, constr
 
 For each candidate message ask what changes if it disappears. Test the choice in the state where a person makes the decision, including when they cannot see or hover over the screen.
 
+When prose competes with a task, remove repetition and design commentary first. Shorten the rest, split instructions by step and place each beside its control. Put optional background behind a descriptive link or disclosure. Keep prerequisites, consequences, recovery and facts needed for comparison visible together when they matter. On reading surfaces, preserve the substance and organize it with headings and paragraphs.
+
+Let typography mark Japanese headings and labels. Normally omit the final 「。」 even when a title ends in a verb. Use 「、」 to clarify meaning, never just to create suspense. Retain sentence boundaries in explanations and respect quoted text and product conventions.
+
 | Need | Preferred means | Preserve or add detail when |
 |---|---|---|
 | Understand relationships | Proximity, order, alignment, labels and headings. Put a first action in the empty area it affects. | A domain distinction, input rule or prerequisite cannot be inferred. State it at the decision point. |

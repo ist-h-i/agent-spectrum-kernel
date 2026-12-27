@@ -11,6 +11,8 @@ description: Write, edit, translate or review Japanese copy, including localized
 
 人が読む日本語の部分に適用する。英語で頼まれた日本語の画面も対象に含める。JSONで返す場合も、読者に届く値だけを訳し、キー、識別子、変数は指定どおりに保つ。日本語で頼まれた英文やコード、機械専用の出力はその形式を守る。短い質疑や進捗報告は、問いに直接答え、判断を変える事実や留保を添えれば足りる。誤字だけの修正を全文の改稿や画面の再設計に広げない。
 
+タイトル、見出し、タブ、ボタン、短いラベルの末尾には原則として句点を付けない。本文は文の終わりに句点を打ち、読点は意味の区切りを示すために使う。大げさな間を作るためだけに打たない。画面に説明が増えたら、まず何をその場で読む必要があるかを見直す。
+
 ## Process
 
 1. 誰が誰に何を伝える場面か、読み手がその時点で見られる情報から考える。依頼者と成果物の読者を区別する。最新の依頼、訂正、合意済みの条件を確かめ、利用先の用語集や指定の文体を優先する。
@@ -26,7 +28,7 @@ description: Write, edit, translate or review Japanese copy, including localized
 | 校正、推敲、要約、翻訳、差し込み文 | [原文との照合と自動検査](references/editing-and-translation.md) |
 | 主体や範囲が曖昧、名詞が続く | [文法と意味](references/grammar-and-semantics.md) |
 | 直訳調、抽象的な表現、冗長さ | [語彙と文章の流れ](references/vocabulary-and-phrasing.md) |
-| 日付、単位、読み上げ、改行、文字幅 | [表記と組版](references/typography.md) |
+| タイトル、見出し、句読点、日付、単位、読み上げ、改行、文字幅 | [表記と組版](references/typography.md) |
 | 修正の要否で迷う、指摘を検証する | [直す例と残す例](references/examples-and-counterexamples.md) |
 
 ## Output

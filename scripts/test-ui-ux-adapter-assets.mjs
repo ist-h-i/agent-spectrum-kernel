@@ -280,6 +280,11 @@ for (const { adapter, surface, plan, update } of definitions) {
     });
     assert.equal(result.status, 0, result.stderr);
     assert.deepEqual(JSON.parse(result.stdout).warnings, [{rule: "placeholder", line: 2}]);
+    const headings = spawnSync(process.execPath, [checker, "--kind", "heading", "-"], {
+      cwd: target, input: "画面の主役を決める。\n毎時の風速", encoding: "utf8",
+    });
+    assert.equal(headings.status, 0, headings.stderr);
+    assert.deepEqual(JSON.parse(headings.stdout).warnings, [{ rule: "trailing-punctuation", line: 1 }]);
     if (adapter === "claude") {
       const rule = resolve(target, claudeRule);
       const original = readFileSync(rule, "utf8");

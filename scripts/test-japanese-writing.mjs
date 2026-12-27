@@ -43,6 +43,21 @@ test("labels, short replies and legitimate templates need no punctuation or rewr
   assert.deepEqual(check(["-"], "申請書の内容を確認しました。\n".repeat(25)), []);
 });
 
+test("flag trailing Japanese punctuation only for explicit headings and labels", () => {
+  const headings = "画面の主役を決める。　\r\n風が最も強いのは、何時か。\n毎時の風速\nいつ変更しますか？\n作品「春。」";
+  assert.deepEqual(check(["--kind", "heading", "-"], headings), [
+    { rule: "trailing-punctuation", line: 1 },
+    { rule: "trailing-punctuation", line: 2 },
+  ]);
+  assert.deepEqual(check(["--kind", "label", "-"], "送信\n変更を保存。\n次へ、\n料金、送料の内訳\n1.5 m/s"), [
+    { rule: "trailing-punctuation", line: 2 },
+    { rule: "trailing-punctuation", line: 3 },
+  ]);
+  for (const kind of ["ui", "prose", "template"]) {
+    assert.deepEqual(check(["--kind", kind, "-"], "登録できませんでした。\nエラーが続く場合は、\n管理者に連絡してください。"), []);
+  }
+});
+
 test("repeated particles leave natural noun and conjunction uses of ものの intact", () => {
   const draft = [
     "ものの見方は人によって違います。", "返信したものの結果は不明です。", "申請書のの内容を確認してください。",
