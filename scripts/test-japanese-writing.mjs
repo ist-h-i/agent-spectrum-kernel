@@ -43,6 +43,24 @@ test("labels, short replies and legitimate templates need no punctuation or rewr
   assert.deepEqual(check(["-"], "申請書の内容を確認しました。\n".repeat(25)), []);
 });
 
+test("repeated particles leave natural noun and conjunction uses of ものの intact", () => {
+  const draft = [
+    "ものの見方は人によって違います。", "返信したものの結果は不明です。", "申請書のの内容を確認してください。",
+    "申請がが必要です。", "この品は贈りものの候補です。", "品名をを入力します。"
+  ].join("\n");
+  assert.deepEqual(check(["-"], draft), [3, 4, 6].map(line => ({ rule: "repeated-particle", line })));
+});
+
+test("retain the scale and the unit together when comparing Japanese quantities", t => {
+  const source = join(folder(t), "original.txt");
+  const args = ["--source", source, "-"];
+  writeFileSync(source, "１万円と1.5億件、3千台です。");
+  assert.deepEqual(check(args, "1.5億件、３千台、１万円"), []);
+  for (const change of ["1万人と1.5億件、3千台", "1万円と1.5億円、3千台", "1万円と1.5万件、3千台", "1万円と1.5億件、3千人"]) {
+    assert.deepEqual(check(args, change), [{ rule: "number-change" }]);
+  }
+});
+
 test("glossary handles shortening, lengthening and separate occurrences without joining fragments", t => {
   const terms = join(folder(t), "words.json");
   writeFileSync(terms, JSON.stringify({ "サーバー": "サーバ", "ユーザ": "ユーザー", "介護": "支援" }));

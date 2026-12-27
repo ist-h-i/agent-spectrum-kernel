@@ -27,6 +27,8 @@ Measure contrast on the actual backgrounds for relevant labels, supporting text,
 
 Read localized strings with realistic names, units, dates and counts. Inspect text direction and enlargement where relevant. For Japanese, keep action and object intelligible when wrapping. Check mixed scripts and punctuation. Losing the end of a label can reverse the meaning if 「できません」 is clipped. Give the layout room before removing words that affect scope, cost or consequence.
 
+On the web, try balanced wrapping for short headings and notices when supported. Inspect Japanese phrases at 200% as well as normal size. If a single character or the last part of a negative verb falls onto its own line, let decorative elements yield, adjust phrasing or provide a natural break between phrases. Allow even a long unbroken value to fit. A placeholder can clip inside a short field while the page shows no overflow. Keep essential examples and constraints visible outside it.
+
 On a Japanese text field with a submit shortcut, compose kana, convert, choose a candidate and confirm it with Enter. Verify the text and focus remain intact and no submission occurs during composition. Then use the supported submission method once and inspect the resulting count. A synthetic composition test covers only the simulated events. State whether real IME input, assistive output or touch was actually exercised.
 
 Use distinguishable values and verify the resulting draft, persisted state or relationship between result and source. Choose the relevant probes below.

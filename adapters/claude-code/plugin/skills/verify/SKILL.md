@@ -2,7 +2,7 @@
 name: verify
 description: Verify behavior through the fixed-entry Agent Spectrum Kernel profile.
 ---
-<!-- ASK_CLAUDE_FIXED_ENTRY_PROFILE {"v":"1.2","m":"verification","k":"p","r":"ask-fixed-entry-assets-v1","p":"879911ba33b9a1e732edc208bb37297aeaf5f10f4ce42362c01107d68eac2b4f","a":"834446dc55f4a4925ec80f948304e067cac1556b03a4bc38b096098569451932"} -->
+<!-- ASK_CLAUDE_FIXED_ENTRY_PROFILE {"v":"1.2","m":"verification","k":"p","r":"ask-fixed-entry-assets-v1","p":"31a42d4becbcdce5e7f0308b3a14b6a44779c22a77b74dc6c53ea7bf98b4e818","a":"834446dc55f4a4925ec80f948304e067cac1556b03a4bc38b096098569451932"} -->
 
 # Verify
 

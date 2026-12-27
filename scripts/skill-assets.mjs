@@ -3,8 +3,8 @@ import { resolve } from "node:path";
 
 const SKILL_NAME = /^[a-z0-9][a-z0-9-]*$/;
 
-export function isReaderSupplement(skill) {
-  return ["ask-japanese-writing", "ask-ui-build", "ask-ui-review"].includes(skill);
+export function isReaderSkill(skill) {
+  return ["ui-ux-design", "ask-japanese-writing", "ask-ui-build", "ask-ui-review"].includes(skill);
 }
 
 // One inventory for installation, canonical input hashing and managed assets.

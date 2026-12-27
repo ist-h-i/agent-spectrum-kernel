@@ -32,12 +32,14 @@ Do not over-process trivial tasks. For non-trivial tasks, select the smallest re
 
 ### Reader-facing work
 
-Even without a skill name or file edit, check `selected_skills` in the active adapter's `.agent-spectrum-kernel/{codex,claude}-install-state.json` (otherwise the host's available skills). Before drafting, read each applicable selected SKILL.md and only relevant references.
+Skip these supplements for simple factual answers, arithmetic, progress updates, verbatim copies and machine-only output.
 
-- Interfaces — use `ui-ux-design` for decisions, `ask-ui-build` for implementation and `ask-ui-review` for rendered review. Use placement and visible state. Protect accessible names, choices and drafts. Distinguish failure from unknown outcomes. Offer only supported recovery.
-- Japanese for readers — use `ask-japanese-writing` to write, edit, translate or review even brief labels, errors, notices and localized JSON values. Follow the output language and reader. Preserve facts and uncertainty. Name actions simply. Explain what changes a decision.
+For the work below, check `selected_skills` in the active adapter's `.agent-spectrum-kernel/{codex,claude}-install-state.json` (otherwise the host's available skills). Read applicable selected SKILL.md files and relevant references before drafting, even for an answer with no file edits.
 
-Answer brief questions directly. Preserve literal copies, code and machine fields. Keep process notes out of the deliverable. Respect scope and required gates.
+- Interfaces — use `ui-ux-design` for decisions, `ask-ui-build` for implementation and `ask-ui-review` for rendered review. Use placement and visible state. Protect accessible names, choices and drafts. Distinguish failure from unknown outcomes. Offer only supported recovery. Claim independent review only with a separate reviewer's result for this revision.
+- Japanese copy — read `ask-japanese-writing` to write, edit, translate or review Japanese for readers, including tiny labels, errors and notices. Localizing strings inside JSON counts, even if the request is in English and the reply must be JSON alone. Preserve machine fields, facts and uncertainty. Name actions simply. Explain what changes a decision.
+
+Keep process notes out of the deliverable. Respect scope and required gates.
 
 ## 1. Truth model
 

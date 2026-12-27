@@ -292,6 +292,12 @@ export function stripRollbackState(state) {
   return rest;
 }
 
+// A detached record is historical. A matching file created afterwards belongs
+// to the project, including when a different profile would have kept it stale.
+export function owningInstallation(state) {
+  return state?.install_status === "detached" ? null : state;
+}
+
 export function buildLifecycleState({
   manifest,
   repoRoot,
@@ -469,7 +475,7 @@ export function assertManagedWriteSafe({ target, relativePath, content, previous
   const current = readText(destination);
   const currentHash = hashText(current);
   const newHash = hashText(content);
-  const record = requireOwnership && previousState?.install_status === "detached" ? null : previousManagedRecord(previousState, relativePath);
+  const record = previousManagedRecord(owningInstallation(previousState), relativePath);
   if (currentHash === newHash) {
     // Recording an unchanged file as managed also grants permission to delete it.
     if (requireOwnership && !record && !allowUnmanaged && !force) {
@@ -742,6 +748,7 @@ export function detachLifecycleState({ target, statePath, dryRun = false, force 
   if (!state) {
     throw new Error(`install state is missing: ${statePath}`);
   }
+  if (!owningInstallation(state)) return [];
   const preserveSet = new Set(preserve);
   const operations = [];
   for (const relativePath of Object.keys(state.managed_files ?? {}).sort()) {

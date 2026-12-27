@@ -4,7 +4,7 @@ import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as lifecycle from "./installer-lifecycle.mjs";
 import { readReviewSignalGateMap } from "./ask-shared.mjs";
-import { isReaderSupplement, skillAssets } from "./skill-assets.mjs";
+import { isReaderSkill, skillAssets } from "./skill-assets.mjs";
 import { personalPromptTargetActive, withPersonalPromptTargetLock } from './ask-personal-prompt-target-lock.mjs';
 import { ADAPTER_RENDERER_METADATA, CLAUDE_RUNTIME_FILES } from "./adapter-runtime-inventory.mjs";
 import { renderClaudeFixedEntryProfile, measureClaudeFixedEntryProfiles } from "./claude-fixed-entry-profile.mjs";
@@ -24,7 +24,8 @@ const READER_RULE = ".claude/rules/ask-reader-output.md";
 const READER_SOURCE = `adapters/claude-code/project/${READER_RULE}`;
 
 function includesReaderRule({ selectedSkills }) {
-  return selectedSkills.some(isReaderSupplement);
+  // The original design skill alone does not opt a retained selection into the new rule.
+  return selectedSkills.some(skill => skill !== "ui-ux-design" && isReaderSkill(skill));
 }
 
 const DEFAULT_SKILLS = [
@@ -514,7 +515,7 @@ function copyFilePlanned(source, destination, args, writes, record = { kind: "cl
     relativePath,
     content,
     reason: record.kind,
-    requireOwnership: isReaderSupplement(record.skill) || record.config === READER_SOURCE,
+    requireOwnership: isReaderSkill(record.skill) || record.config === READER_SOURCE,
     previousState: args.previousState,
     force: args.force,
     rollback: args.rollback,
@@ -1081,6 +1082,7 @@ export function setupProjection(profileName, state, retainCurrent = false) {
 }
 
 export function buildClaudeProjectionPlan({ profileName, skills = null, skipHooks = false, skipRuntime = false, skipCommands = false, previousState = null, prune = false } = {}) {
+  previousState = lifecycle.owningInstallation(previousState);
   const args = { profile: profileName, skills, skipCommands };
   resolveSelection(args);
   const planShapingOptions = { skills: skills ? [...new Set(skills)].sort() : null, skip_hooks: skipHooks, skip_runtime: skipRuntime, ...(skipCommands ? { skip_commands: true } : {}) };
@@ -1389,6 +1391,10 @@ function runMain(args) {
   }
   if (args.detach) {
     const state = readJson(resolve(args.target, STATE_PATH));
+    if (state?.install_status === "detached") {
+      console.log(`Claude adapter already detached: ${args.target}`);
+      return;
+    }
     const hookArgs = {
       ...args,
       previousState: state,
@@ -1411,7 +1417,7 @@ function runMain(args) {
   }
 
   const manifest = readManifest();
-  args.previousState = readPreviousState(args.target);
+  args.previousState = lifecycle.owningInstallation(readPreviousState(args.target));
   lifecycle.retainAdapterSelection(args, args.previousState, CLAUDE_PROFILES, manifest);
   args.operations = [];
   args.managedFiles = {};

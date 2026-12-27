@@ -33,6 +33,56 @@ function checkIdenticalLocalCopy(source, destination, statePath, attempt) {
   rmSync(destination);
 }
 
+for (const [adapter, surface] of [["core", ""], ["codex", ".agents/"], ["claude", ".claude/"]]) {
+  test(`${adapter}: detach ends ownership even when a later local copy matches the old file`, t => {
+    const target = realpathSync(mkdtempSync(resolve(tmpdir(), "ask-detached-reader-")));
+    t.after(() => rmSync(target, { recursive: true, force: true }));
+    const core = adapter === "core";
+    const installer = core ? "install-kernel" : `install-${adapter}-adapter`;
+    const state = () => readJson(resolve(target, ".agent-spectrum-kernel", core ? "install-state.json" : `${adapter}-install-state.json`));
+    const run = (script, args) => spawnSync(process.execPath,
+      [resolve(root, "scripts", script + ".mjs"), "--target", target, ...args],
+      { encoding: "utf8", timeout: 120000 });
+    const ok = result => assert.equal(result.status, 0, result.stderr);
+    if (!core) ok(run("install-kernel", ["--merge-agents"]));
+    const include = core ? ["--skills", "ask-japanese-writing", "--merge-agents"] : ["--profile", "implementation"];
+    const exclude = core ? ["--skills", "ui-ux-design", "--merge-agents"] : ["--profile", "observability"];
+    ok(run(installer, include));
+    const files = [surface + "skills/ask-japanese-writing/SKILL.md"];
+    if (adapter === "claude") files.push(claudeRule);
+    const detachedFiles = files.map(path => [path, readFileSync(resolve(target, path))]);
+    ok(run(installer, ["--detach"]));
+    assert.equal(state().install_status, "detached");
+    for (const [path, bytes] of detachedFiles) {
+      assert.equal(existsSync(resolve(target, path)), false);
+      mkdirSync(dirname(resolve(target, path)), { recursive: true });
+      writeFileSync(resolve(target, path), bytes);
+    }
+    const unchanged = () => {
+      for (const [path, bytes] of detachedFiles) assert.deepEqual(readFileSync(resolve(target, path)), bytes, path);
+    };
+    const prior = state();
+    ok(run(installer, ["--detach"]));
+    unchanged();
+    assert.deepEqual(state(), prior);
+    const collision = run(installer, include);
+    assert.notEqual(collision.status, 0);
+    assert.match(collision.stderr, /unmanaged target file.*detach/u);
+    unchanged();
+    if (!core) {
+      const { plan } = definitions.find(entry => entry.adapter === adapter);
+      const preview = plan({ profileName: "observability", previousState: prior });
+      assert.ok(!preview.actualInstalledInventory.some(asset => files.includes(asset.path)));
+    }
+    for (const mode of [[], ["--prune"]]) {
+      ok(run(installer, [...exclude, ...mode]));
+      for (const path of files) assert.ok(!Object.hasOwn(state().managed_files, path));
+      ok(run(installer, ["--detach"]));
+      unchanged();
+    }
+  });
+}
+
 for (const { adapter, surface, plan, update } of definitions) {
   test(`${adapter}: reader-facing supplements work in a new project without widening retained choices`, () => {
     const manifest = readJson(resolve(root, "manifest.json"));
@@ -111,6 +161,8 @@ for (const { adapter, surface, plan, update } of definitions) {
     assert.equal(readFileSync(localSkill, "utf8"), "Existing project-owned Japanese skill\n");
     const statePath = resolve(target, `.agent-spectrum-kernel/${adapter}-install-state.json`);
     checkIdenticalLocalCopy(resolve(source, "skills/ask-japanese-writing/SKILL.md"), localSkill, statePath, () => install([], false));
+    const design = "skills/ui-ux-design/SKILL.md";
+    checkIdenticalLocalCopy(resolve(source, design), resolve(target, surface, design), statePath, () => install([], false));
     if (adapter === "claude") {
       checkIdenticalLocalCopy(resolve(source, "adapters/claude-code/project", claudeRule),
         resolve(target, claudeRule), statePath, () => install([], false));

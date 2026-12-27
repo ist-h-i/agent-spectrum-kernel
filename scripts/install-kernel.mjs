@@ -13,6 +13,7 @@ import {
   createRollbackSnapshot,
   detachLifecycleState,
   hashText,
+  owningInstallation,
   planDeleteManaged,
   planRemoveEmptyDirectory,
   planWriteManaged,
@@ -25,7 +26,7 @@ import {
   rollbackLifecycleState,
   applyLifecyclePlan,
 } from "./installer-lifecycle.mjs";
-import { isReaderSupplement, skillAssets } from "./skill-assets.mjs";
+import { isReaderSkill, skillAssets } from "./skill-assets.mjs";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const STATE_PATH = ".agent-spectrum-kernel/install-state.json";
@@ -206,7 +207,7 @@ function previousManagedRecord(previousState, relativePath) {
 function buildPlan(args) {
   const manifest = readManifest();
   const manifestSkills = [...manifest.skills].sort();
-  const previousState = readPreviousState(args.target);
+  const previousState = owningInstallation(readPreviousState(args.target));
   const retained = previousState?.install_status === "installed" ? previousState.selected_skills : manifestSkills;
   if (args.skills === null && !Array.isArray(retained)) throw new Error("Missing previous selection. Specify --skills explicitly.");
   const skills = [...(args.skills ?? retained)].sort();
@@ -315,7 +316,7 @@ function buildPlan(args) {
       relativePath,
       content,
       reason: `skill:${asset.skill}`,
-      requireOwnership: isReaderSupplement(asset.skill),
+      requireOwnership: isReaderSkill(asset.skill),
       previousState,
       force: args.force,
       rollback,

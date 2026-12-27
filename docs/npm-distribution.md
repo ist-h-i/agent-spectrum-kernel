@@ -87,7 +87,7 @@ Try “Build a mobile approval form. Changes take effect after approval.” Chec
 
 An update without a profile or purpose keeps existing choices. If they differ from today's profile, `setup recommend` and `setup plan` preview the skills that reselecting it would add or drop. To opt in, review a separate plan with an explicit profile such as `--profile daily`, especially for custom selections.
 
-If a file outside ASK management occupies a path needed by the three new skills or the Claude Code rule `ask-reader-output.md`, normal installation stops even when the contents match. This protects the local file from deletion on detach. Check the reported path and keep the local copy separate or select a configuration without the overlapping assets.
+If a file outside ASK management occupies a path needed by these four skills or the Claude Code rule `ask-reader-output.md`, normal installation stops even when the contents match. This protects the local file from deletion on detach. Check the reported path and keep the local copy separate or select a configuration without the overlapping assets.
 
 Check `selected_skills` in the adapter state under `.agent-spectrum-kernel/` and the corresponding files under `.agents/skills/` or `.claude/skills/`. Enable project rules for Claude Code. Check use separately through ordinary requests, observed skill reads and actual results. The [optional local text check](../skills/ask-japanese-writing/references/editing-and-translation.md) leaves drafts untouched. Respect existing textlint settings and review meaning in context.
 

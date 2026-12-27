@@ -4,7 +4,7 @@ import { parseArgs } from "node:util";
 
 const variables = /\{\{[^{}\r\n]+\}\}|\$?\{[\p{L}_][\p{L}\p{N}_.-]*\}|%(?:\d+\$)?[sdf]|\[(?:氏名|お名前|会社名|担当者名|宛名|日付|要記入)\]/gu;
 const links = /https?:\/\/[^\s<>"「」『』。、！？（）]+/gu;
-const numbers = /[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?(?:%|円|人|名|件|枚|回|台|個|日|月|年|時|分|秒|万|億)?/gu;
+const numbers = /[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?[千万億兆]?(?:%|円|人|名|件|枚|回|台|個|日|月|年|時|分|秒)?/gu;
 const read = path => new TextDecoder("utf-8", { fatal: true }).decode(readFileSync(path === "-" ? 0 : path));
 
 function termsFrom(path) {
@@ -55,7 +55,7 @@ function check(text, kind, terms, source) {
     const warn = rule => warnings.push({ rule, line: index + 1 });
     if (kind !== "template" && line.match(variables)) warn("placeholder");
     if (terms.some(term => hasVariant(line, term))) warn("term");
-    if (/をを|がが(?=[一-龠ァ-ヶ])|のの(?=[一-龠ァ-ヶ])/u.test(line)) warn("repeated-particle");
+    if (/をを|(?<=[\p{Script=Han}\p{Script=Katakana}ー々A-Za-z0-9」）』])(?:がが|のの)(?=[\p{Script=Han}\p{Script=Katakana}])/u.test(line)) warn("repeated-particle");
     if (/ない(?:わけ|こと|もの)で(?:は|も)(?:ない|ありません)|ないとは(?:言え|いえ)(?:ない|ません)/u.test(line)) warn("double-negative");
     if (kind === "prose" && line.split(/[。！？!?]/u).some(s => [...s.trim()].length > 100)) warn("long-sentence");
   }
