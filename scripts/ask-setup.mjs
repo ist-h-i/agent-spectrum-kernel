@@ -309,6 +309,21 @@ function firstSetup(inspection) {
   return inspection.snapshot?.entries?.every(({ path }) => !MANAGED_STATE_PATHS.includes(path.replace(/\/$/u, ""))) === true;
 }
 
+// A refresh keeps its exact selection. Show what opting into the current
+// profile would change without treating that alternative as an apply request.
+function retainedProfileDifference(inspection, adapter, profile) {
+  if (!profile || !["codex", "claude-code"].includes(adapter)) return null;
+  const installed = adapter === "codex" ? inspection.ask.codex : inspection.ask.claude;
+  if (!installed.valid || installed.install_status !== "installed" || installed.selected_profile !== profile) return null;
+  const offered = inspection.profiles[adapter].find(entry => entry.profile === profile)?.selected_skills;
+  const current = installed.selected_skills;
+  if (![offered, current].every(list => Array.isArray(list) && list.length &&
+    list.every(name => typeof name === "string" && /^[a-z0-9][a-z0-9-]*$/u.test(name)))) return null;
+  const added = offered.filter(name => !current.includes(name)).sort();
+  const removed = current.filter(name => !offered.includes(name)).sort();
+  return added.length || removed.length ? { would_select: added, would_deselect: removed } : null;
+}
+
 export function recommendFromFacts({ inspection, adapter = null, purpose = null, profile = null, risk = "normal", requiredCapabilities = [] }) {
   if (!new Set(["normal", "high"]).has(risk)) throw new Error(`Unknown risk: ${risk}`);
   if (purpose !== null && !Object.hasOwn(PURPOSE_TO_PROFILE, purpose)) throw new Error(`Unknown purpose: ${purpose}`);
@@ -355,6 +370,8 @@ export function recommendFromFacts({ inspection, adapter = null, purpose = null,
     if (item.disposition === "human_decision_required") decisions.push({ id: `capability:${item.capability_id}`, question: `${item.capability_id} は現在の証拠では ${item.support} です。必要性または代替を判断してください。`, options: ["require_and_stop", "accept_downgrade", "remove_requirement"] });
   }
 
+  const difference = !profile && !purpose && !decisions.length
+    ? retainedProfileDifference(inspection, selectedAdapter, selectedProfile) : null;
   return {
     schema_version: "1.0.0",
     adapter: selectedAdapter,
@@ -364,6 +381,7 @@ export function recommendFromFacts({ inspection, adapter = null, purpose = null,
     basis: {
       source: "current_adapter_projection_and_runtime_capability_contracts",
       effectiveness_proven: false,
+      ...(difference ? { profile_difference: difference } : {}),
       note: "現在の導入状態と対応状況に基づく候補です。効果の実測結果や適用の承認を示すものではありません。",
     },
     capabilities,
@@ -712,6 +730,14 @@ function writePlan(path, target, plan) {
   return candidate;
 }
 
+function printProfileDifference(recommendation) {
+  const difference = recommendation.basis.profile_difference;
+  if (!difference) return;
+  console.log(`--profile ${recommendation.profile} を明示した場合の差分です。今回の選択は変わりません。`);
+  if (difference.would_select.length) console.log(`  追加されるスキル　${difference.would_select.join(", ")}`);
+  if (difference.would_deselect.length) console.log(`  選択から外れるスキル　${difference.would_deselect.join(", ")}`);
+}
+
 function printHuman(command, value, firstProfiles = []) {
   if (command === "inspect") {
     console.log(`ASK導入状態: core=${value.ask.core.install_status ?? "未導入"}, adapters=${value.ask.active_adapters.join(", ") || "なし"}`);
@@ -720,6 +746,7 @@ function printHuman(command, value, firstProfiles = []) {
   }
   if (command === "recommend") {
     console.log(`導入候補: ${value.adapter ?? "利用環境は未選択"} / ${value.profile ?? "構成は未選択"}`);
+    printProfileDifference(value);
     if (firstProfiles.length && value.profile === "daily" && !value.human_decisions.length) {
       console.log("通常の開発、設計、調査、レビュー、検証には daily をお勧めします。");
       if (firstProfiles.some(({ profile }) => profile === "organizational")) {
@@ -736,6 +763,7 @@ function printHuman(command, value, firstProfiles = []) {
     console.log(`導入計画: ${value.selection.adapter}/${value.selection.profile}`);
     console.log(`変更予定: ${value.operations.filter((entry) => entry.action !== "preserve").length}件 / plan=${value.plan_digest}`);
     if (value.selection.retain_current) console.log("既存のスキル選択を維持します。");
+    printProfileDifference(value.recommendation);
     console.log("対象は変更していません。計画の保存には --output で対象の外にある新規ファイルを指定します。");
     console.log("保存した計画を check --plan で確認し、承認後に apply --plan で適用してください。実際の開発での動作は未確認です。");
     return;

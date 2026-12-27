@@ -152,6 +152,9 @@ const CODEX_PROFILES = {
     skills: [
       "code-visualization",
       "ui-ux-design",
+      "ask-ui-build",
+      "ask-ui-review",
+      "ask-japanese-writing",
       "test-first-verification",
       "controlled-implementation",
       "evidence-ledger",
@@ -165,6 +168,9 @@ const CODEX_PROFILES = {
     description: "Bug, regression, reliability, and unknown-root-cause profile.",
     skills: [
       "ui-ux-design",
+      "ask-ui-build",
+      "ask-ui-review",
+      "ask-japanese-writing",
       "doubt-driven-development",
       "test-first-verification",
       "controlled-implementation",
@@ -180,6 +186,9 @@ const CODEX_PROFILES = {
     skills: [
       "code-visualization",
       "ui-ux-design",
+      "ask-ui-build",
+      "ask-ui-review",
+      "ask-japanese-writing",
       "review-router",
       "review-automated-gate",
       "review-ai-quality",

@@ -113,6 +113,22 @@ async function unitTests() {
   existing.ask.claude = { present: true, valid: true, selected_profile: "organizational", install_status: "installed" };
   existing.snapshot.entries.push({ path: ".agent-spectrum-kernel/claude-install-state.json" });
   assert.equal(recommendFromFacts({ inspection: existing }).profile, "organizational");
+  for (const [adapter, state, profile] of [["claude-code", "claude", "daily"], ["codex", "codex", "implementation"]]) {
+    const inspection = structuredClone(baseInspection);
+    inspection.ask[state] = { present: true, valid: true, install_status: "installed", selected_profile: profile, selected_skills: ["ui-ux-design", "project-adoption-pack-generation"] };
+    const current = inspection.profiles[adapter].find(p => p.profile === profile);
+    current.selected_skills = ["ui-ux-design", "ask-ui-review", "ask-japanese-writing", "ask-ui-build"];
+    const before = structuredClone(inspection);
+    const retained = recommendFromFacts({ inspection, adapter });
+    assert.deepEqual(retained.basis.profile_difference, {
+      would_select: ["ask-japanese-writing", "ask-ui-build", "ask-ui-review"],
+      would_deselect: ["project-adoption-pack-generation"],
+    });
+    assert.deepEqual(inspection, before, "a preview must preserve the current selection");
+    assert.equal(recommendFromFacts({ inspection, adapter, profile }).basis.profile_difference, undefined);
+    inspection.ask[state].selected_skills = [...current.selected_skills].reverse();
+    assert.equal(recommendFromFacts({ inspection, adapter }).basis.profile_difference, undefined);
+  }
   for (const state of [{ valid: false }, { install_status: "detached" }]) {
     const inspection = structuredClone(existing);
     Object.assign(inspection.ask.claude, state);

@@ -1,0 +1,34 @@
+# Questions for a UI review
+
+Choose relevant questions according to the task, surface and available evidence. They are prompts for observation. Do not send a fourteen-row report for a small change, assign a single quality score or count one problem repeatedly.
+
+| Axis | What the reviewer should try or inspect |
+|---|---|
+| 1 目的 · Purpose | From the initial screen, explain what can be accomplished and who needs the result. Check the answer against the actual request. |
+| 2 注意 · Attention | Note the first meaningful element. Compare the emphasis of the main choice, supporting facts, optional details and warnings. Check what stays visible at a narrow width. |
+| 3 発見 · Discovery | Find the action without a walkthrough. Check links, editable areas, selection, secondary actions and touch access without hover. |
+| 4 予測 · Prediction | Before acting, identify the target, scope, outcome and timing. Can a reader tell whether the button submits for approval or commits the change immediately? |
+| 5 状態 · State | Distinguish idle, focus, pressed, selected, disabled, pending, complete, failed and unknown where applicable. Confirm that status describes the current item and values. |
+| 6 因果 · Cause and effect | Act once and follow the changed region, acknowledgment and result. Look for delayed responses, unexpected movement, stale feedback or possible duplicate actions. Verify a reduced-motion path. |
+| 7 障害 · Failure | Exercise a safe rejection or independent failure. Check retained work, healthy content, dependent actions, partial results and visible recovery. Treat a missing confirmation as unresolved until reconciled. |
+| 8 可逆性 · Reversibility | Check disclosure of material loss, costs, consent or sharing before commitment. Test what cancel prevents and what undo actually restores. Verify recovery limits. |
+| 9 継続 · Continuity | Navigate away and back, interrupt and resume, or continue after completion. Check selection, scroll, focus, drafts, pending results and the next meaningful step. |
+| 10 包摂性 · Inclusion | Try applicable keyboard, pointer, touch and assistive paths. Inspect accessible names, reading order, target spacing, contrast, text enlargement and alternatives to drag, color and motion. |
+| 11 情報の必要性 · Necessity | Consider removing a subtitle, disclaimer or technical explanation. Would it change a correct decision or safe recovery? Check that crucial conditions remain visible where needed. |
+| 12 表現の自然さ · Natural language | Read labels, nearby values and feedback as the intended reader. Can the reader tell who does what, what changed, and what remains uncertain? Compare the wording with product terms and actual effects. |
+| 13 視覚的完成度 · Visual finish | Inspect the overall rhythm, then type, wrapping, imagery, baselines, icon alignment and internal spacing. Compare adjacent controls at actual size across states and widths. |
+| 14 操作効率 · Efficiency | Count steps, repeated entry, detours or unnecessary interruptions. Compare with a feasible shorter path that preserves consent, accuracy and recovery. |
+
+## Match the evidence to the question
+
+- Inspect the initial viewport and the transition to the next section. A dense table can support comparison. A prominent title can explain an unfamiliar product. Identify concrete consequences such as the only decision input falling below a repeated introduction, or an action moving away from its row during editing.
+- For a select, inspect both the text-to-arrow gap and arrow-to-frame inset. One cannot establish the other. CSS values or a non-overflow test cannot prove optical balance. Keep exact native geometry unknown if it cannot be measured. A visible imbalance can still warrant repair.
+- For responsive web layouts, use actual supported widths. If no width is specified, 360 and 1280 CSS pixels can expose different failures. Check the relevant wrap threshold, enlarged text, feedback and keyboard focus. Identify whether a check used browser zoom, text scaling or a simulated viewport.
+- For localized inputs, confirm that composition and conversion preserve text without premature submission. Check for truncated negation, units separated from numbers, ambiguous row names and mixed-script wrapping. Report whether a real IME and actual screen reader were used. DOM or synthetic events only support their measured scope.
+- For uncertain or partial writes, compare accepted, failed and unresolved items to the underlying result. A warning that still invites an unsafe retry needs correction. Keep any unsupported guarantee about recovery or lack of loss open. Never provoke an unsafe live effect.
+
+## Test understanding when feasible
+
+For an authorized usability test, use a task in the participant's terms. Before acting ask what they expect. After acting ask what happened and what they would do next. Avoid hints, leading alternatives and implementation details. Observe first-attempt success, comprehension, hesitation, errors, re-reading, recovery and elapsed time where useful. Distinguish unfamiliar users from experienced users when that matters.
+
+For comparisons, keep the tasks and data equivalent, conceal variant names and vary presentation order. Report counts with denominators, context, disagreements and unavailable observations. Separate participant behavior, expert inspection, automated checks and model simulation. Label predicted confusion as a hypothesis until observed with users. Never average away a harmful misunderstanding.

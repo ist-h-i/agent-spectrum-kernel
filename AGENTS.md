@@ -30,6 +30,15 @@ If the request may be project adoption, skill effectiveness evaluation, adoption
 
 Do not over-process trivial tasks. For non-trivial tasks, select the smallest relevant skill workflow.
 
+### Reader-facing work
+
+Even without a skill name or file edit, check `selected_skills` in the active adapter's `.agent-spectrum-kernel/{codex,claude}-install-state.json` (otherwise the host's available skills). Before drafting, read each applicable selected SKILL.md and only relevant references.
+
+- Interfaces — use `ui-ux-design` for decisions, `ask-ui-build` for implementation and `ask-ui-review` for rendered review. Use placement and visible state. Protect accessible names, choices and drafts. Distinguish failure from unknown outcomes. Offer only supported recovery.
+- Japanese for readers — use `ask-japanese-writing` to write, edit, translate or review even brief labels, errors, notices and localized JSON values. Follow the output language and reader. Preserve facts and uncertainty. Name actions simply. Explain what changes a decision.
+
+Answer brief questions directly. Preserve literal copies, code and machine fields. Keep process notes out of the deliverable. Respect scope and required gates.
+
 ## 1. Truth model
 
 The machine-readable source is `ask.claim-evidence-status@1.0.0` (`schemas/claim-evidence-status.schema.json`). Apply it inline by default.
@@ -168,7 +177,7 @@ Choose by the requested outcome, constraints and repository evidence. No special
 
 | Situation | Route |
 |---|---|
-| Trivial localized edit | `AGENTS.md` only |
+| Trivial localized edit | `AGENTS.md` only unless the reader-facing decision above applies |
 | Explicit methods, skills or fixed entry | Combine compatible requests in dependency order within scope. Skip redundant routing. Explain any conflict with required gates. |
 | Non-trivial request with possible delivery/adoption/observability/operation ambiguity | `operating-mode-router` |
 | Non-trivial delivery/quality, design, investigation, review, risk-gated, or handoff work | `skill-router` |

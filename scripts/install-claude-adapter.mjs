@@ -20,12 +20,22 @@ const DEFAULT_PROFILE = "full";
 const HOOK_MARKER = "agent-spectrum-kernel:claude-adapter-hook";
 const SKILL_NAME_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
 const PLANE_ORDER = ["execution", "knowledge", "control"];
+const READER_RULE = ".claude/rules/ask-reader-output.md";
+const READER_SOURCE = `adapters/claude-code/project/${READER_RULE}`;
+
+function includesReaderRule({ selectedSkills }) {
+  return selectedSkills.some(skill => ["ask-japanese-writing", "ask-ui-build", "ask-ui-review"].includes(skill));
+}
+
 const DEFAULT_SKILLS = [
   "adr-review",
   "angular-implementation-architecture",
   "application-boundary-architecture",
   "architecture-decision-memory",
   "architecture-modeling",
+  "ask-japanese-writing",
+  "ask-ui-build",
+  "ask-ui-review",
   "code-visualization",
   "controlled-implementation",
   "documentation-knowledge-compiler",
@@ -178,6 +188,9 @@ const CLAUDE_PROFILES = {
     skills: [
       "code-visualization",
       "ui-ux-design",
+      "ask-ui-build",
+      "ask-ui-review",
+      "ask-japanese-writing",
       "operating-mode-router",
       "skill-router",
       "requirement-grill",
@@ -194,6 +207,9 @@ const CLAUDE_PROFILES = {
   investigation: {
     skills: [
       "ui-ux-design",
+      "ask-ui-build",
+      "ask-ui-review",
+      "ask-japanese-writing",
       "operating-mode-router",
       "skill-router",
       "doubt-driven-development",
@@ -209,6 +225,9 @@ const CLAUDE_PROFILES = {
     skills: [
       "code-visualization",
       "ui-ux-design",
+      "ask-ui-build",
+      "ask-ui-review",
+      "ask-japanese-writing",
       "review-router",
       "review-automated-gate",
       "review-ai-quality",
@@ -621,6 +640,10 @@ function deleteFilePlanned(destination, args, writes) {
 }
 
 function installSkills(args, writes) {
+  if (includesReaderRule(args)) {
+    copyFilePlanned(resolve(REPO_ROOT, READER_SOURCE), resolve(args.target, READER_RULE), args, writes,
+      { kind: "claude_config", config: READER_SOURCE });
+  }
   for (const { skill, relativePath, sourcePath } of args.skillFiles) {
     const source = resolve(REPO_ROOT, sourcePath);
     const destination = resolve(args.target, ".claude", "skills", skill, relativePath);
@@ -1008,6 +1031,7 @@ function claudeRendererInputsForSelection(args, { skipHooks, skipRuntime }) {
   const adapterOwned = [
     { path: "scripts/install-claude-adapter.mjs", role: "renderer" },
     { path: "scripts/skill-assets.mjs", role: "inventory" },
+    ...(includesReaderRule(args) ? [{ path: READER_SOURCE, role: "config_source" }] : []),
     ...(fixedCommands.length > 0 ? [{ path: "scripts/fixed-entry-profile.mjs", role: "renderer" }] : []),
     ...(fixedCommands.length > 0 ? [{ path: "scripts/claude-fixed-entry-profile.mjs", role: "renderer" }] : []),
     { path: "scripts/installer-lifecycle.mjs", role: "runtime_source" },
@@ -1026,6 +1050,7 @@ function claudeRendererInputsForSelection(args, { skipHooks, skipRuntime }) {
 function claudeProjectedManagedAssets(args, { skipHooks, skipRuntime }) {
   const inventorySourceRef = "scripts/install-claude-adapter.mjs";
   const assets = [
+    ...(includesReaderRule(args) ? [{ path: READER_RULE, asset_kind: "configuration", ownership_mode: "full_file", inventory_source_ref: inventorySourceRef }] : []),
     ...args.skillFiles.map(({ skill, relativePath }) => ({ path: `.claude/skills/${skill}/${relativePath}`, asset_kind: "skills", ownership_mode: "full_file", inventory_source_ref: inventorySourceRef })),
     ...args.selectedCommands.map((command) => ({ path: `.claude/commands/${command}`, asset_kind: "commands", ownership_mode: "full_file", inventory_source_ref: inventorySourceRef })),
     ...(!skipHooks && !skipRuntime ? [{ path: ".claude/settings.json", asset_kind: "hooks", ownership_mode: "partial_file", inventory_source_ref: inventorySourceRef }] : []),

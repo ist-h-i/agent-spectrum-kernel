@@ -77,6 +77,18 @@ Open your project in the selected tool and ask “Fix the spinner that keeps run
 
 **Update or customize.** To refresh the same adapter and retain its selected skills, including custom choices, omit both `--profile` and `--purpose` and use a fresh plan filename throughout. An explicit profile requests a new selection. When adding a different adapter, or when state is unclear, inspect the current setup first with `setup inspect --target .`. Select a supported profile explicitly when needed. The [Codex](../adapters/codex/README.md) and [Claude Code](../adapters/claude-code/README.md) installers retain their own defaults and advanced `--skills` option. Include all required dependencies. `--adapter kernel-only` plans the core without either tool adapter. Changing profiles, applying a plan and authorizing a knowledge write are separate decisions.
 
+## Interfaces and Japanese writing
+
+These additions are available in packages built from this revision. The published 2.0.0 package predates them. To try the local build, run `npm pack` at the ASK root and install the resulting tarball path in place of the package name above. Initialize a fresh workspace, review and apply the plan, then start a new session in the target project.
+
+New Codex and Claude Code installations include the guidance in `daily`, `organizational`, `full`, `implementation`, `investigation` and `review`. No personal skills, external proofreading services or extra libraries are needed. For ordinary requests and fixed commands, `ui-ux-design` handles decisions, `ask-ui-build` implements them and `ask-ui-review` checks the rendered result. Use `ask-japanese-writing` for Japanese that people read, even a short label requested in English. Respect product vocabulary, components and style. Leave verbatim copies and machine fields intact.
+
+Try “Build a mobile approval form. Changes take effect after approval.” Check that the condition is visible before the decision and submission leads to a pending state. Ask “Review the form on a phone” and check which observations required operating the form. Ask “Shorten this Japanese email for a customer” and check the parties, deadline, conditions and strength of commitments.
+
+An update without a profile or purpose keeps existing choices. If they differ from today's profile, `setup recommend` and `setup plan` preview the skills that reselecting it would add or drop. To opt in, review a separate plan with an explicit profile such as `--profile daily`, especially for custom selections.
+
+Check `selected_skills` in the adapter state under `.agent-spectrum-kernel/` and the corresponding files under `.agents/skills/` or `.claude/skills/`. Enable project rules for Claude Code. Check use separately through ordinary requests, observed skill reads and actual results. The [optional local text check](../skills/ask-japanese-writing/references/editing-and-translation.md) leaves drafts untouched. Respect existing textlint settings and review meaning in context.
+
 ## Improvement, sharing and recovery
 
 First prepare the pinned workspace (no provider call or approval is recorded):

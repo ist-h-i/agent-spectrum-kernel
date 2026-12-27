@@ -1,0 +1,39 @@
+# Rendered checks during implementation
+
+Choose checks that could change this implementation. Inspect the running artifact with available project tools. Never use a live submission, destructive action, private record or failure injection just to complete a test. Use permitted disposable data. Track any temporary preview you start and stop only resources you own on completion or failure.
+
+## Start with the whole screen
+
+Look at the actual image at a readable scale, including the initial viewport and what follows it. Compare with the prior display for a change. Is the intended first fact or action prominent? Are related data, headings, values and controls grouped? Check whether type, contrast, spacing, imagery, borders and repeated surfaces express priority or create noise. Confirm assets load, crops preserve the subject and controls remain legible over imagery.
+
+Use supported viewport sizes. For a responsive web page without specified breakpoints, 360 and 1280 CSS pixels are useful starting probes. Also inspect the width where a critical group starts to wrap. Keep reading and keyboard order logical as columns reflow. An intentional local scroll area may serve a dense comparison. Unreachable actions, lost context or page-wide drift need correction. Check text enlargement, content under sticky bars, overlays, touch targets and spacing. Do not shrink text merely to hide clipping.
+
+At narrow width, enlarge text to 200% where applicable. Inspect the top and bottom edges as well as horizontal overflow. A fixed-height header may clip text above the viewport even if the body fits. Prefer content-driven height and wrapping groups. Let a secondary illustration yield space before compressing the main task. Check that focus, warning text and controls remain reachable. Identify simulated checks separately from browser zoom, actual devices and assistive technology.
+
+## Check relationships within components
+
+| Surface | Inspect and operate |
+|---|---|
+| Form and validation | Persistent label, required condition before entry, stable input while typing, correction next to the field, accessible association and a clear focus path. Test empty and whitespace handling only against the intended rules. |
+| Select and trailing controls | Compare label-to-indicator gap, indicator width and indicator-to-edge inset separately with nearby controls. Check focus, keyboard choice and long options. Native arrow position cannot be deduced from text padding. Report visible crowding even if exact native bounds are unknown. |
+| Lists and tables | Align headers, rows, units and contextual actions. Keep actions discoverable without hover. Exercise editing, cancel, save, loading and rejection where present. Reserve room so the neighboring data remain stable through changes. |
+| Buttons, links and icons | Use native semantics where possible. Make the target and result discoverable. Check accessible name, keyboard activation, visible focus and pointer/touch feedback. Ensure the busy state prevents unsafe duplicates without losing the user's place. |
+| Navigation and overlays | Follow the actual destination. Inspect selected and current states, scroll position, focus on entry, keyboard escape where supported, focus return and retained work. Keep warnings and the last part of long action labels visible. |
+| Status and feedback | Make pending, success and failure visually and programmatically distinguishable. Keep blocking errors until resolved. Check for missing or repeated announcements, false progress and delayed layout shifts. Exercise reduced motion with the same result. |
+
+Measure contrast on the actual backgrounds for relevant labels, supporting text, focus and state cues. Name the applicable target and method for any numerical claim. Automated scans can identify failures but cannot establish that a user understood the result.
+
+## Check language, input and state together
+
+Read localized strings with realistic names, units, dates and counts. Inspect text direction and enlargement where relevant. For Japanese, keep action and object intelligible when wrapping. Check mixed scripts and punctuation. Losing the end of a label can reverse the meaning if 「できません」 is clipped. Give the layout room before removing words that affect scope, cost or consequence.
+
+On a Japanese text field with a submit shortcut, compose kana, convert, choose a candidate and confirm it with Enter. Verify the text and focus remain intact and no submission occurs during composition. Then use the supported submission method once and inspect the resulting count. A synthetic composition test covers only the simulated events. State whether real IME input, assistive output or touch was actually exercised.
+
+Use distinguishable values and verify the resulting draft, persisted state or relationship between result and source. Choose the relevant probes below.
+
+- Save one item and edit again while the first save is pending. Check that the earlier completion does not mark the newer edit saved. Switch context and return where supported.
+- Interrupt one independent region while another contains edits. Preserve authorized content and work. Verify scoped retry leaves healthy regions alone and distinguishes stale or partial data from an empty result.
+- Reconcile an uncertain write through a supported status check before any unsafe retry. Distinguish a rejected operation from an acknowledged operation awaiting approval. Check cancellation before commitment and any promised restoration against the actual effect.
+- For imports, test a rejected candidate and a valid apply using the real controls. Confirm rejected data does not enter a later save. For dependent results, change the source or selected scope and check whether the displayed answer is still current.
+
+Keep evidence proportional. Record the actual target, state, action, expected and observed results, decisive evidence and any gap. Label a mocked result, code inspection, DOM check or screenshot by what it actually demonstrates.

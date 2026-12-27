@@ -23,6 +23,8 @@ Make the next agent or human effective without rereading the entire conversation
 
 ## Process
 
+For Japanese notes use `ask-japanese-writing` when selected by the active adapter. Keep machine fields, references and the required handoff structure intact.
+
 Transfer a live task by referencing the current revision, completed checks, missing evidence and first safe next action. Use `work-package-compiler` when the only requested output is instructions for new work.
 
 1. Summarize the actual goal, not the chat history.

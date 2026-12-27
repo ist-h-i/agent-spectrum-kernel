@@ -9,6 +9,7 @@ Use the project-local adapter when you want short project commands such as `/ski
 The installer can copy:
 
 - selected core skills into `.claude/skills/<skill>/SKILL.md`,
+- their supporting files under `references/` and the managed `.claude/rules/ask-reader-output.md` for selections with the new UI or Japanese supplements,
 - command templates into `.claude/commands/`,
 - managed project hook configuration into `.claude/settings.json`,
 - local metrics and ledger runtime scripts into `scripts/`,
@@ -17,6 +18,8 @@ The installer can copy:
 - the local observability config template into `docs/ai/observability-config.yml`.
 
 The copied skills remain a projection of the canonical core skills in this repository. Update by rerunning the installer from a newer checkout of this repository. The default mode is three-way update safe: managed projections and refreshable references are updated only when the target still matches the previous managed hash, unless `--force` is used. Project-owned state and unrelated existing settings are preserved, and adapter-owned hook commands are replaced without duplication.
+
+For [ordinary UI and Japanese requests](../../docs/npm-distribution.md#interfaces-and-japanese-writing), project rules must be enabled in Claude Code. The rule reads the current adapter selection. Files retained after narrowing a profile cannot authorize unselected skills. A local edit or same-name rule conflicts with a normal install. The standalone plugin's fixed entries do not install the project rule or its supporting skills.
 
 Hook source of truth:
 

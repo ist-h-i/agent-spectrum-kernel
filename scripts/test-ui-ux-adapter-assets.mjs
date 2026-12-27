@@ -1,23 +1,70 @@
+import "./test-japanese-writing.mjs";
 import assert from "node:assert/strict";
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, realpathSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { buildClaudeProjectionPlan } from "./install-claude-adapter.mjs";
-import { buildCodexProjectionPlan } from "./install-codex-adapter.mjs";
+import { buildClaudeProjectionPlan, setupProjection as claudeUpdate } from "./install-claude-adapter.mjs";
+import { buildCodexProjectionPlan, setupProjection as codexUpdate } from "./install-codex-adapter.mjs";
 import { inspectCodexDiscoverySkillAssets, inspectCodexProjectionCanonicalInputs } from "./ask-shared.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const refs = ["principles.md", "decision-patterns.md", "anti-patterns.md", "ui-capability-contract.md", "working-state.md"];
 const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
 const definitions = [
-  { adapter: "claude", surface: ".claude", plan: buildClaudeProjectionPlan },
-  { adapter: "codex", surface: ".agents", plan: buildCodexProjectionPlan },
+  { adapter: "claude", surface: ".claude", plan: buildClaudeProjectionPlan, update: claudeUpdate },
+  { adapter: "codex", surface: ".agents", plan: buildCodexProjectionPlan, update: codexUpdate },
 ];
+const additions = ["ask-ui-build", "ask-ui-review", "ask-japanese-writing"];
+const claudeRule = ".claude/rules/ask-reader-output.md";
+const selection = (plan) => plan.selectedSkills ?? plan.skills;
 
-for (const { adapter, surface, plan } of definitions) {
+for (const { adapter, surface, plan, update } of definitions) {
+  test(`${adapter}: reader-facing supplements work in a new project without widening retained choices`, () => {
+    const manifest = readJson(resolve(root, "manifest.json"));
+    for (const profileName of ["daily", "organizational", "full", "implementation", "investigation", "review"]) {
+      const result = plan({ profileName });
+      const selected = selection(result);
+      for (const skill of additions) {
+        assert.ok(selected.includes(skill), `${profileName} lacks ${skill}`);
+        assert.equal(manifest.skill_planes[skill], "execution");
+        assert.ok(manifest.skill_groups.delivery_quality.includes(skill));
+        const entry = readFileSync(resolve(root, "skills", skill, "SKILL.md"), "utf8");
+        const links = [...entry.matchAll(/\]\((references\/[^)#]+)(?:#[^)]*)?\)/gu)].map(m => m[1]);
+        assert.ok(links.length, skill);
+        if (skill === "ask-japanese-writing") links.push("references/check.mjs");
+        for (const file of ["SKILL.md", ...links]) {
+          assert.ok(result.projectedManagedAssets.some(({ path }) => path === `${surface}/skills/${skill}/${file}`), file);
+          assert.ok(result.renderer_inputs.canonical.some(({ path }) => path === `skills/${skill}/${file}`), file);
+        }
+        if (selected.includes("skill-router")) {
+          const route = manifest.routing.default_routes.find(r => r.primary === skill && r.optional_delivery);
+          assert.ok(route?.signals.some(s => /[ぁ-ん]/u.test(s)), skill);
+          assert.ok(route.signals.some(s => /^[A-Za-z]/u.test(s)), skill);
+          assert.equal(result.routingFixtures.find(r => r.id === route.id)?.outcome, "available", skill);
+        }
+      }
+      assert.equal(result.projectedManagedAssets.some(a => a.path === claudeRule), adapter === "claude");
+      const previous = selected.filter(s => !additions.includes(s));
+      const retained = update(profileName, {
+        install_status: "installed", selected_profile: profileName, selected_skills: previous,
+        selection_mode: ["daily", "organizational"].includes(profileName) ? "projection_pack" : "profile",
+      }, true);
+      assert.deepEqual(selection(retained), previous);
+      assert.ok(!retained.projectedManagedAssets.some(a => a.path === claudeRule));
+      for (const route of retained.routingFixtures.filter(r => additions.includes(r.selectedRoute ?? r.selected_route))) {
+        assert.equal(route.outcome, "capability_missing");
+      }
+    }
+    for (const profileName of adapter === "codex" ? ["minimal", "observability"] : ["observability"]) {
+      const result = plan({ profileName });
+      assert.ok(!selection(result).some(s => additions.includes(s)));
+      assert.ok(!result.projectedManagedAssets.some(a => a.path === claudeRule));
+    }
+  });
+
   test(`${adapter}: UI skill and references are available without broadening non-UI profiles`, () => {
     for (const profileName of ["daily", "implementation", "investigation", "review", "organizational", "full"]) {
       const result = plan({ profileName });
@@ -44,7 +91,33 @@ for (const { adapter, surface, plan } of definitions) {
     };
     run("install-kernel.mjs", ["--target", target, "--merge-agents"]);
     const install = (extra = [], success = true) => run(`install-${adapter}-adapter.mjs`, ["--target", target, "--profile", "implementation", ...extra], success);
+    const localSkill = resolve(target, surface, "skills/ask-japanese-writing/SKILL.md");
+    mkdirSync(dirname(localSkill), {recursive: true});
+    writeFileSync(localSkill, "Existing project-owned Japanese skill\n");
+    const collision = install([], false);
+    assert.match(collision.stderr, /unmanaged target file would be overwritten.*ask-japanese-writing/u);
+    assert.equal(readFileSync(localSkill, "utf8"), "Existing project-owned Japanese skill\n");
+    rmSync(localSkill);
     install();
+    for (const skill of additions) {
+      const base = resolve(target, surface, "skills", skill);
+      assert.equal(readFileSync(resolve(base, "SKILL.md"), "utf8"), readFileSync(resolve(source, "skills", skill, "SKILL.md"), "utf8"));
+    }
+    const checker = resolve(target, surface, "skills/ask-japanese-writing/references/check.mjs");
+    const result = spawnSync(process.execPath, [checker, "--kind", "ui", "-"], {
+      cwd: target, input: "送信\n[氏名]様", encoding: "utf8",
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(JSON.parse(result.stdout).warnings, [{rule: "placeholder", line: 2}]);
+    if (adapter === "claude") {
+      const rule = resolve(target, claudeRule);
+      const original = readFileSync(rule, "utf8");
+      assert.match(original, /selected_skills/u);
+      writeFileSync(rule, "Local rule\n");
+      install([], false);
+      assert.equal(readFileSync(rule, "utf8"), "Local rule\n");
+      writeFileSync(rule, original);
+    }
     const relative = `${surface}/skills/ui-ux-design/references/principles.md`;
     const destination = resolve(target, relative);
     const sourceRef = resolve(source, "skills/ui-ux-design/references/principles.md");

@@ -48,6 +48,8 @@ Codex documentation supports `AGENTS.md`, repo-scoped skills under `.agents/skil
 4. From the adopting repository, use `.agents/commands/codex-exec.md` or call its installed `node ./scripts/codex-exec-runner.mjs --prompt <file>` directly.
 5. Run repository-specific verification commands before claiming correctness, readiness, safety, reliability, or no regression.
 
+For [ordinary UI and Japanese requests](../../docs/npm-distribution.md#interfaces-and-japanese-writing), use the project kernel's managed `AGENTS.md` together with the selected `.agents/skills/` files. Fixed entries carry the same conditional guidance. An installed file alone cannot establish that Codex used it on a task.
+
 ## Workflow Profiles
 
 For a new [setup plan](../../docs/adoption-setup.md), `daily` is the usual development choice. The standalone installer keeps its existing first-install default. Both paths retain the current selection on an unqualified refresh.

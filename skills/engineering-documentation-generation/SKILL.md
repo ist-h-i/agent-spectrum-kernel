@@ -11,6 +11,8 @@ Help someone make a change, explain a result or operate a system. Start from the
 
 ## Workflow
 
+For Japanese prose use `ask-japanese-writing` when selected by the active adapter. Preserve commands, identifiers, source qualifications and the document's existing format.
+
 1. Identify the reader, the decision or action, the system and the version. Read the relevant existing guide, terms, conventions and source material. Prefer updating the section readers already use. Choose only the [document parts](references/document-types.md) needed for this question.
 2. Explain the purpose and user-visible outcome first. Follow one representative input through the responsible boundaries to a result, including a consequential alternative. Link to the governing spec, decision, contract, implementation, tests and run evidence where each matters. Distinguish agreed intent, proposed design, static observations and observed execution. Identify any disagreement, who can resolve it and what to check.
 3. Use the [diagram and table guide](references/diagram-selection.md) when a relationship or comparison is hard to explain in prose. During design discussion a temporary table may be the whole deliverable. See the [reservation example](references/reservation.md) for a decision, a correction and a partial update.

@@ -7,7 +7,7 @@
       "adapter_id": "claude_code",
       "canonical_contract": {
         "revision": "ask-3.0.0",
-        "source_digest": "sha256:6b533852ed9058a4a6af3b37a6168d3422175d42b1c2679dadcdfe9976d05c1a",
+        "source_digest": "sha256:e942a35b7bd08f33e807fe1557b9154080ae63d3d61d493a7bcd0063f663ee8a",
         "source_paths": [
           "AGENTS.md",
           "docs/adapter-runtime-boundary-contract.md",
@@ -37,6 +37,9 @@
           "schemas/verification-proof-policy.schema.json",
           "scripts/json-schema-validation.mjs",
           "scripts/skill-effectiveness-outcome.mjs",
+          "skills/ask-japanese-writing/SKILL.md",
+          "skills/ask-ui-build/SKILL.md",
+          "skills/ask-ui-review/SKILL.md",
           "skills/domain-rule-ledger/SKILL.md",
           "skills/engineering-capability-evaluation/SKILL.md",
           "skills/evidence-ledger/SKILL.md",
@@ -72,7 +75,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:fe4aae341551b8cf29c65e94347aac3194f983d2b78158f2cbbd512d62b1bd50"
+              "artifact_digest": "sha256:0f2d49f5d829fec637dc977bdbde26c44af24b1a48438a8a1691a3e1d8891938"
             }
           ],
           "limitations": [
@@ -91,7 +94,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:fe4aae341551b8cf29c65e94347aac3194f983d2b78158f2cbbd512d62b1bd50"
+              "artifact_digest": "sha256:0f2d49f5d829fec637dc977bdbde26c44af24b1a48438a8a1691a3e1d8891938"
             }
           ],
           "limitations": [
@@ -110,7 +113,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:fe4aae341551b8cf29c65e94347aac3194f983d2b78158f2cbbd512d62b1bd50"
+              "artifact_digest": "sha256:0f2d49f5d829fec637dc977bdbde26c44af24b1a48438a8a1691a3e1d8891938"
             }
           ],
           "limitations": [
@@ -129,7 +132,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:fe4aae341551b8cf29c65e94347aac3194f983d2b78158f2cbbd512d62b1bd50"
+              "artifact_digest": "sha256:0f2d49f5d829fec637dc977bdbde26c44af24b1a48438a8a1691a3e1d8891938"
             }
           ],
           "limitations": [
@@ -148,7 +151,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:fe4aae341551b8cf29c65e94347aac3194f983d2b78158f2cbbd512d62b1bd50"
+              "artifact_digest": "sha256:0f2d49f5d829fec637dc977bdbde26c44af24b1a48438a8a1691a3e1d8891938"
             }
           ],
           "limitations": [
@@ -177,7 +180,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:fe4aae341551b8cf29c65e94347aac3194f983d2b78158f2cbbd512d62b1bd50"
+              "artifact_digest": "sha256:0f2d49f5d829fec637dc977bdbde26c44af24b1a48438a8a1691a3e1d8891938"
             }
           ],
           "limitations": [
@@ -196,7 +199,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "behavior_verified",
-              "artifact_digest": "sha256:fe4aae341551b8cf29c65e94347aac3194f983d2b78158f2cbbd512d62b1bd50"
+              "artifact_digest": "sha256:0f2d49f5d829fec637dc977bdbde26c44af24b1a48438a8a1691a3e1d8891938"
             }
           ],
           "limitations": [
@@ -215,7 +218,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:fe4aae341551b8cf29c65e94347aac3194f983d2b78158f2cbbd512d62b1bd50"
+              "artifact_digest": "sha256:0f2d49f5d829fec637dc977bdbde26c44af24b1a48438a8a1691a3e1d8891938"
             }
           ],
           "limitations": [
@@ -255,7 +258,7 @@
             {
               "path": "AGENTS.md",
               "role": "contract",
-              "digest": "sha256:26c3174a4308dab8429174eec20ba10f51394b1fad0eb572d9da7ec448e100fd"
+              "digest": "sha256:0dd3b6b6fddab937e30116551da7976095f63cd04942395c2a03d757c7ea3f60"
             },
             {
               "path": "docs/adapter-runtime-boundary-contract.md",
@@ -320,7 +323,7 @@
             {
               "path": "manifest.json",
               "role": "manifest",
-              "digest": "sha256:44b7e6aa0f25a6947feddd6dda4d3672b5030302f1ea23171e344387c2bd489c"
+              "digest": "sha256:8eab4078c44f85ab9233a58f2a4d16b776faf12feb6d345b53369c0677f447af"
             },
             {
               "path": "schemas/adapter-runtime-event.schema.json",
@@ -393,6 +396,21 @@
               "digest": "sha256:8df6c881034ccdcbacbb1c29cde3cbab0a69e230097794331ea177c76e05b1a9"
             },
             {
+              "path": "skills/ask-japanese-writing/SKILL.md",
+              "role": "skill",
+              "digest": "sha256:18b49aa1f492f154778f75b40e6f55823278762f7fef4499f7ab38c9eb155bec"
+            },
+            {
+              "path": "skills/ask-ui-build/SKILL.md",
+              "role": "skill",
+              "digest": "sha256:7198d783cc3d854e4f001243288f39ada34f98462afe059e170dbea9706f1d88"
+            },
+            {
+              "path": "skills/ask-ui-review/SKILL.md",
+              "role": "skill",
+              "digest": "sha256:9d94d533a4e7559a84de25181518a894a534a2f2831b991b494c63c4eb2ca9da"
+            },
+            {
               "path": "skills/domain-rule-ledger/SKILL.md",
               "role": "skill",
               "digest": "sha256:f1b9e2f7712d4b445a10fee88eb511f2551e61e7e7a00f662faf2e6937d7526c"
@@ -410,7 +428,7 @@
             {
               "path": "skills/handoff-generation/SKILL.md",
               "role": "skill",
-              "digest": "sha256:373c0f40d51c05b451ad802e49e6a49bcc8f1fc2f90ca0bbdfa866f7e66f80c7"
+              "digest": "sha256:8ae68c3b1973033ff3fe66c6126bc4bfe40825393c5566458f2dfa2f3e385bba"
             },
             {
               "path": "skills/improvement-ledger/SKILL.md",
@@ -455,7 +473,7 @@
             {
               "path": "skills/skill-router/SKILL.md",
               "role": "skill",
-              "digest": "sha256:b22bdd5193f01c74dcb23efab4da69c1780257684a977dc3841b15abca099dc6"
+              "digest": "sha256:112773809673954de99b585b0952d70f00322ed946fe15da3cb92ee2dbc43150"
             },
             {
               "path": "skills/test-first-verification/SKILL.md",
@@ -495,7 +513,7 @@
             {
               "path": "skills/ui-ux-design/SKILL.md",
               "role": "skill",
-              "digest": "sha256:26109f6b18494f720351aa116cd9d3a08bc38df84802b672ebb03950022cbab7"
+              "digest": "sha256:c275b6bffc5009eaa7463327d1876c59b35121ec51fbf24b4a751dcc05eb5543"
             }
           ],
           "adapter_owned": [
@@ -627,12 +645,12 @@
             {
               "path": "scripts/fixed-entry-profile.mjs",
               "role": "renderer",
-              "digest": "sha256:4e0473dfe93a21102bc88ce92b8c236eeabc237a853426f106d257f22d4924d6"
+              "digest": "sha256:0e96693f2d41841b904ae2980615746ebe84c7eacca8537d1b9ccaa13c6c5df9"
             },
             {
               "path": "scripts/install-claude-adapter.mjs",
               "role": "renderer",
-              "digest": "sha256:63747275a799c5219213fb1eb223104fb47071b0cd5625a6a194b61b5a033e0b"
+              "digest": "sha256:ffa875e017105615dd80ec49f135a1c0414f6a81eb4492faaaaea7fa0dd26f20"
             },
             {
               "path": "scripts/installer-lifecycle.mjs",
@@ -702,10 +720,10 @@
               }
             ],
             "canonical_revision": "ask-3.0.0",
-            "canonical_source_digest": "sha256:6b533852ed9058a4a6af3b37a6168d3422175d42b1c2679dadcdfe9976d05c1a",
-            "profile_fingerprint": "sha256:9fd4fe45f835ea41132e65b06e9bbf1d6f73db080e07008bb5723c20a4275869",
-            "rendered_sha256": "sha256:1012d5214077a91fd0da3b848b8d924bcf118373dbfc394bb0f9eb1209f150b5",
-            "rendered_bytes": 4435
+            "canonical_source_digest": "sha256:e942a35b7bd08f33e807fe1557b9154080ae63d3d61d493a7bcd0063f663ee8a",
+            "profile_fingerprint": "sha256:6700cfeab69a38bbb448a0320a46dba8c7626a05933b64d3ec26eb088ce47f1c",
+            "rendered_sha256": "sha256:c4d7da2ff9049170011d72c13ef046df770ce4b79eb59371d86661aaddb01d0f",
+            "rendered_bytes": 4760
           },
           {
             "schema_version": "1.2.0",
@@ -746,10 +764,10 @@
               }
             ],
             "canonical_revision": "ask-3.0.0",
-            "canonical_source_digest": "sha256:6b533852ed9058a4a6af3b37a6168d3422175d42b1c2679dadcdfe9976d05c1a",
-            "profile_fingerprint": "sha256:9fd4fe45f835ea41132e65b06e9bbf1d6f73db080e07008bb5723c20a4275869",
-            "rendered_sha256": "sha256:0f54366edef4a0f2c41fa39dd555ff96990698381ca3365aaab42ca405752536",
-            "rendered_bytes": 4207
+            "canonical_source_digest": "sha256:e942a35b7bd08f33e807fe1557b9154080ae63d3d61d493a7bcd0063f663ee8a",
+            "profile_fingerprint": "sha256:6700cfeab69a38bbb448a0320a46dba8c7626a05933b64d3ec26eb088ce47f1c",
+            "rendered_sha256": "sha256:aa4bd14e85a431050c7a21a9c180156bf9451077ca0d0474c94a3a695fb17105",
+            "rendered_bytes": 4532
           }
         ]
       },
@@ -1033,7 +1051,7 @@
         "schemas/adapter-runtime-event.schema.json",
         "schemas/metrics-event.schema.json"
       ],
-      "profile_fingerprint": "sha256:9fd4fe45f835ea41132e65b06e9bbf1d6f73db080e07008bb5723c20a4275869"
+      "profile_fingerprint": "sha256:6700cfeab69a38bbb448a0320a46dba8c7626a05933b64d3ec26eb088ce47f1c"
     },
     {
       "schema_version": "1.2.0",
@@ -1041,7 +1059,7 @@
       "adapter_id": "codex",
       "canonical_contract": {
         "revision": "ask-3.0.0",
-        "source_digest": "sha256:9c43e45165b6e73e1050e0452805c8831029cf89dde735ee6700ffe4303b2761",
+        "source_digest": "sha256:cd588c03466ea6027d22242b44efa97ff07c898a4d6c341124c30c644a0ae3f3",
         "source_paths": [
           "AGENTS.md",
           "docs/adapter-runtime-boundary-contract.md",
@@ -1071,6 +1089,20 @@
           "schemas/verification-proof-policy.schema.json",
           "scripts/json-schema-validation.mjs",
           "skills/application-boundary-architecture/SKILL.md",
+          "skills/ask-japanese-writing/SKILL.md",
+          "skills/ask-japanese-writing/references/check.mjs",
+          "skills/ask-japanese-writing/references/conversation-and-politeness.md",
+          "skills/ask-japanese-writing/references/editing-and-translation.md",
+          "skills/ask-japanese-writing/references/engineering-documents.md",
+          "skills/ask-japanese-writing/references/examples-and-counterexamples.md",
+          "skills/ask-japanese-writing/references/grammar-and-semantics.md",
+          "skills/ask-japanese-writing/references/typography.md",
+          "skills/ask-japanese-writing/references/ui-and-notifications.md",
+          "skills/ask-japanese-writing/references/vocabulary-and-phrasing.md",
+          "skills/ask-ui-build/SKILL.md",
+          "skills/ask-ui-build/references/rendered-checks.md",
+          "skills/ask-ui-review/SKILL.md",
+          "skills/ask-ui-review/references/review-questions.md",
           "skills/code-visualization/SKILL.md",
           "skills/code-visualization/references/design-preview.mjs",
           "skills/code-visualization/references/examples/last-seat.json",
@@ -1125,7 +1157,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:fe4aae341551b8cf29c65e94347aac3194f983d2b78158f2cbbd512d62b1bd50"
+              "artifact_digest": "sha256:0f2d49f5d829fec637dc977bdbde26c44af24b1a48438a8a1691a3e1d8891938"
             }
           ],
           "limitations": [
@@ -1144,7 +1176,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:fe4aae341551b8cf29c65e94347aac3194f983d2b78158f2cbbd512d62b1bd50"
+              "artifact_digest": "sha256:0f2d49f5d829fec637dc977bdbde26c44af24b1a48438a8a1691a3e1d8891938"
             }
           ],
           "limitations": [
@@ -1163,7 +1195,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:fe4aae341551b8cf29c65e94347aac3194f983d2b78158f2cbbd512d62b1bd50"
+              "artifact_digest": "sha256:0f2d49f5d829fec637dc977bdbde26c44af24b1a48438a8a1691a3e1d8891938"
             }
           ],
           "limitations": [
@@ -1182,7 +1214,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:fe4aae341551b8cf29c65e94347aac3194f983d2b78158f2cbbd512d62b1bd50"
+              "artifact_digest": "sha256:0f2d49f5d829fec637dc977bdbde26c44af24b1a48438a8a1691a3e1d8891938"
             }
           ],
           "limitations": [
@@ -1201,7 +1233,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:fe4aae341551b8cf29c65e94347aac3194f983d2b78158f2cbbd512d62b1bd50"
+              "artifact_digest": "sha256:0f2d49f5d829fec637dc977bdbde26c44af24b1a48438a8a1691a3e1d8891938"
             }
           ],
           "limitations": [
@@ -1220,7 +1252,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:fe4aae341551b8cf29c65e94347aac3194f983d2b78158f2cbbd512d62b1bd50"
+              "artifact_digest": "sha256:0f2d49f5d829fec637dc977bdbde26c44af24b1a48438a8a1691a3e1d8891938"
             }
           ],
           "limitations": [
@@ -1239,7 +1271,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:fe4aae341551b8cf29c65e94347aac3194f983d2b78158f2cbbd512d62b1bd50"
+              "artifact_digest": "sha256:0f2d49f5d829fec637dc977bdbde26c44af24b1a48438a8a1691a3e1d8891938"
             }
           ],
           "limitations": [
@@ -1258,7 +1290,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:fe4aae341551b8cf29c65e94347aac3194f983d2b78158f2cbbd512d62b1bd50"
+              "artifact_digest": "sha256:0f2d49f5d829fec637dc977bdbde26c44af24b1a48438a8a1691a3e1d8891938"
             }
           ],
           "limitations": [
@@ -1277,7 +1309,7 @@
               "artifact_ref": "docs/fixtures/adapter-runtime-evidence.json",
               "result": "pass",
               "evidence_level": "projected",
-              "artifact_digest": "sha256:fe4aae341551b8cf29c65e94347aac3194f983d2b78158f2cbbd512d62b1bd50"
+              "artifact_digest": "sha256:0f2d49f5d829fec637dc977bdbde26c44af24b1a48438a8a1691a3e1d8891938"
             }
           ],
           "limitations": [
@@ -1315,7 +1347,7 @@
             {
               "path": "AGENTS.md",
               "role": "kernel",
-              "digest": "sha256:26c3174a4308dab8429174eec20ba10f51394b1fad0eb572d9da7ec448e100fd"
+              "digest": "sha256:0dd3b6b6fddab937e30116551da7976095f63cd04942395c2a03d757c7ea3f60"
             },
             {
               "path": "docs/adapter-runtime-boundary-contract.md",
@@ -1360,7 +1392,7 @@
             {
               "path": "manifest.json",
               "role": "manifest",
-              "digest": "sha256:44b7e6aa0f25a6947feddd6dda4d3672b5030302f1ea23171e344387c2bd489c"
+              "digest": "sha256:8eab4078c44f85ab9233a58f2a4d16b776faf12feb6d345b53369c0677f447af"
             },
             {
               "path": "schemas/adapter-runtime-event.schema.json",
@@ -1453,6 +1485,76 @@
               "digest": "sha256:dc63ce5330d5cd10715e40336310e5918095bdd7f57b2439ee200768359a0c66"
             },
             {
+              "path": "skills/ask-japanese-writing/SKILL.md",
+              "role": "skill",
+              "digest": "sha256:18b49aa1f492f154778f75b40e6f55823278762f7fef4499f7ab38c9eb155bec"
+            },
+            {
+              "path": "skills/ask-japanese-writing/references/check.mjs",
+              "role": "skill",
+              "digest": "sha256:c1fda1b95406e7391a9cc808fceea31956a12e75296e73dae5997f5f83cd8f96"
+            },
+            {
+              "path": "skills/ask-japanese-writing/references/conversation-and-politeness.md",
+              "role": "skill",
+              "digest": "sha256:3a631300a00ffd2afceeb0531ccfebb7955455396698186bf447c7034d971588"
+            },
+            {
+              "path": "skills/ask-japanese-writing/references/editing-and-translation.md",
+              "role": "skill",
+              "digest": "sha256:6a554cd7ddd8303a99090b5d542bbee43e2355d5b7fb865e89932463a597661e"
+            },
+            {
+              "path": "skills/ask-japanese-writing/references/engineering-documents.md",
+              "role": "skill",
+              "digest": "sha256:a3ce0ded5db94250c9f164d0e14fdf7e12badfb56f1a34be224fdecdb8b0c210"
+            },
+            {
+              "path": "skills/ask-japanese-writing/references/examples-and-counterexamples.md",
+              "role": "skill",
+              "digest": "sha256:3809b788407e412bd6e4a50ecd508b8015a72cd2858fac95225eb22ef87b28d0"
+            },
+            {
+              "path": "skills/ask-japanese-writing/references/grammar-and-semantics.md",
+              "role": "skill",
+              "digest": "sha256:398956e0d034e716372055457305d0cc373608ce1b9f29c999f8adf7a520c2a6"
+            },
+            {
+              "path": "skills/ask-japanese-writing/references/typography.md",
+              "role": "skill",
+              "digest": "sha256:16b97339c8e19d47b1df2d5104c35a654a23fce85b2086fff6511f7a392049e4"
+            },
+            {
+              "path": "skills/ask-japanese-writing/references/ui-and-notifications.md",
+              "role": "skill",
+              "digest": "sha256:77a976f00057fb0cafb15a92d28da3a893367b2e766ab4a1f39e9b321a8161d6"
+            },
+            {
+              "path": "skills/ask-japanese-writing/references/vocabulary-and-phrasing.md",
+              "role": "skill",
+              "digest": "sha256:4826dc34f020a01791155776c27176f41c7add757f5c5e7817c770ac0195d57b"
+            },
+            {
+              "path": "skills/ask-ui-build/SKILL.md",
+              "role": "skill",
+              "digest": "sha256:7198d783cc3d854e4f001243288f39ada34f98462afe059e170dbea9706f1d88"
+            },
+            {
+              "path": "skills/ask-ui-build/references/rendered-checks.md",
+              "role": "skill",
+              "digest": "sha256:49cc1fc1da99245a6e4d8e3878922c20cf80577d62675fe20d9cb4af6dab1384"
+            },
+            {
+              "path": "skills/ask-ui-review/SKILL.md",
+              "role": "skill",
+              "digest": "sha256:9d94d533a4e7559a84de25181518a894a534a2f2831b991b494c63c4eb2ca9da"
+            },
+            {
+              "path": "skills/ask-ui-review/references/review-questions.md",
+              "role": "skill",
+              "digest": "sha256:c09d40d752ffe9b2ed1fa8fb4c7ea9f6950646c2dcbab7c399dbdf0edb476816"
+            },
+            {
               "path": "skills/code-visualization/SKILL.md",
               "role": "skill",
               "digest": "sha256:ab18a94278344a4a230e4f941606d484c6e5f50531101e66cec0b1b480783bb2"
@@ -1510,7 +1612,7 @@
             {
               "path": "skills/controlled-implementation/SKILL.md",
               "role": "skill",
-              "digest": "sha256:66d26ebda0722932383aa9c84bf0fdfe50acfbabe0ea93242d5c38b46b70f3b9"
+              "digest": "sha256:0b03f59879ee0249554f3ba4d3caa2d553534dc625e031ae36e054dc10f2b008"
             },
             {
               "path": "skills/domain-rule-ledger/SKILL.md",
@@ -1560,7 +1662,7 @@
             {
               "path": "skills/handoff-generation/SKILL.md",
               "role": "skill",
-              "digest": "sha256:373c0f40d51c05b451ad802e49e6a49bcc8f1fc2f90ca0bbdfa866f7e66f80c7"
+              "digest": "sha256:8ae68c3b1973033ff3fe66c6126bc4bfe40825393c5566458f2dfa2f3e385bba"
             },
             {
               "path": "skills/planning-with-files/SKILL.md",
@@ -1620,7 +1722,7 @@
             {
               "path": "skills/ui-ux-design/SKILL.md",
               "role": "skill",
-              "digest": "sha256:26109f6b18494f720351aa116cd9d3a08bc38df84802b672ebb03950022cbab7"
+              "digest": "sha256:c275b6bffc5009eaa7463327d1876c59b35121ec51fbf24b4a751dcc05eb5543"
             },
             {
               "path": "skills/ui-ux-design/references/anti-patterns.md",
@@ -1635,12 +1737,12 @@
             {
               "path": "skills/ui-ux-design/references/principles.md",
               "role": "skill",
-              "digest": "sha256:3dd2751507d824731967d8a24e27bf6e073dae2ef51c93a8cfe835e92f153894"
+              "digest": "sha256:707f798573aa7cebe7c8c7ce8fbd5fa71c19db9475fb670358515065335e7ecb"
             },
             {
               "path": "skills/ui-ux-design/references/ui-capability-contract.md",
               "role": "skill",
-              "digest": "sha256:de7e99f54e051f85e450ceefa6469921db6d1fa56427fc50deb001182ea6fa59"
+              "digest": "sha256:65e41ccc87ea4a59e0b52bdb38b02e1e27b9dfaae1b180b3e80945d8e04634b7"
             },
             {
               "path": "skills/ui-ux-design/references/working-state.md",
@@ -1742,12 +1844,12 @@
             {
               "path": "scripts/fixed-entry-profile.mjs",
               "role": "renderer",
-              "digest": "sha256:4e0473dfe93a21102bc88ce92b8c236eeabc237a853426f106d257f22d4924d6"
+              "digest": "sha256:0e96693f2d41841b904ae2980615746ebe84c7eacca8537d1b9ccaa13c6c5df9"
             },
             {
               "path": "scripts/install-codex-adapter.mjs",
               "role": "renderer",
-              "digest": "sha256:4026347669ab0b1738369ff3469526d8463263613c5edfdef2db64feb1360389"
+              "digest": "sha256:4cc95e900eb3b5d98b203def15bc6510259128f204ea419b313d40ef1983f54d"
             },
             {
               "path": "scripts/installer-lifecycle.mjs",
@@ -1827,10 +1929,10 @@
               }
             ],
             "canonical_revision": "ask-3.0.0",
-            "canonical_source_digest": "sha256:9c43e45165b6e73e1050e0452805c8831029cf89dde735ee6700ffe4303b2761",
-            "profile_fingerprint": "sha256:c326856e88a65bfbd30f590a430c1fe5d3317b4fe5432dade8a5d303a9e01d5b",
-            "rendered_sha256": "sha256:265c9236f032592deac9376328287cbf488694cc5da248b914670da6300946c2",
-            "rendered_bytes": 5066
+            "canonical_source_digest": "sha256:cd588c03466ea6027d22242b44efa97ff07c898a4d6c341124c30c644a0ae3f3",
+            "profile_fingerprint": "sha256:cd82d3ad05967220a878db0452620f8b08e4a56a2202dc22699753967fd4ef84",
+            "rendered_sha256": "sha256:f6ee0fe968213e3ead9a018357ed902fe6aba2384bfbd179ce24b6623f394ed4",
+            "rendered_bytes": 5391
           },
           {
             "schema_version": "1.2.0",
@@ -1871,10 +1973,10 @@
               }
             ],
             "canonical_revision": "ask-3.0.0",
-            "canonical_source_digest": "sha256:9c43e45165b6e73e1050e0452805c8831029cf89dde735ee6700ffe4303b2761",
-            "profile_fingerprint": "sha256:c326856e88a65bfbd30f590a430c1fe5d3317b4fe5432dade8a5d303a9e01d5b",
-            "rendered_sha256": "sha256:c42ea2df8eed91c48c5ee98bd982dde8b21becf51647d17b9dff6098b8fde02a",
-            "rendered_bytes": 4445
+            "canonical_source_digest": "sha256:cd588c03466ea6027d22242b44efa97ff07c898a4d6c341124c30c644a0ae3f3",
+            "profile_fingerprint": "sha256:cd82d3ad05967220a878db0452620f8b08e4a56a2202dc22699753967fd4ef84",
+            "rendered_sha256": "sha256:e66e7f0fc31be73928f802228f241d81b12f443cbc1d239b69df2b200390706c",
+            "rendered_bytes": 4770
           },
           {
             "schema_version": "1.2.0",
@@ -1915,10 +2017,10 @@
               }
             ],
             "canonical_revision": "ask-3.0.0",
-            "canonical_source_digest": "sha256:9c43e45165b6e73e1050e0452805c8831029cf89dde735ee6700ffe4303b2761",
-            "profile_fingerprint": "sha256:c326856e88a65bfbd30f590a430c1fe5d3317b4fe5432dade8a5d303a9e01d5b",
-            "rendered_sha256": "sha256:4f9c63e549961464676d0b2a84ef16ffc92e7f509bf21742f8f15d278270fafb",
-            "rendered_bytes": 4090
+            "canonical_source_digest": "sha256:cd588c03466ea6027d22242b44efa97ff07c898a4d6c341124c30c644a0ae3f3",
+            "profile_fingerprint": "sha256:cd82d3ad05967220a878db0452620f8b08e4a56a2202dc22699753967fd4ef84",
+            "rendered_sha256": "sha256:4cf1e7bc4f30a3ddc714a40785b9024fa50055fc526f2d67b9b57631e30b7e02",
+            "rendered_bytes": 4415
           }
         ]
       },
@@ -1951,6 +2053,90 @@
           },
           {
             "path": ".agents/skills/application-boundary-architecture/SKILL.md",
+            "asset_kind": "skills",
+            "ownership_mode": "full_file",
+            "inventory_source_ref": "scripts/install-codex-adapter.mjs"
+          },
+          {
+            "path": ".agents/skills/ask-japanese-writing/SKILL.md",
+            "asset_kind": "skills",
+            "ownership_mode": "full_file",
+            "inventory_source_ref": "scripts/install-codex-adapter.mjs"
+          },
+          {
+            "path": ".agents/skills/ask-japanese-writing/references/check.mjs",
+            "asset_kind": "skills",
+            "ownership_mode": "full_file",
+            "inventory_source_ref": "scripts/install-codex-adapter.mjs"
+          },
+          {
+            "path": ".agents/skills/ask-japanese-writing/references/conversation-and-politeness.md",
+            "asset_kind": "skills",
+            "ownership_mode": "full_file",
+            "inventory_source_ref": "scripts/install-codex-adapter.mjs"
+          },
+          {
+            "path": ".agents/skills/ask-japanese-writing/references/editing-and-translation.md",
+            "asset_kind": "skills",
+            "ownership_mode": "full_file",
+            "inventory_source_ref": "scripts/install-codex-adapter.mjs"
+          },
+          {
+            "path": ".agents/skills/ask-japanese-writing/references/engineering-documents.md",
+            "asset_kind": "skills",
+            "ownership_mode": "full_file",
+            "inventory_source_ref": "scripts/install-codex-adapter.mjs"
+          },
+          {
+            "path": ".agents/skills/ask-japanese-writing/references/examples-and-counterexamples.md",
+            "asset_kind": "skills",
+            "ownership_mode": "full_file",
+            "inventory_source_ref": "scripts/install-codex-adapter.mjs"
+          },
+          {
+            "path": ".agents/skills/ask-japanese-writing/references/grammar-and-semantics.md",
+            "asset_kind": "skills",
+            "ownership_mode": "full_file",
+            "inventory_source_ref": "scripts/install-codex-adapter.mjs"
+          },
+          {
+            "path": ".agents/skills/ask-japanese-writing/references/typography.md",
+            "asset_kind": "skills",
+            "ownership_mode": "full_file",
+            "inventory_source_ref": "scripts/install-codex-adapter.mjs"
+          },
+          {
+            "path": ".agents/skills/ask-japanese-writing/references/ui-and-notifications.md",
+            "asset_kind": "skills",
+            "ownership_mode": "full_file",
+            "inventory_source_ref": "scripts/install-codex-adapter.mjs"
+          },
+          {
+            "path": ".agents/skills/ask-japanese-writing/references/vocabulary-and-phrasing.md",
+            "asset_kind": "skills",
+            "ownership_mode": "full_file",
+            "inventory_source_ref": "scripts/install-codex-adapter.mjs"
+          },
+          {
+            "path": ".agents/skills/ask-ui-build/SKILL.md",
+            "asset_kind": "skills",
+            "ownership_mode": "full_file",
+            "inventory_source_ref": "scripts/install-codex-adapter.mjs"
+          },
+          {
+            "path": ".agents/skills/ask-ui-build/references/rendered-checks.md",
+            "asset_kind": "skills",
+            "ownership_mode": "full_file",
+            "inventory_source_ref": "scripts/install-codex-adapter.mjs"
+          },
+          {
+            "path": ".agents/skills/ask-ui-review/SKILL.md",
+            "asset_kind": "skills",
+            "ownership_mode": "full_file",
+            "inventory_source_ref": "scripts/install-codex-adapter.mjs"
+          },
+          {
+            "path": ".agents/skills/ask-ui-review/references/review-questions.md",
             "asset_kind": "skills",
             "ownership_mode": "full_file",
             "inventory_source_ref": "scripts/install-codex-adapter.mjs"
@@ -2321,7 +2507,7 @@
       "normalized_event_schema_refs": [
         "schemas/adapter-runtime-event.schema.json"
       ],
-      "profile_fingerprint": "sha256:c326856e88a65bfbd30f590a430c1fe5d3317b4fe5432dade8a5d303a9e01d5b"
+      "profile_fingerprint": "sha256:cd82d3ad05967220a878db0452620f8b08e4a56a2202dc22699753967fd4ef84"
     }
   ]
 }
