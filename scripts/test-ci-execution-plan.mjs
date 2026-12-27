@@ -11,6 +11,8 @@ const suites = matrix => new Set(matrix.map(job => job.suite));
 test('a guide runs repository checks, a mixed PR also tests each affected consumer', () => {
   const guide = 'docs/usage-ja.md';
   assert.deepEqual(suites(selectSuites([guide])), new Set(['contracts']));
+  const samples = selectSuites(['docs/ai/metrics/fixtures/stakeholder-readiness-events.jsonl']);
+  assert.ok(suites(samples).has('repository'));
   const jobs = selectSuites([guide, 'scripts/ask-personal-evolution-cli.mjs', 'scripts/verification-scoped-reuse.mjs']);
   for (const suite of ['contracts', 'catalog', 'personal-cli', 'verification']) assert.ok(suites(jobs).has(suite), suite);
   assert.deepEqual(jobs.filter(job => job.suite === 'platform').map(job => job.os).sort(), ['macos-15', 'ubuntu-24.04']);

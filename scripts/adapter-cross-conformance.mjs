@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildClaudeProjectionPlan } from "./install-claude-adapter.mjs";
@@ -428,7 +428,7 @@ export function evaluateAdapterCrossConformance(fixture, { mutation = null } = {
   };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === import.meta.filename) {
   try {
     const args = parseArgs(process.argv.slice(2));
     const fixture = readFixture(args.fixture);

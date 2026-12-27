@@ -12,9 +12,10 @@ The [suite scripts](../.github/workflows/ci/) are the command list. A test file
 listed directly by a suite or by `npm run test:package` selects its owners.
 An unlisted test helper takes the full path. The planner also includes suites
 that name a changed script in their commands, tests or test helpers, including
-literal imports and subprocess calls. Domain rules cover indirect dependencies
-and dynamically computed paths. Check the consumers of new shared inputs before
-narrowing the default. Run `node --test scripts/test-ci-execution-plan.mjs`
+literal imports and subprocess calls. Direct references to documents and test
+data in suite entry points also select their owners. Domain rules cover known
+indirect dependencies and dynamically computed paths. Check the consumers of new
+shared inputs before narrowing the default. Run `node --test scripts/test-ci-execution-plan.mjs`
 to check routing and `node .github/workflows/ci/plan.mjs` to see the manual matrix.
 
 | Suite | Failure it should detect |

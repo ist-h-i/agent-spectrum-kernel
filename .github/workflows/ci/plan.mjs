@@ -1,6 +1,5 @@
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
 
 // Use a narrow plan only for known inputs. Each row names the consumers that
 // need more than the repository-wide contract checks. Overlapping rows add up.
@@ -8,7 +7,8 @@ const adapters = ['repository', 'installation', 'package', 'environment', 'instr
 const personal = ['personal', 'personal-cli', 'catalog', 'platform'];
 const primary = ['primary', 'scoring', 'benchmark', 'evolution', ...personal];
 const rules = [
-  [/^(?:README(?:\.ja)?|CHANGELOG|docs\/(?:architecture\/|adr\/)?[^/]+)\.md$/, []],
+  [/^README\.md$/, ['repository']],
+  [/^(?:README\.ja|CHANGELOG|docs\/(?:architecture\/|adr\/)?[^/]+)\.md$/, []],
   [/^docs\/(?:adapter-|execution-envelope|verification-proof|review-finding|validation-report)/, ['repository', 'installation', 'instructions']],
   [/^docs\/personal-evolution-bridge\.md$/, ['personal']],
   [/^docs\/prompt-successor-/, ['successor']],
@@ -36,14 +36,20 @@ const commands = all.map(suite => {
   const entries = source.split(/\s+/).filter(word => /^(?:scripts\/)?[\w.-]+\.(?:mjs|py)$/.test(word));
   const direct = new Set(entries.map(word => word.replace(/^scripts\//, '')));
   const inputs = new Set(direct);
+  const assets = new Set();
   for (const name of inputs) {
     if (!direct.has(name) && !name.startsWith('test-')) continue;
     const file = new URL(`../../../scripts/${name}`, import.meta.url);
     if (!existsSync(file)) continue;
-    const refs = readFileSync(file, 'utf8').matchAll(/["'](?:\.\/|scripts\/)?([\w.-]+\.mjs)["']/g);
+    const body = readFileSync(file, 'utf8');
+    // A document can be a test input, e.g. the public readiness reports.
+    if (direct.has(name)) {
+      for (const [, path] of body.matchAll(/["']((?:docs|benchmarks|products|schemas)\/[\w./-]+)["']/g)) assets.add(path);
+    }
+    const refs = body.matchAll(/["'](?:\.\/|scripts\/)?([\w.-]+\.mjs)["']/g);
     for (const [, script] of refs) inputs.add(script);
   }
-  return { suite, direct, inputs };
+  return { suite, direct, inputs, assets };
 });
 
 const matrix = suites => suites.flatMap(suite => {
@@ -56,12 +62,12 @@ export function selectSuites(paths) {
   const selected = new Set(['contracts']);
   for (const path of paths) {
     const script = /^scripts\/([\w.-]+\.(?:mjs|py))$/.exec(path)?.[1];
-    if (script) {
-      for (const { suite, inputs } of commands) if (inputs.has(script)) selected.add(suite);
-      if (script.startsWith('test-')) {
-        if (!commands.some(({ direct }) => direct.has(script))) return matrix(all);
-        continue;
-      }
+    for (const { suite, inputs, assets } of commands) {
+      if (inputs.has(script) || assets.has(path)) selected.add(suite);
+    }
+    if (script?.startsWith('test-')) {
+      if (!commands.some(({ direct }) => direct.has(script))) return matrix(all);
+      continue;
     }
     const matches = rules.filter(([pattern]) => pattern.test(path));
     if (!matches.length) return matrix(all);
@@ -86,7 +92,7 @@ export function planForPullRequest({ base, head, cwd = process.cwd() }) {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.main) {
   const pr = process.env.GITHUB_EVENT_NAME === 'pull_request'
     ? JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8')).pull_request : null;
   const jobs = planForPullRequest({ base: pr?.base?.sha, head: pr?.head?.sha });
