@@ -15,6 +15,9 @@ const rules = [
   [/^(?:docs\/(?:npm-|engineering-experiments|adoption-setup|ai\/)|package\.json$|bin\/|LICENSE$|scripts\/(?:ask-package-|build-npm-package|finding-intake|semantic-id))/, ['package']],
   [/^(?:AGENTS\.md$|CUSTOM_INSTRUCTIONS\.md$|manifest\.json$|adapters\/|skills\/|docs\/fixtures\/(?:ui-ux-design\/|adapter-|verification-proof-policy))/, adapters],
   [/^scripts\/(?:adapter-|install|update-adapter|fixed-entry|claude-fixed-|claude-plugin-|codex-|ask-(?:setup|doctor|sensors)|skill-)/, [...adapters, 'personal', 'verification']],
+  // Historical Full imports the current Claude installer and helpers with
+  // pinned versions of skill-assets, installer-lifecycle and fixed-entry-profile.
+  [/^scripts\/(?:install-claude-adapter|claude-fixed-entry-profile|ask-setup-inputs)\.mjs$/, ['core']],
   [/^scripts\/(?:validate-repo|review-|claim-evidence|epic-admission)/, ['repository', 'installation', 'instructions']],
   [/^schemas\/adoption-plan\.schema\.json$/, adapters],
   [/^scripts\/(?:verification-|context-|execution-envelope|session-checkpoint)/, ['verification', 'repository', 'installation', 'package']],

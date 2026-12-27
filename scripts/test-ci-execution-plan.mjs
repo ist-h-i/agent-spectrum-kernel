@@ -18,10 +18,12 @@ test('a guide runs repository checks, a mixed PR also tests each affected consum
   assert.deepEqual(jobs.filter(job => job.suite === 'platform').map(job => job.os).sort(), ['macos-15', 'ubuntu-24.04']);
 });
 
-test('a change to a shared implementation runs its direct test outside the usual group', () => {
+test('shared scripts select both direct checks and consumers in the historical checkout', () => {
   const jobs = selectSuites(['scripts/review-rule-lifecycle.mjs']);
   assert.ok(suites(jobs).has('package'));
   assert.ok(jobs.length < selectSuites([]).length);
+  const adapter = selectSuites(['scripts/install-claude-adapter.mjs']);
+  assert.ok(suites(adapter).has('installation') && suites(adapter).has('core'));
 });
 
 test('a test shared by the current scorer and the historical projection exercises both', () => {
