@@ -1,55 +1,63 @@
-# UI/UX Design Harness principles
+# UI/UX design principles
 
-These principles guide decisions; they are not a component library, branding guide, accessibility certification, or global prohibition list.
+Apply the decisions that affect this task. Keep the product's vocabulary, constraints and evidence in view. The worked examples depend on their stated conditions. A size, color, density, control style or number of screens is never a goal by itself.
 
-## Human goal and task sequence first
+## Eight foundations
 
-Start from evidenced user intent and the decision/action sequence required to reach a meaningful state. Organize the interface around that sequence rather than database shape, service boundaries, or every available field. When the task goal or consequence boundary is materially unknown, surface the missing fact instead of inventing a persona or process.
+| Principle | Decision to make |
+|---|---|
+| U01 人間中心設計 · Human goals | Establish who is doing what, in which situation and what counts as done. Order each screen around a recognizable purpose. Retain the next meaningful step when one exists. Do not infer a user's abilities or a product priority from a stereotype. |
+| U02 情報設計・認知負荷 · Information and cognitive load | Separate the current choice, evidence for it, optional detail and exceptions. Try safe defaults, merging, reordering or removing duplication before adding instruction. Keep comparison inputs visible together. A first-time user may need clearer structure more than extra text. |
+| U03 言語・マイクロコピー · Language | Make the purpose, target and effect predictable. Read the title, adjacent value, action, message and subsequent state together. Preserve meaningful distinctions when shortening. Do not invent validation, guarantees or product semantics to complete a sentence. |
+| U04 アフォーダンス・シグニファイア · Observable ways to act | Use recognizable semantics, shape and placement for entering, choosing, moving and opening. Make affordances visible before interaction. Provide a name and a stable cue beyond color, position, hover, an icon or motion alone for critical meaning. |
+| U05 操作の一貫性 · Consistent interaction | Keep equivalent controls, navigation and terms predictable across surfaces. Distinguish hover, focus, pressed, selected, disabled, processing, success, error and completed states where present. Connect changes to the trigger and preserve location. |
+| U06 ユニバーサルデザイン・アクセシビリティ · Inclusive access | Consider differences in vision, experience, language, dexterity, input, device and temporary conditions. Make controls easy to reach and separate adjacent targets. Support keyboard, touch, pointer and assistive paths as applicable. Provide an equivalent precise action for drag, gesture or direct manipulation where needed. |
+| U07 可逆性・安全性 · Reversibility and safety | Support real recovery when possible. Cancel prevents a commitment, undo reverses it, compensation creates another effect. Disclose target, scope, consequence and limits before risky commitments. Keep low-risk reversible changes easy. |
+| U08 エラー耐性・部分障害 · Failure boundaries | Preserve valid authorized regions, selection, input and navigation. Keep regional errors perceptible through recovery. Retry only the safe affected scope. Distinguish empty, missing, stale, partial and complete. Never present missing data as zero. Withhold invalid aggregates and dependent actions. Block the whole screen only for a foundational authorization, security, integrity or dependency problem. |
 
-## Inclusion is a constraint on meaning, not decoration
+## Choose how information reaches the user
 
-Important meaning must survive differences in input method, vision, motion tolerance, experience level, language fluency, and temporary conditions when relevant to the product. Do not make a critical state depend only on color, icon, position, hover, gesture, or motion. Direct manipulation can be useful, but an equivalent path is required when precision, keyboard use, auditability, or access would otherwise be impaired.
+For each candidate message ask what changes if it disappears. Test the choice in the state where a person makes the decision, including when they cannot see or hover over the screen.
 
-## Structure before explanation
+| Need | Preferred means | Preserve or add detail when |
+|---|---|---|
+| Understand relationships | Proximity, order, alignment, labels and headings. Put a first action in the empty area it affects. | A domain distinction, input rule or prerequisite cannot be inferred. State it at the decision point. |
+| Recognize status | Selected control, named status or real progress near the affected object, with programmatic state or an appropriate announcement. | A visual change is remote, delayed, temporary or easy to miss. Keep unresolved failures visible. |
+| Perform a familiar action | A compact verb, or a recognizable symbol with an accessible name in an unmistakable context. | More than one outcome or recipient is plausible, stakes are high, or the icon is unfamiliar. Use a visible action name. |
+| Find a destination | The destination's own heading or the specific object name. | Repeated links or row actions need context to distinguish them in a list or when read alone. Never fabricate distinct destinations for one target. |
+| Prevent a mistake | A suitable control, safe default, example or short constraint adjacent to the field. | An exception changes the choice. Keep it visible before commitment. A placeholder disappears on entry. |
+| Decide whether to proceed | A precise action with the affected item, scope, cost, sharing audience and recovery limit as relevant. | Use a focused confirmation only when interruption is warranted. Never hide material consequences in optional help. |
+| Recover | Describe what happened, any fix the user can apply, and what is uncertain. Offer an available next action. | Distinguish failed items from the successful or unresolved subset. Do not display speculative causes, database locking or retry internals as ordinary task copy. |
+| Diagnose | Keep authorized detail in support or developer views. | API names, identifiers or trace details are themselves the user's work. Protect sensitive data in both primary and expanded views. |
 
-Use information hierarchy, grouping, ordering, progressive disclosure, sensible defaults, selection, and visible state before adding prose. Explanatory copy is appropriate when it conveys constraints, consequences, recovery limits, or domain meaning that structure cannot make unambiguous. Removing prose must not remove required labels or semantics.
+### Write for the language on screen
 
-## Composition serves the task
+Keep one term per concept across navigation, feedback, help and notifications. A heading and nearby row can supply context that a standalone message must repeat. A test-only specimen can identify itself as such while preserving the length, count and wrapping conditions under test.
 
-Decide what should be noticed first, what should be compared, and what action follows. Use text roles, line length, alignment anchors, section spacing and imagery to support that sequence. Dense lists can support comparison; large headings and generous space can explain a product. Neither density nor sparseness is inherently better. Revisit a weak adopted design within scope, identifying the observed relationship and its effect instead of imposing a preferred aesthetic.
+For **English**, prefer familiar verbs in controls and add an object when it disambiguates. “Send” can work in a message composer. “Request approval” and the later status “Awaiting approval” describe distinct moments. For deletion of a record of activity, “Clear history” can distinguish it from “Delete files”. Preserve product capitalization, singular/plural and dates for the locale.
 
-## Visual finish needs observation at component scale
+For **Japanese**, use the selected `ask-japanese-writing` screen guidance. Check the target, implied subject, current status, scope and consequence in the rendered context. Do not force English verb order or convert every label into a sentence. For other languages use the product's local usage and verify that conditions, negation and supported actions survive translation.
 
-Inspect text wrapping and baselines, icon size and optical alignment, content-to-icon and icon-to-border spacing, and relationships to neighboring controls. Equal CSS padding can look unequal; no clipping proves containment, not a balanced composition. Label clearance does not measure a trailing arrow's inset. When native geometry cannot be measured, leave the number unknown while reporting visible crowding from the image. Functionality, task usability and visual finish need their own evidence.
+## Ten decisions that shape the result
 
-## Language belongs to a visible state
+| Concern | How to apply it |
+|---|---|
+| 視覚的完成度 · Visual finish | Choose legible type roles, line length, leading, alignment anchors, spacing rhythm, palette, icon family and imagery for the task. Compare edges and optical balance at actual size. Give decoration a purpose. |
+| レスポンシブ設計 · Responsive layout | Reorder and reflow by task dependency. Reserve space for persistent controls, device insets and the on-screen keyboard. Keep actions and their objects together. Preserve local scrolling where comparison needs it. |
+| 情報伝達手段の選択 · Communication | Use the table above. Compare the result with and without explanatory copy. Restore any meaning lost by shortening, including accessible names and descriptions. |
+| メンタルモデル · Mental models | Predict the user's expectation from comparable product behavior. If “Save” affects only one row or “Submit” only requests review, expose the scope where the expectation could diverge. |
+| 認知特性 · Cognitive demands | Favor recognition over recall. Show the selected object and relevant context when changing steps. Reduce repeated input, unnecessary choices and distractions. Keep inspectable detail for expert comparisons. |
+| 体感速度 · Perceived speed | Acknowledge accepted input promptly and keep layout stable. Show progress only when meaningful. Prevent unsafe duplicates. Motion can link cause, position and result. Support reduced motion without delaying the action or implying early success. |
+| 作業の継続性 · Continuity | Preserve focus, place, filters and drafts across supported interruptions or warn before loss. Connect completion to the result and relevant continuation. Do not reset to an unrelated destination. |
+| 国際化・言語表現 · Internationalization | Plan for text expansion, writing direction, long names, mixed scripts, locale-specific dates, units, number formats, line breaking and text composition. Keep data and its label together as space changes. |
+| 信頼と倫理 · Trust and ethics | Make meaningful alternatives available. Avoid coerced consent, fake urgency and misleading defaults. Surface costs and audience before sharing. Distinguish confirmed success, confirmed failure and unknown outcomes. |
+| ユーザビリティ評価 · Usability evaluation | Ask users to predict, try and explain the result without a hint when testing is authorized. Compare errors, time, backtracking and understanding for the intended task. Keep an expert walkthrough distinct from participant evidence. |
 
-Read labels and feedback alongside the control, value and result they describe. For Japanese, check natural phrasing, target/scope, current state, wrapping and placement; isolated grammatical correctness is insufficient. Resolve unclear grouping or action order before adding instructions. Missing business semantics remain unknown rather than becoming invented validation or explanatory text.
+### Translate direction into a screen
 
-## Perceivable and consistent interaction semantics
+- A comparison workspace benefits from aligned headers, values and units, stable row actions and visible filters. Equal-sized summary panels can force the user to memorize values between views. Preserve simultaneous comparisons at the chosen density.
+- For a form, group fields by decision, keep labels visible while typing and make it clear which fields the commit affects. Use spacing and emphasis to distinguish the primary action from cancel and contextual alternatives.
+- For an editorial or product page, decide what the opening viewport says and what earns the next scroll. Use content-specific imagery and type scale to establish a coherent rhythm. Inspect crop, loading, contrast over the image and the transition to the next section. A large title can be appropriate.
+- When plausible alternatives differ materially, compare how they support the same task. Refine weak hierarchy or component relationships even if the current contract passes. Explain the reading or interaction effect of the observation.
 
-Users should be able to identify what can be acted on, what state a control is in, and what result to expect. Equivalent controls and states should have equivalent meanings unless the contextual difference is visible and documented. Applicable states such as focus, selected, disabled, loading, success, error, and completed must be distinguishable through more than one fragile cue when the distinction matters.
-
-## Feedback preserves causality
-
-Acknowledge an accepted action promptly. Show processing, success, failure, and recovery so users can connect cause and effect. Transitions and motion should preserve continuity or hierarchy when useful; they are not evidence of correctness and should not obscure task completion.
-
-## Completion implies continuation
-
-A completed state should make the result and the next meaningful action clear when another action exists. Navigation should preserve current location and relevant work. Avoid silent reset, unrelated return destinations, and dead ends.
-
-## Reversibility must be truthful
-
-Cancellation prevents commitment; undo restores a completed reversible effect; compensation creates a new effect that counteracts a prior committed effect. Do not label a visual reset as undo when the underlying effect remains. Disclose material recovery limits before commitment. Match confirmation friction to consequence rather than requiring confirmation for every action.
-
-## Partial failure preserves usable truth
-
-Keep the largest subset that remains authorized, valid, and semantically safe. Preserve loaded content, unrelated input, selection, and navigation when an independent region fails. Failure must remain perceptible until resolved; a transient toast alone is insufficient for an unresolved regional error. Missing data is not zero. A partial aggregate is shown only when it remains valid for the intended decision and its scope/freshness is clear; otherwise withhold it and disable dependent actions.
-
-## Blocking follows dependency boundaries
-
-Whole-screen blocking is appropriate only when a foundational dependency makes the entire screen unauthorized, inconsistent, insecure, or semantically invalid. Local data or render failure should not automatically become a page failure. State the reason and a viable next step at the boundary that is actually blocked.
-
-## Verification follows behavior
-
-View the actual image, not only extracted DOM text or a screenshot filename. Observe whole-screen hierarchy/density, representative component details, then applicable task/state transitions. Static evidence can validate visible hierarchy, labeling, and layout. It cannot prove focus movement, loading behavior, duplicate-action prevention, actual undo, state retention, retry success, or recovery. Verify those properties by exercising the state transition and inspecting the resulting visible and underlying state. Scope checks to the task; do not manufacture fixtures or a full state matrix merely to perform a review.
+Judge the whole image, component finish and exercised task in context. Equal CSS padding, an unbroken label, a screenshot filename or a successful click each supports only a narrow claim. Check visible hierarchy and spacing on the image itself. Verify real focus changes, duplicate prevention, retained input, undo, state restoration and retry through the affected controls and resulting state. If a measurement or runtime is unavailable, identify the precise gap.

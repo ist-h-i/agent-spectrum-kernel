@@ -2,6 +2,7 @@
 import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, realpathSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { DEFAULT_RUNTIME_EVENT_STORE, resolveGitDirectory, resolveObservabilityPath } from "./observability-paths.mjs";
+import { isClaudeAdapterHookCommand } from "./install-claude-adapter.mjs";
 
 const CORE_STATE_PATH = ".agent-spectrum-kernel/install-state.json";
 const CLAUDE_STATE_PATH = ".agent-spectrum-kernel/claude-install-state.json";
@@ -189,7 +190,7 @@ function runClaudeSmoke(target, { dryRun }) {
         const executable = match?.[1] && pathIsFile(match[1]) && (statSync(match[1]).mode & 0o111) !== 0;
         checks.push(check(executable ? "pass" : "fail", "plugin_hook_resolution", "Claude plugin hook executable must resolve through CLAUDE_PLUGIN_ROOT"));
       }
-      if (command.includes("scripts/ai-metrics-record.mjs")) {
+      if (isClaudeAdapterHookCommand(command) && command.includes("scripts/ai-metrics-record.mjs")) {
         const scriptPath = resolve(target, "scripts/ai-metrics-record.mjs");
         checks.push(check(pathIsFile(scriptPath) ? "pass" : "fail", "hook_executable", `hook executable ${pathIsFile(scriptPath) ? "resolves" : "is missing"}: scripts/ai-metrics-record.mjs`));
       }

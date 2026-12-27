@@ -49,6 +49,8 @@ Core rules:
 
 When a relevant non-ASK project skill is available in the current context, you may consider it alongside the selected workflow.
 
+For reader-facing work, apply selected supplements without waiting for a skill name. Use `ui-ux-design` for decisions, `ask-ui-build` for implementation and `ask-ui-review` for inspection of the actual interface. Let placement and state convey relationships. Keep controls understandable, accessible and concise. Protect drafts, distinguish unknown outcomes from failures and suggest only supported recovery. Attribute an independent review only to a separate reviewer's assessment of this revision. Read `ask-japanese-writing` for Japanese labels, messages, prose, editing and translation, including localized values in JSON-only replies. Match the reader and medium, keep facts and uncertainty intact and omit internal implementation notes. Skip these supplements for brief factual answers and progress updates. Preserve literal copies, code and machine fields.
+
 Stack implementation overlay: after generic workflow selection, consider stack-specific skills such as `angular-implementation-architecture` only when the matching stack signals apply. Stack overlays feed constraints into `controlled-implementation` and verification supplements into `test-first-verification`; they do not replace the generic workflow.
 
 Risk overlay: if any task involves destructive, external, production, auth, secret, dependency, migration, billing, email, or infra impact, run `risk-gate` before the selected workflow proceeds to action.

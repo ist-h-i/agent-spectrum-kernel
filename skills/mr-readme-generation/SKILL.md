@@ -35,6 +35,8 @@ The output explains what changed, why it matters, how to review it, how to roll 
 
 ## Process
 
+For Japanese descriptions use `ask-japanese-writing` when selected by the active adapter. Preserve review evidence, identifiers and distinctions between completed, unverified and proposed work.
+
 1. Locate the output document.
    - Default to `docs/mr/<branch-or-mr>.md` for merge requests.
    - Default to `docs/pr/<branch-or-pr>.md` for pull requests.

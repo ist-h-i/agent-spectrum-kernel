@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, statSync, 
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as lifecycle from "./installer-lifecycle.mjs";
-import { skillAssets } from "./skill-assets.mjs";
+import { isReaderSkill, skillAssets } from "./skill-assets.mjs";
 import { CODEX_PROMPT_CONTRACTS, readReviewSignalGateMap } from "./ask-shared.mjs";
 import { ADAPTER_RENDERER_METADATA, CODEX_RUNTIME_FILES } from "./adapter-runtime-inventory.mjs";
 import { codexCompactCanonicalContractForPaths, codexCompactProfileCanonicalPaths, codexDirectTriggersForPrompt, renderCodexCompactProfile } from "./codex-runtime-profile.mjs";
@@ -152,6 +152,9 @@ const CODEX_PROFILES = {
     skills: [
       "code-visualization",
       "ui-ux-design",
+      "ask-ui-build",
+      "ask-ui-review",
+      "ask-japanese-writing",
       "test-first-verification",
       "controlled-implementation",
       "evidence-ledger",
@@ -165,6 +168,9 @@ const CODEX_PROFILES = {
     description: "Bug, regression, reliability, and unknown-root-cause profile.",
     skills: [
       "ui-ux-design",
+      "ask-ui-build",
+      "ask-ui-review",
+      "ask-japanese-writing",
       "doubt-driven-development",
       "test-first-verification",
       "controlled-implementation",
@@ -180,6 +186,9 @@ const CODEX_PROFILES = {
     skills: [
       "code-visualization",
       "ui-ux-design",
+      "ask-ui-build",
+      "ask-ui-review",
+      "ask-japanese-writing",
       "review-router",
       "review-automated-gate",
       "review-ai-quality",
@@ -904,6 +913,7 @@ export function setupProjection(profileName, state, retainCurrent = false) {
 }
 
 export function buildCodexProjectionPlan({ profileName, skills = null, skipPrompts = false, skipCommand = false, previousState = null, prune = false } = {}) {
+  previousState = lifecycle.owningInstallation(previousState);
   const selection = resolveCodexProjectionSelection({ profileName, skills, skipPrompts, skipCommand });
   const planShapingOptions = { skills: skills ? [...new Set(skills)].sort() : null, skip_prompts: skipPrompts, skip_command: skipCommand };
   const rendererInputs = codexRendererInputsForSelection(selection);
@@ -1165,7 +1175,7 @@ function validateManagedReferences(managedFiles) {
 }
 
 function buildPlan(args) {
-  const previousState = readPreviousState(args.target);
+  const previousState = lifecycle.owningInstallation(readPreviousState(args.target));
   lifecycle.retainAdapterSelection(args, previousState, CODEX_PROFILES, readManifest());
   const projectionPlan = buildCodexProjectionPlan({
     profileName: args.profile,
@@ -1260,6 +1270,7 @@ function buildPlan(args) {
       relativePath,
       content,
       reason: `codex_skill:${skill}`,
+      requireOwnership: isReaderSkill(skill),
       previousState,
       force: args.force,
       rollback,

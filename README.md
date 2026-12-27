@@ -19,6 +19,10 @@ npx --no-install ask init --workspace ../my-ask
 
 [Plan, check and approve the installation](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/docs/npm-distribution.md#plan-and-apply-installation) before starting a session in your project. Installing the npm package alone leaves your agent’s instructions unchanged. ASK proposes `daily` for a new Codex or Claude Code installation. On updates, omit the profile and purpose to retain your selection.
 
+## Design an interface or write in Japanese
+
+Ask “Build an approval form for mobile” or “Edit this Japanese email for a customer.” The workflow selects the relevant design, implementation, review and language guidance. No skill name is required. See [setup and checks for this source revision](docs/npm-distribution.md#interfaces-and-japanese-writing). The published 2.0.0 package predates these additions.
+
 ## Go further when it matters
 
 New `daily` installations include `traceability-visualization`. Ask **“Which client and API checks depend on this decision?”** Ask **“Does the spec require this approach, and which decisions would an alternative reopen?”** to compare [decision paths and checks](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/skills/traceability-visualization/references/decision-guide.md). The [cross-project example](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/skills/traceability-visualization/references/guide.md) shows how to distinguish reused IDs, stale tests and missing integration evidence.

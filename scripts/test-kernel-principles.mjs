@@ -77,20 +77,23 @@ import './test-general-outcome-guidance.mjs';
 
 // Reconstruct the exact previous source, including the original paragraph break.
 const traceRule = " For material decisions, trace the relevant promise through its owner and implementation to the checks actually run. Inspect primary sources and withhold claims affected by gaps. A map is optional.";
+const revision8 = Buffer.from(source.toString()
+  .replace(/### Reader-facing work\n[\s\S]*?(?=## 1\. Truth model\n)/u, "")
+  .replace(" unless the reader-facing decision above applies", ""));
 // Sections 8 and 10 were unchanged from revision 4 through revision 6.
 const historical = readFileSync(new URL("./fixtures/kernel-principles-agents-v4.md", import.meta.url), "utf8");
-const revision6 = Buffer.from(source.toString().split("## 8. Skill routing")[0] + historical.slice(historical.indexOf("## 8. Skill routing")));
+const revision6 = Buffer.from(revision8.toString().split("## 8. Skill routing")[0] + historical.slice(historical.indexOf("## 8. Skill routing")));
 const revision5 = Buffer.from(revision6.toString().replace(traceRule, ""));
 
-const revision7 = Buffer.from(source.toString()
+const revision7 = Buffer.from(revision8.toString()
   .replace("When a relevant non-ASK project skill is available in the current context, you may consider it alongside the selected workflow.",
     "First use `skill-router` for generic workflow selection, then select relevant project overlay skill before action")
   .replace("For ASK skills, even on direct calls,", "Even for direct calls,"));
 
-test("routing and reporting remain excluded while all three reviewed sources retain their identities", () => {
-  const renders = [revision6, revision7, source].map(renderKernelPrinciples);
-  assert.deepEqual(renders.map(entry => entry.generation.renderer_revision), [6, 7, 8]);
-  assert.equal(new Set(renders.map(entry => entry.generation.source_digest)).size, 3);
+test("reader-facing routing and reporting remain excluded while reviewed sources retain their identities", () => {
+  const renders = [revision6, revision7, revision8, source].map(renderKernelPrinciples);
+  assert.deepEqual(renders.map(entry => entry.generation.renderer_revision), [6, 7, 8, 9]);
+  assert.equal(new Set(renders.map(entry => entry.generation.source_digest)).size, renders.length);
   for (const current of renders.slice(1)) {
     assert.equal(current.body, renders[0].body);
     assert.deepEqual(current.generation.included, renders[0].generation.included);

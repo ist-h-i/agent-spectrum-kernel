@@ -14,6 +14,8 @@ Start from what the user wants to do. The internal route can name skills, but th
 | Refine a requirement, design, architecture, or decision | この設計を詰めて | 要件確認 / 設計 | requirement / design / architecture route |
 | Prepare work for an agent | Codexに渡せる形にして | 実装準備 | work-package route |
 | Document or hand off state | この状態を整理して | ドキュメント整理 | documentation / handoff route |
+| Design or build a screen | 申請画面を作って | 設計・実装 | use the existing delivery workflow with the applicable interface phases |
+| Improve wording | この取引先への返信を短くして | 推敲 | use the reader's language, medium and source |
 | Preserve a review lesson | この指摘を次に活かして | 知識蓄積 | finding / ledger / documentation route |
 
 Use the [workflow examples](workflow-examples.md#choose-a-task) to start from a goal. Explain results, evidence, limitations and required decisions in work terms. Keep internal route detail in the [shared record](execution-envelope-contract.md) and show diagnostics on request. Preserve required inline output.
@@ -48,6 +50,10 @@ Current-task blockers stay in execution/review output. A knowledge-plane candida
 |---|---|---|---|
 | Unsure which operating mode applies | `operating-mode-router` | selected mode-specific route | Selected operating mode and delegated workflow |
 | Delivery/quality workflow is unclear after mode selection | `skill-router` | — | Selected delivery/quality workflow and skipped workflows |
+| User-facing interface decisions | Current design or delivery workflow | `ui-ux-design` for user tasks, hierarchy, visual direction, interaction and consequences | Scoped decisions and observable criteria |
+| Authorized UI implementation | `controlled-implementation` | `ask-ui-build` uses adopted design choices and exercises the result | Working path with visible and state evidence |
+| UI review | Current review workflow | `ask-ui-review` inspects the artifact and feeds `review-output-quality` where applicable | Separate functional, visual, usability and language findings |
+| Japanese wording for readers | Current task, even a short localized string | `ask-japanese-writing` for the reader, medium, meaning and tone | Requested text or bounded review, with machine fields preserved |
 | First-time project rollout or adoption pack | `project-adoption-pack-generation` | `repository-orientation`; `implementation-context-generation`; `review-context-generation` | Adoption pack with project overlay draft, context drafts, first recipes, and missing decisions |
 | First task in unfamiliar repo | `repository-orientation` | `scope-control` if target boundary is unclear; `planning-with-files` only if the task spans sessions/agents or durable state is needed | Repo map, commands, conventions, risks |
 | Next high-value change candidate discovery from repo evidence | `next-best-change-finder` | `requirement-grill` by default before any implementation scope | Ranked candidates with evidence, confidence, falsification conditions, and route |
