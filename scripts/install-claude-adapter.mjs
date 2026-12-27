@@ -4,7 +4,9 @@ import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as lifecycle from "./installer-lifecycle.mjs";
 import { readReviewSignalGateMap } from "./ask-shared.mjs";
-import { isReaderSkill, skillAssets } from "./skill-assets.mjs";
+// Historical Full loads this module with a sealed inventory that predates reader skills.
+// Resolve the ownership check only when installing the current Claude adapter.
+import * as skillInventory from "./skill-assets.mjs";
 import { personalPromptTargetActive, withPersonalPromptTargetLock } from './ask-personal-prompt-target-lock.mjs';
 import { ADAPTER_RENDERER_METADATA, CLAUDE_RUNTIME_FILES } from "./adapter-runtime-inventory.mjs";
 import { renderClaudeFixedEntryProfile, measureClaudeFixedEntryProfiles } from "./claude-fixed-entry-profile.mjs";
@@ -38,7 +40,7 @@ const READER_SOURCE = `adapters/claude-code/project/${READER_RULE}`;
 
 function includesReaderRule({ selectedSkills }) {
   // The original design skill alone does not opt a retained selection into the new rule.
-  return selectedSkills.some(skill => skill !== "ui-ux-design" && isReaderSkill(skill));
+  return selectedSkills.some(skill => skill !== "ui-ux-design" && skillInventory.isReaderSkill(skill));
 }
 
 const DEFAULT_SKILLS = [
@@ -528,7 +530,7 @@ function copyFilePlanned(source, destination, args, writes, record = { kind: "cl
     relativePath,
     content,
     reason: record.kind,
-    requireOwnership: isReaderSkill(record.skill) || record.config === READER_SOURCE,
+    requireOwnership: skillInventory.isReaderSkill(record.skill) || record.config === READER_SOURCE,
     previousState: args.previousState,
     force: args.force,
     rollback: args.rollback,
@@ -1026,7 +1028,7 @@ function resolveSelection(args) {
   const initialProjectStateAssets = [...new Set(selectedCommands.flatMap((command) => COMMAND_METADATA[command].initialProjectStateAssets ?? []))].sort();
   const runtimeDirectories = [...new Set(selectedCommands.flatMap((command) => COMMAND_METADATA[command].runtimeDirectories ?? []))].sort();
   args.selectedSkills = selectedSkills;
-  args.skillFiles = skillAssets(REPO_ROOT, selectedSkills);
+  args.skillFiles = skillInventory.skillAssets(REPO_ROOT, selectedSkills);
   args.manifest = manifest;
   args.selectedCommands = selectedCommands;
   args.requiredAssets = requiredAssets;
