@@ -4,6 +4,8 @@ Agent Spectrum Kernel（ASK）は、依頼の目的とプロジェクトの状�
 
 [目的別の依頼例と得られる結果](docs/prompt-recipes-ja.md#目的から選ぶ) ・ [English](README.md)
 
+**1.x から更新する場合**は、モデルの ID と参照を一緒に変更し、C4 モデルを新しい形式に移行してください。[移行手順](https://github.com/ist-h-i/agent-spectrum-kernel/blob/v2.0.0/docs/npm-release-2.0.0.md#upgrade-from-1x)を確認してから、既存のプロジェクトに適用してください。
+
 ## はじめ方
 
 - **日常の開発**（設計、実装、調査、文書作成、レビュー、検証）には `daily`
@@ -13,7 +15,7 @@ Agent Spectrum Kernel（ASK）は、依頼の目的とプロジェクトの状�
 Node.js 24.x を用意し、利用先のプロジェクトのルートで次の2行を実行します。ワークスペースには **プロジェクトの外にある新しい保存先** を指定してください。
 
 ```sh
-npm install @hiroshi.inoue/agent-spectrum-kernel@1.4.0
+npm install @hiroshi.inoue/agent-spectrum-kernel@2.0.0
 npx --no-install ask init --workspace ../my-ask
 ```
 

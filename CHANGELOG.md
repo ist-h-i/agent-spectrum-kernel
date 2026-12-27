@@ -1,5 +1,13 @@
 # Changelog
 
+## [npm 2.0.0](docs/npm-release-2.0.0.md) — 2026-12-27
+
+- **Breaking change** — Update model IDs and references together. C4 models, trace reports, specification indexes and decision files use new formats.
+- Search registered business terms to find the relevant requirements, decisions, code and tests.
+- Define the project scope once and refresh the model graph as implementation and tests change.
+
+[GitHub Release](https://github.com/ist-h-i/agent-spectrum-kernel/releases/tag/v2.0.0) · [npm](https://www.npmjs.com/package/@hiroshi.inoue/agent-spectrum-kernel/v/2.0.0)
+
 ## [npm 1.4.0](docs/npm-release-1.4.0.md) — 2026-12-21
 
 - Trace the reasons behind a design decision and compare which checks each proposed change requires.
