@@ -6,7 +6,7 @@ import { basename, dirname, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { buildClaudeProjectionPlan, setupProjection as claudeUpdate } from "./install-claude-adapter.mjs";
+import { buildClaudeProjectionPlan, normalizeClaudeManagedHooks, setupProjection as claudeUpdate } from "./install-claude-adapter.mjs";
 import { buildCodexProjectionPlan, setupProjection as codexUpdate } from "./install-codex-adapter.mjs";
 import { inspectCodexDiscoverySkillAssets, inspectCodexProjectionCanonicalInputs } from "./ask-shared.mjs";
 
@@ -20,6 +20,69 @@ const definitions = [
 const additions = ["ask-ui-build", "ask-ui-review", "ask-japanese-writing"];
 const claudeRule = ".claude/rules/ask-reader-output.md";
 const selection = (plan) => plan.selectedSkills ?? plan.skills;
+
+function installerFixture(t) {
+  const target = realpathSync(mkdtempSync(resolve(tmpdir(), "ask-reader-")));
+  t.after(() => rmSync(target, { recursive: true, force: true }));
+  const attempt = (script, ...args) => spawnSync(process.execPath, [resolve(root, "scripts", script), "--target", target, ...args],
+    { encoding: "utf8", timeout: 120000 });
+  const run = (script, ...args) => {
+    const result = attempt(script, ...args);
+    assert.equal(result.status, 0, result.stderr);
+  };
+  return { target, run, attempt };
+}
+
+test("recognized legacy Claude commands migrate without claiming a same-name local script", () => {
+  const legacy = "node ${CLAUDE_PROJECT_DIR}/scripts/ai-metrics-record.mjs --hook-event Stop --event-kind task_stop";
+  const sidecar = legacy + " --sidecar ${CLAUDE_PROJECT_DIR}/.claude/metrics/current-task.json --non-blocking";
+  const commands = [legacy, sidecar, sidecar + " >/dev/null 2>&1 || true", legacy + " --local", "node tools/ai-metrics-record.mjs"];
+  const hooks = { Stop: [{ hooks: commands.map(command => ({ type: "command", command })) }] };
+  assert.deepEqual(normalizeClaudeManagedHooks(hooks).map(record => record.command).sort(), commands.slice(0, 3).sort());
+});
+
+test("Claude keeps similarly named project hooks across detach, reinstall and skipped surfaces", t => {
+  const { target, run } = installerFixture(t);
+  const claude = (...args) => run("install-claude-adapter.mjs", ...args);
+  run("install-kernel.mjs", "--merge-agents");
+  claude("--profile", "daily");
+  claude("--detach");
+  const local = { hooks: { Stop: [{ hooks: [
+    { type: "command", command: "node tools/local/ai-metrics-record.mjs --team-report" },
+    { type: "command", command: "node tools/other.mjs" },
+    { type: "command", command: "tools/ai-skills-metrics-record --local" },
+  ] }] }, localPreference: true };
+  const settings = resolve(target, ".claude/settings.json");
+  const ownHooks = resolve(target, ".claude/hooks/hooks.json");
+  mkdirSync(dirname(ownHooks), { recursive: true });
+  const other = JSON.stringify({ hooks: { Stop: [{ hooks: [local.hooks.Stop[0].hooks[0]] }] } });
+  writeFileSync(ownHooks, other);
+  writeFileSync(settings, JSON.stringify(local));
+  for (const flags of [[], ["--skip-hooks"], ["--skip-runtime"]]) {
+    claude("--profile", "daily", ...flags);
+    const current = readJson(settings);
+    assert.equal(current.localPreference, true);
+    assert.deepEqual(current.hooks.Stop[0], local.hooks.Stop[0]);
+    assert.equal(JSON.stringify(current).includes("agent-spectrum-kernel:claude-adapter-hook"), !flags.length);
+    claude("--detach");
+    assert.deepEqual(readJson(settings), local);
+    assert.equal(readFileSync(ownHooks, "utf8"), other);
+  }
+});
+
+test("the profile difference uses the same disabled prompt and command options as reinstallation", async t => {
+  const { inspectRepository, recommendFromFacts } = await import("./ask-setup.mjs");
+  const { target, run } = installerFixture(t);
+  run("install-kernel.mjs", "--merge-agents");
+  run("install-codex-adapter.mjs", "--profile", "implementation", "--skip-prompts", "--skip-command");
+  const inspection = await inspectRepository(target);
+  const recommendation = recommendFromFacts({ inspection, adapter: "codex" });
+  run("install-codex-adapter.mjs", "--profile", "implementation");
+  const actual = readJson(resolve(target, ".agent-spectrum-kernel/codex-install-state.json"));
+  assert.deepEqual(actual.selected_skills, inspection.ask.codex.selected_skills);
+  assert.equal(recommendation.basis.profile_difference, undefined);
+  assert.deepEqual(inspection.profiles.codex.find(p => p.profile === "implementation").selected_skills, actual.selected_skills);
+});
 
 function checkIdenticalLocalCopy(source, destination, statePath, attempt) {
   mkdirSync(dirname(destination), { recursive: true });
@@ -35,23 +98,18 @@ function checkIdenticalLocalCopy(source, destination, statePath, attempt) {
 
 for (const [adapter, surface] of [["core", ""], ["codex", ".agents/"], ["claude", ".claude/"]]) {
   test(`${adapter}: detach ends ownership even when a later local copy matches the old file`, t => {
-    const target = realpathSync(mkdtempSync(resolve(tmpdir(), "ask-detached-reader-")));
-    t.after(() => rmSync(target, { recursive: true, force: true }));
+    const { target, run, attempt } = installerFixture(t);
     const core = adapter === "core";
-    const installer = core ? "install-kernel" : `install-${adapter}-adapter`;
+    const installer = core ? "install-kernel.mjs" : `install-${adapter}-adapter.mjs`;
     const state = () => readJson(resolve(target, ".agent-spectrum-kernel", core ? "install-state.json" : `${adapter}-install-state.json`));
-    const run = (script, args) => spawnSync(process.execPath,
-      [resolve(root, "scripts", script + ".mjs"), "--target", target, ...args],
-      { encoding: "utf8", timeout: 120000 });
-    const ok = result => assert.equal(result.status, 0, result.stderr);
-    if (!core) ok(run("install-kernel", ["--merge-agents"]));
+    if (!core) run("install-kernel.mjs", "--merge-agents");
     const include = core ? ["--skills", "ask-japanese-writing", "--merge-agents"] : ["--profile", "implementation"];
     const exclude = core ? ["--skills", "ui-ux-design", "--merge-agents"] : ["--profile", "observability"];
-    ok(run(installer, include));
+    run(installer, ...include);
     const files = [surface + "skills/ask-japanese-writing/SKILL.md"];
     if (adapter === "claude") files.push(claudeRule);
     const detachedFiles = files.map(path => [path, readFileSync(resolve(target, path))]);
-    ok(run(installer, ["--detach"]));
+    run(installer, "--detach");
     assert.equal(state().install_status, "detached");
     for (const [path, bytes] of detachedFiles) {
       assert.equal(existsSync(resolve(target, path)), false);
@@ -62,10 +120,10 @@ for (const [adapter, surface] of [["core", ""], ["codex", ".agents/"], ["claude"
       for (const [path, bytes] of detachedFiles) assert.deepEqual(readFileSync(resolve(target, path)), bytes, path);
     };
     const prior = state();
-    ok(run(installer, ["--detach"]));
+    run(installer, "--detach");
     unchanged();
     assert.deepEqual(state(), prior);
-    const collision = run(installer, include);
+    const collision = attempt(installer, ...include);
     assert.notEqual(collision.status, 0);
     assert.match(collision.stderr, /unmanaged target file.*detach/u);
     unchanged();
@@ -75,9 +133,9 @@ for (const [adapter, surface] of [["core", ""], ["codex", ".agents/"], ["claude"
       assert.ok(!preview.actualInstalledInventory.some(asset => files.includes(asset.path)));
     }
     for (const mode of [[], ["--prune"]]) {
-      ok(run(installer, [...exclude, ...mode]));
+      run(installer, ...exclude, ...mode);
       for (const path of files) assert.ok(!Object.hasOwn(state().managed_files, path));
-      ok(run(installer, ["--detach"]));
+      run(installer, "--detach");
       unchanged();
     }
   });

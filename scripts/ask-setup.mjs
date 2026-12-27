@@ -189,9 +189,7 @@ function inspectInstructions(target) {
   return candidates.filter((path) => existsSync(resolve(target, path))).map((path) => ({ path, sha256: sha256(readFileSync(resolve(target, path))) }));
 }
 
-function stateSummary(target, relativePath, expectedInstaller) {
-  const path = resolve(target, relativePath);
-  const value = readJsonIfExists(path);
+function stateSummary(value, { state: relativePath, installer: expectedInstaller }) {
   if (!value) return { path: relativePath, present: false };
   if (value.__invalid_json) return { path: relativePath, present: true, valid: false, error: "Setup JSON input is unreadable or invalid; contents are not included." };
   return {
@@ -227,13 +225,15 @@ async function projectionBuilder(adapter) {
   return null;
 }
 
-async function availableProfiles(adapter) {
+async function availableProfiles(adapter, state) {
   if (adapter === "kernel-only") return [{ profile: "kernel-only", projection: null }];
   const build = await projectionBuilder(adapter);
   const found = [];
   for (const profile of PROFILE_CANDIDATES) {
     try {
-      const projection = build(profile);
+      // Preview the same explicit profile transition as planningSource. Disabled
+      // prompts, commands and runtime surfaces can change the skill closure.
+      const projection = build(profile, state, false);
       found.push({
         profile,
         selected_skills: projection.skills ?? projection.selectedSkills ?? [],
@@ -251,12 +251,16 @@ async function availableProfiles(adapter) {
 export async function inspectRepository(target) {
   const root = realpathSync(target);
   const snapshot = snapshotTarget(root);
-  const core = stateSummary(root, ".agent-spectrum-kernel/install-state.json", "agent-spectrum-kernel");
-  const codex = stateSummary(root, ".agent-spectrum-kernel/codex-install-state.json", "agent-spectrum-codex-adapter");
-  const claude = stateSummary(root, ".agent-spectrum-kernel/claude-install-state.json", "agent-spectrum-claude-adapter");
+  const states = Object.fromEntries(Object.entries(SETUP_INSTALLERS).map(([key, entry]) =>
+    [key, readJsonIfExists(resolve(root, entry.state))]));
+  const summaries = Object.fromEntries(Object.entries(SETUP_INSTALLERS).map(([key, entry]) =>
+    [key, stateSummary(states[key], entry)]));
+  const { kernel: core, codex, "claude-code": claude } = summaries;
   const presentAdapters = [codex.present && codex.install_status !== "detached" ? "codex" : null, claude.present && claude.install_status !== "detached" ? "claude-code" : null].filter(Boolean);
   const profiles = {};
-  for (const adapter of ADAPTERS) profiles[adapter] = await availableProfiles(adapter);
+  for (const adapter of ADAPTERS) {
+    profiles[adapter] = await availableProfiles(adapter, summaries[adapter]?.valid ? states[adapter] : null);
+  }
   return {
     schema_version: "1.0.0",
     target: { realpath: root, ...gitFacts(root) },

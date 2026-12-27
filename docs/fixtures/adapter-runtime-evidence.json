@@ -22,11 +22,11 @@
         "adapters/claude-code/project/.claude/hooks/hooks.json",
         "scripts/install-claude-adapter.mjs"
       ],
-      "subject_digest": "sha256:7ec938085858b1d12272ae066e66a09e1e3ec623fbb5caf9b39e71eba8c4f639",
+      "subject_digest": "sha256:84faf6c3816cea970f40303cb7ea28124703b8e9d2000997d4620d6c8e7cb023",
       "scope": "profile_projection",
       "profile_id": "claude-code-local-observed-v1",
       "renderer_profile": "observability",
-      "profile_fingerprint": "sha256:50647675f370a665276d4d60cd13ac87b8b45590b3543c69e2b7ee3fede1791a"
+      "profile_fingerprint": "sha256:18f1b751a0c704c7fc2cf52e1979d414503cb509f152d4d92c63f0b6ed4847d5"
     },
     {
       "record_id": "codex-projection-manifest",

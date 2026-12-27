@@ -18,6 +18,19 @@ const CORE_OWNED_IMMUTABLE_ASSETS = lifecycle.CORE_OWNED_IMMUTABLE_ASSETS;
 const CORE_PRESERVE_PATHS = [CANONICAL_REGISTRY_PATH, ...CORE_OWNED_IMMUTABLE_ASSETS];
 const DEFAULT_PROFILE = "full";
 const HOOK_MARKER = "agent-spectrum-kernel:claude-adapter-hook";
+// Only these project adapter commands predate the ownership marker.
+// A script basename alone can also belong to a local tool or a plugin.
+const LEGACY_RECORDER = "node ${CLAUDE_PROJECT_DIR}/scripts/ai-metrics-record.mjs --hook-event ";
+const LEGACY_HOOK_COMMANDS = new Set([
+  "PostToolUse --event-kind file_change",
+  "PostToolUse --event-kind verification_attempt",
+  "Stop --event-kind task_stop",
+].flatMap(event => {
+  const command = LEGACY_RECORDER + event;
+  const sidecar = event.startsWith("Stop ") ? " --sidecar ${CLAUDE_PROJECT_DIR}/.claude/metrics/current-task.json" : "";
+  const nonBlocking = command + sidecar + " --non-blocking";
+  return [command, nonBlocking, nonBlocking + " >/dev/null 2>&1 || true"];
+}));
 const SKILL_NAME_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
 const PLANE_ORDER = ["execution", "knowledge", "control"];
 const READER_RULE = ".claude/rules/ask-reader-output.md";
@@ -766,11 +779,12 @@ function removeLegacyHooksFile(args, writes) {
   } catch {
     return;
   }
-  const hooks = hookConfig.hooks ?? {};
+  const hooks = hookConfig?.hooks;
+  if (!hooks || Object.keys(hookConfig).length !== 1 || !Object.keys(hooks).length) return;
   const hasOnlyAdapterHooks = Object.values(hooks).every((groups) =>
-    Array.isArray(groups) &&
+    Array.isArray(groups) && groups.length > 0 &&
     groups.every((group) =>
-      (group.hooks ?? []).every((hook) => isAdapterOwnedHook(hook)),
+      Array.isArray(group?.hooks) && group.hooks.length > 0 && group.hooks.every(isAdapterOwnedHook),
     ),
   );
   if (hasOnlyAdapterHooks) {
@@ -801,7 +815,7 @@ function removeAdapterOwnedHooks(existingHooks) {
 
 function isAdapterOwnedHook(hook) {
   const command = typeof hook?.command === "string" ? hook.command : "";
-  return command.includes(HOOK_MARKER) || command.includes("ai-metrics-record.mjs") || command.includes("ai-skills-metrics-record");
+  return hook?.type === "command" && (command.trimEnd().endsWith("# " + HOOK_MARKER) || LEGACY_HOOK_COMMANDS.has(command));
 }
 
 function hookIdentity(eventName, group, hook) {

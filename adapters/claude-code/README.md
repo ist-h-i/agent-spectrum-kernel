@@ -26,7 +26,7 @@ Hook source of truth:
 - The project adapter writes managed hooks to `.claude/settings.json`.
 - It no longer installs `.claude/hooks/hooks.json`.
 - A legacy `.claude/hooks/hooks.json` is removed only when it contains adapter-owned hooks.
-- Existing unrelated hooks in `.claude/settings.json` are preserved.
+- Existing unrelated hooks in `.claude/settings.json` are preserved, including local tools with the same script name. The installer recognizes the adapter marker and the specific commands used by older project adapters. Detaching ends ownership of the installed files and hooks.
 
 ## Install
 
