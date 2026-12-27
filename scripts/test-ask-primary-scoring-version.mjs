@@ -40,8 +40,10 @@ const processingFiles = ['scripts/ask-benchmark-command-evidence.mjs', 'scripts/
   'benchmarks/schemas/primary-k2-saved-v2-portfolio-command-evidence.schema.json'];
 
 const id = PRIMARY_FIXTURE_IDS[0], base = `benchmarks/fixtures/checkpoint-b2/${id}`;
-for (const version of ['v2', 'v3', 'v4', 'v5', 'v6']) test(`saved paired scoring ${version} preparation retains all nine blocks per role with no dispatch`, async t => {
-  const f = setup(t, { processingV2: version === 'v2', processingV3: version === 'v3', processingV4: version === 'v4', processingV5: version === 'v5', processingV6: version === 'v6' }), retained = join(f.parent, 'retained'); mkdirSync(retained);
+// The readiness gate is shared. Successful saved-pair round trips in
+// test-ask-primary-saved-scoring cover each historical parser.
+test('blocked saved scoring retains both roles and rejects a forged readiness label', async t => {
+  const f = setup(t, { processingV6: true }), retained = join(f.parent, 'retained'); mkdirSync(retained);
   const roles = ['baseline', 'challenger'], blocks = {};
   for (const role of roles) blocks[role] = PRIMARY_FIXTURE_IDS.map(fixtureId => syntheticPrimarySource(t, { fixtureId }).block);
   const sourcePath = join(retained, 'paired-source.json'); writeFileSync(sourcePath, raw({ blocks }), { mode: 0o400 });
@@ -59,7 +61,7 @@ for (const version of ['v2', 'v3', 'v4', 'v5', 'v6']) test(`saved paired scoring
   assert.equal(prepared.model_calls, 0); assert.equal(prepared.grader_process_starts, 0); assert.equal(prepared.producer_normalizations, 0);
   const options = { recordRoot: prepared.output_root, externalDigest: prepared.external_digest };
   const checked = await saved.verifyPrimarySavedScoringPreparation(options);
-  assert.equal(checked.record.processing.command_evidence_parser_revision, version === 'v6' ? '1.9.0-primary-saved' : version === 'v5' ? '1.8.0-primary-saved' : version === 'v4' ? '1.7.0-primary-saved' : version === 'v3' ? '1.6.0-primary-saved' : '1.5.0-primary-saved');
+  assert.equal(checked.record.processing.command_evidence_parser_revision, '1.9.0-primary-saved');
   assert.deepEqual(Object.keys(checked.record.blocks), roles);
   for (const role of roles) {
     assert.equal(checked.record.blocks[role].length, 9);

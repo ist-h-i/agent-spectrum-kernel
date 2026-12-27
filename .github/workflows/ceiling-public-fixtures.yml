@@ -10,7 +10,15 @@ on:
       - 'benchmarks/portfolio-catalog.json'
       - 'benchmarks/fixtures/checkpoint-b2/**'
       - 'benchmarks/challenge-candidates/business-five-v3-decisions/**'
-      - 'scripts/**'
+      - 'scripts/*evaluation-task*'
+      - 'scripts/seal-evaluation-revisions.mjs'
+      - 'scripts/*challenge*'
+      - 'scripts/ask-benchmark-atomic-publication.mjs'
+      - 'scripts/ask-benchmark-stable-file.mjs'
+      - 'scripts/build-npm-package.mjs'
+      - 'scripts/content-addressed-store.mjs'
+      - 'scripts/instruction-environment.mjs'
+      - 'scripts/practical-*.mjs'
       - '.github/workflows/ceiling-public-fixtures.yml'
   workflow_dispatch:
 
@@ -30,12 +38,11 @@ jobs:
           node scripts/seal-evaluation-revisions.mjs
           node --test scripts/test-evaluation-task-catalog.mjs scripts/test-evaluation-task-inputs.mjs scripts/test-evaluation-task-scoring.mjs
 
-      - name: Check registered review challenge and shared staged execution
+      - name: Check registered review challenge
         run: |
           node benchmarks/challenge-candidates/review-ceiling-v1/tools/manifest.mjs --check
           node benchmarks/challenge-candidates/review-ceiling-v1/tools/validate.mjs
           node --test benchmarks/challenge-candidates/review-ceiling-v1/workspace/packages/portal/test/*.test.mjs
-          node --test scripts/test-challenge-evaluation.mjs
 
       - name: Check CH08 public UI task and semantic scoring contracts (model-free)
         run: |

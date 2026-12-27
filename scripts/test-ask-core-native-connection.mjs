@@ -72,11 +72,64 @@ test('canary failure/unknown and comparison permission/usage/task changes stop p
  for(const condition of ['plain','core','full']){const present=Object.hasOwn(r.trials,condition);assert.equal(n.trials[condition].state,present?(r.receipts[condition].status==='complete_success'?'completed_capture':'failed_or_unknown'):'not_started',scenario+':'+condition);assert.equal(n.trials[condition].semantic_score,null);}
 }});
 test('source/root/observation/launch tampering or fake native mode cannot start fixture or create ledger',async t=>{for(const change of ['realm','root','observation','launch','peer_missing']){const s=setup(t);if(change==='realm')s.options.realm='native';if(change==='root')s.options.paths.auth_home=join(s.root,'other');if(change==='observation')s.options.observations.discovery.status='verified';if(change==='launch')s.options.launches.plain.stdin='other';if(change==='peer_missing')delete s.options.launches.plain.binding.peer_workspaces;await assert.rejects(runCoreNativeConnection(s.options));}});
-test('rehashed result cannot promote authority, skip canary, or rewrite capture/budget/lifecycle evidence',async t=>{for(const change of ['promote','skip','capture','budget','receipt','scratch','final']){const s=setup(t),r=await runCoreNativeConnection(s.options),path=join(s.options.paths.evidence_root,'connected-result.json'),record=JSON.parse(readFileSync(path));if(change==='promote')record.live_ready=true;if(change==='skip')delete record.trials.canary;if(change==='receipt')record.receipts.canary.usage_tokens++;if(change==='final')writeFileSync(join(s.options.paths.evidence_root,'canary-final.txt'),'tampered');if(['capture','budget','scratch'].includes(change)){const p=join(s.options.paths.evidence_root,'canary-capture.json'),x=JSON.parse(readFileSync(p));if(change==='capture')x.before.inputs['task.md'].bytes++;else if(change==='budget')x.receiver.time_budget.absolute_cap_ms=240000;else x.temporary_check.identity.ino++;writeFileSync(p,JSON.stringify(x)+'\n');record.trials.canary=digest(readFileSync(p));}writeFileSync(path,JSON.stringify(record)+'\n');assert.equal(replayCoreNativeConnection(s.options.paths.evidence_root,digest(readFileSync(path))).status,'blocked',change);}});
-
 test('even independently pinned mock launch maps with missing or foreign peers cannot reach a lifecycle',async t=>{for(const mode of ['missing','wrong']){const s=setup(t,mode);await assert.rejects(runCoreNativeConnection(s.options));}});
 
-test('offline coherent rehash cannot downgrade connected peer requirements to legacy proposal',async t=>{for(const mode of ['missing','wrong']){const s=setup(t),r=await runCoreNativeConnection(s.options),path=join(s.options.paths.evidence_root,'connected-result.json'),x=JSON.parse(readFileSync(path));const b={...x.launches.plain.binding};if(mode==='missing')delete b.peer_workspaces;else b.peer_workspaces=['/synthetic-foreign-peer',...b.peer_workspaces.slice(1)].sort();x.launches.plain=buildCoreCodexLaunch(b);x.request.launches_digest=canonicalDigest(x.launches);for(const [key,field]of [['discovery','discovery_digest'],['permissions','permission_digest'],['admission','independent_admission_digest']]){x.observations[key].binding.launches_digest=x.request.launches_digest;x.request[field]=canonicalDigest(x.observations[key]);}for(const receipt of Object.values(x.receipts))receipt.request_digest=canonicalDigest(x.request);writeFileSync(path,JSON.stringify(x)+'\n');assert.equal(replayCoreNativeConnection(s.options.paths.evidence_root,digest(readFileSync(path))).status,'blocked');}});
-
 test('independently pinned mock admission must protect original preparation, controller siblings, evaluator and known copies before writes',async t=>{for(const mode of ['missing_preparation','foreign_preparation','narrow_controller','evaluator_outside','answers_outside','copies_unknown']){const s=setup(t,'exact',mode);await assert.rejects(runCoreNativeConnection(s.options));assert.equal(existsSync(s.request.ledger_root),false);assert.equal(existsSync(s.request.target_root),false);}});
-test('coherent offline rehash cannot remove immutable preparation or narrow controller protection',async t=>{for(const mode of ['missing_preparation','foreign_preparation','narrow_controller','evaluator_outside','answers_outside','copies_unknown']){const s=setup(t),r=await runCoreNativeConnection(s.options),path=join(s.options.paths.evidence_root,'connected-result.json'),x=JSON.parse(readFileSync(path));const b={...x.launches.plain.binding};if(mode==='missing_preparation')delete b.preparation_root;if(mode==='foreign_preparation')b.preparation_root=join(s.root,'foreign-preparation');if(mode==='narrow_controller')b.controller_root=realpathSync(new URL('..',import.meta.url).pathname);x.launches.plain=buildCoreCodexLaunch(b);if(mode==='evaluator_outside')x.observations.admission.binding.private_evaluator_root=join(s.root,'unprotected-evaluator');if(mode==='answers_outside')x.observations.admission.binding.known_answer_result_roots=[join(s.root,'unprotected-answers')];if(mode==='copies_unknown')x.observations.admission.binding.other_known_copies='unknown';x.request.launches_digest=canonicalDigest(x.launches);for(const [key,field]of [['discovery','discovery_digest'],['permissions','permission_digest'],['admission','independent_admission_digest']]){x.observations[key].binding.launches_digest=x.request.launches_digest;x.request[field]=canonicalDigest(x.observations[key]);}for(const receipt of Object.values(x.receipts))receipt.request_digest=canonicalDigest(x.request);writeFileSync(path,JSON.stringify(x)+'\n');assert.equal(replayCoreNativeConnection(s.options.paths.evidence_root,digest(readFileSync(path))).status,'blocked',mode);}});
+
+test('offline replay rejects altered canary, lifecycle, peer and protected material evidence', async t => {
+  const s = setup(t), result = await runCoreNativeConnection(s.options);
+  const root = s.options.paths.evidence_root;
+  assert.equal(result.stop, null);
+  assert.equal(replayCoreNativeConnection(root, result.result_digest).status, 'offline_connected_capture_verified');
+
+  const path = join(root, 'connected-result.json'), bytes = readFileSync(path);
+  const capturePath = join(root, 'canary-capture.json'), captureBytes = readFileSync(capturePath);
+  const finalPath = join(root, 'canary-final.txt'), finalBytes = readFileSync(finalPath);
+  function rejectReplay(record, name) {
+    writeFileSync(path, JSON.stringify(record) + '\n');
+    assert.equal(replayCoreNativeConnection(root, digest(readFileSync(path))).status, 'blocked', name);
+  }
+
+  // Every replay starts from the same successful four-process capture.
+  for (const change of ['promote', 'skip', 'receipt', 'capture', 'budget', 'scratch', 'final']) {
+    const record = JSON.parse(bytes);
+    if (change === 'promote') record.live_ready = true;
+    if (change === 'skip') delete record.trials.canary;
+    if (change === 'receipt') record.receipts.canary.usage_tokens++;
+    if (change === 'final') writeFileSync(finalPath, 'tampered');
+    if (['capture', 'budget', 'scratch'].includes(change)) {
+      const capture = JSON.parse(captureBytes);
+      if (change === 'capture') capture.before.inputs['task.md'].bytes++;
+      if (change === 'budget') capture.receiver.time_budget.absolute_cap_ms = 240000;
+      if (change === 'scratch') capture.temporary_check.identity.ino++;
+      writeFileSync(capturePath, JSON.stringify(capture) + '\n');
+      record.trials.canary = digest(readFileSync(capturePath));
+    }
+    rejectReplay(record, change);
+    writeFileSync(capturePath, captureBytes);
+    writeFileSync(finalPath, finalBytes);
+  }
+
+  // Supply internally consistent digests, leaving only the boundary violation.
+  for (const mode of ['missing_peer', 'foreign_peer', 'missing_preparation', 'foreign_preparation',
+    'narrow_controller', 'evaluator_outside', 'answers_outside', 'copies_unknown']) {
+    const record = JSON.parse(bytes), binding = record.launches.plain.binding;
+    const admission = record.observations.admission.binding;
+    if (mode === 'missing_peer') delete binding.peer_workspaces;
+    if (mode === 'foreign_peer') binding.peer_workspaces = ['/synthetic-foreign-peer', ...binding.peer_workspaces.slice(1)].sort();
+    if (mode === 'missing_preparation') delete binding.preparation_root;
+    if (mode === 'foreign_preparation') binding.preparation_root = join(s.root, 'foreign-preparation');
+    if (mode === 'narrow_controller') binding.controller_root = realpathSync(new URL('..', import.meta.url).pathname);
+    if (mode === 'evaluator_outside') admission.private_evaluator_root = join(s.root, 'unprotected-evaluator');
+    if (mode === 'answers_outside') admission.known_answer_result_roots = [join(s.root, 'unprotected-answers')];
+    if (mode === 'copies_unknown') admission.other_known_copies = 'unknown';
+    record.launches.plain = buildCoreCodexLaunch(binding);
+    record.request.launches_digest = canonicalDigest(record.launches);
+    for (const [key, field] of [['discovery', 'discovery_digest'], ['permissions', 'permission_digest'], ['admission', 'independent_admission_digest']]) {
+      record.observations[key].binding.launches_digest = record.request.launches_digest;
+      record.request[field] = canonicalDigest(record.observations[key]);
+    }
+    for (const receipt of Object.values(record.receipts)) receipt.request_digest = canonicalDigest(record.request);
+    rejectReplay(record, mode);
+  }
+});

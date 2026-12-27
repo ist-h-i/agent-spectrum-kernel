@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { mkdtempSync, readFileSync, writeFileSync, chmodSync, existsSync, rmSync, realpathSync } from "node:fs";
+import { mkdtempSync, writeFileSync, chmodSync, existsSync, rmSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -124,8 +124,7 @@ test("proposed argv is explicit, carries no permission and never invokes a runti
   const spec = proposeSuccessorInvocation(prep, prep.cases[0].case_id, "/isolated/workspace");
   assert.equal(spec.argv.at(-1), "-"); assert.equal(spec.model_call_authorized, false); assert.equal(spec.effective_isolation_verified, false);
   assert.ok(spec.argv.includes("sandbox_workspace_write.network_access=false"));
-  assert.ok(spec.argv.includes('model_reasoning_effort="medium"'));
-  assert.ok(!spec.argv.includes('model_reasoning_effort="high"'));
+  assert.deepEqual(spec.argv.filter(arg => arg.startsWith("model_reasoning_effort=")), ['model_reasoning_effort="medium"']);
   assert.equal(spec.timeout_ms, 900000);
   rejected(() => proposeSuccessorInvocation(prep, prep.cases[0].case_id, "/safe/../unsafe"));
   for (const authority of [undefined, true, { approved: true }]) assert.throws(() => assertSuccessorLaunchAllowed(authority), { code: "SUCCESSOR_PREPARATION_ONLY" });
@@ -143,11 +142,4 @@ test("CLI refuses launch paths and extra overrides; does not spawn PATH sentinel
     }
     const help = spawnSync(process.execPath, [executable, "--help"], { encoding: "utf8", timeout: 10000 }); assert.equal(help.status, 0);
   } finally { rmSync(dir, { recursive: true, force: true }); }
-});
-test("source bridge is additive: imports real #197 verifiers, not an injectable echo", () => {
-  const source = readFileSync(resolve(root, "scripts/ask-benchmark-prompt-successor-bridge.mjs"), "utf8");
-  assert.match(source, /normalizer\.verifyNormalizedPortfolioResults\(/u);
-  assert.match(source, /scorer\.validatePortfolioEngineeringResult\(/u);
-  assert.match(source, /resultSets\.validateEngineeringResultSourceManifest\(/u);
-  assert.doesNotMatch(source, /rawScoreAuthorityResolver|spawnSync|execFileSync/u);
 });

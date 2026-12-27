@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -16,9 +17,15 @@ function validate(result) {
 }
 
 test("two counterbalanced A/B/C comparisons execute real gates, preserve coverage and transfer developer evidence", async (t) => {
-  const outputDirectory = mkdtempSync(join(tmpdir(), "ask-measurement-result-"));
-  t.after(() => rmSync(outputDirectory, { recursive: true, force: true }));
-  const result = await runMeasurement({ provider: "fixture", repetitions: 2, outputDirectory });
+  // The CLI result checked here also supplies the CI artifact.
+  const retained = process.env.GITHUB_ACTIONS && process.env.RUNNER_TEMP;
+  const outputDirectory = retained ? join(retained, "verification-reuse-measurement")
+    : mkdtempSync(join(tmpdir(), "ask-measurement-result-"));
+  if (!retained) t.after(() => rmSync(outputDirectory, { recursive: true, force: true }));
+  const result = JSON.parse(execFileSync(process.execPath, [
+    join(ROOT, "scripts/verification-reuse-measurement.mjs"), "--provider", "fixture",
+    "--repetitions", "2", "--output", outputDirectory,
+  ]));
   assert.equal(result.complete, true, JSON.stringify({ stop: result.stop_reason, cells: result.observed_cells }));
   validate(result);
   assert.equal(result.observed_cells, 12);

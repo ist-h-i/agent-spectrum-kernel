@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildClaudeProjectionPlan } from "./install-claude-adapter.mjs";
@@ -347,13 +347,17 @@ function deriveProjectedEvent({ adapterId, scenario, content, semantics = projec
   };
 }
 
-export function evaluateAdapterCrossConformance(fixture, { mutation = null } = {}) {
-  validateFixture(fixture);
-  const scenarios = fixture.scenarios.map((scenario) => {
+function createScenarioEvaluator() {
+  // Rendering only depends on the adapter and profile. Share it within this evaluation,
+  // keeping scenario-specific capability changes and byte removals local.
+  const plans = new Map();
+  return function evaluateScenario(scenario, mutation) {
     const expected = expectedContract(scenario);
     const results = ADAPTERS.map((adapterId) => {
       const projection = scenario.projections[adapterId];
-      const plan = planFor(adapterId, projection.profile);
+      const key = `${adapterId}:${projection.profile}`;
+      if (!plans.has(key)) plans.set(key, planFor(adapterId, projection.profile));
+      const plan = plans.get(key);
       const availableContracts = new Set(adapterId === "claude_code" ? plan.selectedSkills : plan.skills);
       for (const contract of scenario.input.unavailable_contracts) availableContracts.delete(contract);
       const missingContracts = [...new Set([...scenario.required_contracts, ...scenario.required_gates])].filter((contract) => !availableContracts.has(contract)).sort();
@@ -395,7 +399,22 @@ export function evaluateAdapterCrossConformance(fixture, { mutation = null } = {
       }
     }
     return { scenario_id: scenario.scenario_id, task_class: scenario.task_class, results };
-  });
+  };
+}
+
+export function evaluateAdapterMutations(fixture) {
+  validateFixture(fixture);
+  const evaluate = createScenarioEvaluator();
+  return new Map(fixture.mutation_fixtures.map((mutation) => {
+    const scenario = fixture.scenarios.find((item) => item.scenario_id === mutation.scenario_id);
+    return [mutation.mutation_id, evaluate(scenario, mutation)];
+  }));
+}
+
+export function evaluateAdapterCrossConformance(fixture, { mutation = null } = {}) {
+  validateFixture(fixture);
+  const evaluate = createScenarioEvaluator();
+  const scenarios = fixture.scenarios.map((scenario) => evaluate(scenario, mutation));
   const failed = scenarios.some((scenario) => scenario.results.some((result) => result.status === "fail"));
   return {
     schema_version: "1.0.0",
@@ -409,23 +428,25 @@ export function evaluateAdapterCrossConformance(fixture, { mutation = null } = {
   };
 }
 
-try {
-  const args = parseArgs(process.argv.slice(2));
-  const fixture = readFixture(args.fixture);
-  const mutation = args.mutation ? fixture.mutation_fixtures?.find((item) => item.mutation_id === args.mutation) : null;
-  if (args.mutation && !mutation) throw new Error(`Unknown mutation fixture: ${args.mutation}`);
-  const report = evaluateAdapterCrossConformance(fixture, { mutation });
-  if (args.json) console.log(JSON.stringify(report, null, 2));
-  else {
-    console.log(`ASK cross-adapter conformance: ${report.status}`);
-    console.log(`Evidence level: ${report.evidence_level}`);
-    for (const scenario of report.scenarios) console.log(`- ${scenario.scenario_id}: ${scenario.results.map((result) => `${result.adapter_id}=${result.status}`).join(", ")}`);
-    console.log("Boundary: behavioral runtime conformance remains unavailable until bounded external runtime runs are captured.");
+if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === import.meta.filename) {
+  try {
+    const args = parseArgs(process.argv.slice(2));
+    const fixture = readFixture(args.fixture);
+    const mutation = args.mutation ? fixture.mutation_fixtures?.find((item) => item.mutation_id === args.mutation) : null;
+    if (args.mutation && !mutation) throw new Error(`Unknown mutation fixture: ${args.mutation}`);
+    const report = evaluateAdapterCrossConformance(fixture, { mutation });
+    if (args.json) console.log(JSON.stringify(report, null, 2));
+    else {
+      console.log(`ASK cross-adapter conformance: ${report.status}`);
+      console.log(`Evidence level: ${report.evidence_level}`);
+      for (const scenario of report.scenarios) console.log(`- ${scenario.scenario_id}: ${scenario.results.map((result) => `${result.adapter_id}=${result.status}`).join(", ")}`);
+      console.log("Boundary: behavioral runtime conformance remains unavailable until bounded external runtime runs are captured.");
+    }
+    process.exitCode = report.status === "fail" ? 1 : 0;
+  } catch (error) {
+    const report = { schema_version: "1.0.0", status: "fail", evidence_level: "none", error: error.message, scenarios: [] };
+    if (process.argv.includes("--json")) console.log(JSON.stringify(report, null, 2));
+    else console.error(`adapter-cross-conformance failed: ${error.message}`);
+    process.exitCode = 1;
   }
-  process.exitCode = report.status === "fail" ? 1 : 0;
-} catch (error) {
-  const report = { schema_version: "1.0.0", status: "fail", evidence_level: "none", error: error.message, scenarios: [] };
-  if (process.argv.includes("--json")) console.log(JSON.stringify(report, null, 2));
-  else console.error(`adapter-cross-conformance failed: ${error.message}`);
-  process.exitCode = 1;
 }

@@ -1983,7 +1983,6 @@ exit 64
   const completedAgentOutput = JSON.parse(readFileSync(resolve(completedAttemptRoot, "final.json"), "utf8"));
   assertSchemaInvalid({ ...completedAgentOutput, summary: "x".repeat(4097) }, "agent-output.schema.json", "agent output schema must bound string metadata");
   assertSchemaInvalid({ ...completedAgentOutput, findings: Array.from({ length: 101 }, () => ({ severity: "note", file: "fixture", line: 1, summary: "fixture", evidence: "fixture" })) }, "agent-output.schema.json", "agent output schema must bound collection sizes");
-  assert.match(readFileSync(resolve(root, ".github/workflows/validate.yml"), "utf8"), /node scripts\/test-ask-benchmark-execution\.mjs/u, "GitHub Actions must execute the focused state-machine test");
 
   const sealPath = resolve(selectionState, "selections", `${adaptiveCases[0].case_id}.json`);
   const sealedBytes = readFileSync(sealPath);

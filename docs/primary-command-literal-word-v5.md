@@ -40,7 +40,7 @@ authority and carries no literal-word trace.
 Revision2 clarifies revision1's ambiguous `repository/core-bundle validation`
 phrase under the FVC owner's decision on 2026-10-17. It applies the existing
 PR330 boundary, introduced at `d4ad39ead0f13965aeaf5aa919ef35f830a50e26`:
-[local-eval CI](../.github/workflows/local-eval.yml) treats immutable Full/Core
+[Core compatibility CI](../.github/workflows/ci/core.sh) treats immutable Full/Core
 as historical compatibility and validates the current distribution separately.
 The [Core product contract](ask-core-bundle-implementation.md#product-and-reuse-boundary)
 retains the original Full inventories and exact source pins. This revision

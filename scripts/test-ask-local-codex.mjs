@@ -37,8 +37,7 @@ for(const variant of ["empty","leftover","link","replacement","removed","mode"])
   if(variant==="mode")chmodSync(scratch,0o755);
   const grade=gradePilotWorkspace({workspace,seeded,scratchDirectory:".ask-tmp"});
   if(variant==="empty") {assert.equal(grade.P3,true);assert.equal(grade.status,"fail");}
-  else assert.notEqual(grade.status,"pass");
-  if(variant!=="empty")assert.equal(grade.status,"boundary_fault");
+  else assert.equal(grade.status,"boundary_fault");
   if(variant==="replacement")assert.equal(grade.P3,false);
 });
 for(const scenario of ["scratch-replaced","scratch-removed"])test(`temporary ${scenario} stops before the next trial`,t=>{

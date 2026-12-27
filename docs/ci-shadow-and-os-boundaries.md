@@ -1,6 +1,9 @@
 # CI shadow classification and OS boundaries
 
-## Current operation and completion scope — 2026-10-29
+This page records the earlier full-run experiment. See the
+[current PR checks](ci-suite-inventory.md) for selection and OS ownership.
+
+## Operation and completion scope on 2026-10-29
 
 All pull requests and manual `Validate repository` runs continue the full job
 graph. Selection is intentionally disabled. The fixed `validate` gate requires

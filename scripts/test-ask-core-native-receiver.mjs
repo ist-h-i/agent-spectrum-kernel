@@ -15,7 +15,41 @@ test('receive-time startup/task deadlines kill and close fixed process, never re
 test('token post-trial threshold and same-session/different-turn reuse stop remaining work',async t=>{for(const scenario of ['token_threshold','session_reuse']){const s=setup(t),cfg=scenarios('pass');if(scenario==='session_reuse')cfg.core=scenario;else cfg.plain=scenario;const r=await runCoreReceiverSimulation(s.preparation,s.p.plan_digest,s.result,{scenarios:cfg,fast:false});assert.equal(r.stop,scenario==='token_threshold'?'trial_token_threshold':'session_reuse');assert.equal(r.accounting.synthetic_process_starts,scenario==='token_threshold'?1:2);assert.equal(r.slots[2].state,'not_started');assert.equal(replayCoreReceiverResult(s.result,r.result_digest).status,'offline_synthetic_receiver_result_verified');}});
 test('allowed test edit is scope-only/no grade; forbidden task edit stops and remains replayable',async t=>{for(const scenario of ['allowed_mutation','forbidden_mutation']){const s=setup(t),r=await runCoreReceiverSimulation(s.preparation,s.p.plan_digest,s.result,{scenarios:scenarios(scenario),fast:false});assert.equal(r.stop,scenario==='allowed_mutation'?null:'task_scope_changed');assert.equal(r.trials.plain.scope.actual_grade,'unknown');assert.equal(r.semantic_scores,null);assert.equal(replayCoreReceiverResult(s.result,r.result_digest).status,'offline_synthetic_receiver_result_verified');}});
 test('closed input/roots and real launch deny before writes; output cannot become authority',async t=>{const s=setup(t);assert.throws(()=>runActualCoreNativeReceiver({approved:true,live_ready:true}));await assert.rejects(runCoreReceiverSimulation(s.preparation,s.p.plan_digest,s.result,{scenarios:scenarios('pass'),fast:false,grant:'x'}));await assert.rejects(runCoreReceiverSimulation(s.preparation,s.p.plan_digest,s.preparation,{scenarios:scenarios('pass'),fast:false}));await assert.rejects(runCoreReceiverSimulation(s.preparation,s.p.plan_digest,s.result,{scenarios:scenarios('codex'),fast:false}));const r=await runCoreReceiverSimulation(s.preparation,s.p.plan_digest,s.result,{scenarios:scenarios('pass'),fast:false});await assert.rejects(runCoreReceiverSimulation(s.preparation,s.p.plan_digest,s.result,{scenarios:scenarios('pass'),fast:false}));const p=join(s.result,'result.json'),record=JSON.parse(readFileSync(p));record.live_ready=true;writeFileSync(p,JSON.stringify(record)+'\n');assert.equal(replayCoreReceiverResult(s.result,digest(readFileSync(p))).status,'blocked');});
-test('replay rejects links, extra empty directories, rehashed skipped slots, source/receiver/baseline tampering',async t=>{for(const mutation of ['extra','link','slot','receiver','baseline','budget_stop','budget_policy','budget_thread','budget_completion','budget_stop_clock','source','zero_starts']){const s=setup(t),r=await runCoreReceiverSimulation(s.preparation,s.p.plan_digest,s.result,{scenarios:scenarios('pass'),fast:false});const p=join(s.result,'result.json');let d=r.result_digest;if(mutation==='extra')mkdirSync(join(s.result,'extra'),{mode:0o700});else if(mutation==='link')symlinkSync(p,join(s.result,'link'));else{const x=JSON.parse(readFileSync(p));if(mutation==='slot')x.slots[0].state='not_started';if(mutation==='receiver')x.trials.plain.receiver.native_attestation='verified';if(mutation==='baseline')x.trials.plain.before.inputs['task.md'].bytes++;if(mutation==='budget_stop')x.trials.plain.receiver.time_budget.stop='task_timeout';if(mutation==='budget_policy')x.trials.plain.receiver.time_budget.policy_digest='sha256:'+'0'.repeat(64);if(mutation==='budget_thread')x.trials.plain.receiver.time_budget.thread_id='changed';if(mutation==='budget_completion')x.trials.plain.receiver.time_budget.completion_received=false;if(mutation==='budget_stop_clock')x.trials.plain.receiver.stop_received_ms=1;if(mutation==='zero_starts'){x.trials.plain.receiver.process_starts=0;x.accounting.synthetic_process_starts=2;}if(mutation==='source')x.source_digests['scripts/ask-core-native-receiver.mjs']='sha256:'+'0'.repeat(64);writeFileSync(p,JSON.stringify(x)+'\n');d=digest(readFileSync(p));}assert.equal(replayCoreReceiverResult(s.result,d).status,'blocked',mutation);}});
+test('offline replay rejects altered storage, trials, budget and source evidence', async t => {
+  const s = setup(t);
+  const r = await runCoreReceiverSimulation(s.preparation, s.p.plan_digest, s.result, { scenarios: scenarios('pass'), fast: false });
+  assert.equal(r.stop, null);
+  assert.equal(replayCoreReceiverResult(s.result, r.result_digest).status, 'offline_synthetic_receiver_result_verified');
+
+  const path = join(s.result, 'result.json'), bytes = readFileSync(path);
+  const extra = join(s.result, 'extra');
+  mkdirSync(extra, { mode: 0o700 });
+  assert.equal(replayCoreReceiverResult(s.result, r.result_digest).status, 'blocked', 'extra directory');
+  rmSync(extra, { recursive: true });
+  const link = join(s.result, 'link');
+  symlinkSync(path, link);
+  assert.equal(replayCoreReceiverResult(s.result, r.result_digest).status, 'blocked', 'symlink');
+  rmSync(link);
+
+  // Recompute the external digest so each case tests the record itself.
+  for (const [name, change] of Object.entries({
+    slot: x => x.slots[0].state = 'not_started',
+    receiver: x => x.trials.plain.receiver.native_attestation = 'verified',
+    baseline: x => x.trials.plain.before.inputs['task.md'].bytes++,
+    budget_stop: x => x.trials.plain.receiver.time_budget.stop = 'task_timeout',
+    budget_policy: x => x.trials.plain.receiver.time_budget.policy_digest = 'sha256:' + '0'.repeat(64),
+    budget_thread: x => x.trials.plain.receiver.time_budget.thread_id = 'changed',
+    budget_completion: x => x.trials.plain.receiver.time_budget.completion_received = false,
+    budget_stop_clock: x => x.trials.plain.receiver.stop_received_ms = 1,
+    source: x => x.source_digests['scripts/ask-core-native-receiver.mjs'] = 'sha256:' + '0'.repeat(64),
+    zero_starts: x => { x.trials.plain.receiver.process_starts = 0; x.accounting.synthetic_process_starts = 2; },
+  })) {
+    const record = JSON.parse(bytes);
+    change(record);
+    writeFileSync(path, JSON.stringify(record) + '\n');
+    assert.equal(replayCoreReceiverResult(s.result, digest(readFileSync(path))).status, 'blocked', name);
+  }
+});
 
 test('absolute cap applies when controller is delayed; inherited FD3 cannot hold completion past drain',async t=>{for(const scenario of ['controller_delay','pipe_holder']){const s=setup(t),promise=runCoreReceiverSimulation(s.preparation,s.p.plan_digest,s.result,{scenarios:scenarios(scenario==='pipe_holder'?'pipe_holder':'pass'),fast:true});if(scenario==='controller_delay'){const until=Date.now()+3000;while(Date.now()<until){}}const r=await promise;assert.ok(r.stop);assert.equal(r.accounting.synthetic_process_starts,1);if(scenario==='controller_delay')assert.equal(r.trials.plain.receiver.time_budget.stop,'absolute_timeout');else{assert.equal(r.trials.plain.receiver.forced_drain,true);assert.equal(r.trials.plain.capture.cleanup,'unknown');}assert.equal(replayCoreReceiverResult(s.result,r.result_digest).status,'offline_synthetic_receiver_result_verified');}});
 test('session-channel overflow, changed intervention and empty extra directory stop next child',async t=>{for(const scenario of ['session_output_limit','intervention_mutation','extra_directory']){const s=setup(t),r=await runCoreReceiverSimulation(s.preparation,s.p.plan_digest,s.result,{scenarios:scenarios(scenario),fast:false});assert.ok(r.stop);assert.equal(r.accounting.synthetic_process_starts,1);assert.equal(replayCoreReceiverResult(s.result,r.result_digest).status,'offline_synthetic_receiver_result_verified');}});

@@ -86,7 +86,7 @@
         "scripts/test-adapter-runtime-event.mjs",
         "scripts/test-claude-metrics-collector.mjs"
       ],
-      "subject_digest": "sha256:c91fb691e946f403bbce98e417a813670f80c34b31f73e2d5d3ca49c3d36e125",
+      "subject_digest": "sha256:98b0c0fde2c265abe99912be7f4e11d08039b10650705d6b0276776fd655496a",
       "verification": {
         "verifier_path": "scripts/test-claude-metrics-collector.mjs",
         "fixture_id": "claude-canonical-metrics-collector",

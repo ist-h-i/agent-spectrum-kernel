@@ -776,8 +776,7 @@ function evaluationEvidence(experiment) {
   return evidence;
 }
 
-const temporaryRoot = realpathSync(mkdtempSync(resolve(tmpdir(), "ask-evolution-integration-")));
-try {
+function runIntegration(temporaryRoot) {
   const sourceRoot = resolve(temporaryRoot, "source");
   const storeRoot = resolve(temporaryRoot, "store");
   mkdirSync(sourceRoot, { recursive: true });
@@ -982,6 +981,13 @@ try {
       registryDigest: registry.snapshot_digest,
     }),
   });
+  const fileChecks = {
+    root: resolve(import.meta.dirname, ".."), work: temporaryRoot, storeRoot,
+    baseExperiment: experiment, assetTrust, portfolioTrust, check: closes,
+  };
+  // Only the file-backed sensitivity checks require the two-fixture population.
+  if (HIGH_IMPACT_MODE) return runHighImpactEvolutionFileRegressions(fileChecks);
+
   const experimentPublication = publishEvolutionExperiment({ storeRoot, experiment });
   const evidence = evaluationEvidence(experiment);
   const recommendation = deriveEvolutionRecommendation({ experiment, evidence });
@@ -2072,14 +2078,13 @@ try {
       assert.equal(canonicalDigest(publication.artifact), publication.object_digest);
     }
   });
-  (HIGH_IMPACT_MODE ? runHighImpactEvolutionFileRegressions : runPortfolioEvolutionFileRegressions)({
-    root: resolve(import.meta.dirname, ".."), work: temporaryRoot, storeRoot,
-    baseExperiment: experiment, assetTrust, portfolioTrust, check: closes,
-  });
-  if (!HIGH_IMPACT_MODE) runPersonalSavedResultRegressions({
-    root: resolve(import.meta.dirname, ".."), work: temporaryRoot, storeRoot,
-    baseExperiment: experiment, assetTrust, portfolioTrust, check: closes,
-  });
+  runPortfolioEvolutionFileRegressions(fileChecks);
+  runPersonalSavedResultRegressions(fileChecks);
+}
+
+const temporaryRoot = realpathSync(mkdtempSync(resolve(tmpdir(), "ask-evolution-integration-")));
+try {
+  runIntegration(temporaryRoot);
 } finally {
   rmSync(temporaryRoot, { recursive: true, force: true });
 }

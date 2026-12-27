@@ -1,9 +1,8 @@
-// Full public CLI/registry/driver roundtrip; all generation, runners and graders are fake.
+// Cover v7 selection here. The CLI lifecycle exercises v7 on one task and v8 on all 24.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { personalCliRoundtrip } from "./test-helpers-personal-evolution-cli-roundtrip.mjs";
 import { CANONICAL_PRIMARY_FIXTURE_IDS as ids } from "./ask-primary-fixture-recipe.mjs";
 import { syntheticV7ScoringVersion } from "./test-helpers-primary-evaluation-v7.mjs";
 import { validatePersonalEvolutionEvaluationSelection } from "./ask-personal-evolution-primary-pair.mjs";
@@ -44,10 +43,3 @@ test("catalog24 metadata requires explicit exact v7 selection and both fixed rol
   }));
   assert.throws(() => validatePersonalEvolutionEvaluationSelection({ ...evaluation, gradingResources: substituted }, ids));
 });
-
-personalCliRoundtrip("catalog24");
-
-// One dispatch roundtrip per process: the CLI and its dependencies retain the
-// module-mock bindings from their first import. Cross-suite subset validation is
-// checked above; the separate single-task CLI suite checks implicit configure,
-// current writer rejections and the complete decision/next-cycle lifecycle.

@@ -33,7 +33,7 @@ assert.deepEqual(claudeNormalized.agent_activity, { started: 0, completed: 0, fa
 const claudeExecutedGateEvent = structuredClone(claudeMetricsEvent);
 claudeExecutedGateEvent.gate_decisions = [{ gate: "risk-gate", status: "executed", missing_inputs: ["specific_action_approval"] }];
 const claudeExecutedGate = mapClaudeMetricsEvent(claudeExecutedGateEvent, { eventKind: "task_stop", hookEvent: "Stop" });
-assert.notEqual(claudeExecutedGate.approval.status, "approved", "gate execution is not explicit human approval evidence");
+assert.equal(claudeExecutedGate.approval.status, "missing", "gate execution is not explicit human approval evidence");
 assert.equal(claudeExecutedGate.stop.status, "risk_gate");
 
 const claudeReviewRiskEvent = structuredClone(claudeMetricsEvent);
@@ -77,7 +77,7 @@ assert.equal(codexNormalized.adapter_id, "codex");
 assert.deepEqual(codexNormalized.verification, { obligation_required: false, attempted: 0, passed: 0, failed: 0, unavailable: 0 });
 assert.equal(codexNormalized.stop.status, "insufficient_evidence");
 assert.equal(codexNormalized.outcome.classification, "insufficient_evidence");
-assert.notEqual(codexNormalized.outcome.claim_effect, "support_within_scope");
+assert.equal(codexNormalized.outcome.claim_effect, "downgrade");
 assert.ok(codexNormalized.evidence.missing.includes("required_gate_observation"));
 
 const codexVerificationResult = structuredClone(codexRunnerResult);

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { once } from "node:events";
@@ -54,7 +54,6 @@ function fake(calls, { scenario = "pass", usage = { input_tokens: 12, output_tok
 }
 function history(p) { return readComparisonHistory(p.root, p.plan, p.plan_digest); }
 function resume(p, options) {
-  assert.equal(typeof comparison.resumeUserComparison, "function", "pending-only resume API must exist");
   return comparison.resumeUserComparison(p.root, p.plan_digest, options);
 }
 
@@ -81,7 +80,6 @@ test("K-principles partial checkpoint resumes pending slots with immutable recei
   assert.equal(offline.summary.blocks[0].trials[1].condition, KERNEL_PRINCIPLES_ID);
 });
 async function captureCommand(argv, options) {
-  assert.equal(typeof comparison.runUserComparisonCommand, "function", "shared noninteractive CLI entry must exist");
   const stdout = [], stderr = [], log = console.log, error = console.error;
   console.log = (...args) => stdout.push(args.join(" ")); console.error = (...args) => stderr.push(args.join(" "));
   try { return { code: await comparison.runUserComparisonCommand(argv, options), stdout: stdout.join("\n"), stderr: stderr.join("\n") }; }
@@ -95,7 +93,7 @@ function invocationReceipts(root) {
   return folders.map(name => ({ name, path: join(parent, name), files: readdirSync(join(parent, name)) }));
 }
 
-test("one noninteractive fake command reaches all three verifications, aggregation, reports and exit", async t => {
+test("noninteractive comparison reports all three outcomes and blocks a second start without replacing results", async t => {
   const f = fixture(t), p = f.prepare(), calls = [];
   const result = await captureCommand(["start", p.root, "--confirm", p.plan_digest, "--json"], { runner: fake(calls) });
   assert.equal(result.code, 0); const report = JSON.parse(result.stdout);
@@ -108,14 +106,9 @@ test("one noninteractive fake command reaches all three verifications, aggregati
   assert.ok(receipts.at(-1).files.includes("result.json") && receipts.at(-1).files.includes("report.txt") && receipts.at(-1).files.includes("exit-code.txt"));
   assert.equal(git(f.repo, ["status", "--porcelain"]), "");
   assert.equal(readFileSync(join(f.repo, "src/value.mjs"), "utf8"), "export const value = 0;\n");
-});
 
-test("duplicate noninteractive start returns blocked code and a fresh invocation report without replacing prior results", async t => {
-  const p = fixture(t).prepare(), calls = [];
-  const first = await captureCommand(["start", p.root, "--confirm", p.plan_digest, "--json"], { runner: fake(calls) });
-  assert.equal(first.code, 0);
   const terminal = readFileSync(join(p.root, "control/slots/plain/result.json"));
-  const before = invocationReceipts(p.root).map(item => item.name);
+  const before = receipts.map(item => item.name);
   const second = await captureCommand(["start", p.root, "--confirm", p.plan_digest, "--json"], { runner: fake(calls) });
   assert.equal(second.code, 9); assert.equal(calls.length, 3);
   assert.deepEqual(readFileSync(join(p.root, "control/slots/plain/result.json")), terminal);
@@ -233,40 +226,44 @@ test("a completed failed slot is never retried by resume, and later unrequested 
   assert.equal(report.overall.exit_code === 0, false);
 });
 
-for (const corrupt of ["event-digest", "history-gap", "pending-write", "owner-torn", "terminal-missing"]) {
-  test(`${corrupt} is detected by readonly inspection and resume performs no request`, async t => {
-    const p = fixture(t).prepare(), calls = [], controller = new AbortController(), run = fake(calls);
-    await comparison.startUserComparison(p.root, p.plan_digest, { signal: controller.signal,
-      runner: async invocation => { const value = await run(invocation); controller.abort(); return value; } });
-    if (corrupt === "event-digest") writeFileSync(join(p.root, "control/history/00000001/record.digest"), "sha256:wrong");
-    if (corrupt === "history-gap") rmSync(join(p.root, "control/history/00000001"), { recursive: true });
-    if (corrupt === "pending-write") mkdirSync(join(p.root, "control/history/pending-crash"));
-    if (corrupt === "owner-torn") rmSync(join(p.root, "control/leases/00000001/release/record.digest"));
-    if (corrupt === "terminal-missing") rmSync(join(p.root, "control/slots/plain/result.json"));
-    const before = calls.length, report = comparison.reportUserComparison(p.root);
-    assert.notEqual(report.overall.exit_code, 0); assert.ok(report.overall.reason);
-    assert.equal(report.slots.length, 3);
-    await assert.rejects(resume(p, { runner: fake(calls) }), error => error.comparisonCode === 10);
-    assert.equal(calls.length, before);
-  });
-}
+test("corrupt checkpoints and changed inputs block resume before dispatch", async t => {
+  const f = fixture(t), p = f.prepare(), calls = [], controller = new AbortController(), run = fake(calls);
+  const interrupted = await comparison.startUserComparison(p.root, p.plan_digest, { signal: controller.signal,
+    runner: async invocation => { const value = await run(invocation); controller.abort(); return value; } });
+  assert.deepEqual(interrupted.slots.map(slot => slot.state), ["interrupted", "not_started", "not_started"]);
 
-for (const change of ["plan", "prompt", "recipe", "pending-arm"]) {
-  test(`changed approved ${change} rejects same-run resume before launch`, async t => {
-    const p = fixture(t).prepare(), calls = [], controller = new AbortController(), run = fake(calls);
-    await comparison.startUserComparison(p.root, p.plan_digest, { signal: controller.signal,
-      runner: async invocation => { const value = await run(invocation); controller.abort(); return value; } });
-    if (change === "plan") {
-      const path = join(p.root, "control/plan.json"), plan = JSON.parse(readFileSync(path, "utf8"));
-      plan.config.model = "different-model"; writeFileSync(path, JSON.stringify(plan));
-    }
-    if (change === "prompt") writeFileSync(join(p.root, p.plan.input.path), "different task");
-    if (change === "recipe") writeFileSync(join(p.root, p.plan.verification.path), "{}");
-    if (change === "pending-arm") writeFileSync(join(p.root, "arms/kernel_only/src/value.mjs"), "changed pending tree");
-    await assert.rejects(resume(p, { runner: fake(calls) }), /changed|differs|digest|confirm|plan|prepared/iu);
-    assert.equal(calls.length, 1);
-  });
-}
+  // Each refused resume must leave the original interrupted run available for the next check.
+  const pending = join(p.root, "control/history/pending-crash");
+  for (const path of ["history/00000001/record.digest", "history/00000001", "history/pending-crash",
+    "leases/00000001/release/record.digest", "slots/plain/result.json"]) {
+    const target = join(p.root, "control", path), saved = join(f.root, "saved");
+    if (target === pending) mkdirSync(target);
+    else renameSync(target, saved);
+    if (path === "history/00000001/record.digest") writeFileSync(target, "sha256:wrong");
+    const report = comparison.reportUserComparison(p.root);
+    assert.equal(report.overall.state, "state_corrupt", path);
+    assert.equal(report.slots.length, 3);
+    await assert.rejects(resume(p, { runner: fake(calls) }), error => error.comparisonCode === 10, path);
+    assert.equal(calls.length, 1, path);
+    if (target === pending) rmSync(target, { recursive: true });
+    else renameSync(saved, target);
+  }
+
+  const plan = structuredClone(p.plan); plan.config.model = "different-model";
+  for (const [path, change, expected] of [
+    ["control/plan.json", JSON.stringify(plan), /plan changed/],
+    [p.plan.input.path, "different task", /prompt changed/],
+    [p.plan.verification.path, "{}", /verification changed/],
+    ["arms/kernel_only/src/value.mjs", "changed pending tree", /prepared kernel_only changed/],
+  ]) {
+    const target = join(p.root, path), original = readFileSync(target);
+    writeFileSync(target, change);
+    await assert.rejects(resume(p, { runner: fake(calls) }), expected, path);
+    assert.equal(calls.length, 1, path);
+    writeFileSync(target, original);
+  }
+  assert.equal(comparison.reportUserComparison(p.root).overall.state, "interrupted");
+});
 
 test("overall admission rejects insufficient reservation and resume never resets elapsed deadline", async t => {
   const p = fixture(t, { timeoutMs: 1000, verificationTimeoutMs: 1000, overallTimeoutMs: 100 }).prepare(), calls = [];
@@ -346,7 +343,6 @@ test("known token consumption stops next admission while absent usage stays unkn
   assert.equal(otherCalls.length, 3);
   assert.ok(completed.slots.every(slot => slot.metrics.input_tokens === null && slot.metrics.output_tokens === null));
   assert.ok(completed.summary.summaries.every(row => row.metrics.input_tokens.unknown_count === 1));
-  assert.match(JSON.stringify(completed), /unknown/iu);
 });
 
 test("auth input prompt is bounded by owned Node fake timeout and yields operator action", async t => {

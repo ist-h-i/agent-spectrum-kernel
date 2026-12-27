@@ -52,7 +52,10 @@ for (const id of CANONICAL_PRIMARY_FIXTURE_IDS.filter(id => id !== 'mn-build-opt
   });
 }
 
-for (const commandEvidenceParserRevision of ['1.10.0-primary-saved','1.11.0-primary-saved']) test(`all 23 production writers close new v2 resource identities without executing the evaluator (${commandEvidenceParserRevision})`, async t => {
+// Every writer uses the same processing selection. The v7 handoff writer
+// and both dependency graphs have separate compatibility checks.
+test('all production writers build v8 resources without starting an evaluator', async t => {
+  const commandEvidenceParserRevision = '1.11.0-primary-saved';
   const root = fileURLToPath(new URL('../', import.meta.url));
   const area = realpathSync(mkdtempSync(join(tmpdir(), 'ask-primary24-v2-static-'))), repository = join(area, 'source');
   t.after(() => rmSync(area, { recursive: true, force: true }));
