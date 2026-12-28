@@ -216,7 +216,7 @@ Upstream refs: Issues #207・#379、PR407、通常マージ済みPR408、正本`
 | 明示catalog24と共通v7の接続、過去versionの互換性 | `test-ask-primary-registered-fixture-v7.mjs`。集合・順序・未知ID負例、全24resource、新規課題のproducer/scope、selectorなし拒否 |
 | 既存入口でv7 selector付き72枠を未実行のまま準備する | `test-ask-primary-principles-v2-connection.mjs`。実公開入力、選択freeze digest、モデル0、品質null、旧renderer維持と追加依存の改変拒否 |
 | 一部失敗・manualを品質0と混同せず保存し、後続課題を処理する | `test-ask-primary-evaluation-batch.mjs`。24件fake、課題×条件の成果物・ログ・要件・理由、明確なfail0とmanual/null、24件目の成功 |
-| 個人CLIで24件を選び両roleの結果を保存し、再読で重複dispatchしない | `test-ask-personal-evolution-cli-catalog24-v8.mjs` で両roleの48件、144条件を合成データで実行し、保存結果を再読する。v7は `test-ask-personal-evolution-cli-catalog24.mjs` で24件の選択と両roleの資産を検証し、単一課題のCLI試験で決定、記録、次回処理を確認する。予算試験はpairと無人実行の同一予約を確認 |
+| 個人CLIの比較結果を保存し、再読で重複dispatchしない | `test-ask-personal-evolution-cli-catalog24-v8.mjs` で2課題と両roleを確認する。全24件のIDと順序は `test-ask-primary-registered-fixture-v7.mjs`、承認・保留・次回処理は単一課題のCLI試験で確認する |
 | 計測値とsourceの対応を検査し、欠損・改ざん・不確実を成功へ補完しない | `test-ask-benchmark-pf-performance-measurement.mjs`、既存carrier fake試験。人工データでありnative性能・認証・安全の証明ではない |
 | 最終source・生成物・既存入口の整合性 | runtime bundleの`--write`後`--check`、repository validation、既存general benchmark、共通v7試験、関連CIの最終head結果と独立レビュー |
 

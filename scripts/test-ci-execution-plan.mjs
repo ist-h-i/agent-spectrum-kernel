@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { planForPullRequest, selectSuites } from '../.github/workflows/ci/plan.mjs';
+import { planForPullRequest, selectSuites, changedFixtureIds } from '../.github/workflows/ci/plan.mjs';
 
 const suites = matrix => new Set(matrix.map(job => job.suite));
 
@@ -18,12 +18,38 @@ test('a guide runs repository checks, a mixed PR also tests each affected consum
   assert.deepEqual(jobs.filter(job => job.suite === 'platform').map(job => job.os).sort(), ['macos-15', 'ubuntu-24.04']);
 });
 
+test('macOS follows process and filesystem changes, including a mixed PR', () => {
+  const score = 'benchmarks/fixtures/checkpoint-b2/mn-build-option-update/task.md';
+  const mac = paths => selectSuites(paths).filter(job => job.os === 'macos-15').map(job => job.suite);
+  assert.ok(suites(selectSuites([score])).has('scoring'));
+  assert.deepEqual(mac([score]), []);
+  assert.ok(mac([score, 'scripts/ask-user-comparison.mjs']).includes('platform'));
+  assert.ok(mac(['scripts/install-claude-adapter.mjs']).includes('core'));
+  const execution = mac(['scripts/ask-benchmark-execution.mjs']);
+  assert.ok(execution.includes('platform') && execution.includes('core'));
+  assert.ok(mac(['scripts/ask-benchmark-stable-file.mjs']).includes('core'));
+  assert.deepEqual(mac(['scripts/test-ask-user-comparison-logs.mjs']), []);
+  assert.ok(mac(['scripts/ask-benchmark-atomic-publication.mjs']).includes('platform'));
+  assert.ok(mac(['scripts/ask-personal-evolution-cli.mjs']).includes('platform'));
+});
+
+test('only a change confined to identifiable task inputs can narrow fixture verification', () => {
+  const task = 'benchmarks/fixtures/checkpoint-b2/mn-build-option-update/';
+  assert.deepEqual(changedFixtureIds([task + 'task.md', task + 'input-manifest.json']), ['mn-build-option-update']);
+  assert.deepEqual(changedFixtureIds([task + 'task.md', 'scripts/ask-primary-fixture-recipe.mjs']), []);
+});
+
 test('shared scripts select both direct checks and consumers in the historical checkout', () => {
   const jobs = selectSuites(['scripts/review-rule-lifecycle.mjs']);
   assert.ok(suites(jobs).has('package'));
   assert.ok(jobs.length < selectSuites([]).length);
   const adapter = selectSuites(['scripts/install-claude-adapter.mjs']);
   assert.ok(suites(adapter).has('installation') && suites(adapter).has('core'));
+});
+
+test('a runner regression selects execution without the catalog and planning checks', () => {
+  const jobs = selectSuites(['scripts/test-ask-benchmark-execution.mjs']);
+  assert.deepEqual(suites(jobs), new Set(['contracts', 'execution']));
 });
 
 test('a test shared by the current scorer and the historical projection exercises both', () => {

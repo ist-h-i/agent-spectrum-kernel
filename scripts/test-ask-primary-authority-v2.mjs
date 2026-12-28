@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { changedFixtureIds } from '../.github/workflows/ci/plan.mjs';
 import { CANONICAL_PRIMARY_FIXTURE_IDS, PRIMARY_FIXTURE_IDS } from './ask-primary-fixture-recipe.mjs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -54,7 +55,10 @@ for (const id of CANONICAL_PRIMARY_FIXTURE_IDS.filter(id => id !== 'mn-build-opt
 
 // Every writer uses the same processing selection. The v7 handoff writer
 // and both dependency graphs have separate compatibility checks.
-test('all production writers build v8 resources without starting an evaluator', async t => {
+test('production writers build v8 resources without starting an evaluator', async t => {
+  const changed = changedFixtureIds();
+  const writers = CANONICAL_PRIMARY_FIXTURE_IDS.filter(id => id !== 'mn-build-option-update');
+  const selected = changed.length && changed.every(id => writers.includes(id)) ? changed : writers;
   const commandEvidenceParserRevision = '1.11.0-primary-saved';
   const root = fileURLToPath(new URL('../', import.meta.url));
   const area = realpathSync(mkdtempSync(join(tmpdir(), 'ask-primary24-v2-static-'))), repository = join(area, 'source');
@@ -67,7 +71,7 @@ test('all production writers build v8 resources without starting an evaluator', 
   const revision = git('-C', root, 'rev-parse', 'HEAD'); git('-C', repository, 'checkout', '--detach', revision);
   const { withPrimaryProcessingSourceBuild } = await import(pathToFileURL(join(repository, 'scripts/ask-primary-evaluation-scope.mjs')));
   const marker = join(area, 'unexpected-evaluator-start');
-  for (const id of CANONICAL_PRIMARY_FIXTURE_IDS.filter(id => id !== 'mn-build-option-update')) {
+  for (const id of selected) {
     const privateRoot = join(area, id); mkdirSync(privateRoot);
     const module = await import(pathToFileURL(join(repository, `scripts/ask-benchmark-${aliases[id] ?? id}-authority.mjs`)));
     const writer = Object.entries(module).find(([name]) => /^write.*ProductionAuthority$/u.test(name))[1];

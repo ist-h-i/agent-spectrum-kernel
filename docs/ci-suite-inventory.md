@@ -4,8 +4,7 @@
 contracts on every PR. The [planner](../.github/workflows/ci/plan.mjs) adds
 the union of suites for the changed inputs. It compares the checked-out merge
 with its first parent after checking both PR commit IDs. Moves cover both paths.
-Manual dispatch, changes to CI, unclassified paths and uncertain Git evidence
-run all suites. There is no scheduled duplicate. A newer push to the same PR
+Manual dispatch, CI changes, unknown paths and uncertain Git evidence run all suites. There is no scheduled duplicate. A newer push to the same PR
 supersedes the previous validation run.
 
 The [suite scripts](../.github/workflows/ci/) are the command list. A test file
@@ -27,18 +26,29 @@ to check routing and `node .github/workflows/ci/plan.mjs` to see the manual matr
 | verification | Unsafe reuse of evidence, broken handoff or context rollover |
 | instructions, environment | Incorrect evaluation, adoption, resumption or restoration |
 | personal, personal-cli | Broken generation, review, saved comparisons or lifecycle recovery |
-| catalog | Missing tasks or repeated dispatch in a two-role 24-task CLI run |
+| catalog | Wrong role or task results after a lost response, repeated dispatch, or unapproved next-cycle work |
 | platform | OS-dependent process lifetime, filesystem, comparison or capture errors |
 | core | Incompatible Full/Core projections and synthetic subprocess replay in the historical checkout |
-| benchmark, fixtures | Regressions in the current runner or public fixtures checked with their pinned dependencies |
+| benchmark | Invalid task admission, selection, planning or comparison policy |
+| execution | Double starts, lost events, invalid terminal inventories or normalized records |
+| fixtures | Regressions in public tasks checked with their pinned dependencies |
 | primary, scoring | Incorrect selection, grading, parsing, resource generation or saved-evidence handling |
 | evolution | Incorrect score aggregation, provenance, decisions or restoration |
 | successor | Incorrect snapshot, input or successor comparison handling |
 
 The fixed `validate` check requires the plan and the selected matrix to succeed.
-Each job uses Node 24.19.0. Linux owns shared logic. The platform and core
-suites also exercise macOS process and file behavior. The populated CLI runs
-once on Linux with v8. The v7 selection and one-task lifecycle remain covered.
+Each job uses Node 24.19.0. Linux runs the shared checks. The platform and
+core suites add macOS for their own inputs and changes to process handling,
+checkout or installation. A change confined to a task can select its own
+fixture checks and scoring resource writer. Shared and unknown inputs use the
+full inventory. Catalog registration still covers every task.
+
+The CLI uses two public tasks, with opposite verification outcomes for the
+baseline and challenger, then reopens the saved comparison without dispatch.
+It derives scope and verification classifications from synthetic observations.
+One task covers approval, hold, recovery and a new request. Numeric grades and
+admission are synthetic. No private evaluator runs in these tests.
+
 The verification measurement artifact comes from the tested CLI invocation.
 Public challenge, measured-successor preparation and calibration input workflows
 keep separate path triggers and runtime requirements. Within the measured

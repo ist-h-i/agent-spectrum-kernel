@@ -1,45 +1,22 @@
-# 個人ループ: 既存9課題を使う一巡の手順
+# 個人ループ: 比較結果の保存から次の依頼まで
 
 この手順は、既存の観測・生成・Registry・Portfolio・Evaluation・Evolution を
 接続する。候補の勝利は必要ない。欠測を残した保留、現状維持、不採用も結果になる。
 [Issue #379](https://github.com/ist-h-i/agent-spectrum-kernel/issues/379) の全体完了や
 実 Mac での運用成功を、人工試験の成功から推定しない。
 
-## 今回の公開検証と利用可能な経路
+## 公開データでの動作確認
 
-`scripts/test-ask-personal-evolution-primary-loop.mjs` は、公開 fixture から作った
-独立した人工入力で、次の順序を検査する。
-
-```text
-public observation → generation request → fake provider / import receipt
-→ separate artificial source review / fresh candidate preparation
-→ pre-result Portfolio alignment / per-fixture selection / experiment
-→ nine-fixture pair seal → prepared driver → existing comparison controller
-→ saved producer / synthetic engineering results → saved re-verification
-→ separate evaluation trust → proposal → separate artificial human decision
-→ completed no-op receipt → fresh unstarted next generation request
-```
-
-9課題×2 role×P/K2/F の54 condition は synthetic 専用 fake runner/verifier が
-終端を返す。prepared driver の本来の grading factory と pair 委譲先だけを、
-独立した Node test process の module mock で置き換える。pair、比較 controller、
-producer、保存結果検証、Evolution の契約は既存実装を使う。
-本来の private grading resource preflight、private evaluator、実 Codex CLI、
-provider 通信、モデル品質、実 Mac の適用/復元はこの検証に含まれない。
-production driver に fake callback を渡す API は追加していない。
-
-非モデルの再現コマンド（CI と同じ Node 24.19.0）:
+Node 24.19.0 で次の検査を実行します。CLI の比較結果を保存してから再開し、
+同じ処理を繰り返さないことを確認します。単一課題の検査では、承認、保留、
+次の依頼が新たな承認を待つところまで確認します。
 
 ```sh
-node --experimental-test-module-mocks --test scripts/test-ask-personal-evolution-primary-loop.mjs
+node --experimental-test-module-mocks --test scripts/test-ask-personal-evolution-cli.mjs scripts/test-ask-personal-evolution-cli-catalog24-v8.mjs
 node --test scripts/test-ask-personal-evolution-primary-pair.mjs scripts/test-ask-personal-evolution-generation-connector.mjs scripts/test-ask-personal-source-install.mjs
 ```
 
-人工の比較品質は同じで、cost の必要観測が欠け、variance / mechanism /
-external outcome は unavailable のまま、凍結された policy が
-`insufficient_evidence` を選ぶ。独立した人工 decision で no-op を記録し、
-Registry/Portfolio の heads と既存保存 bytes を維持する。試験用の source review、
-grade、decision は実評価・本人承認の証拠には使えない。
+入力と実行記録はテスト用です。実際のモデルの品質と、利用者による採用の承認は別途確認します。
 
 ## 1. 新しい観測と生成要求を用意する
 
