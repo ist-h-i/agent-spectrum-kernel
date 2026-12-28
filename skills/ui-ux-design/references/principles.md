@@ -19,6 +19,10 @@ Apply the decisions that affect this task. Keep the product's vocabulary, constr
 
 For each candidate message ask what changes if it disappears. Test the choice in the state where a person makes the decision, including when they cannot see or hover over the screen.
 
+When prose competes with a task, remove repetition and design commentary first. Shorten the rest, split instructions by step and place each beside its control. Put optional background behind a descriptive link or disclosure. Keep prerequisites, consequences, recovery and facts needed for comparison visible together when they matter. On reading surfaces, preserve the substance and organize it with headings and paragraphs.
+
+Let typography mark Japanese headings and labels. Normally omit the final 「。」 even when a title ends in a verb. Use 「、」 to clarify meaning, never just to create suspense. Retain sentence boundaries in explanations and respect quoted text and product conventions.
+
 | Need | Preferred means | Preserve or add detail when |
 |---|---|---|
 | Understand relationships | Proximity, order, alignment, labels and headings. Put a first action in the empty area it affects. | A domain distinction, input rule or prerequisite cannot be inferred. State it at the decision point. |
@@ -59,5 +63,10 @@ For **Japanese**, use the selected `ask-japanese-writing` screen guidance. Check
 - For a form, group fields by decision, keep labels visible while typing and make it clear which fields the commit affects. Use spacing and emphasis to distinguish the primary action from cancel and contextual alternatives.
 - For an editorial or product page, decide what the opening viewport says and what earns the next scroll. Use content-specific imagery and type scale to establish a coherent rhythm. Inspect crop, loading, contrast over the image and the transition to the next section. A large title can be appropriate.
 - When plausible alternatives differ materially, compare how they support the same task. Refine weak hierarchy or component relationships even if the current contract passes. Explain the reading or interaction effect of the observation.
+
+### Business screens and available space
+
+- **Start with the work.** For a recurring task, sketch the first record, comparison or editable field together with its controls. Then fit the page title, navigation, filters and actions around it. Count the combined height of global and local bars, including any sticky layers. Remove duplicate titles, decorative banners and excess padding before reducing control sizes. Keep the page identity, active scope and primary action easy to find. Align header content with the region it controls and group related actions instead of pushing them to opposite edges.
+- **Size each region for its content.** After navigation, side panels and useful gutters, let a table, timeline or comparison use the remaining space when that reveals another column, prevents truncation or keeps related values together. A shared article `max-width` can waste both margins while the table scrolls. Constrain reading lines and short fields locally. Stop expanding when it separates labels from values or makes rows harder to track. Keep intentional space when more width would not help.
 
 Judge the whole image, component finish and exercised task in context. Equal CSS padding, an unbroken label, a screenshot filename or a successful click each supports only a narrow claim. Check visible hierarchy and spacing on the image itself. Verify real focus changes, duplicate prevention, retained input, undo, state restoration and retry through the affected controls and resulting state. If a measurement or runtime is unavailable, identify the precise gap.

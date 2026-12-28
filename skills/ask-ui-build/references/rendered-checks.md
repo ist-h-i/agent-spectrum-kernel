@@ -10,6 +10,13 @@ Use supported viewport sizes. For a responsive web page without specified breakp
 
 At narrow width, enlarge text to 200% where applicable. Inspect the top and bottom edges as well as horizontal overflow. A fixed-height header may clip text above the viewport even if the body fits. Prefer content-driven height and wrapping groups. Let a secondary illustration yield space before compressing the main task. Check that focus, warning text and controls remain reachable. Identify simulated checks separately from browser zoom, actual devices and assistive technology.
 
+## Check the working area on business screens
+
+With realistic rows, filters and long values, compare a short laptop window with a wide desktop. If supported, try 1366 × 768 and 1920 × 1080 CSS pixels and resize across the container's actual width limit. These are probes, not required breakpoints.
+
+- Check the first usable row or field before scrolling and the area under sticky bars after scrolling. Trim duplicate header rows and excess padding. Keep touch targets, active filters and focused controls visible at increased text size.
+- Compare usable width with the actual table or panel bounds. If empty gutters coexist with clipped values, wrapped actions or unnecessary scrolling, trace the limiting ancestor, grid track, nested padding or `max-width`. Give the work area flexible space while retaining local reading widths. Recheck with side panels open and closed. Keep intentional table scrolling when the data still need it.
+
 ## Check relationships within components
 
 | Surface | Inspect and operate |
@@ -24,6 +31,8 @@ At narrow width, enlarge text to 200% where applicable. Inspect the top and bott
 Measure contrast on the actual backgrounds for relevant labels, supporting text, focus and state cues. Name the applicable target and method for any numerical claim. Automated scans can identify failures but cannot establish that a user understood the result.
 
 ## Check language, input and state together
+
+Inspect the screen with optional details closed. Keep essential conditions, warnings and recovery visible. If instructions crowd out the task, trim repetition and move each step beside its control. Verify that optional explanations can be found and opened by keyboard and touch. For Japanese, avoid adding 「。」 to headings or button labels and 「、」 just for emphasis. Keep the punctuation that separates sentences in body copy.
 
 Read localized strings with realistic names, units, dates and counts. Inspect text direction and enlargement where relevant. For Japanese, keep action and object intelligible when wrapping. Check mixed scripts and punctuation. Losing the end of a label can reverse the meaning if 「できません」 is clipped. Give the layout room before removing words that affect scope, cost or consequence.
 

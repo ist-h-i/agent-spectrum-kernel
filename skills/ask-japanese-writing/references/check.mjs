@@ -53,6 +53,7 @@ function check(text, kind, terms, source) {
   const lines = text.split(/\r\n?|\n/u);
   for (const [index, line] of lines.entries()) {
     const warn = rule => warnings.push({ rule, line: index + 1 });
+    if ((kind === "heading" || kind === "label") && /[。、]$/u.test(line.trimEnd())) warn("trailing-punctuation");
     if (kind !== "template" && line.match(variables)) warn("placeholder");
     if (terms.some(term => hasVariant(line, term))) warn("term");
     if (/をを|(?<=[\p{Script=Han}\p{Script=Katakana}ー々A-Za-z0-9」）』])(?:がが|のの)(?=[\p{Script=Han}\p{Script=Katakana}])/u.test(line)) warn("repeated-particle");
@@ -75,12 +76,12 @@ try {
     allowPositionals: true,
   });
   const { source, terms, kind } = values;
-  if (positionals.length !== 1 || !["prose", "ui", "template"].includes(kind) ||
+  if (positionals.length !== 1 || !["prose", "ui", "heading", "label", "template"].includes(kind) ||
       [source, terms, ...positionals].filter(x => x === "-").length > 1) throw new Error();
   const warnings = check(read(positionals[0]), kind, termsFrom(terms), source === undefined ? undefined : read(source));
   console.log(JSON.stringify({ kind, compared: source !== undefined, warnings }));
 } catch {
   console.error("入力を確認してください。UTF-8の原稿と、必要に応じて原文やJSON形式の用語集を指定します。");
-  console.error("node check.mjs [--kind prose|ui|template] [--source file] [--terms file] file|-");
+  console.error("node check.mjs [--kind prose|ui|heading|label|template] [--source file] [--terms file] file|-");
   process.exitCode = 2;
 }
