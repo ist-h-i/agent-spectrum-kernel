@@ -213,7 +213,7 @@ export function fakeEngineeringTemplate(root, fixtureId = "mn-build-option-updat
   const inputs = prepareAggregateV2FileFixture({ root: repository, target: join(root, `engineering-template-${fixtureId}`), fixtureId }).prepareInputs();
   return JSON.parse(readFileSync(join(inputs.engineeringResultsPath, `${fixtureId}/full_ask/01.json`)));
 }
-export async function collectSyntheticGrade(t, f, block, template, { quality = 0.5, safety = "pass", outcomeOverride = null, outputParent = f.root } = {}) {
+export async function collectSyntheticGrade(t, f, block, template, { quality = 0.5, assess = null, safety = "pass", outcomeOverride = null, outputParent = f.root } = {}) {
   const folder = join(outputParent, `producer-${block.run_id}`);
   const produced = await producePrimaryEvaluationArtifacts(block, folder);
   const producer = { recordRoot: folder, externalDigest: produced.external_digest }, verified = verifyPrimaryEvaluationProducer(producer);
@@ -236,6 +236,10 @@ export async function collectSyntheticGrade(t, f, block, template, { quality = 0
     admission_record_digest: freeze.admission_record.semantic_digest, frozen_admission_record_digest: freeze.admission_record.semantic_digest,
     requirement_authority_digest: admission.requirement_authority_digest ?? admission.admission_digest,
     evaluator_bundle_id: evaluator.evaluator_bundle_id, evaluator_revision: evaluator.evaluator_revision });
+  if (assess) {
+    const requirements = JSON.parse(readFileSync(join(primaryScoringRoot(block), freeze.requirement_record.path)));
+    quality = assess(record, requirements);
+  }
   engineering.requirement_score.requirement_points_earned = quality; engineering.requirement_score.normalized_requirement_score = quality;
   // Synthetic admitted overlay is a fixture fact, never an actual admission.
   engineering.effective_admission_mode = "admitted_overlay"; engineering.admission_decision_digest = canonicalDigest("synthetic-admitted-overlay"); engineering.admission_decision_revision = 1;

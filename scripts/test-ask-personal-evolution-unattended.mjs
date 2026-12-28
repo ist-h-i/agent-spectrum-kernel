@@ -1,6 +1,6 @@
 // Exercises the public personal commands with artificial targets and fake
-// provider/comparison/grading only. The separate catalog24 roundtrip owns
-// full-population coverage; this test selects one task for bounded composition/resume.
+// provider/comparison/grading only. One task exercises bounded composition and
+// resume; the catalog roundtrip covers dispatch across tasks.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { EventEmitter } from "node:events";
@@ -174,15 +174,24 @@ writeFileSync(process.argv[process.argv.indexOf("--output-last-message")+1],r.st
     return f;
   }
   const counts = f => ({ providers: f.providers, comparisons: f.comparisons, sessions: f.sessions, grades: f.grades, reviews: f.reviews() });
-  await t.test("real source-review adapter composes a one-task cycle or preserves refusal through fake Codex only", async st => {
+  async function assertInsufficientEvidence(f, done, expectedDelta) {
+    const [cycle] = done.cycles;
+    const state = await run(["status", "--cycle", cycle.cycle_root]);
+    assert.equal(state.report.pairs[0].quality_delta, expectedDelta);
+    assert.equal(state.recommendation.recommendation, "insufficient_evidence");
+    assert.equal(read(f, cycle.receipt_object_digest).action, "insufficient_evidence");
+  }
+  await t.test("source review gates comparison; approving the source cannot adopt a regression", async st => {
     for (const reviewMode of ["approve", "decline"]) {
-      const f = await fixture(st, { useCodexReviewer: true, reviewMode, tokenBudget: 10000000 });
+      const f = await fixture(st, { useCodexReviewer: true, reviewMode, tokenBudget: 10000000, regression: true });
       const done = await f.start();
       assert.equal(done.status, reviewMode === "approve" ? "completed" : "needs_action", JSON.stringify(done));
       assert.deepEqual(counts(f), { providers: 1, comparisons: reviewMode === "approve" ? 2 : 0,
         sessions: reviewMode === "approve" ? 6 : 0, grades: reviewMode === "approve" ? 2 : 0, reviews: 1 });
       const review = value(join(f.output, "cycle-1/source-review-result.json")).review;
       assert.equal(review.verdict, reviewMode === "approve" ? "approved" : "declined");
+      if (reviewMode === "approve") await assertInsufficientEvidence(f, done, -0.5);
+      else assert.equal(existsSync(join(f.output, "cycle-1/source-review.json")), false);
       const before = counts(f); const resumed = await f.resume();
       assert.equal(resumed.status, done.status); assert.deepEqual(counts(f), before);
     }
@@ -232,24 +241,17 @@ writeFileSync(process.argv[process.argv.indexOf("--output-last-message")+1],r.st
     assert.equal(nextInput.predecessorReceiptObjectDigest, first.receipt_object_digest);
     const before = counts(f); assert.equal((await f.resume()).status, "completed"); assert.deepEqual(counts(f), before);
   });
-  await t.test("unchanged candidate and negative quality evidence can complete without adoption", async st => {
-    for (const options of [{ noChange: true }, { regression: true }]) await st.test(JSON.stringify(options), async child => {
-      const f = await fixture(child, options), done = await f.start(); assert.equal(done.status, "completed", JSON.stringify(done));
-      const state = await run(["status", "--cycle", join(f.output, "cycle-1")]);
-      assert.equal(state.report.pairs[0].quality_delta, options.regression ? -0.5 : 0);
-      assert.equal(state.recommendation.recommendation, "insufficient_evidence");
-      assert.equal(read(f, done.cycles[0].receipt_object_digest).action, "insufficient_evidence");
-    });
-  });
-  await t.test("lost generation/comparison returns resume their saved terminals once", async st => {
-    const f = await fixture(st, { loseGenerationReturn: true, loseComparisonReturn: true });
+  await t.test("lost generation/comparison returns resume an unchanged candidate once without adoption", async st => {
+    const f = await fixture(st, { noChange: true, loseGenerationReturn: true, loseComparisonReturn: true });
     assert.equal((await f.start()).status, "needs_action"); assert.equal(f.providers, 1); assert.equal(f.comparisons, 0);
     assert.equal((await f.resume()).status, "needs_action"); assert.equal(f.providers, 1); assert.equal(f.comparisons, 2);
-    assert.equal((await f.resume()).status, "completed");
+    const done = await f.resume();
+    assert.equal(done.status, "completed");
+    await assertInsufficientEvidence(f, done, 0);
     assert.deepEqual(counts(f), { providers: 1, comparisons: 2, sessions: 6, grades: 2, reviews: 1 });
   });
-  await t.test("declined, malformed and consumed incomplete reviews stop and never manufacture approval", async st => {
-    for (const mode of ["decline", "malformed", "crash"]) await st.test(mode, async child => {
+  await t.test("malformed and consumed incomplete reviews stop and never manufacture approval", async st => {
+    for (const mode of ["malformed", "crash"]) await st.test(mode, async child => {
       const f = await fixture(child, { reviewMode: mode }), result = await f.start();
       assert.equal(result.status, "needs_action", JSON.stringify(result)); assert.equal(f.comparisons, 0);
       assert.equal(existsSync(join(f.output, "cycle-1/source-review.json")), false);

@@ -1,5 +1,4 @@
-// One public fixture exercises the user commands. The existing nine-fixture
-// roundtrip remains the population regression. All dispatch here is synthetic.
+// Real CLI orchestration and saved replay with synthetic providers and public fixtures.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { spawnSync } from "node:child_process";
@@ -28,7 +27,7 @@ function files(root) { return Object.fromEntries(readdirSync(root, { withFileTyp
   const path = join(root, entry.name); return entry.isDirectory() ? Object.entries(files(path)) : [[path, comparisonHash(readFileSync(path))]];
 })); }
 
-export function personalCliRoundtrip(fixtureSet, { scoringVersion = "v7", fixtureIds: selectedFixtureIds = null, implicitCatalog = false, exerciseLifecycle = false } = {}) {
+export function personalCliRoundtrip(fixtureSet, { scoringVersion = "v7", fixtureIds: selectedFixtureIds = null, implicitCatalog = false, exerciseLifecycle = false, verificationCases = null } = {}) {
   assert.ok(["v7","v8"].includes(scoringVersion));
   const scope = !exerciseLifecycle ? "configured target → source review → saved comparison/readout"
     : "configured target → source review → saved comparison → explicit hold → fresh request/source-review pause";
@@ -81,6 +80,7 @@ export function personalCliRoundtrip(fixtureSet, { scoringVersion = "v7", fixtur
         const result = await codexApi.startPreparedPersonalEvolutionCodexGeneration(...args);
         if (loseGenerationReturn) { loseGenerationReturn = false; throw new Error("synthetic lost generation return after receipt"); } return result;
       } } });
+    const failedRuns = new Set();
     const templates = Object.fromEntries(fixtureIds.map(id => [id, fakeEngineeringTemplate(pending.root, id)])), graders = new Map();
     t.mock.module("./ask-primary-evaluation-grading.mjs", { exports: { ...gradingApi,
       createPrimaryEvaluationGradingAdapter: ({ resourcesPath, resourcesDigest }) => {
@@ -89,7 +89,7 @@ export function personalCliRoundtrip(fixtureSet, { scoringVersion = "v7", fixtur
           preflight: block => { assert.equal(block.grading.resources.path, resourcesPath); return { status: "ready", blockers: [] }; },
           grade: async block => {
             grades++; const outputParent = join(json(resourcesPath).output_root, block.fixture_id); mkdirSync(outputParent, { recursive: true });
-            const result = await collectSyntheticGrade(t, pending, block, templates[block.fixture_id], { outputParent });
+            const result = await collectSyntheticGrade(t, pending, block, templates[block.fixture_id], { outputParent, assess: verificationCases?.assess });
             return { status: "completed", producer: { record_root: result.producer.recordRoot, digest: result.producer.externalDigest },
               conditions: [{ condition: "full_ask", public_artifacts: { engineering_result: result.engineering_result } }] };
           },
@@ -98,11 +98,12 @@ export function personalCliRoundtrip(fixtureSet, { scoringVersion = "v7", fixtur
     const startComparison = async (root, digest, options) => {
       comparisons++; const loaded = readUserComparisonPlan(root);
       const contract = json(join(ROOT, "benchmarks/fixtures/checkpoint-b2", loaded.plan.verification.recipe.fixture_id, "verification-command-contract.json"));
+      const fails = failedRuns.has(loaded.plan.run_id);
       return startUserComparison(root, digest, { ...options, runner: async invocation => {
         sessions++; invocation.onSpawn({ pid: process.pid });
         const events = contract.commands.flatMap((command, i) => [
           { type: "item.started", item: { id: `fake-${i}`, type: "command_execution", command: renderCommandEvent(command), status: "in_progress" } },
-          { type: "item.completed", item: { id: `fake-${i}`, type: "command_execution", command: renderCommandEvent(command), status: "completed", exit_code: 0, aggregated_output: "synthetic" } },
+          { type: "item.completed", item: { id: `fake-${i}`, type: "command_execution", command: renderCommandEvent(command), status: fails ? "failed" : "completed", exit_code: fails ? 1 : 0, aggregated_output: "synthetic" } },
         ]);
         events.push({ type: "thread.started", thread_id: `${loaded.plan.run_id}-${sessions}` }, { type: "turn.completed", usage: { input_tokens: 20, output_tokens: 5 } });
         writeFileSync(invocation.argv[invocation.argv.indexOf("--output-last-message") + 1], "synthetic unchanged output\n");
@@ -115,6 +116,9 @@ export function personalCliRoundtrip(fixtureSet, { scoringVersion = "v7", fixtur
         if (!currentWriterChecked && selectedFixtureIds) {
           const registration = read(options.storeRoot, options.pairRegistrationObjectDigest);
           const blocks = Object.fromEntries(["baseline", "challenger"].map(role => [role, registration.description.bindings[role].map(item => item.block)]));
+          for (const [id, role] of Object.entries(verificationCases?.failingRoles ?? {})) {
+            failedRuns.add(blocks[role].find(block => block.fixture_id === id).run_id);
+          }
           const outputRoot = join(pending.root, "current-writer-negative-output");
           const input = { ...options, fixtureSet: "catalog24", fixtureIds, blocks, outputRoot };
           assert.throws(() => pairApi.sealPersonalEvolutionPromptPair({ ...input, fixtureIds: [] }), /selection differs/);
@@ -222,8 +226,10 @@ export function personalCliRoundtrip(fixtureSet, { scoringVersion = "v7", fixtur
     assert.equal(connection.report.observations.length, fixtureIds.length * 2);
     for (const role of ["baseline", "challenger"]) assert.deepEqual(Object.keys(connection.savedResults[role]), fixtureIds);
     if (fixtureSet === "catalog24" && !exerciseLifecycle) {
-      // Population coverage ends at the actual saved CLI readout. The unchanged
-      // legacy case below owns decision/receipt/next-cycle lifecycle coverage.
+      // Opposite deltas detect fixture or role swaps across the lost return.
+      if (verificationCases) {
+        assert.deepEqual(resumed.report.pairs.map(pair => pair.quality_delta), verificationCases.expectedDeltas);
+      }
       assert.equal(connection.report.status, "saved_pair_verified");
       assert.equal(connection.report.evidence_kind, "synthetic");
       assert.equal(connection.models_started_by_report, false); assert.equal(connection.authority_implied, false);

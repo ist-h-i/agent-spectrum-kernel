@@ -5,7 +5,7 @@ import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 // need more than the repository-wide contract checks. Overlapping rows add up.
 const adapters = ['repository', 'installation', 'package', 'environment', 'instructions', 'platform'];
 const personal = ['personal', 'personal-cli', 'catalog', 'platform'];
-const primary = ['primary', 'scoring', 'benchmark', 'evolution', ...personal];
+const primary = ['primary', 'scoring', 'benchmark', 'execution', 'evolution', ...personal];
 const rules = [
   [/^README\.md$/, ['repository']],
   [/^(?:README\.ja|CHANGELOG|docs\/(?:architecture\/|adr\/)?[^/]+)\.md$/, []],
@@ -61,8 +61,19 @@ const standalone = new Set(['ceiling-public-fixtures', 'issue291-measured', 'val
   .flatMap(workflow => readFileSync(new URL(`../${workflow}.yml`, import.meta.url), 'utf8')
     .split('\n').filter(line => line.includes('node --test ')).flatMap(line => line.trim().split(/\s+/))));
 
-const matrix = suites => suites.flatMap(suite => {
-  const os = ['platform', 'core'].includes(suite) ? ['ubuntu-24.04', 'macos-15'] : ['ubuntu-24.04'];
+// Domain overlap can select the Linux suite for shared logic. Reserve the
+// second OS for its actual inputs and process, checkout and adapter boundaries.
+const macInputs = {
+  platform: /^scripts\/(?:ask-(?:user-comparison|comparison-|local-|personal-evolution-(?:cli|codex-|source-reviewer)|primary-performance-|synthetic-)|codex-|install|adapter-|fixed-entry|update-adapter|claude-|skill-|ask-(?:setup|doctor|sensors))/,
+  core: /^(?:products\/|scripts\/(?:ask-core-|generate-ask-core-|prepare-historical-|ask-local-|local-codex-|ask-user-comparison|ask-comparison-|install-claude-adapter|claude-fixed-entry-profile|ask-setup-inputs))/,
+};
+const matrix = (suites, paths = []) => suites.flatMap(suite => {
+  const native = macInputs[suite];
+  if (!native) return [{ suite, os: 'ubuntu-24.04' }];
+  const owner = commands.find(group => group.suite === suite);
+  const mac = !paths.length || paths.some(path =>
+    native.test(path) || owner.assets.has(path) || (path.startsWith('scripts/') && owner.inputs.has(path.slice('scripts/'.length))));
+  const os = mac ? ['ubuntu-24.04', 'macos-15'] : ['ubuntu-24.04'];
   return os.map(os => ({ suite, os }));
 });
 
@@ -82,29 +93,48 @@ export function selectSuites(paths) {
     if (!matches.length) return matrix(all);
     for (const [, suites] of matches) for (const suite of suites) selected.add(suite);
   }
-  return matrix([...selected]);
+  return matrix([...selected], paths);
 }
 
-export function planForPullRequest({ base, head, cwd = process.cwd() }) {
-  if (![base, head].every(sha => /^[a-f0-9]{40}$/.test(sha))) return matrix(all);
+export function changedPathsForPullRequest({ base, head, cwd = process.cwd() }) {
+  if (![base, head].every(sha => /^[a-f0-9]{40}$/.test(sha))) return [];
   const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8' });
   try {
     // Compare the actual merge tree with its first parent. A rename must cover
     // both the old and the new consumer, including changes from a stale branch.
-    if (git('show', '-s', '--format=%P', 'HEAD').trim() !== `${base} ${head}`) return matrix(all);
+    if (git('show', '-s', '--format=%P', 'HEAD').trim() !== `${base} ${head}`) return [];
     const diff = git('diff', '--no-renames', '--name-only', '-z', base, 'HEAD', '--');
-    if (!diff.endsWith('\0') || /[\x01-\x1f\x7f\ufffd]/.test(diff)) return matrix(all);
-    return selectSuites(diff.slice(0, -1).split('\0'));
+    if (!diff.endsWith('\0') || /[\x01-\x1f\x7f\ufffd]/.test(diff)) return [];
+    return diff.slice(0, -1).split('\0');
   } catch (error) {
     console.warn('Unable to determine the PR changes, running all suites.', error.message);
-    return matrix(all);
+    return [];
   }
 }
 
+export function planForPullRequest(options) {
+  return selectSuites(changedPathsForPullRequest(options));
+}
+
+export function eventPaths() {
+  if (process.env.GITHUB_EVENT_NAME !== 'pull_request') return [];
+  try {
+    const { pull_request: pr } = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
+    return changedPathsForPullRequest({ base: pr?.base?.sha, head: pr?.head?.sha });
+  } catch (error) {
+    console.warn('Unable to read the PR event, running all suites.', error.message);
+    return [];
+  }
+}
+
+// Narrow expensive per-task work only for changes entirely inside task roots.
+export function changedFixtureIds(paths = eventPaths()) {
+  const ids = paths.map(path => /^benchmarks\/fixtures\/checkpoint-b2\/([\w-]+)\//.exec(path)?.[1]);
+  return ids.every(Boolean) ? [...new Set(ids)] : [];
+}
+
 if (import.meta.main) {
-  const pr = process.env.GITHUB_EVENT_NAME === 'pull_request'
-    ? JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8')).pull_request : null;
-  const jobs = planForPullRequest({ base: pr?.base?.sha, head: pr?.head?.sha });
+  const jobs = selectSuites(eventPaths());
   console.log(jobs);
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `matrix=${JSON.stringify({ include: jobs })}\n`);
 }

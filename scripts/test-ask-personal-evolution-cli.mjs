@@ -1,5 +1,4 @@
-// One public fixture exercises the user commands. The existing nine-fixture
-// roundtrip remains the population regression. All dispatch here is synthetic.
+// One synthetic task covers decisions, receipts, recovery and the next cycle.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { spawnSync } from "node:child_process";

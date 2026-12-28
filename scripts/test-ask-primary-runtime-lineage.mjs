@@ -17,9 +17,12 @@ const ROOT = fileURLToPath(new URL('../', import.meta.url)), ID = 'mn-build-opti
 const secret = 'SECRET_AUTH_HOST_CONFIGURATION_SENTINEL';
 const read = path => readFileSync(path, 'utf8');
 
-for (const condition of ['plain', 'kernel_principles_v2', 'full_ask']) for (const [name, metadata] of [
-  ['absent', {}], ['empty', { instructionSources: [], disabledPluginIds: [] }],
-  ['reported', { instructionSources: ['/host/' + secret + '/AGENTS.md', '/host/' + secret + '/other.md', '/host/' + secret + '/AGENTS.md'],
+// Exercise each projection and each reporting state once. The metadata
+// parser is shared by all arms. Use different lists to expose swapped fields.
+for (const [condition, name, metadata] of [
+  ['plain', 'absent', {}],
+  ['kernel_principles_v2', 'empty', { instructionSources: [], disabledPluginIds: [] }],
+  ['full_ask', 'reported', { instructionSources: ['/host/' + secret + '/AGENTS.md', '/host/' + secret + '/other.md', '/host/' + secret + '/AGENTS.md'],
     disabledPluginIds: ['host-' + secret, 'another', 'host-' + secret] }],
 ]) test('V-S1 native startup metadata stays partial through owned replay and producer '+condition+'/'+name, async t => {
   const f = fixture(t), fake = transport(f, condition, { mutate(value) { if (value.id === 2) Object.assign(value.result, metadata); return value; } });
@@ -45,9 +48,16 @@ for (const condition of ['plain', 'kernel_principles_v2', 'full_ask']) for (cons
   assert.notDeepEqual(verifyPrimaryRuntimeLineageReceipt(receipt).native_configuration.startup_metadata, startup, 'returned projections do not mutate owned evidence');
   assert.equal(existsSync(join(f.root, 'control/start.json')), false);
 });
-for (const field of ['instructionSources', 'disabledPluginIds']) for (const [name, value] of [
-  ['null', null], ['scalar', 'untrusted'], ['non-string', [7]], ['empty-string', ['']],
-  ['control', ['invalid\u0000metadata']], ['oversized-string', ['a'.repeat(8193)]], ['too-many', Array(1025).fill('x')],
+// Both fields pass through the same list validator. Check each binding
+// independently and exercise each invalid shape at one boundary.
+for (const [field, name, value] of [
+  ['instructionSources', 'null', null],
+  ['disabledPluginIds', 'scalar', 'untrusted'],
+  ['instructionSources', 'non-string', [7]],
+  ['disabledPluginIds', 'empty-string', ['']],
+  ['instructionSources', 'control', ['invalid\u0000metadata']],
+  ['disabledPluginIds', 'oversized-string', ['a'.repeat(8193)]],
+  ['instructionSources', 'too-many', Array(1025).fill('x')],
 ]) test('V-S2 invalid native startup metadata rejects '+field+'/'+name, async t => {
   const f = fixture(t), receipt = await collect(f, 'plain', transport(f, 'plain', { mutate(message) {
     if (message.id === 2) message.result[field] = value; return message;

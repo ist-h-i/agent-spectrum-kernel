@@ -4,4 +4,3 @@ node --experimental-test-module-mocks --test \
   scripts/test-ask-personal-evolution-unattended-policy.mjs \
   scripts/test-ask-personal-evolution-unattended.mjs \
   scripts/test-ask-personal-evolution-rejection.mjs
-node --experimental-test-module-mocks --test scripts/test-ask-personal-evolution-primary-loop.mjs
