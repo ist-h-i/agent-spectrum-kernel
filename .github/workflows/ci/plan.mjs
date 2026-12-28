@@ -38,6 +38,8 @@ const commands = all.map(suite => {
     : readFileSync(new URL(`./${suite}.sh`, import.meta.url), 'utf8');
   const entries = source.split(/\s+/).filter(word => /^(?:scripts\/)?[\w.-]+\.(?:mjs|py)$/.test(word));
   const direct = new Set(entries.map(word => word.replace(/^scripts\//, '')));
+  // Both dual-OS scripts put their Linux-only commands in a trailing block.
+  const common = source.split('if [[ "$RUNNER_OS" == Linux ]]; then')[0];
   const inputs = new Set(direct);
   const assets = new Set();
   for (const name of inputs) {
@@ -52,7 +54,7 @@ const commands = all.map(suite => {
     const refs = body.matchAll(/["'](?:\.\/|scripts\/)?([\w.-]+\.mjs)["']/g);
     for (const [, script] of refs) inputs.add(script);
   }
-  return { suite, direct, inputs, assets };
+  return { suite, direct, inputs, assets, common };
 });
 
 // These workflows have their own PR triggers. Only count tests named on
@@ -65,14 +67,17 @@ const standalone = new Set(['ceiling-public-fixtures', 'issue291-measured', 'val
 // second OS for its actual inputs and process, checkout and adapter boundaries.
 const macInputs = {
   platform: /^scripts\/(?:ask-(?:benchmark-execution|user-comparison|comparison-|local-|personal-evolution-(?:cli|codex-|source-reviewer)|primary-performance-|synthetic-)|codex-|install|adapter-|fixed-entry|update-adapter|claude-|skill-|ask-(?:setup|doctor|sensors))/,
-  core: /^(?:products\/|scripts\/(?:ask-core-|generate-ask-core-|prepare-historical-|ask-local-|local-codex-|ask-user-comparison|ask-comparison-|install-claude-adapter|claude-fixed-entry-profile|ask-setup-inputs))/,
+  core: /^(?:products\/|scripts\/(?:ask-benchmark-(?:execution|stable-file)|ask-core-|generate-ask-core-|prepare-historical-|ask-local-|local-codex-|ask-user-comparison|ask-comparison-|install-claude-adapter|claude-fixed-entry-profile|ask-setup-inputs))/,
 };
 const matrix = (suites, paths = []) => suites.flatMap(suite => {
   const native = macInputs[suite];
   if (!native) return [{ suite, os: 'ubuntu-24.04' }];
   const owner = commands.find(group => group.suite === suite);
-  const mac = !paths.length || paths.some(path =>
-    native.test(path) || owner.assets.has(path) || (path.startsWith('scripts/') && owner.inputs.has(path.slice('scripts/'.length))));
+  const mac = !paths.length || paths.some(path => {
+    const script = /^scripts\/([\w.-]+\.mjs)$/.exec(path)?.[1];
+    if (owner.direct.has(script)) return owner.common.includes(path);
+    return native.test(path) || owner.assets.has(path) || owner.inputs.has(script);
+  });
   const os = mac ? ['ubuntu-24.04', 'macos-15'] : ['ubuntu-24.04'];
   return os.map(os => ({ suite, os }));
 });

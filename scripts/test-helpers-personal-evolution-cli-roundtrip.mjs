@@ -15,7 +15,6 @@ import { comparisonHash } from "./ask-user-comparison-prepare.mjs";
 import { setupPrimaryScoringVersion } from "./test-helpers-primary-scoring-version.mjs";
 import { readUserComparisonPlan, startUserComparison } from "./ask-user-comparison.mjs";
 import { renderCommandEvent } from "./ask-benchmark-command-evidence.mjs";
-import { envelopeHeaders, envelopeEnd } from "./test-helpers-primary-command-envelope-v4.mjs";
 import * as codexApi from "./ask-personal-evolution-codex-generation.mjs";
 import * as pairApi from "./ask-personal-evolution-primary-pair.mjs";
 import * as gradingApi from "./ask-primary-evaluation-grading.mjs";
@@ -106,10 +105,8 @@ export function personalCliRoundtrip(fixtureSet, { scoringVersion = "v7", fixtur
           { type: "item.started", item: { id: `fake-${i}`, type: "command_execution", command: renderCommandEvent(command), status: "in_progress" } },
           { type: "item.completed", item: { id: `fake-${i}`, type: "command_execution", command: renderCommandEvent(command), status: fails ? "failed" : "completed", exit_code: fails ? 1 : 0, aggregated_output: "synthetic" } },
         ]);
-        if (verificationCases) {
-          events.unshift(...envelopeHeaders());
-          events.push(envelopeEnd());
-        } else events.push({ type: "thread.started", thread_id: `${loaded.plan.run_id}-${sessions}` }, { type: "turn.completed", usage: { input_tokens: 20, output_tokens: 5 } });
+        events.unshift({ type: "thread.started", thread_id: `${loaded.plan.run_id}-${sessions}` }, { type: "turn.started" });
+        events.push({ type: "turn.completed", usage: { input_tokens: 20, cached_input_tokens: 0, output_tokens: 5 } });
         writeFileSync(invocation.argv[invocation.argv.indexOf("--output-last-message") + 1], "synthetic unchanged output\n");
         return { spawnObserved: true, terminationConfirmed: true, exitCode: 0, durationMs: 5, stdout: events.map(event => JSON.stringify(event)).join("\n") + "\n", stderr: "" };
       }, verifier: async invocation => { invocation.onSpawn({ pid: process.pid });
