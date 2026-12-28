@@ -25,6 +25,7 @@ test('macOS follows process and filesystem changes, including a mixed PR', () =>
   assert.deepEqual(mac([score]), []);
   assert.ok(mac([score, 'scripts/ask-user-comparison.mjs']).includes('platform'));
   assert.ok(mac(['scripts/install-claude-adapter.mjs']).includes('core'));
+  assert.ok(mac(['scripts/ask-benchmark-execution.mjs']).includes('platform'));
 });
 
 test('only a change confined to identifiable task inputs can narrow fixture verification', () => {

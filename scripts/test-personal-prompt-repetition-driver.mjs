@@ -18,6 +18,8 @@ test('opt-in driver refuses foreign member and drift in another repeat before an
  assert.throws(()=>driver.inspectPreparedPersonalEvolutionLoop({...input,fixtureSet}),/unknown driver option/);assert.equal(preflights,0);assert.equal(dispatches,0);
  assert.throws(()=>driver.inspectPreparedPersonalEvolutionLoop({...input,pairRegistrationObjectDigest:canonicalDigest('foreign pair')}),/outside fixed repetition population/);assert.equal(preflights,0);
  const inspected=driver.inspectPreparedPersonalEvolutionLoop(input);assert.equal(inspected.models_started,false);assert.equal(preflights,2);assert.equal(dispatches,0);
+ await assert.rejects(driver.startPreparedPersonalEvolutionLoop(inspected.handle,canonicalDigest('wrong confirmation')),/must confirm fixed pair digest/);
+ assert.equal(dispatches,0);
  const other=f.members[1].blocks.challenger[0].grading.resources.path,bytes=readFileSync(other);writeFileSync(other,Buffer.concat([bytes,Buffer.from('\n')]));
  await assert.rejects(driver.startPreparedPersonalEvolutionLoop(inspected.handle,selected.pairRegistrationObjectDigest),/grading resource.*changed/);
  await assert.rejects(driver.startPreparedPersonalEvolutionLoop(inspected.handle,selected.pairRegistrationObjectDigest),/opaque prepared driver handle/);

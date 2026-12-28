@@ -64,7 +64,7 @@ const standalone = new Set(['ceiling-public-fixtures', 'issue291-measured', 'val
 // Domain overlap can select the Linux suite for shared logic. Reserve the
 // second OS for its actual inputs and process, checkout and adapter boundaries.
 const macInputs = {
-  platform: /^scripts\/(?:ask-(?:user-comparison|comparison-|local-|personal-evolution-(?:cli|codex-|source-reviewer)|primary-performance-|synthetic-)|codex-|install|adapter-|fixed-entry|update-adapter|claude-|skill-|ask-(?:setup|doctor|sensors))/,
+  platform: /^scripts\/(?:ask-(?:benchmark-execution|user-comparison|comparison-|local-|personal-evolution-(?:cli|codex-|source-reviewer)|primary-performance-|synthetic-)|codex-|install|adapter-|fixed-entry|update-adapter|claude-|skill-|ask-(?:setup|doctor|sensors))/,
   core: /^(?:products\/|scripts\/(?:ask-core-|generate-ask-core-|prepare-historical-|ask-local-|local-codex-|ask-user-comparison|ask-comparison-|install-claude-adapter|claude-fixed-entry-profile|ask-setup-inputs))/,
 };
 const matrix = (suites, paths = []) => suites.flatMap(suite => {
