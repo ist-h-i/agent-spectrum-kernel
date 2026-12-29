@@ -1,7 +1,7 @@
 {
   "name": "@hiroshi.inoue/agent-spectrum-kernel",
   "version": "2.1.0",
-  "description": "A supervised improvement loop and portable instruction assets for coding agents.",
+  "description": "Build and evaluate skill sets for Codex and Claude Code. Trace project decisions from specifications to code and tests.",
   "type": "module",
   "license": "MIT",
   "engines": {
