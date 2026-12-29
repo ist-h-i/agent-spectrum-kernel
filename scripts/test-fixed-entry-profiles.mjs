@@ -67,6 +67,7 @@ for (const [adapter, plan] of [["Claude", claude], ["Codex", codex]]) {
     assert.match(artifact.content, /static page layout.*interactive UI.*ui-ux-design.*draft loss, retry, focus.*copy-only or machine output/u, label);
     assert.match(artifact.content, /selected.*ask-ui-build.*implementation.*ask-ui-review.*rendered review/u, label);
     assert.match(artifact.content, /ask-japanese-writing.*Japanese.*labels.*JSON.*request language/u, label);
+    assert.match(artifact.content, /Consult personal skills only when requested or required by the project/u, label);
     for (const name of ["review-finding-compiler", "domain-rule-ledger", "verification-pattern-ledger", "engineering-pattern-ledger"]) {
       assert.ok(artifact.content.includes("`" + name + "`"), `${label} omits the ${name} reuse boundary`);
     }

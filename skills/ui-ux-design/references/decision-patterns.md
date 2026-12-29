@@ -133,9 +133,9 @@ Select only patterns whose conditions are evidenced. Each pattern states a trans
 **Problem:** UI changes lack a perceivable cause, or direct manipulation sacrifices precision/access.\
 **User consequence:** Users lose location or cannot operate reliably.\
 **Goal:** Preserve causal/spatial continuity while using direct manipulation only when it clarifies action-result mapping.\
-**Decision rule:** Use transition/motion only to communicate causality, hierarchy, or spatial change; provide an equivalent path when manipulation is exclusionary or insufficiently precise/auditable.\
+**Decision rule:** Use transitions to communicate cause, hierarchy or spatial change. An expressive brief can also justify atmosphere. Keep a complete reduced-motion path and an alternative to manipulation when it excludes users or lacks precision or traceability.\
 **Applies when:** Elements move/appear/disappear or direct manipulation is proposed.\
-**Does not apply when:** Static replacement is already clear, or motion/manipulation adds no task information.\
+**Does not apply when:** Static replacement is clear and motion or manipulation serves no purpose in the brief.\
 **Required states/scenarios:** Trigger, transition/end state, reduced/equivalent path where relevant.\
 **Avoid:** Decorative delay, drag-only precise ordering, unexplained disappearance.\
 **Preferred alternative:** Stable causal change plus equivalent control.\

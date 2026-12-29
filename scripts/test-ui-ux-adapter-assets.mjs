@@ -1,8 +1,8 @@
 import "./test-japanese-writing.mjs";
 import assert from "node:assert/strict";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, realpathSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, dirname, resolve } from "node:path";
+import { basename, dirname, resolve, relative } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
@@ -25,10 +25,15 @@ function linkedReferences(entry) {
   return [...entry.matchAll(/\]\((references\/[^)#]+)(?:#[^)]*)?\)/gu)].map(match => match[1]);
 }
 
-test("a designer or builder can reach the relevant guide from its own selected skill", () => {
+test("selected interface and writing skills link directly to their own guides", () => {
   for (const [skill, guide] of [
     ["ui-ux-design", "visual-direction.md"],
     ["ask-ui-build", "graphics-and-playback.md"],
+    ["ui-ux-design", "ui-capability-contract.md"],
+    ["ask-ui-build", "rendered-checks.md"],
+    ["ask-ui-review", "review-questions.md"],
+    ["ask-japanese-writing", "grammar-and-semantics.md"],
+    ["ask-japanese-writing", "typography.md"],
   ]) {
     const entry = readFileSync(resolve(root, "skills", skill, "SKILL.md"), "utf8");
     const links = linkedReferences(entry);
@@ -259,11 +264,14 @@ for (const { adapter, surface, plan, update } of definitions) {
   test(`${adapter}: reference install, update, conflict, retain, prune and rollback`, async (t) => {
     const workspace = realpathSync(mkdtempSync(resolve(tmpdir(), `ask-${adapter}-references-`)));
     t.after(() => rmSync(workspace, { recursive: true, force: true }));
+    const home = resolve(workspace, "empty-home");
+    mkdirSync(home);
+    const env = { ...process.env, HOME: home, CODEX_HOME: resolve(home, ".codex"), CLAUDE_CONFIG_DIR: resolve(home, ".claude") };
     const source = resolve(workspace, "source");
     const target = resolve(workspace, "target");
     cpSync(root, source, { recursive: true, filter: (path) => ![".git", "node_modules"].some((name) => path === resolve(root, name) || path.startsWith(`${resolve(root, name)}/`)) });
     const run = (script, args, success = true) => {
-      const result = spawnSync(process.execPath, [resolve(source, "scripts", script), ...args], { encoding: "utf8", timeout: 120000 });
+      const result = spawnSync(process.execPath, [resolve(source, "scripts", script), ...args], { env, encoding: "utf8", timeout: 120000 });
       if (success) assert.equal(result.status, 0, `${result.error ?? ""}\n${result.stdout}\n${result.stderr}`);
       else assert.notEqual(result.status, 0);
       return result;
@@ -285,20 +293,27 @@ for (const { adapter, surface, plan, update } of definitions) {
         resolve(target, claudeRule), statePath, () => install([], false));
     }
     install();
-    for (const skill of additions) {
-      const base = resolve(target, surface, "skills", skill);
-      assert.equal(readFileSync(resolve(base, "SKILL.md"), "utf8"), readFileSync(resolve(source, "skills", skill, "SKILL.md"), "utf8"));
+    // Compare the installed entries and every nested guide with the source,
+    // independently of the installer's inventory and the developer's home.
+    for (const skill of ["ui-ux-design", ...additions]) {
+      const base = resolve(source, "skills", skill);
+      for (const file of readdirSync(base, { recursive: true, withFileTypes: true })) {
+        if (!file.isFile()) continue;
+        const original = resolve(file.parentPath, file.name);
+        const path = relative(source, original);
+        const installed = readFileSync(resolve(target, surface, path));
+        assert.deepEqual(installed, readFileSync(original), path);
+        assert.doesNotMatch(installed.toString(), /\.codex\/skills\/|`(?:ui-design|ui-contract|ui-build|ui-review|japanese-expression)`/u, path);
+      }
     }
-    const graphics = "skills/ask-ui-build/references/graphics-and-playback.md";
-    assert.deepEqual(readFileSync(resolve(target, surface, graphics)), readFileSync(resolve(source, graphics)));
     const checker = resolve(target, surface, "skills/ask-japanese-writing/references/check.mjs");
     const result = spawnSync(process.execPath, [checker, "--kind", "ui", "-"], {
-      cwd: target, input: "送信\n[氏名]様", encoding: "utf8",
+      cwd: target, env, input: "送信\n[氏名]様", encoding: "utf8",
     });
     assert.equal(result.status, 0, result.stderr);
     assert.deepEqual(JSON.parse(result.stdout).warnings, [{rule: "placeholder", line: 2}]);
     const headings = spawnSync(process.execPath, [checker, "--kind", "heading", "-"], {
-      cwd: target, input: "画面の主役を決める。\n毎時の風速", encoding: "utf8",
+      cwd: target, env, input: "画面の主役を決める。\n毎時の風速", encoding: "utf8",
     });
     assert.equal(headings.status, 0, headings.stderr);
     assert.deepEqual(JSON.parse(headings.stdout).warnings, [{ rule: "trailing-punctuation", line: 1 }]);
