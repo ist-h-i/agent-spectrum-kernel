@@ -40,7 +40,7 @@ Use the first reading to locate the earliest mismatch. Give the builder an obser
 
 | Observed mismatch | Check before suggesting a repair |
 |---|---|
-| The subject or next step is unclear | Look at order, competing area and which facts appear together before asking for explanatory copy. On a static page, follow the reading sequence past the fold. |
+| The subject or next step is unclear | Look at order, competing area and which facts appear together before asking for explanatory copy. On a static page, follow the reading sequence past the fold. Check that the text alternative or adjacent prose conveys the particular image’s meaning in order, without decorative noise. A screenshot alone leaves the accessible alternative unverified. |
 | The visual treatment could belong to any product | Identify a concrete lost distinction. Does every section get the same emphasis, or does the crop hide what the text describes? Compare hierarchy, type and image relationships with the approved direction. Separate taste from impact. |
 | A value or selection is misread | Trace the label, unit, baseline and mark to the source. Choose a non-maximum, change its rank and compare the selected item with its detail. For continuous time check unequal intervals and compare the plotted extent with the actual range. |
 | Motion suggests a different result | Pause at a known time. Seek from both directions and compare position, value, label and accessible output. Check intermediate contrast, the next press and the reduced-motion path. |

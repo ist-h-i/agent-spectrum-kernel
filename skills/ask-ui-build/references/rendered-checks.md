@@ -4,7 +4,7 @@ Choose checks that could change this implementation. Inspect the running artifac
 
 ## Start with the whole screen
 
-Look at the actual image at a readable scale, including the initial viewport and what follows it. Compare with the prior display for a change. Is the intended first fact or action prominent? Are related data, headings, values and controls grouped? Check whether type, contrast, spacing, imagery, borders and repeated surfaces express priority or create noise. Confirm assets load, crops preserve the subject and controls remain legible over imagery.
+Look at the actual image at a readable scale, including the initial viewport and what follows it. Compare with the prior display for a change. Is the intended first fact or action prominent? Are related data, headings, values and controls grouped? Check whether type, contrast, spacing, imagery, borders and repeated surfaces express priority or create noise. Confirm assets load, crops preserve the subject and controls remain legible over imagery. Match each informative image to its text alternative or surrounding explanation, including after a chapter change. Follow the same sequence without images. Keep purely decorative art out of the reading order.
 
 Use supported viewport sizes. For a responsive web page without specified breakpoints, 360 and 1280 CSS pixels are useful starting probes. Also inspect the width where a critical group starts to wrap. Keep reading and keyboard order logical as columns reflow. An intentional local scroll area may serve a dense comparison. Unreachable actions, lost context or page-wide drift need correction. Check text enlargement, content under sticky bars, overlays, touch targets and spacing. Do not shrink text merely to hide clipping.
 
@@ -36,7 +36,7 @@ Choose a probe that would expose a plausible error.
 - **Focus.** Change width with focus on a control that will be replaced. Only transfer focus if that control owned it. Repeat while typing elsewhere, including when an asynchronous result arrives. Check the whole focus ring against clipping and sticky layers. Tab through once to detect accidental extra scroll stops.
 - **Hit area.** Try the target edges and the adjacent action. Check what actually receives the press, release and activation when digits grow, a selection mark appears, a button becomes busy or a notice opens. Reserve room for changing content. Move feedback inline if it covers the next action.
 - **Overlays.** Reopen during dismissal. A late close must leave the new instance intact. Move a suggestion field up to the edge, fully outside the visible area and back. At zero visible area, including mere edge contact, a detached invisible suggestion must not replace typed text on Enter. Return just inside, verify visibility and restored access, then choose the intended item.
-- **Edits.** When the change matters, place the saved and proposed values together. Move focus away before explicit confirmation and check that no unintended commit occurs. While a control is unavailable, show the reason and supported way forward where the decision happens.
+- **Edits.** Keep the edit action near its value through reflow. When the change matters, place the saved and proposed values together. Move focus away before explicit confirmation and check that no unintended commit occurs. While a control is unavailable, show the reason and supported way forward where the decision happens.
 
 ## Check relationships within components
 
@@ -49,7 +49,7 @@ Choose a probe that would expose a plausible error.
 | Navigation and overlays | Follow the actual destination. Inspect selected and current states, scroll position, focus on entry, keyboard escape where supported, focus return and retained work. Keep warnings and the last part of long action labels visible. |
 | Status and feedback | Make pending, success and failure visually and programmatically distinguishable. Keep blocking errors until resolved. Check for missing or repeated announcements, false progress and delayed layout shifts. Exercise reduced motion with the same result. |
 
-Measure contrast on the actual backgrounds for relevant labels, supporting text, focus and state cues. Name the applicable target and method for any numerical claim. Separate detected violations, incomplete results needing inspection and checks never run. Investigate warnings against the visible state and actual committed value even when a click completed. Diagnose bad test conditions, product defects and visible harm separately. A clean scan cannot establish understanding.
+Measure contrast on the actual backgrounds for relevant labels, supporting text, focus and state cues. Name the applicable target and method for any numerical claim. Separate detected violations, incomplete results and checks never run. Inspect each unresolved element in context or report the remaining gap. Investigate warnings against the visible state and actual committed value even when a click completed. Diagnose bad test conditions, product defects and visible harm separately. A clean scan cannot establish understanding.
 
 ## Check language, input and state together
 
@@ -63,7 +63,7 @@ On a Japanese text field with a submit shortcut, compose kana, convert, choose a
 
 Use distinguishable values and verify the resulting draft, persisted state or relationship between result and source. Choose the relevant probes below.
 
-- Save one item and edit again while the first save is pending. Check that the earlier completion does not mark the newer edit saved. Switch context and return where supported.
+- Save one item and edit again while the first save is pending. Check that the earlier completion does not mark the newer edit saved. Where supported, switch items, revert one and check the other draft. If another window can update the same record, distinguish an earlier successful save from the newer known value.
 - Interrupt one independent region while another contains edits. Preserve authorized content and work. Verify scoped retry leaves healthy regions alone and distinguishes stale or partial data from an empty result.
 - Reconcile an uncertain write through a supported status check before any unsafe retry. Distinguish a rejected operation from an acknowledged operation awaiting approval. Check cancellation before commitment and any promised restoration against the actual effect.
 - For imports, test a rejected candidate and a valid apply using the real controls. Confirm rejected data does not enter a later save. For dependent results, change the source or selected scope and check whether the displayed answer is still current.
