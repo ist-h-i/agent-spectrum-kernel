@@ -13,7 +13,7 @@ Choose **daily** for everyday design, development, investigation, documentation,
 With Node.js 24.x, run these commands from the root of your project. Use a new workspace **outside** the project.
 
 ```sh
-npm install @hiroshi.inoue/agent-spectrum-kernel@2.0.0
+npm install @hiroshi.inoue/agent-spectrum-kernel@2.1.0
 npx --no-install ask init --workspace ../my-ask
 ```
 
@@ -21,7 +21,7 @@ npx --no-install ask init --workspace ../my-ask
 
 ## Design an interface or write in Japanese
 
-Ask “Build an approval form for mobile” or “Edit this Japanese email for a customer.” The workflow selects the relevant design, implementation, review and language guidance. No skill name is required. See [setup and checks for this source revision](docs/npm-distribution.md#interfaces-and-japanese-writing). The published 2.0.0 package predates these additions.
+Ask “Build an approval form for mobile” or “Edit this Japanese email for a customer.” The workflow selects the relevant design, implementation, review and language guidance. No skill name is required. If you are upgrading from 2.0.0, [review the new skills and setup steps](https://github.com/ist-h-i/agent-spectrum-kernel/blob/v2.1.0/docs/npm-distribution.md#interfaces-and-japanese-writing).
 
 ## Go further when it matters
 

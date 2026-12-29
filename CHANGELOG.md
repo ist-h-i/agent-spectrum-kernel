@@ -1,5 +1,14 @@
 # Changelog
 
+## [npm 2.1.0](docs/npm-release-2.1.0.md) — 2026-12-29
+
+- New Codex and Claude Code installations using `daily` include UI implementation, rendered review and Japanese writing alongside UI design.
+- Keep business screens usable on short and wide displays. Check which conditions must remain visible and when to shorten or defer explanations.
+- Check Japanese headings and labels for trailing punctuation without changing the draft.
+- Preview changes to skill selection before updating an existing project. Protect local files and Claude Code hooks.
+
+[GitHub Release](https://github.com/ist-h-i/agent-spectrum-kernel/releases/tag/v2.1.0) · [npm](https://www.npmjs.com/package/@hiroshi.inoue/agent-spectrum-kernel/v/2.1.0)
+
 ## [npm 2.0.0](docs/npm-release-2.0.0.md) — 2026-12-27
 
 - **Breaking change** — Update model IDs and references together. C4 models, trace reports, specification indexes and decision files use new formats.

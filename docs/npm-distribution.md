@@ -2,7 +2,7 @@
 
 ASK's npm distribution contains the CLI, standard instruction assets and the
 shared improvement runtime. It does not run an installer during `npm install`.
-The package covered here is `@hiroshi.inoue/agent-spectrum-kernel@2.0.0`, licensed
+The package covered here is `@hiroshi.inoue/agent-spectrum-kernel@2.1.0`, licensed
 under [MIT](../LICENSE).
 The package version is not the `manifest.json` asset version or the historical
 `personal-v1.0.0` milestone.
@@ -14,14 +14,14 @@ The package version is not the `manifest.json` asset version or the historical
 With Node.js 24.x, run these commands from the root of your application. Choose a new workspace outside it, such as the sibling directory below. Setup rejects overlapping source and target trees.
 
 ```sh
-npm install @hiroshi.inoue/agent-spectrum-kernel@2.0.0
+npm install @hiroshi.inoue/agent-spectrum-kernel@2.1.0
 npx --no-install ask init --workspace ../my-ask
 ```
 
 To test a modified checkout locally, run `npm pack` there first. In a separate project, install the archive and initialize a new workspace.
 
 ```sh
-npm install /absolute/path/hiroshi.inoue-agent-spectrum-kernel-2.0.0.tgz
+npm install /absolute/path/hiroshi.inoue-agent-spectrum-kernel-2.1.0.tgz
 npx --no-install ask init --workspace ../my-ask
 ```
 
@@ -79,7 +79,7 @@ Open your project in the selected tool and ask “Fix the spinner that keeps run
 
 ## Interfaces and Japanese writing
 
-These additions are available in packages built from this revision. The published 2.0.0 package predates them. To try the local build, run `npm pack` at the ASK root and install the resulting tarball path in place of the package name above. Initialize a fresh workspace, review and apply the plan, then start a new session in the target project.
+Version 2.1.0 adds skills for interface implementation, rendered review and Japanese writing. Initialize a fresh workspace, review and apply the setup plan, then start a new session in the target project.
 
 New Codex and Claude Code installations include the guidance in `daily`, `organizational`, `full`, `implementation`, `investigation` and `review`. No personal skills, external proofreading services or extra libraries are needed. For ordinary requests and fixed commands, `ui-ux-design` handles decisions, `ask-ui-build` implements them and `ask-ui-review` checks the rendered result. Use `ask-japanese-writing` for Japanese that people read, even a short label requested in English. Respect product vocabulary, components and style. Leave verbatim copies and machine fields intact.
 
