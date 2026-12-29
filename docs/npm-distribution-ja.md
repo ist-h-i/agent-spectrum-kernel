@@ -2,7 +2,7 @@
 
 npmパッケージは、ASKのCLI・標準スキル・自己改善の実行処理を配布します。
 `npm install` はパッケージを追加します。この時点では、AIへの指示やスキルは利用先に配置されません。
-この手順の対象は `@hiroshi.inoue/agent-spectrum-kernel@2.0.0`、ライセンスは[MIT](../LICENSE)です。
+この手順の対象は `@hiroshi.inoue/agent-spectrum-kernel@2.1.0`、ライセンスは[MIT](../LICENSE)です。
 パッケージ版と、manifestの資産版、過去のpersonal-v1公開タグは区別します。
 
 **1.x から更新する場合**は、モデルの ID と参照を一緒に変更し、C4 モデルを新しい形式に移行してください。[移行手順](https://github.com/ist-h-i/agent-spectrum-kernel/blob/v2.0.0/docs/npm-release-2.0.0.md#upgrade-from-1x)を確認してから、既存のプロジェクトに適用してください。
@@ -12,12 +12,12 @@ npmパッケージは、ASKのCLI・標準スキル・自己改善の実行処�
 Node.js 24.x を用意し、利用先のプロジェクトのルートで次の2行を実行します。ワークスペースはプロジェクトの外に作ります。下の例では、プロジェクトと同じ親ディレクトリに新しいフォルダを作ります。導入元と導入先が入れ子になっていると適用できません。
 
 ```sh
-npm install @hiroshi.inoue/agent-spectrum-kernel@2.0.0
+npm install @hiroshi.inoue/agent-spectrum-kernel@2.1.0
 npx --no-install ask init --workspace ../my-ask
 ```
 
 ASK本体を変更して配布物を試す場合は、開発用チェックアウトで `npm pack` を実行し、生成した `.tgz` を別プロジェクトにインストールできます。
-[設計・検証・改善の実行例](engineering-experiments-ja.md)は、npm 2.0.0 で試せます。
+[設計・検証・改善の実行例](engineering-experiments-ja.md)は、npm 2.1.0 で試せます。
 
 作成されるフォルダには、実行コードと標準資産の `source/`、候補・評価・版管理のための
 `state/`、版と保存先を記録した `.ask-workspace.json` が入ります。GitやGitHubアカウントは不要です。
@@ -67,7 +67,7 @@ npx --no-install ask --workspace ../my-ask doctor --target .
 
 ## 画面と日本語の表現
 
-このソースから作ったパッケージで利用できます。公開済みの 2.0.0 に追加のスキルは含まれません。手元で試す場合はASKのルートで `npm pack` を実行し、利用先で上記のパッケージ名の代わりに生成された `.tgz` のパスを指定してください。新しいワークスペースで初期化し、計画を確認して適用した後、利用先で新しいセッションを開きます。
+2.1.0から画面の実装とレビュー、日本語表現のスキルが加わりました。新しいワークスペースを初期化し、導入計画を確認して適用してから、利用先で新しいセッションを開きます。
 
 Codex と Claude Code の新規導入では `daily`、`organizational`、`full`、`implementation`、`investigation`、`review` が対象です。個人用のスキル、校正サービス、追加のライブラリは不要です。
 
