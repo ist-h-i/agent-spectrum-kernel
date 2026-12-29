@@ -7,11 +7,13 @@ import { dirname, resolve } from "node:path";
 import { after, before, beforeEach, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import { validateJsonSchema } from "./json-schema-validation.mjs";
 import { recordMetricsEvent } from "./ai-metrics-record.mjs";
 import { aggregateCodexMetrics, CODEX_METRICS_STORE, inspectCodexMetrics } from "./codex-metrics-collector.mjs";
 import { resolveObservabilityPath } from "./observability-paths.mjs";
 
 const scripts = dirname(fileURLToPath(import.meta.url));
+const reportErrors = report => validateJsonSchema(report, { schemaPath: resolve(scripts, "../schemas/adoption-report.schema.json") });
 const root = mkdtempSync(resolve(tmpdir(), "codex chat fixture-"));
 const cwd = resolve(root, "nested");
 const config = resolve(root, ".agent-spectrum-kernel/codex-metrics.json");
@@ -74,6 +76,10 @@ test("installed hook groups tool attempts and Stop by turn, with only controlled
   assert.equal(result.report.skill_usage.missing_evidence_count, null);
   assert.ok(result.report.observation_gaps.includes("insufficient_evidence"));
   assert.equal(result.runner_activity, undefined);
+  assert.deepEqual(reportErrors(result.report), []);
+  assert.ok(reportErrors({ ...result.report, observation_gaps: ["unexpected"] }).length);
+  assert.ok(reportErrors({ ...result.report, summary: { ...result.report.summary, tasks_reviewed: null } }).length);
+  assert.ok(reportErrors({ ...result.report, summary: { ...result.report.summary, completed_tasks: -1 } }).length);
   assert.equal(result.report.summary.validation_failed, null);
   assert.equal(result.report.summary.verification_commands, null);
   assert.deepEqual(result.chat_activity, { turns: 1, stops: 1, bash_calls: 4, patch_calls: 1,
@@ -159,6 +165,7 @@ test("shared recorder keeps default updates and runner-only output while mixed c
   assert.equal(recordMetricsEvent(store, runner), "recorded");
   assert.equal(recordMetricsEvent(store, { ...runner, task_type: "implementation" }), "updated");
   const onlyRunner = aggregateCodexMetrics(root, { periodEnd: "2000-01-01" });
+  assert.deepEqual(reportErrors(onlyRunner.report), []);
   assert.equal(onlyRunner.chat_activity, undefined);
   assert.equal(onlyRunner.report.summary.insufficient_evidence, 1);
   const result = aggregateCodexMetrics(root);
@@ -166,6 +173,7 @@ test("shared recorder keeps default updates and runner-only output while mixed c
   assert.equal(result.report.summary.insufficient_evidence, null);
   assert.equal(result.report.skill_usage.missing_evidence_count, null);
   assert.ok(result.unknown.includes("insufficient_evidence"));
+  assert.deepEqual(reportErrors(result.report), []);
   assert.deepEqual(result.runner_activity, { runs: 1, insufficient_evidence: 1 });
   assert.equal(result.chat_activity.turns, 1);
   assert.equal(result.report.summary.command_attempts, null);
