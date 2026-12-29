@@ -1,6 +1,6 @@
 # Rendered checks during implementation
 
-Choose checks that could change this implementation. Inspect the running artifact with available project tools. Use permitted disposable data and simulate failures in an authorized test environment to check isolation and recovery. Never disturb live services, submit real transactions, destroy data or use private records just to complete a test.
+Choose checks that could change this implementation. Inspect the actual image of the first working path. Verify any simulated enlargement on the text people need to read. After a repair, reopen the same state on the new revision and repeat the check before relying on it. Use permitted disposable data and simulate failures in an authorized test environment to check isolation and recovery. Never disturb live services, submit real transactions, destroy data or use private records just to complete a test.
 
 ## When a preview server is needed
 
@@ -19,6 +19,34 @@ Use normal text as a baseline. On responsive surfaces try the narrow supported l
 1. **Read the settled choice.** Change just one value, such as the 14th to the 15th of the same month. Close the picker, move focus away and read back the selected day from the screen each time. Compare with the control value and the result. Both dates may fit in the open list yet look identical when closed. Repeat with an active filter and its clear action if relevant.
 2. **Check inside the page.** Even with no horizontal overflow, a fixed header can clip above the viewport, a title can cover the logo and neighboring figures can collide. Inspect the actual glyphs, including the last digit and unit. Scroll the focused control past fixed bars. Check its warning and next action. A short horizontal action wrapping one character per line may push the result out of view.
 3. **Give the group room.** Move a complete field or action to the next row before squeezing its contents. Let header height follow content. Move a caption out of a crowded image or return controls to normal flow when they intersect. Keep intentional layouts that remain readable. Retest the same values and adjacent widths, then verify the ordinary layout still works.
+
+### Check a web text simulation
+
+Use the project's browser tools. If a comparable check is missing, [text-check.mjs](text-check.mjs) exports a self-contained browser function. It needs no application changes, server or extra package. For example, in a harness that supports function handles, import `startTextCheck` from the installed file and use a **fresh disposable page** already showing the desired state. Use a small set of unique selectors for the actual text holders, including nested labels. Choose the viewport before measuring.
+
+```js
+// From a local test harness. Adapt the import path, selectors and readiness check.
+import { startTextCheck } from "./text-check.mjs";
+try {
+  await page.evaluate(() => document.fonts.ready.then(() => true));
+  const probe = await page.evaluateHandle(startTextCheck, {
+    targets: ["main h1", "form label[for=team]", "#team"], scale: 2
+  });
+  // Wait for the current view, fonts and any reflow transitions to settle.
+  await page.evaluate(() => document.fonts.ready.then(() => true));
+  const dimensions = await probe.evaluate(read => read());
+  console.log(dimensions);
+  await page.screenshot({ path: imagePath });
+} finally {
+  await page.close();
+}
+```
+
+Open the captured image. Read the distinguishing text and try the action in a permitted test environment. Compare with the ordinary view. Use the same content when checking a repair.
+
+- With no scale argument the check only measures. A factor above 1 overrides inline font sizes throughout the body from a single snapshot. Use this only on disposable test documents. Never apply it twice or inject it into a live session. It simulates computed CSS sizes in the light DOM, leaving root units unchanged. Inspect embedded documents, shadow content, pseudo-elements, canvas and native widgets separately as needed.
+- The result follows target order. `measured` means that the same element has a layout box and its computed font size matches the request. It says nothing about readability. A missing, ambiguous, replaced, hidden or mismatched target leaves that observation unverified. Check again after rendering changes. If measuring a different state, start fresh at normal size.
+- Inspect page and local overflow, off-screen rectangles, and any intersection between important labels or actions. A null overflow means the axis has no measurable client size. Check clipping inside ancestors and occlusion in the image even with zero overflow. Expected scrolling or readable text over imagery can be correct. Never infer a defect or a visual pass from geometry alone.
 
 ## Check the working area on business screens
 

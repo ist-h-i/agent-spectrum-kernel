@@ -6,6 +6,8 @@ import { basename, dirname, resolve, relative as relativePath } from "node:path"
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
+import { runInNewContext } from "node:vm";
+import { startTextCheck } from "../skills/ask-ui-build/references/text-check.mjs";
 import { buildClaudeProjectionPlan, normalizeClaudeManagedHooks, setupProjection as claudeUpdate } from "./install-claude-adapter.mjs";
 import { buildCodexProjectionPlan, setupProjection as codexUpdate } from "./install-codex-adapter.mjs";
 import { inspectCodexDiscoverySkillAssets, inspectCodexProjectionCanonicalInputs } from "./ask-shared.mjs";
@@ -38,6 +40,7 @@ test("selected interface and writing skills link directly to their own guides", 
     ["ask-ui-build", "graphics-and-playback.md"],
     ["ui-ux-design", "ui-capability-contract.md"],
     ["ask-ui-build", "rendered-checks.md"],
+    ["ask-ui-build", "text-check.mjs"],
     ["ask-ui-review", "review-questions.md"],
     ["ask-japanese-writing", "grammar-and-semantics.md"],
     ["ask-japanese-writing", "typography.md"],
@@ -429,4 +432,69 @@ test("core: UI skill references are installed, retained safely, pruned and rollb
 
   run(["--rollback"]);
   assert.equal(readFileSync(destination, "utf8"), restoreBytes);
+});
+
+// Browser automation transfers the function without its module scope.
+// Simulate inheritance and replacement, not a layout engine.
+function textCheckPage() {
+  function element(left, right) {
+    return {
+      clientWidth: right - left, scrollWidth: right - left, clientHeight: 24, scrollHeight: 24,
+      style: { setProperty(key, value) { this[key] = value; } },
+      getBoundingClientRect: () => ({ left, right, top: 0, bottom: 24, width: right - left, height: 24 }),
+    };
+  }
+  const body = element(0, 600);
+  const label = element(0, 90);
+  const field = element(100, 220);
+  const matches = { label: [label], input: [field] };
+  const context = {
+    document: {
+      body, documentElement: { clientWidth: 600, clientHeight: 400, scrollWidth: 600 },
+      querySelectorAll: selector => matches[selector] ?? [],
+    },
+    getComputedStyle: node => ({
+      visibility: "visible",
+      fontSize: node.style["font-size"] ?? body.style["font-size"] ?? "14px",
+    }),
+  };
+  body.contains = node => [body, label, field].includes(node);
+  body.querySelectorAll = () => [label, field];
+  const start = runInNewContext(`(${startTextCheck})`, context);
+  return { start, body, label, field, matches };
+}
+
+test("ordinary inspection leaves styles alone and separates local overflow from page width", () => {
+  const { start, label, field } = textCheckPage();
+  label.scrollWidth += 7;
+  const read = start({ targets: ["label", "input"] });
+  const result = read();
+  assert.equal(label.style["font-size"], undefined);
+  assert.equal(result.pageOverflowX, 0);
+  assert.equal(result.targets[0].overflowX, 7);
+  field.getBoundingClientRect = () => ({ left: 0, right: 0, top: 0, bottom: 0 });
+  assert.equal(read().targets[1].status, "no-visible-box");
+});
+
+test("sample before any write, then measure actual sizes again after style and node changes", () => {
+  const { start, label, matches } = textCheckPage();
+  const read = start({ targets: ["label", "input"], scale: 1.5 });
+  assert.equal(read().targets[0].actualPx, 21);
+  assert.equal(read().targets[1].status, "measured");
+  label.style["font-size"] = "14px";
+  matches.input = [{ ...matches.input[0] }];
+  assert.equal(read().targets[0].status, "scale-mismatch");
+  assert.equal(read().targets[1].status, "replaced");
+  matches.label = [];
+  assert.equal(read().targets[0].status, "missing");
+});
+
+test("invalid or ambiguous input never partially scales a page", () => {
+  const { start, label, field, body, matches } = textCheckPage();
+  matches.control = [label, field];
+  for (const targets of [[], ["label", "unknown"], ["control"]]) {
+    assert.throws(() => start({ targets, scale: 2 }));
+  }
+  assert.throws(() => start({ targets: ["label"], scale: Infinity }));
+  assert.equal(body.style["font-size"], undefined);
 });

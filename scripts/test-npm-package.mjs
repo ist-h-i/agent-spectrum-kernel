@@ -39,7 +39,7 @@ test('actual npm archive: linked CLI, Gitless persistent workspace and adoption'
     for (const asset of ['docs/engineering-experiments-ja.md', 'scripts/semantic-id.mjs', 'scripts/practical-ablation.mjs', 'skills/review-code-health/references/prevention.md',
       'adapters/claude-code/project/.claude/rules/ask-reader-output.md',
       'skills/ask-japanese-writing/references/check.mjs', 'skills/ask-japanese-writing/references/ui-and-notifications.md',
-      'skills/ask-ui-build/references/rendered-checks.md', 'skills/ask-ui-review/references/review-questions.md',
+      'skills/ask-ui-build/references/text-check.mjs', 'skills/ask-ui-build/references/rendered-checks.md', 'skills/ask-ui-review/references/review-questions.md',
       'skills/ui-ux-design/references/visual-direction.md', 'skills/ask-ui-build/references/graphics-and-playback.md',
       'skills/grill-design/references/prototype.mjs', 'skills/doubt-driven-development/references/measure.mjs',
       'skills/test-first-verification/references/state-space.mjs', 'skills/test-first-verification/references/runtime-check.mjs',

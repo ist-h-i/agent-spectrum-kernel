@@ -26,7 +26,7 @@
       "scope": "profile_projection",
       "profile_id": "claude-code-local-observed-v1",
       "renderer_profile": "observability",
-      "profile_fingerprint": "sha256:15d196a1d91938356188cf1c0bb5b3347113c9335a3ea1ca1c3401b768fe5495"
+      "profile_fingerprint": "sha256:4566b7abae9723d8558ae6d96dd7a49cb945ac932fa4ebc337824ace89b0e187"
     },
     {
       "record_id": "codex-projection-manifest",
@@ -54,7 +54,7 @@
       "scope": "profile_projection",
       "profile_id": "codex-local-projection-v1",
       "renderer_profile": "implementation",
-      "profile_fingerprint": "sha256:f5e5b340283ddcce06c249a45fc2241ad448ad38059bbacba3d37bc0a67a5e2d"
+      "profile_fingerprint": "sha256:0eb21e843c6ab7019e918b3230592840ef554c1ca3a6d32e6f0b062f3d85ef8d"
     },
     {
       "record_id": "claude-canonical-metrics-collector",
