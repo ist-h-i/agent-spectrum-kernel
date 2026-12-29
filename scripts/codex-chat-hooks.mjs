@@ -31,7 +31,7 @@ function read(path) {
 
 function save(path, original, contents) {
   mkdirSync(dirname(path), { recursive: true });
-  assert.equal(read(path) === original, true, 'project file changed during setup');
+  assert.ok(read(path) === original, 'project file changed during setup');
   if (original === null) return writeFileSync(path, contents, { flag: 'wx', mode: 0o600 });
   const tmp = path + '.' + randomUUID() + '.tmp';
   try {
@@ -51,7 +51,7 @@ function configure(args) {
   const file = join(root, '.codex/hooks.json');
   const configFile = join(root, '.agent-spectrum-kernel/codex-metrics.json');
   const original = read(file);
-  const config = read(configFile);
+  const config = action === 'disable' ? null : read(configFile);
   const settings = original === null ? {} : JSON.parse(original);
   assert.ok(object(settings) && (settings.hooks === undefined || object(settings.hooks)), 'invalid project hooks');
   const hooks = settings.hooks ??= {};
@@ -88,9 +88,21 @@ function configure(args) {
       && digest(path) === digest(new URL('./codex-metrics-collector.mjs', import.meta.url)),
     'install or refresh this version of the Codex adapter with its runner first');
     assert.ok(config === null || optedIn, 'existing codex-metrics.json must explicitly enable collection');
-    if (config === null) save(configFile, null, json(enabled));
   }
-  if (changed) save(file, original, json(settings));
+  const updated = json(settings);
+  if (changed) save(file, original, updated);
+  // Enable recording last. A failed hook install must not opt the runner in.
+  if (action === 'enable' && config === null) {
+    try {
+      save(configFile, null, json(enabled));
+    } catch (error) {
+      if (changed && read(file) === updated) {
+        if (original === null) rmSync(file);
+        else save(file, updated, original);
+      }
+      throw error;
+    }
+  }
   return { configured: installed === 2 && (optedIn || action === 'enable'), registered_hooks: installed,
     trust: 'not_checked', next: installed ? 'Review project hooks in Codex with /hooks before using them.' : null };
 }

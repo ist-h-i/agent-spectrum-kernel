@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -34,6 +34,18 @@ test('project hooks are explicit, work outside the root and leave unrelated hook
   mkdirSync(dirname(hooks));
   const custom = { description: 'local', hooks: { Stop: [{ hooks: [{ type: 'command', command: 'echo {}' }] }] } };
   writeFileSync(hooks, JSON.stringify(custom));
+  if (process.getuid?.() > 0) {
+    for (const dir of [dirname(hooks), dirname(config)]) {
+      chmodSync(dir, 0o500);
+      try {
+        run('enable', false);
+        assert.ok(!existsSync(config));
+        assert.equal(readFileSync(hooks, 'utf8'), JSON.stringify(custom));
+      } finally {
+        chmodSync(dir, 0o700);
+      }
+    }
+  }
   assert.equal(run('enable').configured, true);
   const installed = readFileSync(hooks, 'utf8');
   assert.equal(run('enable').configured, true);
@@ -61,6 +73,12 @@ test('project hooks are explicit, work outside the root and leave unrelated hook
   assert.equal(run('disable').configured, false);
   assert.deepEqual(read(hooks), custom);
   assert.equal(read(config).enabled, true);
+  run('enable');
+  writeFileSync(config, '{broken');
+  assert.equal(run('disable').registered_hooks, 0);
+  assert.equal(readFileSync(config, 'utf8'), '{broken');
+  assert.deepEqual(read(hooks), custom);
+  writeFileSync(config, JSON.stringify({ schema_version: '1.0.0', enabled: true }));
   writeFileSync(hooks, '{broken');
   run('enable', false);
   assert.equal(readFileSync(hooks, 'utf8'), '{broken');

@@ -276,10 +276,17 @@ export function aggregateCodexMetrics(projectRoot, { periodStart = "0000-01-01",
   const period = inspected.events.filter(item => item.event.occurred_at.slice(0, 10) >= periodStart
     && item.event.occurred_at.slice(0, 10) <= periodEnd);
   const chat = period.map(item => item.event).filter(event => event.evidence_references.includes(CHAT_COLLECTOR));
+  const runs = period.map(item => item.event).filter(event =>
+    event.evidence_references.includes("collector:codex-runner-metrics:1.0.0"));
   return { adapter_id: "codex", report, ...(chat.length ? { chat_activity: chatActivity(chat) } : {}),
+    ...(chat.length && runs.length ? { runner_activity: {
+      runs: runs.length,
+      insufficient_evidence: runs.filter(event => event.verification_metrics.insufficient_evidence_reported).length,
+    } } : {}),
     evidence: period.map(({ event, event_digest }) => ({ event_id: event.event_id, task_id: event.task_id,
       event_digest, evidence_references: event.evidence_references })),
-    unknown: ["skill_usage", "gate_execution", "task_business_success", "quality", "human_corrections", "rework", "usage", "cost", "duration"] };
+    unknown: ["skill_usage", "gate_execution", "task_business_success", "quality", "human_corrections", "rework", "usage", "cost", "duration",
+      ...(chat.length ? ["insufficient_evidence"] : [])] };
 }
 
 if (chatHook) {

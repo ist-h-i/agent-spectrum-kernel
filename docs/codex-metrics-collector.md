@@ -39,6 +39,9 @@ can count as a read attempt. Implicit skill use, test success, business
 outcomes and elapsed effort remain unknown. Tool notifications without
 subagent identifiers may be indistinguishable from the parent's. Inputs
 larger than 1 MiB are discarded, so counts can be incomplete.
+Chat turns cannot report insufficient evidence. That count is unknown in
+combined reports. In a mixed period, `runner_activity` separately counts
+managed runs and the runs reporting insufficient evidence.
 
 The hook stores only controlled labels, digests and timestamps. It discards
 the prompt, response, tool output, paths and command text. The existing

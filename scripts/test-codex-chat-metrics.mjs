@@ -70,6 +70,10 @@ test("installed hook groups tool attempts and Stop by turn, with only controlled
   assert.equal(result.report.summary.tasks_reviewed, 1);
   assert.equal(result.report.summary.event_count, 6);
   assert.equal(result.report.summary.completed_tasks, null);
+  assert.equal(result.report.summary.insufficient_evidence, null);
+  assert.equal(result.report.skill_usage.missing_evidence_count, null);
+  assert.ok(result.report.observation_gaps.includes("insufficient_evidence"));
+  assert.equal(result.runner_activity, undefined);
   assert.equal(result.report.summary.validation_failed, null);
   assert.equal(result.report.summary.verification_commands, null);
   assert.deepEqual(result.chat_activity, { turns: 1, stops: 1, bash_calls: 4, patch_calls: 1,
@@ -150,12 +154,19 @@ test("shared recorder keeps default updates and runner-only output while mixed c
   hook(stop);
   const event = inspectCodexMetrics(root).events[0].event;
   const runner = { ...event, event_id: "fixture-runner", task_id: "fixture-task",
+    verification_metrics: { insufficient_evidence_reported: true },
     evidence_references: ["adapter:codex", "collector:codex-runner-metrics:1.0.0"], occurred_at: "2000-01-01T00:00:00.000Z" };
   assert.equal(recordMetricsEvent(store, runner), "recorded");
   assert.equal(recordMetricsEvent(store, { ...runner, task_type: "implementation" }), "updated");
-  assert.equal(aggregateCodexMetrics(root, { periodEnd: "2000-01-01" }).chat_activity, undefined);
+  const onlyRunner = aggregateCodexMetrics(root, { periodEnd: "2000-01-01" });
+  assert.equal(onlyRunner.chat_activity, undefined);
+  assert.equal(onlyRunner.report.summary.insufficient_evidence, 1);
   const result = aggregateCodexMetrics(root);
   assert.equal(result.report.summary.tasks_reviewed, 2);
+  assert.equal(result.report.summary.insufficient_evidence, null);
+  assert.equal(result.report.skill_usage.missing_evidence_count, null);
+  assert.ok(result.unknown.includes("insufficient_evidence"));
+  assert.deepEqual(result.runner_activity, { runs: 1, insufficient_evidence: 1 });
   assert.equal(result.chat_activity.turns, 1);
   assert.equal(result.report.summary.command_attempts, null);
 });
