@@ -36,7 +36,7 @@ Choose **daily** for everyday design, development, investigation, documentation,
 With Node.js 24.x, run these commands from the root of your project. Use a new workspace **outside** the project.
 
 ```sh
-npm install @hiroshi.inoue/agent-spectrum-kernel@2.1.0
+npm install @hiroshi.inoue/agent-spectrum-kernel@2.2.0
 npx --no-install ask init --workspace ../my-ask
 ```
 

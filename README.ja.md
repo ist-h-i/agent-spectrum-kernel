@@ -38,7 +38,7 @@ Agent Spectrum Kernel（ASK）は、Codex や Claude Code で使うスキルを�
 Node.js 24.x を用意し、利用先のプロジェクトのルートで次の2行を実行します。ワークスペースには **プロジェクトの外にある新しい保存先** を指定してください。
 
 ```sh
-npm install @hiroshi.inoue/agent-spectrum-kernel@2.1.0
+npm install @hiroshi.inoue/agent-spectrum-kernel@2.2.0
 npx --no-install ask init --workspace ../my-ask
 ```
 
