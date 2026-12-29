@@ -20,6 +20,13 @@ const definitions = [
 const additions = ["ask-ui-build", "ask-ui-review", "ask-japanese-writing"];
 const claudeRule = ".claude/rules/ask-reader-output.md";
 const selection = (plan) => plan.selectedSkills ?? plan.skills;
+const personalSkillHint = /\.codex\/skills\/|(?:^|[^\w-])(?:ui-design|ui-contract|ui-build|ui-review|japanese-expression)(?![\w-])/u;
+
+test("reader-facing entry points do not name personal skills", () => {
+  for (const path of ["AGENTS.md", "CUSTOM_INSTRUCTIONS.md", "skills/skill-router/SKILL.md", `adapters/claude-code/project/${claudeRule}`]) {
+    assert.doesNotMatch(readFileSync(resolve(root, path), "utf8"), personalSkillHint, path);
+  }
+});
 
 function linkedReferences(entry) {
   return [...entry.matchAll(/\]\((references\/[^)#]+)(?:#[^)]*)?\)/gu)].map(match => match[1]);
@@ -297,13 +304,13 @@ for (const { adapter, surface, plan, update } of definitions) {
     // independently of the installer's inventory and the developer's home.
     for (const skill of ["ui-ux-design", ...additions]) {
       const base = resolve(source, "skills", skill);
-      for (const file of readdirSync(base, { recursive: true, withFileTypes: true })) {
-        if (!file.isFile()) continue;
-        const original = resolve(file.parentPath, file.name);
+      const guides = readdirSync(resolve(base, "references"), { recursive: true, withFileTypes: true })
+        .filter((file) => file.isFile()).map((file) => resolve(file.parentPath, file.name));
+      for (const original of [resolve(base, "SKILL.md"), ...guides]) {
         const path = relativePath(source, original);
         const installed = readFileSync(resolve(target, surface, path));
         assert.deepEqual(installed, readFileSync(original), path);
-        assert.doesNotMatch(installed.toString(), /\.codex\/skills\/|`(?:ui-design|ui-contract|ui-build|ui-review|japanese-expression)`/u, path);
+        assert.doesNotMatch(installed.toString(), personalSkillHint, path);
       }
     }
     const checker = resolve(target, surface, "skills/ask-japanese-writing/references/check.mjs");
