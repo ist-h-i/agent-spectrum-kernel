@@ -2,7 +2,7 @@ import "./test-japanese-writing.mjs";
 import assert from "node:assert/strict";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, dirname, resolve, relative } from "node:path";
+import { basename, dirname, resolve, relative as relativePath } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
@@ -300,7 +300,7 @@ for (const { adapter, surface, plan, update } of definitions) {
       for (const file of readdirSync(base, { recursive: true, withFileTypes: true })) {
         if (!file.isFile()) continue;
         const original = resolve(file.parentPath, file.name);
-        const path = relative(source, original);
+        const path = relativePath(source, original);
         const installed = readFileSync(resolve(target, surface, path));
         assert.deepEqual(installed, readFileSync(original), path);
         assert.doesNotMatch(installed.toString(), /\.codex\/skills\/|`(?:ui-design|ui-contract|ui-build|ui-review|japanese-expression)`/u, path);
