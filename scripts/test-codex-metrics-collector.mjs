@@ -268,6 +268,7 @@ test("installed runner main automatically captures opted-in fake-child terminal 
   const resultPath = resolve(root, "fake-result.json");
   const fake = resolve(root, "fixture-child");
   writeFileSync(fake, `#!/bin/sh
+test "$ASK_CODEX_MANAGED_RUN" = 1 || exit 12
 while [ "$#" -gt 0 ]; do
   if [ "$1" = "--output-last-message" ]; then output="$2"; shift 2; continue; fi
   shift

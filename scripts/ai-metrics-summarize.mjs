@@ -233,6 +233,12 @@ export function summarize(events, invalidLines, args) {
   // absent observations into zero in either Codex-only or mixed reports.
   if (filtered.some(event => event.evidence_references?.includes("adapter:codex"))) {
     report.observation_gaps = ["skill_usage", "gate_execution", "task_business_success", "validation", "command_attempts", "verification_commands", "review_quality", "debt_movement", "usage", "cost", "duration"];
+    if (filtered.some(event => event.evidence_references?.includes("collector:codex-chat-metrics:1.0.0"))) {
+      // A tool call or a Stop notification cannot establish an evidence verdict.
+      report.observation_gaps.push("insufficient_evidence");
+      report.summary.insufficient_evidence = null;
+      report.skill_usage.missing_evidence_count = null;
+    }
     for (const key of ["completed_tasks", "validation_passed", "validation_failed", "command_attempts", "verification_commands"]) report.summary[key] = null;
     for (const key of ["required_gate_coverage", "over_processing_count", "under_processing_count"]) report.skill_usage[key] = null;
     for (const key of Object.keys(report.debt_movement)) report.debt_movement[key] = null;

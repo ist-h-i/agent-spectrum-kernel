@@ -18,18 +18,27 @@
         "end": { "type": "string", "format": "date" }
       }
     },
+    "observation_gaps": {
+      "type": "array",
+      "description": "Unavailable observations in the reporting period. A null count is unknown, not a measured zero.",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": ["skill_usage", "gate_execution", "task_business_success", "validation", "command_attempts", "verification_commands", "review_quality", "debt_movement", "usage", "cost", "duration", "insufficient_evidence"]
+      }
+    },
     "summary": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "tasks_reviewed": { "type": "integer", "minimum": 0 },
         "event_count": { "type": "integer", "minimum": 0 },
-        "completed_tasks": { "type": "integer", "minimum": 0 },
-        "validation_passed": { "type": "integer", "minimum": 0 },
-        "validation_failed": { "type": "integer", "minimum": 0 },
-        "insufficient_evidence": { "type": "integer", "minimum": 0 },
-        "command_attempts": { "type": "integer", "minimum": 0 },
-        "verification_commands": { "type": "integer", "minimum": 0 }
+        "completed_tasks": { "type": ["integer", "null"], "minimum": 0 },
+        "validation_passed": { "type": ["integer", "null"], "minimum": 0 },
+        "validation_failed": { "type": ["integer", "null"], "minimum": 0 },
+        "insufficient_evidence": { "type": ["integer", "null"], "minimum": 0 },
+        "command_attempts": { "type": ["integer", "null"], "minimum": 0 },
+        "verification_commands": { "type": ["integer", "null"], "minimum": 0 }
       }
     },
     "instruction_maturity": {
@@ -56,9 +65,9 @@
         },
         "correct_routing_rate": { "type": ["number", "null"], "minimum": 0, "maximum": 1, "description": "Null means routing correctness was not recorded." },
         "required_gate_coverage": { "type": ["number", "null"], "minimum": 0, "maximum": 1, "description": "Null means required/executed gate data was not recorded." },
-        "over_processing_count": { "type": "integer", "minimum": 0 },
-        "under_processing_count": { "type": "integer", "minimum": 0 },
-        "missing_evidence_count": { "type": "integer", "minimum": 0 }
+        "over_processing_count": { "type": ["integer", "null"], "minimum": 0 },
+        "under_processing_count": { "type": ["integer", "null"], "minimum": 0 },
+        "missing_evidence_count": { "type": ["integer", "null"], "minimum": 0 }
       }
     },
     "gate_decision_summary": {
@@ -161,20 +170,20 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "review_tasks": { "type": "integer", "minimum": 0 },
+        "review_tasks": { "type": ["integer", "null"], "minimum": 0 },
         "decisions": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "approve": { "type": "integer", "minimum": 0 },
-            "approve_with_comments": { "type": "integer", "minimum": 0 },
-            "request_changes": { "type": "integer", "minimum": 0 },
-            "block": { "type": "integer", "minimum": 0 },
-            "insufficient_evidence": { "type": "integer", "minimum": 0 }
+            "approve": { "type": ["integer", "null"], "minimum": 0 },
+            "approve_with_comments": { "type": ["integer", "null"], "minimum": 0 },
+            "request_changes": { "type": ["integer", "null"], "minimum": 0 },
+            "block": { "type": ["integer", "null"], "minimum": 0 },
+            "insufficient_evidence": { "type": ["integer", "null"], "minimum": 0 }
           }
         },
-        "required_fixes_count": { "type": "integer", "minimum": 0 },
-        "insufficient_evidence_tasks": { "type": "integer", "minimum": 0 },
+        "required_fixes_count": { "type": ["integer", "null"], "minimum": 0 },
+        "insufficient_evidence_tasks": { "type": ["integer", "null"], "minimum": 0 },
         "insufficient_evidence_layers": {
           "type": "array",
           "items": { "type": "string" },
@@ -186,16 +195,16 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "detected": { "type": "integer", "minimum": 0 },
-        "recorded": { "type": "integer", "minimum": 0 },
-        "planned": { "type": "integer", "minimum": 0 },
-        "in_progress": { "type": "integer", "minimum": 0 },
-        "resolved": { "type": "integer", "minimum": 0 },
-        "converted_to_rule": { "type": "integer", "minimum": 0 },
-        "converted_to_check": { "type": "integer", "minimum": 0 },
-        "accepted": { "type": "integer", "minimum": 0 },
-        "wont_fix": { "type": "integer", "minimum": 0 },
-        "stale": { "type": "integer", "minimum": 0 }
+        "detected": { "type": ["integer", "null"], "minimum": 0 },
+        "recorded": { "type": ["integer", "null"], "minimum": 0 },
+        "planned": { "type": ["integer", "null"], "minimum": 0 },
+        "in_progress": { "type": ["integer", "null"], "minimum": 0 },
+        "resolved": { "type": ["integer", "null"], "minimum": 0 },
+        "converted_to_rule": { "type": ["integer", "null"], "minimum": 0 },
+        "converted_to_check": { "type": ["integer", "null"], "minimum": 0 },
+        "accepted": { "type": ["integer", "null"], "minimum": 0 },
+        "wont_fix": { "type": ["integer", "null"], "minimum": 0 },
+        "stale": { "type": ["integer", "null"], "minimum": 0 }
       }
     },
     "debt_inventory_snapshot": {

@@ -1,10 +1,63 @@
-# Codex managed-runner local metrics
+# Local Codex metrics
 
-Issue #386 adds an opt-in collector at the existing `codex-exec-runner.mjs`
-completion/stop boundary. Model-free fixtures verify this bounded entry; they do
-not establish live operation or improvement effectiveness. Ordinary Codex app
-conversations, arbitrary CLI sessions and historical sessions are unsupported.
-The collector never scans conversation/session directories or databases.
+## Ordinary chat
+
+Install the Codex adapter with its runner files in a Git project first. From
+the project root, run these commands with the ASK package that installed it.
+
+```sh
+npx --no-install ask chat-metrics enable --target .
+npx --no-install ask chat-metrics status --target .
+```
+
+In a source checkout use `node scripts/ask-package-cli.mjs` in place of
+`npx --no-install ask`. Enable adds two project-owned commands in
+`.codex/hooks.json`, preserving other hooks. It also enables local metrics
+for the managed runner when there is no prior configuration. A disabled or
+malformed configuration must be reviewed separately. The commands require
+Git, Node.js and a POSIX shell.
+
+Review both commands in [Codex hooks](https://learn.chatgpt.com/docs/hooks)
+using `/hooks` and trust them in the project before starting a new chat.
+`configured` describes project files only. Each user controls hook trust.
+If the project ignores `.codex/`, explicitly include just the reviewed
+`hooks.json` when sharing. No server, chat transcript scan or per-turn
+invocation is required.
+
+After a normal turn, run `node scripts/codex-metrics-collector.mjs aggregate .`
+and check `chat_activity`. The collector counts distinct observed turns,
+stops, Bash calls, patch calls, and direct verification attempts by kind.
+A turn is keyed by a digest of the session and turn identifiers.
+`PostToolUse` deduplicates by tool-call identifier, and repeated `Stop`
+notifications count once. A turn with no tool calls is visible at Stop.
+There is no retroactive capture.
+
+Only direct, recognized command forms are classified. For example, `npm test`
+counts as a test attempt. Other shell calls appear under `command_attempts`.
+Reading a selected skill with a simple `cat .agents/skills/<id>/SKILL.md`
+can count as a read attempt. Implicit skill use, test success, business
+outcomes and elapsed effort remain unknown. Tool notifications without
+subagent identifiers may be indistinguishable from the parent's. Inputs
+larger than 1 MiB are discarded, so counts can be incomplete.
+Chat turns cannot report insufficient evidence. That count is unknown in
+combined reports. In a mixed period, `runner_activity` separately counts
+managed runs and the runs reporting insufficient evidence.
+
+The hook stores only controlled labels, digests and timestamps. It discards
+the prompt, response, tool output, paths and command text. The existing
+Codex event store and health log stay local. Runner children skip chat
+collection to avoid counting the same task through both paths.
+
+Run `npx --no-install ask chat-metrics disable --target .` before detaching
+the adapter to remove the two unmodified ASK hook groups. This keeps prior
+records and the runner setting. To stop both collectors, set `enabled` to
+`false` in `.agent-spectrum-kernel/codex-metrics.json`.
+
+## Managed runner
+
+The managed runner records a structured result at its own completion or
+stop boundary. Its evidence is separate from ordinary chat observations.
+Neither collector reads historical sessions or conversation databases.
 
 ## Install, enable and disable
 

@@ -1022,7 +1022,7 @@ function sanitizeRelatedIds(source) {
   return result;
 }
 
-function upsertEvent(eventStore, event) {
+function upsertEvent(eventStore, event, { ifAbsent = false } = {}) {
   mkdirSync(dirname(eventStore), { recursive: true });
   return withRuntimeFileLock(eventStore, () => {
     const lines = existsSync(eventStore) ? readFileSync(eventStore, "utf8").split(/\r?\n/).filter(Boolean) : [];
@@ -1037,6 +1037,9 @@ function upsertEvent(eventStore, event) {
         // Preserve malformed historical lines; summary readers report them separately.
       }
     }
+    // A retried hook has no original timestamp. Keep its first observation
+    // under the same lock as insertion, including for concurrent deliveries.
+    if (matchIndex >= 0 && ifAbsent) return "unchanged";
     const serialized = JSON.stringify(event);
     if (matchIndex >= 0 && lines[matchIndex] === serialized) return "unchanged";
     if (matchIndex >= 0) lines[matchIndex] = serialized;
@@ -1055,10 +1058,10 @@ function upsertEvent(eventStore, event) {
 
 // Adapter collectors own privacy projection; this boundary validates the shared
 // metrics type and reuses the same locked, atomic persistence as Claude hooks.
-export function recordMetricsEvent(eventStore, event) {
+export function recordMetricsEvent(eventStore, event, options) {
   const errors = validateMetricsEvent(event);
   if (errors.length) throw new Error("invalid metrics event");
-  return upsertEvent(eventStore, event);
+  return upsertEvent(eventStore, event, options);
 }
 
 function withRuntimeFileLock(path, operation) {
