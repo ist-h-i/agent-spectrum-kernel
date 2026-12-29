@@ -11,6 +11,7 @@ Usage:
   ask init --workspace <new-directory>
   ask [--workspace <directory>] setup <inspect|recommend|plan|check|apply> [options]
   ask [--workspace <directory>] doctor [--target <directory>] [--json]
+  ask [--workspace <directory>] chat-metrics <status|enable|disable> --target <git-project>
   ask --workspace <directory> loop prepare --spec <file.json> --run-id <id>
   ask [--workspace <directory>] loop <command> [options]
   ask [--workspace <directory>] environment <command> <input.json>
@@ -45,7 +46,7 @@ export function packageCommand(args){
     console.log(JSON.stringify(initializePackageWorkspace(workspace),null,2));return 0;
   }
   const runtime=workspace?packageWorkspaceRuntime(workspace):ROOT;
-  const entries={setup:'ask-setup.mjs',doctor:'ask-setup.mjs',loop:'supervised-instruction-loop-cli.mjs',
+  const entries={setup:'ask-setup.mjs',doctor:'ask-setup.mjs','chat-metrics':'codex-chat-hooks.mjs',loop:'supervised-instruction-loop-cli.mjs',
     environment:'ask-package-environment.mjs',assets:'ask-package-environment.mjs',evaluate:'practical-evaluation-cli.mjs',verification:'verification-reuse-completion.mjs',rules:'review-rule-lifecycle.mjs',findings:'finding-intake.mjs'};
   if(!Object.hasOwn(entries,command))throw new Error(`Unknown command: ${command}. Run ask --help.`);
   if(command==='loop'&&args[0]==='prepare'){

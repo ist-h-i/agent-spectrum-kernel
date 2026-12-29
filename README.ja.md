@@ -25,7 +25,7 @@ Agent Spectrum Kernel（ASK）は、Codex や Claude Code で使うスキルを�
 | 似たユニットテストが増えてきた。どれを残す？ | [仕様項目と版](skills/spec-driven-development/references/spec-writing-conventions.md)を手がかりに、各テストが守る条件を整理します。同じ条件を確かめるテストは[不具合の再現条件を残して統合](skills/spec-driven-development/references/executable-spec-workflow.md#小さく維持する)します。 |
 | 最後の1席を同時に予約できてしまう。原因を調べて | [状態遷移のモデルと実際の処理](docs/engineering-experiments-ja.md)で二重予約が起きる順序を調べ、修正後も同じ条件で検証できるようにします。 |
 
-**日々の作業から改善点を探す**　Codexの専用ランナーで計測を有効にすると、必要とされた確認項目や、検証の根拠が足りないと報告された作業を振り返れます。たとえば画面とAPIの連携を確認できなかった場合は、結合テストを追加して仕様に結びつけ、その事例を次のスキル評価にも使えます。
+**日々の作業から改善点を探す**　[通常のCodexチャットの計測](docs/codex-metrics-collector.md)を有効にすると、テストやビルドを何回試したかを振り返れます。専用ランナーでは、必要とされた確認項目や、検証の根拠が足りないと報告された作業を振り返れます。たとえば画面とAPIの連携を確認できなかった場合は、結合テストを追加して仕様に結びつけ、その事例を次のスキル評価にも使えます。
 
 [Codexの計測設定](docs/codex-metrics-collector.md) ・ [レポート例](docs/ai/reports/examples/) ・ [設計からコードとテストをたどる例](docs/architecture/README.md)
 

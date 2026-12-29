@@ -7,6 +7,7 @@ fi
 
 node scripts/test-ask-autonomous-development.mjs
 node --test scripts/test-codex-metrics-collector.mjs
+node --test scripts/test-codex-chat-metrics.mjs scripts/test-codex-chat-hooks.mjs
 node --test scripts/test-quote-reissue-decision-trace.mjs
 node --test scripts/test-scenario-visual-review.mjs
 node scripts/test-session-checkpoint.mjs

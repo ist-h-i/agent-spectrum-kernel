@@ -766,6 +766,8 @@ function runCodex(args, prompt, codexBin = args.codexBin) {
   const commandArgs = ["exec", "--sandbox", args.sandbox, "--output-schema", args.resultSchema, "--output-last-message", temporaryOutput];
   const result = spawnSync(codexBin, commandArgs, {
     cwd: args.target,
+    // The parent records this run. Project chat hooks must not count it again.
+    env: { ...process.env, ASK_CODEX_MANAGED_RUN: "1" },
     encoding: "utf8",
     input: prompt,
     maxBuffer: 10 * 1024 * 1024,

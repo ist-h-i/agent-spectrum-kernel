@@ -1,17 +1,23 @@
 #!/usr/bin/env node
 import { createHash, randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { mapCodexRunnerResult, validateAdapterRuntimeEvent } from "./adapter-runtime-event.mjs";
 import { validateExecutionEnvelope, validateMetricsEvent } from "./execution-envelope.mjs";
 import { recordMetricsEvent } from "./ai-metrics-record.mjs";
-import { summarize } from "./ai-metrics-summarize.mjs";
 import { resolveObservabilityPath } from "./observability-paths.mjs";
 
 const RUNTIME = dirname(fileURLToPath(import.meta.url));
 const CONFIG = ".agent-spectrum-kernel/codex-metrics.json";
+const INSTALL_STATE = ".agent-spectrum-kernel/codex-install-state.json";
+const CHAT_COLLECTOR = "collector:codex-chat-metrics:1.0.0";
+const MAX_HOOK_BYTES = 1024 * 1024;
+const main = import.meta.main ?? (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url));
+const chatHook = main && process.argv[2] === "chat-hook";
+// Reporting loads the review registry. Hook delivery must not depend on it.
+const { summarize } = chatHook ? {} : await import("./ai-metrics-summarize.mjs");
 export const CODEX_METRICS_STORE = "ask-runtime/metrics/codex-events.jsonl";
 const LEVELS = new Set(["none", "projected", "runtime_detected", "executed", "behavior_verified", "unknown"]);
 const MODES = new Set(["implementation", "review", "investigation", "verification", "handoff"]);
@@ -56,7 +62,7 @@ function validateReport(report) {
 }
 
 function controlledSkills(root) {
-  const state = resolve(root, ".agent-spectrum-kernel/codex-install-state.json");
+  const state = resolve(root, INSTALL_STATE);
   const path = existsSync(state) ? state : resolve(RUNTIME, "../manifest.json");
   const data = JSON.parse(readFileSync(path, "utf8"));
   return new Set((existsSync(state) ? data.selected_skills : data.skills) ?? []);
@@ -148,6 +154,89 @@ export function collectCodexRunnerMetrics({ projectRoot, report, boundary } = {}
   }
 }
 
+// Classify direct invocations only. Searching arbitrary arguments for "test"
+// would turn e.g. echo or a source search into a verification attempt.
+function verificationKind(command) {
+  const script = /^(?:(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?|node\s+(?:--|(?:\.\/)?scripts\/)|(?:cargo|go|mvn|gradle)\s+)(test|lint|typecheck|build|validate|check)(?=[\s:.-]|$)/.exec(command)?.[1];
+  if (script) return script === "check" ? "validate" : script;
+  if (/^(?:(?:python3?\s+-m\s+)?(?:pytest|unittest)|(?:npx\s+)?(?:vitest|jest|mocha))(?=\s|$)/.test(command)) return "test";
+  if (/^(?:npx\s+)?(?:eslint|ruff\s+check|rubocop)(?=\s|$)/.test(command)) return "lint";
+  if (/^(?:npx\s+)?tsc(?=\s|$)/.test(command)) return "typecheck";
+  return null;
+}
+
+function skillReadAttempt(root, command) {
+  const match = /^cat\s+(?:--\s+)?(?:"([^"]+)"|'([^']+)'|(\S+))$/.exec(command);
+  if (!match) return null;
+  const path = relative(root, resolve(match[1] ?? match[2] ?? match[3])).split(sep).join("/");
+  const id = /^\.agents\/skills\/([a-z][a-z0-9-]{0,63})\/SKILL\.md$/.exec(path)?.[1];
+  if (!id) return null;
+  try {
+    const { selected_skills } = JSON.parse(readFileSync(resolve(root, INSTALL_STATE), "utf8"));
+    return strings(selected_skills) && selected_skills.includes(id) ? id : null;
+  } catch { return null; }
+}
+
+function chatEvent(root, input) {
+  const nonempty = value => typeof value === "string" && value.trim().length > 0;
+  if (!object(input) || input.agent_id != null || !["Stop", "PostToolUse"].includes(input.hook_event_name)) return null;
+  const { hook_event_name: hook, session_id, turn_id, tool_name, tool_use_id, tool_input } = input;
+  const post = hook === "PostToolUse";
+  const cwd = process.cwd();
+  const subdir = relative(root, cwd);
+  if (isAbsolute(subdir) || subdir.split(sep)[0] === ".." || (input.cwd !== undefined && realpathSync(input.cwd) !== cwd)) return null;
+  if (!nonempty(session_id) || !nonempty(turn_id)) throw new Error("missing turn");
+  if (post && !["Bash", "apply_patch"].includes(tool_name)) return null;
+  if (post && (!nonempty(tool_use_id) || !nonempty(tool_input?.command))) throw new Error("missing tool");
+  const task = ref("task:codex-chat", [session_id, turn_id]);
+  const event = {
+    schema_version: "1.0.0",
+    event_id: ref("evt:codex-chat", [task, hook, post ? tool_use_id : null]),
+    task_id: task, task_type: "other", occurred_at: new Date().toISOString(),
+    skills_used: [], outcome_metrics: {}, verification_metrics: {}, debt_movement_metrics: {},
+    evidence_references: ["adapter:codex", CHAT_COLLECTOR, "codex_hook:" + hook],
+    privacy_note: { raw_prompts_stored: false, secrets_stored: false, customer_data_stored: false,
+      personal_data_stored: false, external_publication: false },
+  };
+  if (post) event.evidence_references.push("codex_tool:" + tool_name);
+  if (post && tool_name === "Bash") {
+    const command = tool_input.command.trim();
+    const kind = verificationKind(command);
+    if (kind) event.verification_metrics.commands_run = [{ command_kind: kind }];
+    else event.command_attempt_metrics = { command_kind: "unknown", classified_as_verification: false };
+    const skill = skillReadAttempt(root, command);
+    if (skill) event.evidence_references.push("skill_read_attempt:" + skill);
+  }
+  return event;
+}
+
+async function collectChatHook() {
+  if (process.stdin.isTTY) return;
+  const root = resolve(RUNTIME, "..");
+  let phase = "invalid_config";
+  try {
+    if (process.env.ASK_CODEX_MANAGED_RUN === "1" || !enabled(root)) return;
+    phase = "invalid_chat_hook";
+    // Drain large tool responses without buffering or parsing the excess.
+    const chunks = [];
+    let size = 0;
+    for await (const chunk of process.stdin) {
+      size += chunk.length;
+      if (size <= MAX_HOOK_BYTES) chunks.push(chunk);
+    }
+    if (size > MAX_HOOK_BYTES) throw new Error("input too large");
+    const event = chatEvent(root, JSON.parse(Buffer.concat(chunks).toString("utf8")));
+    if (!event) return;
+    phase = "persistence_failed";
+    recordMetricsEvent(resolveObservabilityPath(root, CODEX_METRICS_STORE), event, { ifAbsent: true });
+  } catch {
+    health(root, phase);
+  } finally {
+    // Even disabled hooks must accept the host's full write without EPIPE.
+    process.stdin.resume();
+  }
+}
+
 export function inspectCodexMetrics(projectRoot) {
   const path = resolveObservabilityPath(projectRoot, CODEX_METRICS_STORE);
   const events = [];
@@ -163,17 +252,40 @@ export function inspectCodexMetrics(projectRoot) {
     events: events.map(event => ({ event, event_digest: codexMetricsDigest(event) })) };
 }
 
+function chatActivity(events) {
+  const counts = values => Object.fromEntries(Object.entries(Object.groupBy(values, value => value))
+    .map(([key, items]) => [key, items.length]));
+  const refs = events.flatMap(event => event.evidence_references);
+  const commands = events.flatMap(event => event.verification_metrics.commands_run ?? []);
+  return {
+    turns: new Set(events.map(event => event.task_id)).size,
+    stops: refs.filter(ref => ref === "codex_hook:Stop").length,
+    bash_calls: refs.filter(ref => ref === "codex_tool:Bash").length,
+    patch_calls: refs.filter(ref => ref === "codex_tool:apply_patch").length,
+    command_attempts: events.filter(event => event.command_attempt_metrics).length,
+    verification_commands: commands.length,
+    verification_by_kind: counts(commands.map(command => command.command_kind)),
+    skill_read_attempts: counts(refs.filter(ref => ref.startsWith("skill_read_attempt:")).map(ref => ref.slice("skill_read_attempt:".length))),
+  };
+}
+
 export function aggregateCodexMetrics(projectRoot, { periodStart = "0000-01-01", periodEnd = "9999-12-31" } = {}) {
   const inspected = inspectCodexMetrics(projectRoot);
   const events = inspected.events.map(item => item.event);
   const report = summarize(events, inspected.invalid_lines, { periodStart, periodEnd, reportType: "custom", eventStore: CODEX_METRICS_STORE });
-  return { adapter_id: "codex", report, evidence: inspected.events.filter(item => item.event.occurred_at.slice(0, 10) >= periodStart
-    && item.event.occurred_at.slice(0, 10) <= periodEnd).map(({ event, event_digest }) => ({ event_id: event.event_id, task_id: event.task_id,
+  const period = inspected.events.filter(item => item.event.occurred_at.slice(0, 10) >= periodStart
+    && item.event.occurred_at.slice(0, 10) <= periodEnd);
+  const chat = period.map(item => item.event).filter(event => event.evidence_references.includes(CHAT_COLLECTOR));
+  return { adapter_id: "codex", report, ...(chat.length ? { chat_activity: chatActivity(chat) } : {}),
+    evidence: period.map(({ event, event_digest }) => ({ event_id: event.event_id, task_id: event.task_id,
       event_digest, evidence_references: event.evidence_references })),
     unknown: ["skill_usage", "gate_execution", "task_business_success", "quality", "human_corrections", "rework", "usage", "cost", "duration"] };
 }
 
-if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
+if (chatHook) {
+  await collectChatHook();
+  console.log("{}");
+} else if (main) {
   try {
     const [command, projectRoot = process.cwd()] = process.argv.slice(2);
     const result = command === "capture" ? collectCodexRunnerMetrics({ ...JSON.parse(readFileSync(0, "utf8")), projectRoot })

@@ -141,6 +141,6 @@ metric/unit/type/dimension drift, missing comparison/materiality/effect
   routing-only expansion, and unbound evidence.
 
 For a runnable implementation and follow-up maintenance exercise, see
-[Sufficient change scope](sufficient-change-scope-evaluation.md). Its behavioral
+[Sufficient change scope](https://github.com/ist-h-i/agent-spectrum-kernel/blob/v2.1.0/docs/sufficient-change-scope-evaluation.md). Its behavioral
 checks and human structural review complement this contract; fixture calibration
 is not evidence of live model effectiveness.
