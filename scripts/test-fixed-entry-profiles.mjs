@@ -64,7 +64,7 @@ if (!Array.isArray(claude.compactProfileArtifacts) || claude.compactProfileArtif
 for (const [adapter, plan] of [["Claude", claude], ["Codex", codex]]) {
   for (const artifact of plan.compactProfileArtifacts) {
     const label = `${adapter} ${artifact.metadata.prompt_name}`;
-    assert.match(artifact.content, /interactive UI impact only.*ui-ux-design.*draft loss, retry, focus.*copy-only or machine output/u);
+    assert.match(artifact.content, /static page layout.*interactive UI.*ui-ux-design.*draft loss, retry, focus.*copy-only or machine output/u, label);
     assert.match(artifact.content, /selected.*ask-ui-build.*implementation.*ask-ui-review.*rendered review/u, label);
     assert.match(artifact.content, /ask-japanese-writing.*Japanese.*labels.*JSON.*request language/u, label);
     for (const name of ["review-finding-compiler", "domain-rule-ledger", "verification-pattern-ledger", "engineering-pattern-ledger"]) {

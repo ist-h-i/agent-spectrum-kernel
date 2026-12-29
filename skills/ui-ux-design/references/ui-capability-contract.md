@@ -14,6 +14,7 @@ The current ASK workflow owns the task. `ui-ux-design` establishes direction and
 |---|---|---|
 | Design or contract only | `ui-ux-design` and any adopted contract procedure | Return scoped decisions or a versioned contract. No build or approval claim. |
 | Build from a contract | Verify owner, revision, inputs and acceptance, then `ask-ui-build` and affected `ask-ui-review` checks | Resolve stale, conflicting or missing consequential decisions before the dependent build. |
+| Compose a static page | Establish the reading order and visual direction, then use only requested phases | Check the opening, transitions between sections and applicable reflow or print. Do not add interactions to satisfy a workflow. |
 | Create or change an interface | Establish or reuse decisions, then `ask-ui-build` and `ask-ui-review` | Use the same decisions and artifact identity throughout. |
 | Local adjustment | Reuse components and tokens, record the change and inspect the affected rendering and state | No mandatory new JSON contract, persona, app-wide redesign or full checklist. |
 | Review only | `ask-ui-review` using the raw artifact, task and available decisions | Report findings and evidence limits. Do not silently edit. |
@@ -27,6 +28,7 @@ When a versioned contract is adopted or requested, use the producer's artifact f
 - component geometry: dimensions, spacing, alignment, control/icon placement and content density;
 - action priority, information hierarchy, grouping and placement;
 - first information to notice, text roles and wrapping, alignment anchors, section rhythm and imagery in relation to the task;
+- for a composition choice, the chosen sketch or arrangement, a material tradeoff, the relationship to preserve across states and the variation allowed at other sizes;
 - tokens and their component bindings, rather than token values alone;
 - interaction states, transitions, actual action effects, feedback and consequence/recovery limits;
 - draft/baseline ownership and retention boundaries, commitment/validation behavior and result-to-input revision relationships when applicable;
@@ -43,7 +45,8 @@ Link each applicable UX obligation to its ASK principle/pattern, adopted contrac
 |---|---|---|
 | goal and task sequence | sourced task, action priority, completion and next action | rendered hierarchy and exercised task path |
 | information | required meaning, grouping, density and labels | actual screen at supported viewports |
-| visual finish | text hierarchy, alignment, spacing and component relationships | whole-screen and detail inspection distinct from functional results |
+| visual finish | intended first reading, composition, type, spacing and component relationships | compare the target with the rendered result at matching content and sizes, then inspect the details |
+| graphics and playback, when present | data, scale, selection and what a given instant means | check independent expected values against marks, labels, controls and accessible equivalents after reflow or seeking |
 | interaction and feedback | geometry, signifiers, states, transitions and actual action effects | screen plus exercised controls and resulting visible/underlying state |
 | draft continuity and status | distinct working draft, acknowledged baseline and view state | context change/return and rejected save retain work; completion does not mark newer edits saved |
 | state replacement and derived truth | validation before commitment, supported apply semantics and source revision linkage | real controls apply valid state, reject invalid state without mutation, and expose stale results when relevant inputs change |

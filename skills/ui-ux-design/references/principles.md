@@ -70,3 +70,11 @@ For **Japanese**, use the selected `ask-japanese-writing` screen guidance. Check
 - **Size each region for its content.** After navigation, side panels and useful gutters, let a table, timeline or comparison use the remaining space when that reveals another column, prevents truncation or keeps related values together. A shared article `max-width` can waste both margins while the table scrolls. Constrain reading lines and short fields locally. Stop expanding when it separates labels from values or makes rows harder to track. Keep intentional space when more width would not help.
 
 Judge the whole image, component finish and exercised task in context. Equal CSS padding, an unbroken label, a screenshot filename or a successful click each supports only a narrow claim. Check visible hierarchy and spacing on the image itself. Verify real focus changes, duplicate prevention, retained input, undo, state restoration and retry through the affected controls and resulting state. If a measurement or runtime is unavailable, identify the precise gap.
+
+### Compose a screen around its subject
+
+For a new surface or substantial redesign, use [visual direction](visual-direction.md) to choose a composition. Reuse the established direction for a small fix. Keep the decisive relationship, tradeoff and one observable check in the existing UX supplement. Keep dimension values, assets and domain rules with the project.
+
+- **Show what changes the choice.** When a few alternatives need comparison, reveal the distinguishing values together. A compact picker can suit a long list. Keep display settings discoverable but behind the primary work when they compete with it. Settings may themselves be the task.
+- **Give each cue one job.** In a ranking, bar length can show magnitude while a repeated name and accent connect the selected row to its detail. Show a changed value beside its previous value when the difference affects approval.
+- **Carry the relationship through change.** A ranking can move its map below the rows while keeping the same place selected. A timeline can change its controls while preserving order, units and the selected instant. Preserve a way to act and return.

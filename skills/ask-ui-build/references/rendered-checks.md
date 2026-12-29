@@ -17,18 +17,39 @@ With realistic rows, filters and long values, compare a short laptop window with
 - Check the first usable row or field before scrolling and the area under sticky bars after scrolling. Trim duplicate header rows and excess padding. Keep touch targets, active filters and focused controls visible at increased text size.
 - Compare usable width with the actual table or panel bounds. If empty gutters coexist with clipped values, wrapped actions or unnecessary scrolling, trace the limiting ancestor, grid track, nested padding or `max-width`. Give the work area flexible space while retaining local reading widths. Recheck with side panels open and closed. Keep intentional table scrolling when the data still need it.
 
+## Compare and refine the composition
+
+For a new page or substantial redesign, compare the representative view against the chosen composition or supplied target at matching content, state, viewport and text size. For an existing screen, inspect the same task before and after. Check what is gained and what moves out of view. When a supplied target has different copy or data, compare the intended hierarchy and adjacencies. Record justified changes for access or reflow.
+
+- Inspect the first viewport at overview size, then at reading size. Adjust the content order, proportions and emphasis if navigation, repeated containers or secondary copy dominate the subject. Then refine baselines, type, icon weight, wrapping and crops. Use the adopted semantic spacing roles. Put a shared fix at the owner of the component or tokens and retain content-specific composition in the screen.
+- Exercise the transition that could break the composition. Resize across a real change of control while it has focus, sort a list so the selected row moves, or open a message at the viewport edge. Check what remains visible, reachable and selected. At large text sizes, inspect the focused item in the viewport. When its detail is out of view, check how someone discovers it, reaches it and returns. Verify that coupled views agree on identity, time, value and missing data, including intermediate states where relevant.
+- Before measuring the settled result, wait for the expected route, active subject, settings and result revision. Where relevant confirm the new suggestions, loaded font, image and redrawn plot. Use a bounded wait for observable conditions. A timeout or stale view leaves this measurement unresolved. A fixed delay cannot establish readiness. Inspect pending and intermediate states separately.
+- Inspect short identifiers, dates, units and selected labels in the final font. Prefer a break between an identifier and the following label. Keep long values available. Check whole English words after switching language and underline clearance below glyphs at reading size and enlarged.
+- Reinspect the changed relationship and a neighboring use. Document an actual loss as well as a gain when there is a tradeoff. Geometry can show where a control moved. Improved comprehension needs separate evidence.
+
+## Follow the same object through change
+
+Choose a probe that would expose a plausible error.
+
+- **Available space.** Fit columns using their minimum readable widths plus gaps within the actual parent. Measure a gap in place to catch a parent gap added to a child margin. Try one step on either side of a wrap. If a fixed bar hides the action at large text sizes, try normal flow. For static content, follow the transition into the next section and check print order when required.
+- **Identity.** Choose a row that moves several places on sort. Compare the selected name, mark, details and action after the move. Distinguish selection from focus in forced colors. If the panels separate, put a route to the updated detail near the selection. Check that the heading and text become readable and return restores the same row, position and work. Use a name or marker alongside color.
+- **Focus.** Change width with focus on a control that will be replaced. Only transfer focus if that control owned it. Repeat while typing elsewhere, including when an asynchronous result arrives. Check the whole focus ring against clipping and sticky layers. Tab through once to detect accidental extra scroll stops.
+- **Hit area.** Try the target edges and the adjacent action. Check what actually receives the press, release and activation when digits grow, a selection mark appears, a button becomes busy or a notice opens. Reserve room for changing content. Move feedback inline if it covers the next action.
+- **Overlays.** Reopen during dismissal. A late close must leave the new instance intact. Move a suggestion field up to the edge, fully outside the visible area and back. At zero visible area, including mere edge contact, a detached invisible suggestion must not replace typed text on Enter. Return just inside, verify visibility and restored access, then choose the intended item.
+- **Edits.** When the change matters, place the saved and proposed values together. Move focus away before explicit confirmation and check that no unintended commit occurs. While a control is unavailable, show the reason and supported way forward where the decision happens.
+
 ## Check relationships within components
 
 | Surface | Inspect and operate |
 |---|---|
 | Form and validation | Persistent label, required condition before entry, stable input while typing, correction next to the field, accessible association and a clear focus path. Test empty and whitespace handling only against the intended rules. |
-| Select and trailing controls | Compare label-to-indicator gap, indicator width and indicator-to-edge inset separately with nearby controls. Check focus, keyboard choice and long options. Native arrow position cannot be deduced from text padding. Report visible crowding even if exact native bounds are unknown. |
+| Select and trailing controls | Compare label-to-indicator gap, indicator width and indicator-to-edge inset separately. Allow room for the longest realistic choice, even when the initial value is short. Check keyboard selection and distinguishable endings at narrow widths. Native arrow position cannot be deduced from text padding. Report visible crowding even if exact native bounds are unknown. |
 | Lists and tables | Align headers, rows, units and contextual actions. Keep actions discoverable without hover. Exercise editing, cancel, save, loading and rejection where present. Reserve room so the neighboring data remain stable through changes. |
 | Buttons, links and icons | Use native semantics where possible. Make the target and result discoverable. Check accessible name, keyboard activation, visible focus and pointer/touch feedback. Ensure the busy state prevents unsafe duplicates without losing the user's place. |
 | Navigation and overlays | Follow the actual destination. Inspect selected and current states, scroll position, focus on entry, keyboard escape where supported, focus return and retained work. Keep warnings and the last part of long action labels visible. |
 | Status and feedback | Make pending, success and failure visually and programmatically distinguishable. Keep blocking errors until resolved. Check for missing or repeated announcements, false progress and delayed layout shifts. Exercise reduced motion with the same result. |
 
-Measure contrast on the actual backgrounds for relevant labels, supporting text, focus and state cues. Name the applicable target and method for any numerical claim. Automated scans can identify failures but cannot establish that a user understood the result.
+Measure contrast on the actual backgrounds for relevant labels, supporting text, focus and state cues. Name the applicable target and method for any numerical claim. Separate detected violations, incomplete results needing inspection and checks never run. Investigate warnings against the visible state and actual committed value even when a click completed. Diagnose bad test conditions, product defects and visible harm separately. A clean scan cannot establish understanding.
 
 ## Check language, input and state together
 

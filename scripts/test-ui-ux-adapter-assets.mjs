@@ -11,7 +11,7 @@ import { buildCodexProjectionPlan, setupProjection as codexUpdate } from "./inst
 import { inspectCodexDiscoverySkillAssets, inspectCodexProjectionCanonicalInputs } from "./ask-shared.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const refs = ["principles.md", "decision-patterns.md", "anti-patterns.md", "ui-capability-contract.md", "working-state.md"];
+const refs = ["principles.md", "decision-patterns.md", "anti-patterns.md", "ui-capability-contract.md", "visual-direction.md", "working-state.md"];
 const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
 const definitions = [
   { adapter: "claude", surface: ".claude", plan: buildClaudeProjectionPlan, update: claudeUpdate },
@@ -20,6 +20,21 @@ const definitions = [
 const additions = ["ask-ui-build", "ask-ui-review", "ask-japanese-writing"];
 const claudeRule = ".claude/rules/ask-reader-output.md";
 const selection = (plan) => plan.selectedSkills ?? plan.skills;
+
+function linkedReferences(entry) {
+  return [...entry.matchAll(/\]\((references\/[^)#]+)(?:#[^)]*)?\)/gu)].map(match => match[1]);
+}
+
+test("a designer or builder can reach the relevant guide from its own selected skill", () => {
+  for (const [skill, guide] of [
+    ["ui-ux-design", "visual-direction.md"],
+    ["ask-ui-build", "graphics-and-playback.md"],
+  ]) {
+    const entry = readFileSync(resolve(root, "skills", skill, "SKILL.md"), "utf8");
+    const links = linkedReferences(entry);
+    assert.ok(links.includes(`references/${guide}`), `${skill} cannot reach ${guide}`);
+  }
+});
 
 function installerFixture(t) {
   const target = realpathSync(mkdtempSync(resolve(tmpdir(), "ask-reader-")));
@@ -196,7 +211,7 @@ for (const { adapter, surface, plan, update } of definitions) {
         assert.equal(manifest.skill_planes[skill], "execution");
         assert.ok(manifest.skill_groups.delivery_quality.includes(skill));
         const entry = readFileSync(resolve(root, "skills", skill, "SKILL.md"), "utf8");
-        const links = [...entry.matchAll(/\]\((references\/[^)#]+)(?:#[^)]*)?\)/gu)].map(m => m[1]);
+        const links = linkedReferences(entry);
         assert.ok(links.length, skill);
         if (skill === "ask-japanese-writing") links.push("references/check.mjs");
         for (const file of ["SKILL.md", ...links]) {
@@ -274,6 +289,8 @@ for (const { adapter, surface, plan, update } of definitions) {
       const base = resolve(target, surface, "skills", skill);
       assert.equal(readFileSync(resolve(base, "SKILL.md"), "utf8"), readFileSync(resolve(source, "skills", skill, "SKILL.md"), "utf8"));
     }
+    const graphics = "skills/ask-ui-build/references/graphics-and-playback.md";
+    assert.deepEqual(readFileSync(resolve(target, surface, graphics)), readFileSync(resolve(source, graphics)));
     const checker = resolve(target, surface, "skills/ask-japanese-writing/references/check.mjs");
     const result = spawnSync(process.execPath, [checker, "--kind", "ui", "-"], {
       cwd: target, input: "送信\n[氏名]様", encoding: "utf8",

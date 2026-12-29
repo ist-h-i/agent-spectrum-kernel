@@ -49,7 +49,7 @@ For Japanese that people read, use selected `ask-japanese-writing` with the actu
    - purpose: decision support, task completion, recovery, integration, audit, communication, or other,
    - observed artifact or contract.
 
-2. For interactive UI output, bind findings to applicable harness patterns and evidence.
+2. For a static page layout or interactive UI, bind findings to applicable patterns and evidence. On a reading page, check the opening, sequence, type and reflow. Require interaction evidence only for behavior that exists or is required.
    - Confirm the observed UI signal that made `ui-ux-design` applicable.
    - Consume the adopted design contract revision or scoped decision and, when selected, the applicable obligation trace from `skills/ui-ux-design/references/ui-capability-contract.md`. For nontrivial delivery, require a separate reviewer using raw task/artifacts without implementation conversation or expected verdict; report unavailable independence. Contract/source checks alone leave affected runtime judgments `insufficient_evidence`. Keep ASK gate statuses and authority; external review verdicts are supporting evidence, not a gate substitute.
    - Inspect the actual image at whole-screen, representative-component and task/state levels: scan order, density, text hierarchy/wrapping, alignment, spacing and action emphasis. Include relevant narrow views and select/table probes from the connection reference. Non-collision and equal CSS values do not prove optical spacing; label clearance does not measure icon-to-border inset.

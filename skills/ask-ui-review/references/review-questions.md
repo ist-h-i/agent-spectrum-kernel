@@ -28,6 +28,27 @@ Choose relevant questions according to the task, surface and available evidence.
 - For localized inputs, confirm that composition and conversion preserve text without premature submission. Check for truncated negation, units separated from numbers, ambiguous row names and mixed-script wrapping. Report whether a real IME and actual screen reader were used. DOM or synthetic events only support their measured scope.
 - For uncertain or partial writes, compare accepted, failed and unresolved items to the underlying result. A warning that still invites an unsafe retry needs correction. Keep any unsupported guarantee about recovery or lack of loss open. Never provoke an unsafe live effect.
 
+## Compare the intended and observed composition
+
+Inspect the rendered view before reading the rationale. Record what attracts attention, what can be judged together and what seems to follow. Compare this with the task. For example, an optional tip in a repeated panel may look as important as a deadline. Explain what a change should help the reader see.
+
+When comparing variants, use the same task, data, viewport and state wherever possible. Inspect the subject at a glance, then text and control alignment at actual size. Check where the composition changes, including when an image crops, a row moves, feedback appears or text grows. Look for a well-styled but misleading chart, a visible control covered by another layer, or a narrow version that loses a necessary comparison. Distinguish a harmful mismatch from a defensible aesthetic choice. Report any tradeoff and limit the claim to the observed evidence. Keep the existing review axes and finding format.
+
+## Decide what needs to change
+
+Use the first reading to locate the earliest mismatch. Give the builder an observable condition for the same state and size. Stay within review scope.
+
+| Observed mismatch | Check before suggesting a repair |
+|---|---|
+| The subject or next step is unclear | Look at order, competing area and which facts appear together before asking for explanatory copy. On a static page, follow the reading sequence past the fold. |
+| The visual treatment could belong to any product | Identify a concrete lost distinction. Does every section get the same emphasis, or does the crop hide what the text describes? Compare hierarchy, type and image relationships with the approved direction. Separate taste from impact. |
+| A value or selection is misread | Trace the label, unit, baseline and mark to the source. Choose a non-maximum, change its rank and compare the selected item with its detail. For continuous time check unequal intervals and compare the plotted extent with the actual range. |
+| Motion suggests a different result | Pause at a known time. Seek from both directions and compare position, value, label and accessible output. Check intermediate contrast, the next press and the reduced-motion path. |
+| The task appears to finish but work is lost | Follow focus, the same target, unsaved input and accepted result through a switch, late response or recovery. Confirm the next action is visible and usable. |
+| A check failed or reported a warning | Verify the intended screen and result had rendered. Reproduce with the actual input path. Separate test timing, implementation and user-visible impact. Preserve inconclusive results and unresolved access checks. |
+
+For a revised artifact, check the original failure and any adjacent state the repair could disturb. Do not require a second design for a local change or infer an interaction from a still image.
+
 ## Test understanding when feasible
 
 For an authorized usability test, use a task in the participant's terms. Before acting ask what they expect. After acting ask what happened and what they would do next. Avoid hints, leading alternatives and implementation details. Observe first-attempt success, comprehension, hesitation, errors, re-reading, recovery and elapsed time where useful. Distinguish unfamiliar users from experienced users when that matters.
