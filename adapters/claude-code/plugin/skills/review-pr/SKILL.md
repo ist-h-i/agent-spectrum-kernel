@@ -2,7 +2,7 @@
 name: review-pr
 description: Review a target through the fixed-entry Agent Spectrum Kernel profile.
 ---
-<!-- ASK_CLAUDE_FIXED_ENTRY_PROFILE {"v":"1.2","m":"review","k":"p","r":"ask-fixed-entry-assets-v1","p":"f4e3e5f03875ad545c9283c1e43a082174ae5674e1f7d271740f0b0eb3a82c84","a":"834446dc55f4a4925ec80f948304e067cac1556b03a4bc38b096098569451932"} -->
+<!-- ASK_CLAUDE_FIXED_ENTRY_PROFILE {"v":"1.2","m":"review","k":"p","r":"ask-fixed-entry-assets-v1","p":"d3e8371c2e11190b0d394b011a3b5f74c86719f1f6a5c5c5a4f100bb837f4723","a":"834446dc55f4a4925ec80f948304e067cac1556b03a4bc38b096098569451932"} -->
 
 # Review PR
 
@@ -18,8 +18,8 @@ Produce exactly one `review-ai-quality` baseline result. Select additional gates
 - [output] managed: ordinary=>sidecar, stop/handoff=>inline, diagnostic explicit; unmanaged=>one inline; next_action only. Lead with results, checks, gaps and decisions. Detail from records on request. Selection does not prove use.
 
 Conditional (each missing=>`capability_missing`): `formal_claim_audit_required`=>`evidence-ledger`.
-For interactive UI impact only, use `ui-ux-design` if available for affected states (draft loss, retry, focus). Read selected `ask-ui-build` for authorized implementation and `ask-ui-review` for rendered review. Skip these UI steps for interaction-neutral copy-only or machine output. Preserve required gates.
-Independently read selected `ask-japanese-writing` for reader-facing Japanese, including labels, errors and localized JSON values regardless of request language. Leave literal copies and machine fields intact.
+For screen design, static page layout or interactive UI, use selected `ui-ux-design` for composition and affected states (draft loss, retry, focus). Read selected `ask-ui-build` for authorized implementation and `ask-ui-review` for rendered review. Skip UI steps for interaction-neutral copy-only or machine output. Preserve required gates.
+Independently read selected `ask-japanese-writing` for reader-facing Japanese, including labels, errors and localized JSON values regardless of request language. Leave literal copies and machine fields intact. Use the bundled UI and Japanese guidance by default. Consult personal skills only when requested or required by the project.
 For explicit reuse, hand off a domain rule to `domain-rule-ledger`, an implementation pattern to `engineering-pattern-ledger`, or a verification rule to `verification-pattern-ledger`. Preserve entry limits. A missing destination blocks only saving.
 For reusable review findings needing classification, consider `review-finding-compiler` if selected. A local fix alone grants no write to a ledger.
 

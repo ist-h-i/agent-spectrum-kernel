@@ -5,7 +5,7 @@ The current ASK workflow owns the task. `ui-ux-design` establishes direction and
 ## Availability and scope
 
 - Check the current adapter's `selected_skills` before using each ASK skill, including direct calls. Without adapter state require evidence from the active environment. Never infer availability from a directory. Read the relevant selected skill. Skip unselected optional aids. For a required or explicitly requested missing ASK skill, use `capability_missing` for its dependent work. Name the skill, the effect and a supported option such as reviewing a `daily` setup plan. Never change installed choices implicitly.
-- Respect the project's design owner, terms, tokens, generators and mandatory procedures. Available project equivalents or external skills such as `ui-design`, `ui-contract`, `ui-build`, `ui-review` and `japanese-expression` may supplement the same decisions or supply an established procedure under a legacy selection. Check their actual scope and evidence requirements. Their absence alone does not block the bundled path. Do not require personal skill directories or a network reference. Do not claim invocation of an unselected skill or duplicate a procedure already performed.
+- Respect the project's design owner, terms, tokens, generators and mandatory procedures. Use the selected ASK skills and their own references directly. Do not search for personal skills or fetch a design library as a default step. When the request or project specifies an additional procedure, confirm its scope and use it only there. An installed personal skill alone is no such instruction. Do not claim invocation of an unselected skill or duplicate a procedure already performed.
 - Only when an **external** procedure is required by the request or an adopted project contract does its absence block dependent work. Use `blocked` for confirmed absence, `insufficient_evidence` for unknown availability or missing observations. Record the owner, evidence and exact scope in existing Execution Envelope `evidence_status.checked`/`missing` and `stop_reason.details` where applicable. Give the next check and continue independent work. Never substitute a generic coding capability for required expertise.
 
 ## Scoped request paths
@@ -14,6 +14,7 @@ The current ASK workflow owns the task. `ui-ux-design` establishes direction and
 |---|---|---|
 | Design or contract only | `ui-ux-design` and any adopted contract procedure | Return scoped decisions or a versioned contract. No build or approval claim. |
 | Build from a contract | Verify owner, revision, inputs and acceptance, then `ask-ui-build` and affected `ask-ui-review` checks | Resolve stale, conflicting or missing consequential decisions before the dependent build. |
+| Compose a static page | Establish the reading order and visual direction, then use only requested phases | Check the opening, transitions between sections and applicable reflow or print. Do not add interactions to satisfy a workflow. |
 | Create or change an interface | Establish or reuse decisions, then `ask-ui-build` and `ask-ui-review` | Use the same decisions and artifact identity throughout. |
 | Local adjustment | Reuse components and tokens, record the change and inspect the affected rendering and state | No mandatory new JSON contract, persona, app-wide redesign or full checklist. |
 | Review only | `ask-ui-review` using the raw artifact, task and available decisions | Report findings and evidence limits. Do not silently edit. |
@@ -22,11 +23,14 @@ Explicit requests for one phase do not authorize later phases. A missing private
 
 ## Contract handoff requirements
 
-When a versioned contract is adopted or requested, use the producer's artifact format; ASK does not define a competing schema. Identify artifact ID, format version, observed revision, source evidence for users/use cases and constraints, unknowns, and acceptance criteria. For local decisions without a formal contract, retain the task/decision reference, affected scope and observed artifact instead; do not manufacture a contract just to fill identity fields. Applicable decisions cover:
+For consultation keep decisions inline unless saving was requested. When a versioned contract is adopted or requested, use the producer's format and available validator. For a new reusable system without a design owner, establish one authoritative source using project conventions. Mark proposed choices. Do not impose a particular schema or generator.
+
+For formal handoff identify artifact ID, format version, observed revision, source evidence for users/use cases and constraints, unknowns, and acceptance criteria. For local decisions without a formal contract, retain the task/decision reference, affected scope and observed artifact instead; do not manufacture a contract just to fill identity fields. Applicable decisions cover:
 
 - component geometry: dimensions, spacing, alignment, control/icon placement and content density;
 - action priority, information hierarchy, grouping and placement;
 - first information to notice, text roles and wrapping, alignment anchors, section rhythm and imagery in relation to the task;
+- for a composition choice, the chosen sketch or arrangement, a material tradeoff, the relationship to preserve across states and the variation allowed at other sizes;
 - tokens and their component bindings, rather than token values alone;
 - interaction states, transitions, actual action effects, feedback and consequence/recovery limits;
 - draft/baseline ownership and retention boundaries, commitment/validation behavior and result-to-input revision relationships when applicable;
@@ -35,7 +39,9 @@ When a versioned contract is adopted or requested, use the producer's artifact f
 
 Missing source facts remain unknown. Dense workspaces and spacious product introductions can both be appropriate. One screen/one purpose and reduced decoration are contextual options, never unconditional bans. An existing contract is not a quality ceiling: report observed design gaps without inventing a violated requirement, and revise adopted decisions within the authorized scope. A numerical overall score never substitutes for acceptance criteria or discharges an unresolved material defect.
 
-When the project owns tokens or generated views, reference that owner and revision. Validate aliases, bindings and generated outputs with the adopted tools. Keep the selected revision consistent across design, implementation and review. Resolve material choices such as empty input, whitespace, normalization, validation timing and retained edits using the project rules. Do not invent production validation for a prototype.
+When the project owns tokens or generated views, reference that owner and revision. Validate aliases, bindings and generated outputs with the adopted tools. Keep the selected revision consistent across design, implementation and review. Verify the source identity before relying on a mapping. When changing decisions, update the affected ones, follow the owner’s revision policy and regenerate only its owned outputs. Resolve aliases to primitives and check semantic roles, component bindings and scenarios. Check for cycles, unresolved references and unintended name collisions. For example, if a palette generates CSS, change the palette and check the controls that consume its roles. Avoid a second editable palette or a feedback loop through generated files.
+
+For editable values establish whether blank or whitespace-only input is valid, what is normalized, when feedback appears and which draft survives. Link the reason to a scenario. For example, compare the untouched value, spaces and a rejected replacement on returning to the field. Resolve consequential gaps at their owner. Label a reversible choice in a mockup as a proposal. Do not invent production validation for a prototype.
 
 Link each applicable UX obligation to its ASK principle/pattern, adopted contract item or scoped decision, implementation location when available, and verification evidence. Reuse stable local item IDs when formal trace is required; a local adjustment can use the existing task reference and affected locations. Record `not_applicable` with a reason where needed; do not fabricate coverage. At review, required unimplemented or unobserved links remain gaps. Existing lifecycle and verification artifacts retain their authority; these links supplement them rather than duplicating them.
 
@@ -43,7 +49,8 @@ Link each applicable UX obligation to its ASK principle/pattern, adopted contrac
 |---|---|---|
 | goal and task sequence | sourced task, action priority, completion and next action | rendered hierarchy and exercised task path |
 | information | required meaning, grouping, density and labels | actual screen at supported viewports |
-| visual finish | text hierarchy, alignment, spacing and component relationships | whole-screen and detail inspection distinct from functional results |
+| visual finish | intended first reading, composition, type, spacing and component relationships | compare the target with the rendered result at matching content and sizes, then inspect the details |
+| graphics and playback, when present | data, scale, selection and what a given instant means | check independent expected values against marks, labels, controls and accessible equivalents after reflow or seeking |
 | interaction and feedback | geometry, signifiers, states, transitions and actual action effects | screen plus exercised controls and resulting visible/underlying state |
 | draft continuity and status | distinct working draft, acknowledged baseline and view state | context change/return and rejected save retain work; completion does not mark newer edits saved |
 | state replacement and derived truth | validation before commitment, supported apply semantics and source revision linkage | real controls apply valid state, reject invalid state without mutation, and expose stale results when relevant inputs change |

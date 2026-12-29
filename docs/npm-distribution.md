@@ -83,6 +83,8 @@ Version 2.1.0 adds skills for interface implementation, rendered review and Japa
 
 New Codex and Claude Code installations include the guidance in `daily`, `organizational`, `full`, `implementation`, `investigation` and `review`. No personal skills, external proofreading services or extra libraries are needed. For ordinary requests and fixed commands, `ui-ux-design` handles decisions, `ask-ui-build` implements them and `ask-ui-review` checks the rendered result. Use `ask-japanese-writing` for Japanese that people read, even a short label requested in English. Respect product vocabulary, components and style. Leave verbatim copies and machine fields intact.
 
+Use the selected ASK skills and their bundled references directly. Project rules and explicitly requested procedures still apply. Hosts can load other instructions independently. When comparing results, check actual skill usage and model settings. No personal catalog, framework snapshot or scoring tool is required.
+
 Try “Build a mobile approval form. Changes take effect after approval.” Check that the condition is visible before the decision and submission leads to a pending state. Ask “Review the form on a phone” and check which observations required operating the form. Ask “Shorten this Japanese email for a customer” and check the parties, deadline, conditions and strength of commitments.
 
 An update without a profile or purpose keeps existing choices. If they differ from today's profile, `setup recommend` and `setup plan` preview the skills that reselecting it would add or drop. To opt in, review a separate plan with an explicit profile such as `--profile daily`, especially for custom selections.

@@ -10,7 +10,7 @@ Use these as prompts to inspect a concrete interface, not universal bans or a fi
 - Card-everything and nested cards that erase information hierarchy.
 - Equal visual weight for primary and secondary information or competing primary actions.
 - Step numbers that do not communicate current state, completion, or what changes next.
-- Decorative badges, icons, gradients, or motion with no semantic role.
+- Badges, icons, gradients or motion that compete with the task and serve no purpose in the brief.
 - Asking the user to re-enter information the system already knows without a reason.
 - Ambiguous action labels such as only “Next” or “Continue” where the consequence is not evident.
 - A completed flow that provides no meaningful continuation where one exists.
