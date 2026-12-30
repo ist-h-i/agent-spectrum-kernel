@@ -31,6 +31,7 @@ This skill helps `test-first-verification` draft better Verification Contracts o
    - Change type, risk class, required evidence, negative cases, and regression history.
    - Commands that are focused and repeatable for the covered scope.
    - Known flaky areas and evidence limits.
+   - State both the trigger and exclusion. For example, check allowed and denied requests when route authorization changes. Exclude copy-only edits that preserve access behavior.
 
 2. Check current sources.
    - Existing tests, CI, README commands, package scripts, validation scripts, release-readiness gates, and prior incidents.
@@ -50,6 +51,10 @@ This skill helps `test-first-verification` draft better Verification Contracts o
 
 ## Output
 
+Summarize the decision and current workflow use separately. A stored pattern requires every field from Verification ID through Owner. Keep the decision and workflow summary outside the entry.
+
+Validate JSON entries against `schemas/verification-pattern-ledger-entry.schema.json` with the pattern ID in `id` and arrays for focused commands and each related field. If the schema is missing locally, check the same version of the ASK runtime. If unavailable there too, report validation as unverified and keep the proposal separate.
+
 ```text
 Verification pattern ledger update:
 - Decision: add | refresh | deprecate | contradict | route elsewhere | insufficient evidence
@@ -61,6 +66,8 @@ Verification pattern ledger update:
 - Negative cases:
 - Regression history:
 - Known flaky areas:
+- Applies when:
+- Do not use when:
 - Evidence source:
 - Evidence status:
 - Authority status:

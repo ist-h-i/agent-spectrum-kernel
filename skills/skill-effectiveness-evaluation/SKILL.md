@@ -1,46 +1,33 @@
 ---
 name: skill-effectiveness-evaluation
-description: Plan practical instruction-environment comparisons with AI recovery, then evaluate Skill effectiveness from recorded task outcomes and workflow evidence.
+description: Plan, run or recover a bounded instruction-environment comparison, or evaluate Skill effectiveness on one completed task.
 ---
 
 # Skill Effectiveness Evaluation
 
 ## Goal
 
-Evaluate whether selected skills and workflow gates improved a concrete task outcome, and identify missing or excessive workflow steps from evidence.
-
-This skill supports a bounded practical Eval and the retrospective evaluation of one task, PR, review, implementation, refactor, investigation, or adoption run. It does not replace PR review, final merge gate, formal benchmark scoring, external-outcome evaluation, adoption metrics, capability maturity, or evidence ledger.
-
-Use `docs/skill-effectiveness-evaluation-contract.md`, `schemas/skill-effectiveness-outcome.schema.json`, the shared labels in `schemas/effectiveness-decision-vocabulary.schema.json`, and the semantic CLI in `scripts/skill-effectiveness-outcome.mjs`. These assets define `ask.skill-effectiveness-outcome@1.0.0`.
+Choose the mode by the requested result. A practical Eval compares instruction environments on selected cases, even across multiple tasks. A one-task retrospective judges how selected skills and gates affected a recorded outcome. Each mode has its own inputs, output and stopping point.
 
 ## Use when
 
 - A user wants to select and run practical environment/Skill comparisons on their own tasks, or an ongoing Eval needs an AI decision about incomplete/failed evidence.
 - The user asks whether selected skills were effective.
 - A completed task, PR, review, implementation, refactor, investigation, or adoption run needs retrospective evaluation.
-- The team wants to understand whether `operating-mode-router`, `skill-router`, or `review-router` routing was appropriate.
+- The team wants to judge a recorded routing decision by `operating-mode-router`, `skill-router`, or `review-router`.
 - Output quality was lower than expected and the cause may be workflow selection, missing context, missing gates, or over-processing.
 - A skill addition or modification needs effectiveness evidence from a real outcome.
 - A project wants recommendations for prompts, recipes, overlays, validation, contexts, examples, or skill definitions based on observed work.
 
 ## Do not use when
 
-- The task is still in progress and no output exists to evaluate, unless the request is the practical Eval mode below.
 - The user only wants a normal implementation, review, refactor, or adoption pack.
-- There is no evidence of selected skills, outputs, decisions, checks, residual risks, or outcome quality.
-- The question spans many tasks or adoption over time; use `skill-adoption-metrics`.
+- The question concerns adoption trends across tasks or periods. Use `skill-adoption-metrics`.
 - The evaluation would require inventing facts about project outcomes.
 
-## Required inputs
-
-- User request or task goal.
-- Selected operating mode, workflows, skills, and gates.
-- Skipped skills and reasons when available.
-- Output artifacts, diff, PR, review result, tests, CI, validation report, handoff, or adoption pack.
-- Evidence of outcome quality, defects caught, defects missed, rework, blocked merge, validation result, or residual risk.
-- Applicable project overlay, implementation context, review context, or improvement ledger entries.
-
 ## Practical Eval mode
+
+For planning, start with the decision to inform, candidate environments and representative work. For recovery, use the existing run, its approved plan, remaining budget, recovery packet and available evidence. Neither requires a completed task or a seven-dimension retrospective.
 
 Use [the practical Eval workflow](references/practical-evaluation.md)
 and the existing pragmatic reporter. For a removal or simplification that needs
@@ -109,7 +96,17 @@ original evidence. For a new practical evaluation use the new execution lane;
 never remove old consumption records, rewrite a saved result, or pretend a fresh
 attempt was the original primary execution.
 
-## Process
+### Practical Eval output and exit criteria
+
+- For planning, return the bounded case packet and pending decision. Stop before dispatch without human case approval.
+- For recovery, record the AI assessment and attempt selection. Respect the approved bounds. If execution is uncertain or the budget is exhausted, report usable partial evidence, exclusions and unresolved work.
+- For a comparison, return the pragmatic report with limitations. Applying a change requires its own human decision.
+
+## Process for a one-task retrospective
+
+Use `docs/skill-effectiveness-evaluation-contract.md`, `schemas/skill-effectiveness-outcome.schema.json`, the shared labels in `schemas/effectiveness-decision-vocabulary.schema.json`, and the semantic CLI in `scripts/skill-effectiveness-outcome.mjs`. These assets define `ask.skill-effectiveness-outcome@1.0.0`.
+
+Start with one completed task, its goal, the selected mode, workflows, skills and gates, and evidence of the output and outcome. Include skipped skills and reasons, project context, checks, rework and residual risks where observed. If there is no outcome evidence, return `insufficient_evidence` and name the missing inputs. Preserve gaps in individual measurements as described below.
 
 1. Define the evaluated task.
    - Name the task, artifact, PR, review, or run.
@@ -165,7 +162,7 @@ attempt was the original primary execution.
    - Avoid rewriting skills based on one low-confidence example.
    - Scope the recommendation to the next similar task workflow and set `authority_implied: false`.
 
-## Output
+## Output for a one-task retrospective
 
 ```text
 Skill effectiveness evaluation:
@@ -224,7 +221,7 @@ Evidence limitations:
 - ...
 ```
 
-## Exit criteria
+## Exit criteria for a one-task retrospective
 
 - The evaluation is tied to one concrete task or artifact.
 - All seven dimensions are classified separately from catalog-bound native-unit observations and machine-derived effects.
@@ -233,7 +230,7 @@ Evidence limitations:
 - Recommendations are narrow and routed to the right artifact.
 - The skill does not replace review gates, merge decisions, benchmark scoring, longitudinal adoption/capability evaluation, external outcomes, or lifecycle authority.
 
-## Failure modes
+## Failure modes for a one-task retrospective
 
 | Failure | Correction |
 |---|---|

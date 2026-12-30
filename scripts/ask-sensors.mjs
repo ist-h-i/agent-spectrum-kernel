@@ -163,9 +163,10 @@ function runSensors({ target, mode, text, changedFiles, envelopeRecord, required
     sensors.push(evidenceQualitySensor(text));
   }
   if (mode === "review") {
-    sensors.push(reviewLayerSummarySensor(text, contract, requiredGates, observedSignals, target, diagnostic, envelope.reviewIncomplete));
+    sensors.push(reviewLayerSummarySensor(text, contract, requiredGates, observedSignals, target, diagnostic, envelope));
   }
   sensors.push(riskSurfaceSensor(text, changedFiles, {
+    review: mode === "review",
     evaluationOnly: mode === "review" && requiredGates.includes("risk-gate"),
   }));
   sensors.push(unsupportedCapabilitySensor(target));
@@ -176,6 +177,13 @@ function runSensors({ target, mode, text, changedFiles, envelopeRecord, required
 }
 
 function executionEnvelopeSensor(text, envelopeRecord) {
+  function validated(control, message) {
+    return {
+      ...sensor("execution_envelope", "pass", message),
+      reviewIncomplete: reviewPending(control),
+      reviewDecision: control.review_decision,
+    };
+  }
   if (envelopeRecord) {
     let record;
     try {
@@ -185,10 +193,7 @@ function executionEnvelopeSensor(text, envelopeRecord) {
     }
     const result = inspectExecutionEnvelopeRecordEmission(text, record);
     if (result.status === "valid") {
-      return {
-        ...sensor("execution_envelope", "pass", `Runner-owned ${record.emission_class} Execution Envelope record and output agree.`),
-        reviewIncomplete: reviewPending(record.envelope),
-      };
+      return validated(record.envelope, `Runner-owned ${record.emission_class} Execution Envelope record and output agree.`);
     }
     return sensor(
       "execution_envelope",
@@ -199,7 +204,7 @@ function executionEnvelopeSensor(text, envelopeRecord) {
   }
   const result = inspectExecutionEnvelope(text);
   if (result.status === "parsed") {
-    return sensor("execution_envelope", "pass", "Execution Envelope is valid JSON and conforms to the shared schema.");
+    return validated(result.value, "Execution Envelope is valid JSON and conforms to the shared schema.");
   }
   return sensor(
     "execution_envelope",
@@ -237,7 +242,7 @@ function completionContractSensor(text, mode, contract, requiredGates = []) {
   return sensor("completion_contract", "pass", `${mode} completion contract sections are present.`);
 }
 
-function reviewLayerSummarySensor(text, contract, requiredGates = [], observedSignals = [], target, diagnostic = false, reviewIncomplete = false) {
+function reviewLayerSummarySensor(text, contract, requiredGates = [], observedSignals = [], target, diagnostic = false, { reviewIncomplete, reviewDecision } = {}) {
   if (!text.trim()) {
     return sensor("review_layer_summary", "warn", "No review output text was provided.");
   }
@@ -272,7 +277,7 @@ function reviewLayerSummarySensor(text, contract, requiredGates = [], observedSi
   }
   const finalGateRequired = requiredGates.includes("review-final-merge-gate");
   const decisionCount = sections.get("Decision:")?.length ?? 0;
-  if (!finalGateRequired && decisionCount > 0) {
+  if (!finalGateRequired && (decisionCount > 0 || reviewDecision !== undefined)) {
     return sensor("review_layer_summary", "fail", "Review output contains a final Decision without a final-decision request.", "Do not make a merge decision from the router or baseline gate.");
   }
   if (finalGateRequired && decisionCount !== 1) {
@@ -336,6 +341,9 @@ function reviewLayerSummarySensor(text, contract, requiredGates = [], observedSi
     const decisionResult = inspectReviewDecision(sections.get("Decision:")?.[0] ?? []);
     if (decisionResult.issue) {
       return sensor("review_layer_summary", "fail", decisionResult.issue, "Emit exactly one normalized decision from the existing final-gate vocabulary.");
+    }
+    if (reviewDecision !== undefined && reviewDecision !== decisionResult.decision) {
+      return sensor("review_layer_summary", "fail", "Execution Envelope review_decision disagrees with the final Decision.", "Preserve the exact normalized final decision.");
     }
     const consistencyIssue = inspectDecisionConsistency({
       decision: decisionResult.decision,
@@ -775,8 +783,8 @@ function hasTopLevelSection(text, section) {
   return false;
 }
 
-function riskSurfaceSensor(text, changedFiles, { evaluationOnly = false } = {}) {
-  const surfaces = detectApprovalRequiredSurfaces({ text, paths: changedFiles });
+function riskSurfaceSensor(text, changedFiles, { review, evaluationOnly }) {
+  const surfaces = detectApprovalRequiredSurfaces({ text, paths: changedFiles, review });
   if (surfaces.length === 0) {
     return sensor("risk_surface", "pass", "No AGENTS approval-required risk surface detected.");
   }

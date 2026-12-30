@@ -83,19 +83,19 @@ Review architecture impact from repository evidence, not preference. A finding n
    - Unsupported correctness, readiness, reliability, security, performance, cost, or maintainability claim -> inline claim status; select `evidence-ledger` only for a closed formal-audit trigger.
    - Local implementation quality -> `review-ai-quality`.
 
-5. Decide required action.
-   - pass,
-   - pass with comments,
-   - fail,
-   - insufficient evidence.
+5. Determine the gate status from the evidence and identify any required action.
 
 ## Output
+
+Use the `review-router` report format. Summarize these working notes in one Additional required gates entry with the exact signal IDs. Report missing inputs under Missing evidence.
 
 Actionable architecture findings follow `ask.review-finding@1.0.0` in `docs/review-finding-contract.md` and join the one impact-ordered review inventory.
 
 ```text
 Architecture impact gate:
-- Gate status: pass | pass with comments | fail | insufficient evidence
+- Gate status: pass | pass_with_comments | fail | insufficient_evidence
+- Evidence: checked target, supporting facts and any residual risk
+- Actionable findings: shared fields, optional category `architecture`
 - Architecture area:
 - Boundary affected:
 - Dependency direction:
@@ -103,16 +103,6 @@ Architecture impact gate:
 - Persistence / infrastructure impact:
 - Boundary mechanics reviewed by application-boundary-architecture: yes | no | not needed
 - ADR needed: yes | no | update | supersede
-
-Findings:
-- Finding ID:
-  Severity:
-  Merge blocker:
-  Practical impact:
-  Trigger or failure trace:
-  Evidence location:
-  Required post-fix condition:
-  Category: architecture
 
 Routed signals:
 - Application boundary:

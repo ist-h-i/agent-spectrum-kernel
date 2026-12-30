@@ -81,6 +81,7 @@
     "release_readiness_risk": ["review-adversarial-risk"],
     "safety_boundary_uncertainty": ["review-adversarial-risk"],
 
+    "code_health_review_requested": ["review-code-health"],
     "technical_debt": ["review-code-health"],
     "code_smell": ["review-code-health"],
     "duplication": ["review-code-health"],

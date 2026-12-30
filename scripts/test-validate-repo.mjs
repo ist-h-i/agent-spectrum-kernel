@@ -2589,40 +2589,62 @@ function assertRuntimeScripts() {
     }),
   );
   const candidatesPath = resolve(ledgerRoot, "candidates.json");
-  writeFileSync(
-    candidatesPath,
-    JSON.stringify([
-      {
-        source: "PR #1",
-        finding: "Non-blocking debt",
-        evidence: "Verified: review output",
-        impact: "Can recur",
-        recommended_action: "Track separately",
-        close_condition: "Follow-up issue is created",
-        refresh_date: "2999-12-31",
-      },
-    ]),
-  );
+  const candidate = {
+    source: "PR #1",
+    finding: "Non-blocking debt",
+    evidence: "Verified: review output",
+    impact: "Can recur",
+    recommended_action: "Track separately",
+    close_condition: "Follow-up issue is created",
+    refresh_date: "2999-12-31",
+  };
+  const rawFinding = {
+    finding_id: "F-1",
+    severity: "blocker",
+    merge_blocker: true,
+    practical_impact: "Permission check missing",
+    trigger_or_failure_trace: "Request without permission succeeds",
+    evidence_location: "access.test.js:12",
+    required_post_fix_condition: "Deny the request",
+  };
+  const ledgerPath = resolve(ledgerRoot, "docs/ai/improvement-ledger.md");
   const ledgerEvents = resolve(ledgerRoot, "docs/ai/metrics/events.jsonl");
-  const ledgerResult = runRepoScript([
-    resolve(repoRoot, "scripts/ai-ledger-refresh.mjs"),
-    "--ledger",
-    resolve(ledgerRoot, "docs/ai/improvement-ledger.md"),
-    "--candidates",
-    candidatesPath,
-    "--write",
-    "--task-id",
-    "LEDGER-1",
-    "--event-store",
-    ledgerEvents,
-    "--json",
-  ]);
+  const ledgerArgs = [resolve(repoRoot, "scripts/ai-ledger-refresh.mjs"), "--ledger", ledgerPath, "--candidates", candidatesPath, "--json"];
+  const eventArgs = ["--task-id", "LEDGER-1", "--event-store", ledgerEvents];
+  const ledgerBefore = readFileSync(ledgerPath, "utf8");
+  for (const invalid of [
+    rawFinding,
+    { ...candidate, merge_blocker: true, current_pr_blocker: false },
+    { ...candidate, merge_blocker: false },
+    { ...candidate, current_pr_blocker: 0 },
+    { ...candidate, severity: "blocker" },
+  ]) {
+    writeFileSync(candidatesPath, JSON.stringify([candidate, invalid]));
+    for (const mode of [[], ["--write"]]) {
+      assertRuntimeFail("ledger refresh invalid candidate", runRepoScript([...ledgerArgs, ...mode, ...eventArgs]), "--candidates");
+      assert.equal(readFileSync(ledgerPath, "utf8"), ledgerBefore);
+      assert.equal(existsSync(ledgerEvents), false);
+    }
+  }
+  writeFileSync(candidatesPath, JSON.stringify([
+    candidate,
+    { ...candidate, finding: "Converted follow-up", current_pr_blocker: false },
+    { finding: "Blocked", current_pr_blocker: true },
+  ]));
+  const pendingResult = runRepoScript(ledgerArgs);
+  assertRuntimePass("ledger refresh preview", pendingResult);
+  const pending = JSON.parse(pendingResult.stdout);
+  assert.equal(pending.candidates_pending, 2);
+  assert.equal(pending.current_pr_blockers_skipped, 1);
+  const ledgerResult = runRepoScript([...ledgerArgs, "--write", ...eventArgs]);
   assertRuntimePass("ledger refresh delta smoke", ledgerResult);
+  assert.equal(JSON.parse(ledgerResult.stdout).current_pr_blockers_skipped, 1);
+  assert.doesNotMatch(readFileSync(ledgerPath, "utf8"), /Blocked/);
   const ledgerEvent = JSON.parse(readFileSync(ledgerEvents, "utf8"));
-  if (ledgerEvent.debt_movement_metrics.debt_items_recorded !== 1 || ledgerEvent.debt_movement_metrics.debt_items_planned) {
+  if (ledgerEvent.debt_movement_metrics.debt_items_recorded !== 2 || ledgerEvent.debt_movement_metrics.debt_items_planned) {
     throw new Error(`ledger refresh should write movement delta, not full inventory\n${JSON.stringify(ledgerEvent, null, 2)}`);
   }
-  if (ledgerEvent.debt_inventory_snapshot.planned !== 1 || ledgerEvent.debt_inventory_snapshot.triaged !== 1) {
+  if (ledgerEvent.debt_inventory_snapshot.planned !== 1 || ledgerEvent.debt_inventory_snapshot.triaged !== 2) {
     throw new Error(`ledger refresh should include full inventory as snapshot\n${JSON.stringify(ledgerEvent.debt_inventory_snapshot, null, 2)}`);
   }
 }

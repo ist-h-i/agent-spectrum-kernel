@@ -454,8 +454,14 @@ export function collectTextFiles(root, paths, extensions = [".md", ".txt", ".jso
   return files;
 }
 
-export function detectApprovalRequiredSurfaces({ text = "", paths = [] } = {}) {
+export function detectApprovalRequiredSurfaces({ text = "", paths = [], review = false } = {}) {
   const findings = [];
+  if (review) {
+    // The gate ID contains the word "release". Keep scanning the rest of the
+    // same line and path, including adjacent actions and workflow filenames.
+    text = text.replace(/(?<![\w-])release-readiness-gate(?![\w-]|\.\w)/gu, "gate");
+    paths = paths.map(path => path.replace(/(^|\/)release-readiness-gate(?=\/|$)/gu, "$1gate"));
+  }
   const units = splitDetectionUnits(text);
   for (const surface of APPROVAL_REQUIRED_SURFACES) {
     const textMatched = units.some(

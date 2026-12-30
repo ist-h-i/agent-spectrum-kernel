@@ -71,7 +71,7 @@ For a specialist-only request, scope this single baseline to the requested surfa
    - destructive/external/auth/secret/production/etc. action -> risk-gate;
    - durable hard-to-reverse architecture -> adr-review;
    - release readiness -> release-readiness-gate.
-   The baseline may identify and route these signals, but does not make their specialized judgment.
+   Give `review-router` the exact observed IDs and evidence for additional gates. Keep the baseline result separate from specialist judgments.
 
 5. Produce one finding inventory.
    - Every blocker or actionable finding has a unique Finding ID, severity, merge-blocker boolean, practical impact, trigger or failure trace, evidence location, and required post-fix condition.
@@ -84,12 +84,13 @@ For a specialist-only request, scope this single baseline to the requested surfa
 
 ## Output
 
+These are the baseline contributions to the common `review-router` report. Include required gate and missing-evidence sections in the assembled report even when there are no findings.
+
 ~~~text
 Baseline review:
 - Gate: review-ai-quality
-- Status: pass | pass with comments | fail | insufficient evidence
+- Status: pass | pass_with_comments | fail | insufficient_evidence
 - Evidence: concrete target and applicable evidence reviewed
-- Specialized signals routed: exact signal ID -> additional gate, or none
 
 Findings:
 - Finding ID:

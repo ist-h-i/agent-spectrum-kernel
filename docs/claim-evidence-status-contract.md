@@ -55,6 +55,16 @@ The #276 sample registry intentionally pins the pre-#229 `test-first-verificatio
 - #274 verification evidence, #197 evaluation/scoring records, and #278 Evolution objects keep their own verification/result/decision states. When they make a prose or metadata claim about those objects, the claim status references this contract revision; their operational enums do not become claim statuses.
 - Durable knowledge ledgers use the canonical claim status and keep human authority, deprecation, contradiction, and freshness in separate fields.
 
+## Implementation and review context
+
+Both project context files record `context_status`, `last_updated`, `evidence_owner` and `source_scope`. Keep the update date, responsible source and inspected scope with the claims. Human confirmation is source metadata.
+
+- `template` contains placeholders. Blank and unknown rows supply no facts.
+- `initialized` requires a real project fact with a source. Use each claim according to its own evidence status.
+- `stale` marks a context whose sources may have changed. Refresh affected claims before use or mark them `Unknown` and report insufficient evidence for dependent judgments.
+
+These file states are separate from the five claim statuses.
+
 ## Separate domains
 
 This contract does not redefine verification evidence levels, Execution Envelope checked/missing controls, adapter support, benchmark result status, Asset lifecycle, Portfolio selection/activation, Evolution recommendation/action/decision, authority, approval, or release state. Missing values in those domains remain governed by their own fail-closed contracts.

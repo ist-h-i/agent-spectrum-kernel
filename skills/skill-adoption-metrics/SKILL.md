@@ -9,9 +9,9 @@ description: Track skill usage maturity, user instruction quality, task outcomes
 
 Track skill usage maturity, instruction quality, task outcomes, and adoption impact over multiple tasks without hidden telemetry or personnel scoring.
 
-This skill measures adoption over time. It is separate from `skill-effectiveness-evaluation`, which evaluates whether selected skills helped one task.
+Machine-readable events and reports are defined by `schemas/metrics-event.schema.json` and `schemas/adoption-report.schema.json`. The runtime boundary is `docs/observability-runtime-contract.md`. Scheduling remains outside this skill.
 
-Machine-readable events and reports are defined by `schemas/metrics-event.schema.json` and `schemas/adoption-report.schema.json`. The runtime boundary is `docs/observability-runtime-contract.md`; scheduling remains outside this skill.
+Use installed schemas and templates when present. Read missing assets from the same version of the ASK runtime. If neither provides a required asset, identify it and continue the supported analysis below. Leave the affected template or schema check unverified.
 
 ## Use when
 
@@ -19,11 +19,11 @@ Machine-readable events and reports are defined by `schemas/metrics-event.schema
 - A user asks how well they or a team are using the skill set over time.
 - A project wants evidence of adoption effects after introducing the skill set.
 - A lead, mentor, or rollout owner wants to see changes in prompt quality, routing maturity, task completion, review quality, or improvement-loop usage.
-- Multiple completed tasks, PRs, reviews, agent sessions, or metrics event candidates are available.
+- The requested trend analysis spans multiple completed tasks, PRs, reviews, agent sessions, or metrics events.
 
 ## Do not use when
 
-- There is only one task and the question is whether selected workflows worked; use `skill-effectiveness-evaluation`.
+- The user wants a one-task retrospective or a bounded instruction-environment comparison, including planning or recovery across multiple cases. Use `skill-effectiveness-evaluation`.
 - The user asks for normal implementation, review, refactor, investigation, or adoption-pack generation.
 - There is no task evidence, prompt evidence, PR data, validation result, review result, metrics event candidate, or outcome signal.
 - The output would be used for HR, compensation, promotion, or personnel evaluation.
@@ -120,13 +120,13 @@ Quality improvement:
    - Mark Unknown where data is incomplete.
 
 5. Update or propose the ledger.
-   - Use `docs/ai/skill-adoption-metrics.md` as the generic empty template.
+   - Use `docs/ai/skill-adoption-metrics.md` as the generic empty template when available.
    - Store project-specific metrics only in the adopting project.
    - Do not store secrets, customer data, personal data, confidential raw prompts, or sensitive project details in this generic repository.
 
 6. Recommend the next intervention.
    - Choose prompt recipe, project overlay, implementation/review context, validation check, example, skill update, training/coaching, or no action.
-   - For weekly or monthly summaries, use `docs/ai/adoption-report-template.md` as the output shape and keep scheduling in the external operation layer.
+   - For weekly or monthly summaries, use `docs/ai/adoption-report-template.md` when available. Otherwise report supported results using the output below and disclose the missing template. Keep scheduling in the external operation layer.
 
 ## Output
 

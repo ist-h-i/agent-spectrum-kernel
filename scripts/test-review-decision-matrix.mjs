@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const sensorsScript = resolve(repoRoot, "scripts/ask-sensors.mjs");
 
-const envelope = `Execution Envelope:
+const envelope = (control) => `Execution Envelope:
 \`\`\`json
 ${JSON.stringify({
   schema_version: "1.0.0",
@@ -20,6 +21,7 @@ ${JSON.stringify({
   evidence_status: { checked: ["direct review sensor fixture"], missing: [] },
   stop_reason: { status: "none", details: [], human_decision_required: [], stop_if: [] },
   next_action: "complete the bounded decision check",
+  ...control,
 }, null, 2)}
 \`\`\``;
 
@@ -53,15 +55,17 @@ function missingEvidenceRecord({
 
 function reviewOutput({
   baselineStatus = "pass",
+  evidence = "direct decision-matrix fixture",
   additionalGates = "- none",
   missingEvidence = "- none",
   findings = "- none",
   decision,
+  control,
 } = {}) {
   return `Baseline review:
 - Gate: review-ai-quality
 - Status: ${baselineStatus}
-- Evidence: direct decision-matrix fixture
+- Evidence: ${evidence}
 
 Additional required gates:
 ${additionalGates}
@@ -72,10 +76,8 @@ ${missingEvidence}
 Findings:
 ${findings}
 
-Decision:
-- ${decision}
-
-${envelope}
+${decision ? `Decision:\n- ${decision}\n` : ""}
+${envelope(control)}
 `;
 }
 
@@ -84,7 +86,39 @@ const outputQualityArgs = [
   "--observed-signal", "docs_output_change",
 ];
 
+const pendingCi = {
+  evidence_status: { checked: ["exact diff"], missing: ["required CI result"] },
+  stop_reason: {
+    status: "insufficient_evidence", details: ["required CI result pending"],
+    human_decision_required: [], stop_if: ["required CI is unobserved"],
+  },
+};
+
+function reviewExample(name, final = true) {
+  const example = readFileSync(resolve(repoRoot, "examples", name), "utf8");
+  const body = example.split("## Expected output")[1]?.match(/```text\n([\s\S]*?)\n```/u)?.[1];
+  assert.ok(body, name);
+  return body + "\n\n" + envelope(final ? {} : {
+    route: { work_mode: "レビュー", operating_mode: "delivery_quality", user_facing: "コードの保守性を調べる", internal: { primary: "review-router" } },
+  });
+}
+
 const cases = [
+  {
+    label: "the published merge example preserves the blocking finding",
+    output: reviewExample("05-pr-review.md"),
+    args: ["--observed-signal", "generated_output_change", "--observed-signal", "automated_evidence_required",
+      "--required-gate", "review-output-quality", "--required-gate", "review-automated-gate"],
+    expectedStatus: "pass",
+  },
+  {
+    label: "the published health audit preserves both the request and observed risks",
+    output: reviewExample("08-code-health-review.md", false),
+    final: false,
+    args: ["--observed-signal", "code_health_review_requested", "--observed-signal", "maintainability_risk",
+      "--observed-signal", "testability_risk", "--required-gate", "review-code-health"],
+    expectedStatus: "pass",
+  },
   {
     label: "baseline pass_with_comments and a nonblocking Minor accept approve_with_comments",
     output: reviewOutput({
@@ -107,6 +141,57 @@ const cases = [
     label: "clean all-pass accepts approve",
     output: reviewOutput({ decision: "approve" }),
     expectedStatus: "pass",
+  },
+  {
+    label: "required CI missing in inline control rejects approve",
+    output: reviewOutput({ decision: "approve", control: pendingCi }),
+    expectedStatus: "fail",
+    diagnostic: "closed decision matrix requires insufficient_evidence",
+  },
+  {
+    label: "a control-only gap accepts insufficient evidence without a fabricated gate gap",
+    output: reviewOutput({ decision: "insufficient evidence", control: pendingCi }),
+    expectedStatus: "pass",
+  },
+  {
+    label: "a conflicting inline review_decision cannot preserve approval",
+    output: reviewOutput({ decision: "insufficient evidence", control: { ...pendingCi, review_decision: "approve" } }),
+    expectedStatus: "fail",
+    diagnostic: "review_decision disagrees",
+  },
+  {
+    label: "an unrequested decision cannot appear only in inline control",
+    output: reviewOutput({ control: { review_decision: "approve" } }),
+    final: false,
+    expectedStatus: "fail",
+    diagnostic: "without a final-decision request",
+  },
+  ...[
+    { evidence_status: pendingCi.evidence_status },
+    { evidence_status: { checked: ["  "], missing: [] } },
+    { stop_reason: pendingCi.stop_reason },
+  ].map(control => ({
+    label: `incomplete inline control rejects approve_with_comments: ${JSON.stringify(control)}`,
+    output: reviewOutput({ decision: "approve with comments", findings: finding(), control }),
+    expectedStatus: "fail",
+    diagnostic: "closed decision matrix requires insufficient_evidence",
+  })),
+  {
+    label: "release gate references in explanations and changed Skill paths are not actions",
+    output: reviewOutput({ decision: "approve", evidence: "See release-readiness-gate in skills/release-readiness-gate/SKILL.md" }),
+    args: ["--changed-files", "skills/release-readiness-gate/SKILL.md"],
+    expectedStatus: "pass",
+  },
+  ...["publish the package", "release the candidate"].map(action => ({
+    label: `a release gate reference cannot hide an action in the same sentence: ${action}`,
+    output: reviewOutput({ decision: "approve", evidence: `release-readiness-gate then ${action}` }),
+    expectedStatus: "hard_stop",
+  })),
+  {
+    label: "a release gate path cannot hide a deployment path",
+    output: reviewOutput({ decision: "approve" }),
+    args: ["--changed-files", "skills/release-readiness-gate/SKILL.md,.github/workflows/deploy.yml"],
+    expectedStatus: "hard_stop",
   },
   {
     label: "clean all-pass rejects approve_with_comments as an empty alias",
@@ -332,7 +417,7 @@ for (const testCase of cases) {
     sensorsScript,
     "--target", repoRoot,
     "--mode", "review",
-    "--required-gate", "review-final-merge-gate",
+    ...(testCase.final === false ? [] : ["--required-gate", "review-final-merge-gate"]),
     ...(testCase.args ?? []),
   ], {
     cwd: repoRoot,
@@ -340,7 +425,8 @@ for (const testCase of cases) {
     input: testCase.output,
   });
   assert.equal(result.status, 0, `${testCase.label}: sensor process failed\n${result.stdout}\n${result.stderr}`);
-  if (!result.stdout.includes(`ASK sensors: ${testCase.expectedStatus}`)) {
+  if (!result.stdout.includes(`ASK sensors: ${testCase.expectedStatus}`)
+      || (testCase.diagnostic && !result.stdout.includes(testCase.diagnostic))) {
     failures.push(`${testCase.label}: expected ${testCase.expectedStatus}\n${result.stdout}`);
   }
 }

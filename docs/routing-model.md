@@ -41,6 +41,8 @@ operating-mode-router
       -> manual routine / ChatGPT automation / GitHub Actions / cron / team routine
 ```
 
+Codex `implementation` and `investigation` and both adapters' `review` are fixed-entry profiles. Use the selected entry for a settled task. If a general request needs a missing router, report `capability_missing`. A new `daily` installation supports general delivery routing. To retain the ADR and knowledge skills in `review` while adding general routing or release readiness, propose `organizational` or an explicit compatible selection. Do not change the installation automatically. An explicit code-health audit supplies `code_health_review_requested` independently of any defects found.
+
 `skills/operating-mode-router/SKILL.md` is the procedural source for top-level operating-mode routing. `skills/skill-router/SKILL.md` remains the procedural source for delivery/quality routing for concrete development work.
 
 ## Choose the result the reader needs
@@ -182,8 +184,8 @@ Compilation lane:
 
 Verification lane:
   Work Package + PR
-  -> review-domain-impact
-  -> required review gates
+  -> review-router -> one review-ai-quality baseline
+  -> required additional gates, including review-domain-impact for a mapped domain change
 
 Learning lane:
   review findings / human corrections
@@ -197,7 +199,7 @@ Routing rules:
 - `next-best-change-finder` generates candidate changes, not implementation authorization.
 - `requirement-grill` is decision support and must not convert unresolved business assumptions into tasks.
 - `work-package-compiler` transforms a confirmed Requirement Contract into agent-ready task scope.
-- `review-domain-impact` verifies changes against existing requirements, Work Packages, and confirmed or verified domain rules.
+- `review-domain-impact` verifies changes against existing requirements, Work Packages, and confirmed or verified domain rules. Verified preservation alone does not select this gate. Report unresolved evidence gaps in the affected review.
 - `review-to-rule-compiler` extracts and promotes domain rule candidates without auto-confirming them.
 - `domain-rule-ledger` stores evidence-status-labeled rules with stale triggers and contradiction handling.
 

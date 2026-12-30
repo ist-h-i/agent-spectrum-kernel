@@ -231,6 +231,12 @@ Do not copy goal, non-goals, expected behavior, acceptance criteria, allowed/for
 
 For structural changes, use the existing implementation-decision and actual-boundary fields for a concise before/after, current structural need, and expected maintenance/investigation effect. Record change-obsoleted paths, state, or configuration retired or retained for a current compatibility/rollout reason with a retirement condition. This is conditional content, not a new lifecycle field, artifact, or report; reference decisions already owned upstream.
 
+### Completion for implementation and refactoring
+
+Reference the selected Compact Proof or Formal Verification Contract alongside the executed evidence. Keep new debt and prevention candidates local. Use a selected `improvement-ledger` only for explicitly authorized knowledge promotion. Rule or check conversion needs its own scope.
+
+When the project has adopted a trusted root `ask-model.json` and selected `traceability-visualization`, follow that skill's development graph procedure. Maintain affected model references, tests and code together within scope. Refresh once after successful verification of ordinary writable work. Let the managed runner do it when it owns refresh. Skip graph writes on review, read-only, stopped, failed and scoped risk runs.
+
 ## Missing and compact paths
 
 Missing upstream artifacts do not force synthetic reconstruction. Produce the smallest artifact required by the current task and set `upstream_refs` only for artifacts that exist.

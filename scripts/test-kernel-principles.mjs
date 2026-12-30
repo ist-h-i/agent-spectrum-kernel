@@ -77,7 +77,8 @@ import './test-general-outcome-guidance.mjs';
 
 // Reconstruct the exact previous source, including the original paragraph break.
 const traceRule = " For material decisions, trace the relevant promise through its owner and implementation to the checks actually run. Inspect primary sources and withhold claims affected by gaps. A map is optional.";
-const revision9 = Buffer.from(source.toString().replace(
+const revision10 = Buffer.from(source.toString().replace(/^Without `skill-router`, .*\n\n/mu, ""));
+const revision9 = Buffer.from(revision10.toString().replace(
   " Use the bundled UI and Japanese guidance by default. Consult personal skills only when requested or required by the project.", ""));
 const revision8 = Buffer.from(revision9.toString()
   .replace(/### Reader-facing work\n[\s\S]*?(?=## 1\. Truth model\n)/u, "")
@@ -93,8 +94,8 @@ const revision7 = Buffer.from(revision8.toString()
   .replace("For ASK skills, even on direct calls,", "Even for direct calls,"));
 
 test("reader-facing routing and reporting remain excluded while reviewed sources retain their identities", () => {
-  const renders = [revision6, revision7, revision8, revision9, source].map(renderKernelPrinciples);
-  assert.deepEqual(renders.map(entry => entry.generation.renderer_revision), [6, 7, 8, 9, 10]);
+  const renders = [revision6, revision7, revision8, revision9, revision10, source].map(renderKernelPrinciples);
+  assert.deepEqual(renders.map(entry => entry.generation.renderer_revision), [6, 7, 8, 9, 10, 11]);
   assert.equal(new Set(renders.map(entry => entry.generation.source_digest)).size, renders.length);
   for (const current of renders.slice(1)) {
     assert.equal(current.body, renders[0].body);

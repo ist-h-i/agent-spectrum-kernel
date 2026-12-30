@@ -40,8 +40,8 @@ Carry material change paths into the existing scope, upstream refs, rechecks and
    - Verification policy and commands when available.
 
 2. Check blockers before compiling.
-   - If `Open blockers` include unresolved business decisions, route to `requirement-grill`.
-   - If technical design choices are unresolved, route to `grill-design`.
+   - Check the Requirement Contract’s `Unresolved human decisions`. Route open business choices to `requirement-grill`. Omission downstream is not approval.
+   - Route unresolved technical choices to `grill-design`. Use `spec-driven-development` when a settled requirement needs observable behavior or acceptance criteria.
    - If risk gates require approval, expose them; do not bury them in the agent prompt.
    - When current `ask_epic_admission` policy returns `work_package_plan_required`, do not begin repository mutation from a single unvalidated package. Compile the bounded packages, then validate their current DAG, scope, acceptance ownership, stack, publication, review, and verification topology under the repository's current Epic Admission and Work Package Plan contract.
    - Preserve lifecycle `Dependencies` as external or free-form prerequisites. Record plan-local ordering only in `depends_on_package_ids`, and keep the deterministic lifecycle Work Package projection valid.
@@ -62,29 +62,11 @@ For a decision-led test strategy, carry the approved promise and chosen design b
 
 When a boundary affects ordering or verification, use the existing scope, dependency, upstream reference and stop fields to identify the affected contract, Spec and relevant model elements at their checked revision. Omit uncertain mappings and inspect the sources directly. No separate model deliverable is required.
 
-```text
-Work Package:
-- Artifact ID:
-- Artifact type: work_package
-- Upstream refs:
-- Allowed scope:
-- Forbidden scope:
-- Ordered implementation tasks:
-- Dependencies:
-- Stop conditions:
-- Expected implementation and verification evidence:
-
-Conditional fields, omit when irrelevant:
-- Trace task IDs:
-- Likely files/modules with evidence status:
-- Required review or risk gates:
-- Applicable memory or rule IDs:
-- Deltas to upstream scope or acceptance conditions:
-```
+Use the Output format below. Reference the invariants to preserve and the checks that could expose a change. Record anticipated gates with their conditions. Reassess them against the actual change at review.
 
 5. Confirm execution readiness.
-   - The package is executable only when `Open blockers` has no unresolved business decisions.
-   - Required review gates must include `review-domain-impact` when domain rules or business behavior are involved.
+   - Package independent settled tasks. Hold only work that depends on unresolved decisions and record its prerequisites.
+   - At review, `review-router` runs the `review-ai-quality` baseline first. Require `review-domain-impact` for observed mapped signals such as `business_rule_change`. Verified preservation alone triggers no domain gate. Missing proof of preservation leaves the relevant judgment `insufficient_evidence`.
    - The user-facing next action must be a work action, not only the name of the next skill.
    - `ordinary_execution_allowed` means only that an epic plan is not mandatory; it never waives verification, review, risk, or approval gates.
    - A valid Work Package Plan is packaging evidence, not implementation approval or merge readiness.
@@ -113,7 +95,7 @@ Conditional fields, omit when irrelevant:
 - Deltas: target ref / field / previous / new / reason / decision evidence:
 
 Route:
-- executable | requirement-grill | grill-design | needs human decision
+- executable | requirement-grill | grill-design | spec-driven-development | needs human decision
 ```
 
 ## Exit criteria
@@ -130,6 +112,6 @@ Route:
 | Failure | Correction |
 |---|---|
 | Making the business decision during packaging | Route back to `requirement-grill`. |
-| Hiding risk gates in the prompt | List them in `Risk gates`. |
+| Hiding risk gates in the prompt | List them in `Required review or risk gates`. |
 | Inventing target files | Mark scope as `Hypothesis` or `Unknown`. |
-| Skipping domain review | Add `review-domain-impact` when business behavior or domain rules are involved. |
+| Assuming a business rule is unchanged | Require evidence for preservation. Revisit the gate conditions if the observed behavior differs. |

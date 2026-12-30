@@ -76,18 +76,18 @@ Ask:
 Use the shared `Execution Envelope` from `docs/execution-envelope-contract.md` for route, evidence, stop reason, and next action. This skill emits the investigation artifact below; it does not repeat the envelope fields.
 
 ```text
-Hypothesis:
-- ...
+Findings:
+- Hypothesis and observations:
+- Falsification checks and results:
 
-Falsification checks:
-1. ...
-2. ...
+Cause:
+- Conclusion and evidence status: Verified | Supported | Hypothesis | Unknown | Falsified
 
-Results:
-- ...
+Changed:
+- Actual changes, or none for diagnosis only
 
-Conclusion:
-- Verified | Supported | Hypothesis | Unknown | Falsified
+Evidence:
+- Command or observation, exact result and remaining uncertainty
 ```
 
 ## Exit criteria

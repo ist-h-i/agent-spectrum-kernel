@@ -31,9 +31,9 @@ Read available project review context before judging consumer fit:
 - project overlay rules such as `AGENTS.project.md`,
 - relevant docs, examples, screenshots, schemas, output contracts, style guides, or product requirements.
 
-If `docs/ai/review-context.md` has `context_status: template`, treat it as missing context. If it has `context_status: stale`, refresh affected claims or mark those judgments as `insufficient evidence`.
+If `docs/ai/review-context.md` has `context_status: template`, treat it as missing context. If it has `context_status: stale`, refresh affected claims or mark those judgments as `insufficient_evidence`.
 
-If target audience, purpose, medium, or output contract is missing, mark the affected judgment as `insufficient evidence` instead of giving generic UX, copy, or formatting advice.
+If target audience, purpose, medium, or output contract is missing, mark the affected judgment as `insufficient_evidence` instead of giving generic UX, copy, or formatting advice.
 
 Limit that gap to judgments which depend on the missing fact. A public page or supplied screenshot can support a scoped visual critique without a private contract or invented persona. Existing contracts do not exclude observable design weaknesses beyond their acceptance criteria. Review-only requests authorize findings, not silent edits.
 
@@ -90,11 +90,15 @@ For Japanese that people read, use selected `ask-japanese-writing` with the actu
 
 ## Output
 
+Use the `review-router` report format. Summarize these working notes in one Additional required gates entry with the exact signal IDs. Report missing inputs under Missing evidence.
+
 Actionable output findings follow `ask.review-finding@1.0.0` in `docs/review-finding-contract.md` and join the one impact-ordered review inventory.
 
 ```text
 Output quality gate:
-- Gate status: pass | pass with comments | fail | insufficient evidence
+- Gate status: pass | pass_with_comments | fail | insufficient_evidence
+- Evidence: checked target, supporting facts and any residual risk
+- Actionable findings: shared fields, optional category `output`
 - Output target:
 - Consumer: human | system | AI | mixed
 - Output purpose:
@@ -131,16 +135,6 @@ System/AI-output checks:
 - contract fit:
 - machine-consumable fields:
 
-Findings:
-- Finding ID:
-  Severity:
-  Merge blocker:
-  Practical impact:
-  Trigger or failure trace:
-  Evidence location:
-  Required post-fix condition:
-  Category: output
-
 Residual output risk:
 - ...
 ```
@@ -152,7 +146,7 @@ Residual output risk:
 - Dynamic UI claims are not accepted from screenshot-only evidence.
 - For rendered UI judgments, visual finish is observed separately from functional success and supported finish defects are distinguished from optional alternatives. Contract/schema-only review assesses applicable criteria without claiming actual rendering was inspected.
 - Applicable UI findings trace to a principle/pattern plus an observed reading/task/state/recovery consequence.
-- Missing persona, medium, sample output, output contract, or required interactive evidence produces `insufficient evidence` only for the affected judgment.
+- Missing persona, medium, sample output, output contract, or required interactive evidence produces `insufficient_evidence` only for the affected judgment.
 - Every actionable finding uses the closed common fields and names the consumer impact and observed failure trace.
 - Final merge decision is left to `review-final-merge-gate`.
 

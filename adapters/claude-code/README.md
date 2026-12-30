@@ -76,11 +76,13 @@ Supported profiles:
 | `organizational` | Manifest `organizational_intelligence` pack: all three planes for explicitly authorized knowledge work. |
 | `implementation` | Implementation, verification, and handoff commands plus implementation router closure. |
 | `investigation` | Investigation, verification, and handoff commands plus bug-investigation router closure. |
-| `review` | Review, verification, and handoff commands plus review gates. |
+| `review` | `/skill-review` for PR and merge review, verification and handoff commands. General routing and release readiness are outside this profile. |
 | `observability` | Report, ledger refresh, verification, and handoff commands plus local metrics/evaluation skills. |
 | `full` | All manifest skills and all Claude project commands. This is the default. |
 
 Profiles are closed over unconditional command requirements, skill dependencies, managed contract assets, and profile-declared available routes. `spec-driven-development` requires `work-package-compiler`; an advanced override that omits it fails before writes. For example, `implementation` includes routes such as `repository-orientation`, `scope-control`, `application-boundary-architecture`, `grill-design`, `grill-with-docs`, and `planning-with-files`. A conditional fixed-entry route omitted by a bounded projection remains explicit but fail-closed. Durable domain-rule work requires an explicit knowledge-plane profile or advanced override.
+
+Use `daily` for general delivery routing on a new project. The `review` profile omits `skill-router` and `release-readiness-gate`. If either is required, report `capability_missing` and propose `organizational` or an override that retains the existing skills. A PR merge decision cannot stand in for release readiness.
 
 ### Fixed entries
 

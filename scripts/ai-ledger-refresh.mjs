@@ -82,7 +82,8 @@ function printHelp() {
 
 Options:
   --ledger <path>       Improvement ledger markdown. Defaults to docs/ai/improvement-ledger.md.
-  --candidates <path>   JSON array of non-blocking ledger candidates to append.
+  --candidates <path>   JSON array of ledger candidates. Convert review findings first.
+                        Each item needs a non-empty finding unless skipped by current_pr_blocker: true.
   --write               Write candidate appends and stale status changes. Default is dry-run.
   --mark-stale          Mark overdue active rows stale when --write is set.
   --json                Print JSON summary.
@@ -172,12 +173,31 @@ function nextId(rows) {
 }
 
 function readCandidates(path) {
-  if (!path) return [];
-  const candidates = JSON.parse(readFileSync(resolve(path), "utf8"));
-  if (!Array.isArray(candidates)) {
+  const input = path ? JSON.parse(readFileSync(resolve(path), "utf8")) : [];
+  if (!Array.isArray(input)) {
     throw new Error("--candidates must point to a JSON array");
   }
-  return candidates.filter((candidate) => !candidate.current_pr_blocker);
+  const candidates = input.filter((candidate, index) => {
+    const location = `--candidates[${index}]`;
+    if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) {
+      throw new Error(`${location} must be a ledger candidate object`);
+    }
+    if (Object.hasOwn(candidate, "merge_blocker")) {
+      throw new Error(`${location} contains review field merge_blocker. Convert review findings to ledger candidates first.`);
+    }
+    if (Object.hasOwn(candidate, "current_pr_blocker") && typeof candidate.current_pr_blocker !== "boolean") {
+      throw new Error(`${location}.current_pr_blocker must be a boolean`);
+    }
+    if (candidate.current_pr_blocker) return false;
+    if (typeof candidate.finding !== "string" || !candidate.finding.trim()) {
+      throw new Error(`${location}.finding must be non-empty text`);
+    }
+    if (Object.hasOwn(candidate, "severity") && !["critical", "high", "medium", "low"].includes(candidate.severity)) {
+      throw new Error(`${location}.severity must be a ledger severity (critical, high, medium or low)`);
+    }
+    return true;
+  });
+  return { candidates, blockersSkipped: input.length - candidates.length };
 }
 
 function candidateToRow(candidate, id) {
@@ -333,9 +353,7 @@ function main() {
   const parsed = parseLedger(original);
   const today = todayIso();
   const stale = staleCandidates(parsed.rows, today);
-  const rawCandidates = args.candidates ? JSON.parse(readFileSync(resolve(args.candidates), "utf8")) : [];
-  const candidates = args.candidates ? rawCandidates.filter((candidate) => !candidate.current_pr_blocker) : [];
-  const blockersSkipped = args.candidates ? rawCandidates.length - candidates.length : 0;
+  const { candidates, blockersSkipped } = readCandidates(args.candidates);
 
   let nextText = original;
   if (args.write) {

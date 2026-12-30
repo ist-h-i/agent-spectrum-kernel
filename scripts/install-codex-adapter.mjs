@@ -148,7 +148,7 @@ const CODEX_PROFILES = {
     commands: ["codex-exec.md"],
   },
   implementation: {
-    description: "Default scoped implementation profile.",
+    description: "Fixed implementation entry for scoped changes. Use daily for general routing.",
     skills: [
       "code-visualization",
       "ui-ux-design",
@@ -165,7 +165,7 @@ const CODEX_PROFILES = {
     commands: ["codex-exec.md"],
   },
   investigation: {
-    description: "Bug, regression, reliability, and unknown-root-cause profile.",
+    description: "Fixed investigation entry for bugs and unknown causes. Use daily for general routing.",
     skills: [
       "ui-ux-design",
       "ask-ui-build",
@@ -182,7 +182,7 @@ const CODEX_PROFILES = {
     commands: ["codex-exec.md"],
   },
   review: {
-    description: "PR, diff, generated-output, and readiness review profile.",
+    description: "Fixed PR, diff and output review up to a requested merge decision.",
     skills: [
       "code-visualization",
       "ui-ux-design",
@@ -1124,7 +1124,7 @@ function commandSectionForPrompt(prompt) {
 node scripts/codex-exec-runner.mjs --prompt ${prompt} --mode ${metadata.execution.mode} --sandbox ${metadata.execution.sandbox} --diff-base origin/main...HEAD --output codex-review.md
 \`\`\`
 
-Use \`--gates-observed\` only after checking the target and finding no mapped signals. Repeat \`--observed-signal <id>\` for known signals. Never combine \`--gates-observed\` with \`--observed-signal\`. With neither option, the review must supply supported observations or classification remains open. Add \`--final-decision\` only for a requested merge judgment. Treat this as diff-only review unless the runner output also provides the checked-out PR head, relevant docs, test results, and context required by the review gates.`;
+Use \`--gates-observed\` only after checking the target and finding no mapped signals. Repeat \`--observed-signal <id>\` for known signals. Never combine \`--gates-observed\` with \`--observed-signal\`. Use \`--observed-signal code_health_review_requested\` for an explicit code-health audit, including one with no findings. With neither option, the review must supply supported observations or classification remains open. Add \`--final-decision\` only for a requested merge judgment. Treat this as diff-only review unless the runner output also provides the checked-out PR head, relevant docs, test results, and context required by the review gates.`;
   }
   if (prompt === "skill-implement.md") {
     return `## ${metadata.label}

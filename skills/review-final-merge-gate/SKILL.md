@@ -40,6 +40,7 @@ Produce the final merge decision from current baseline, specialized-gate, findin
    - Missing baseline capability is capability_missing.
    - A required gate without current evidence remains insufficient evidence.
    - Missing applicable input remains insufficient evidence, never skipped or pass.
+   - Check the managed or inline Execution Envelope. The review remains incomplete if `evidence_status.checked` has no nonblank entry, `evidence_status.missing` is nonempty, or `stop_reason.status` is neither `none` nor `completed`.
    - A lower-level pass cannot override domain, architecture, output, adversarial, risk, approval, or evidence failure.
 
 4. Validate the finding inventory.
@@ -60,21 +61,22 @@ Apply one closed decision matrix with this precedence:
 | approve with comments | Every gate is `pass` or `pass_with_comments`, at least one gate is `pass_with_comments` or one complete non-blocking `Minor`/`Nit` Finding exists, Findings contain no `Blocker`/`Major` or merge blocker, Missing evidence is empty, and no higher-precedence condition exists. |
 | request changes | At least one gate is `fail` or one complete non-blocking `Major` Finding exists, and no blocking or insufficient-evidence condition takes precedence. Every `Major` requires changes; `Minor`/`Nit` alone never does. |
 | block | A complete `Blocker` Finding or any complete Finding with `Merge blocker: true` exists. A failing gate alone does not justify `block`. |
-| insufficient evidence | At least one gate is `insufficient_evidence`, Missing evidence names the gap, and no blocking Finding takes precedence. Missing evidence without an insufficient gate does not justify this decision. |
+| insufficient evidence | At least one gate is `insufficient_evidence` or the Execution Envelope shows an incomplete review, and no blocking Finding takes precedence. Keep control-only gaps in the Envelope. |
 
 Reject a lower-precedence decision when a higher-precedence condition exists. Also reject `approve with comments` as an empty alias for a clean `approve`, and reject `request changes`, `block`, or `insufficient evidence` when their defining condition is absent.
 
 ## Output
 
-Use the shared Execution Envelope from docs/execution-envelope-contract.md for route/evidence/stop/next-action control.
+Use the shared Execution Envelope from docs/execution-envelope-contract.md for route/evidence/stop/next-action control. If present, `review_decision` must match the requested Decision after replacing spaces with underscores.
 
 ~~~text
 Baseline review:
 - Gate: review-ai-quality
-- Status and evidence:
+- Status: pass | pass_with_comments | fail | insufficient_evidence
+- Evidence: non-empty checked target/evidence
 
 Additional required gates:
-- gate: status, evidence, and exact trigger signal
+- <gate>: status=<pass|pass_with_comments|fail|insufficient_evidence>; evidence=<non-empty text>; signals=<comma-separated exact signal IDs>
 
 Missing evidence:
 - {"gate_id":"<exact insufficient_evidence gate>","missing_input":"<non-empty missing input>","affected_judgment":"<non-empty affected judgment>","next_check":"<non-empty next check>"}

@@ -11,7 +11,7 @@ Review this diff for code-health risk. Separate current PR blockers from debt th
 Use:
 
 ```text
-review-router -> review-ai-quality baseline -> review-code-health for exact code-health signals -> improvement-ledger only for separately accepted follow-up
+review-router -> review-ai-quality baseline -> review-code-health for the explicit audit and observed risks -> improvement-ledger only for separately accepted follow-up
 ```
 
 ## Expected output
@@ -23,7 +23,7 @@ Baseline review:
 - Evidence: changed validation helper, nearby tests, and manifest/report generation were inspected.
 
 Additional required gates:
-- review-code-health: fail; triggered by maintainability_risk and testability_risk.
+- review-code-health: status=fail; evidence=checked the validation helper and reproduced the missed count drift in the report; signals=code_health_review_requested,maintainability_risk,testability_risk
 
 Missing evidence:
 - none
@@ -47,4 +47,4 @@ Findings:
   Category: documentation_debt
 ```
 
-Do not run `review-code-health` for every PR by default. Use it when the review question or observed evidence makes debt, smell, refactor, maintainability, dependency/tooling, security weakness signals, or repeated findings applicable.
+If the requested audit finds no problems, keep `code_health_review_requested`, cite the checked scope and report `- none` under Findings. Omit this gate in ordinary reviews with no mapped signal.

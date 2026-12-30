@@ -23,8 +23,8 @@ Baseline review:
 - Evidence: CSV escaping implementation and focused export tests were inspected.
 
 Additional required gates:
-- review-output-quality: fail; CSV is a system-consumed output contract; triggered by generated_output_change.
-- review-automated-gate: pass with comments; existing comma cases passed but the quote case is absent; triggered by automated_evidence_required.
+- review-output-quality: status=fail; evidence=the CSV exporter emits invalid fields for embedded quotes; signals=generated_output_change
+- review-automated-gate: status=pass_with_comments; evidence=existing comma cases passed but the quote case is absent; signals=automated_evidence_required
 
 Missing evidence:
 - none
@@ -39,5 +39,5 @@ Findings:
   Required post-fix condition: escape embedded quotes and add a passing regression case.
 
 Decision:
-- request changes
+- block
 ```

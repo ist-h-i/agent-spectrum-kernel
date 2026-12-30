@@ -13,24 +13,24 @@ This skill sits after review gates. It does not replace `review-router`, `review
 
 ## Use when
 
-- A review produced repeated, high-impact, or mechanically detectable findings.
+- A resolved or separately tracked finding is explicitly selected for reuse because it recurs, has high impact or is mechanically detectable.
 - A finding should become a future checklist item, validation check, lint/test/check, implementation pattern, verification pattern, review context, or improvement-ledger entry.
 - Review noise, false positives, and suppression rules need to be captured.
 - `docs/ai/review-rule-ledger.md` needs an entry added, refreshed, deprecated, or contradicted.
 
 ## Do not use when
 
-- The current PR still has unresolved blockers that must stay in the review decision.
+- The selected finding is unresolved and has no separate tracking, or promotion would hide or downgrade a current blocker.
 - The finding is a domain or business rule candidate; use `review-to-rule-compiler`.
 - The finding is only a one-off cleanup with no reusable lesson; use the current review or `improvement-ledger`.
 - The evidence is a generic best practice with no repository signal.
 
 ## Process
 
-1. Separate current review outcomes.
-   - Current blockers remain in the PR review.
-   - Non-blocking follow-up can become `improvement-ledger` work.
-   - Repeated or high-impact patterns can become review rule candidates.
+1. Check each finding ID independently before promotion.
+   - Keep every current blocker in the PR review. Other blockers do not disqualify an eligible finding.
+   - For each finding explicitly selected for reuse, check its evidence, resolution or separate tracking reference, and reason for reuse. Hold that finding if any of these is missing.
+   - Only non-blocking follow-up can become `improvement-ledger` work.
 
 2. Classify the finding.
    - Review layer: domain, architecture, design, logic, output quality, verification, maintainability, mechanical, adversarial risk, evidence.
@@ -47,15 +47,20 @@ This skill sits after review gates. It does not replace `review-router`, `review
 
 4. Classify evidence status.
    - Use `ask.claim-evidence-status@1.0.0`: `Verified`, `Supported`, `Hypothesis`, `Unknown`, or `Falsified`.
-   - Record human authority and rule lifecycle/conflict in separate fields.
+   - Record human authority and rule lifecycle/conflict in separate fields. Use `not_asserted` unless human confirmation is documented. Proposed rules for `ask rules prepare` always start with `not_asserted`.
    - Do not promote `Hypothesis` to a rule or check.
 
 5. Propose only the selected follow-up. Write a review rule only when authorized and still needed. Retire duplicate guidance only after the active check rejects the old failure and accepts the valid control.
 
 ## Output
 
+Summarize the decision and current PR handling by source finding ID. Include review rule fields only for a review rule. A stored rule requires all fields from Review rule ID through Owner. Keep the routing decision and PR summary outside the entry.
+
+Validate JSON entries against `schemas/review-rule-ledger-entry.schema.json` with the rule ID in `id`. If the schema is missing locally, check the same version of the ASK runtime. If unavailable there too, report validation as unverified and keep the proposal separate.
+
 ```text
 Review finding compilation:
+- Source finding ID and resolution or tracking reference:
 - Decision: add review rule | route domain rule | route engineering pattern | route verification pattern | route improvement | propose check | insufficient evidence
 - Review rule ID:
 - Finding pattern:
@@ -66,6 +71,8 @@ Review finding compilation:
 - Suggested prevention target:
 - Evidence source:
 - Evidence status:
+- Authority status: not_asserted | human_confirmed
+- Record state: active | deprecated | contradicted
 - Repeat pattern:
 - False-positive risk:
 - Suppression rule:
@@ -90,7 +97,7 @@ Current PR handling:
 
 | Failure | Correction |
 |---|---|
-| Moving blockers out of the PR review | Keep blockers in the review decision and optionally add durable follow-up. |
+| Moving blockers out of the PR review | Keep blockers in the review decision. Check eligibility for reuse separately by finding ID. |
 | Duplicating domain-rule extraction | Route domain/business findings to `review-to-rule-compiler`. |
 | Turning every comment into a rule | Require repeat pattern, high impact, or human confirmation. |
 | Creating noisy checks | Record false-positive risk and suppression rules. |
