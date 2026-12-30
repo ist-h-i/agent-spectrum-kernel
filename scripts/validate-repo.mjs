@@ -3807,7 +3807,7 @@ function normalizeLedgerField(field) {
 function validateImprovementLedgerRows(rows, ledgerStatus, errors) {
   const ids = new Map();
   const today = currentIsoDate();
-  for (const { line, values } of rows) {
+  for (const { line, values, managed } of rows) {
     const rowLabel = `${IMPROVEMENT_LEDGER_PATH}:${line + 1}`;
     const id = values.ID;
     if (id && ids.has(id)) {
@@ -3815,6 +3815,7 @@ function validateImprovementLedgerRows(rows, ledgerStatus, errors) {
     } else if (id) {
       ids.set(id, line + 1);
     }
+    if (!managed) continue;
     for (const issue of improvementLedgerRowIssues(values, ledgerStatus, today)) {
       fail(errors, "improvement ledger", `${rowLabel} ${issue}`);
     }

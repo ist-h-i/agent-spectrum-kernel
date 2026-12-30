@@ -15,6 +15,7 @@ Security boundary: this skill can identify evidence-backed vulnerability and sec
 
 ## Use when
 
+- A recurring correction needs a cause and a prevention recommendation, even outside a review.
 - The user asks for technical debt review, code smell inspection, vulnerability-oriented code review, maintainability audit, or refactor candidate discovery.
 - A PR, diff, commit, patch, or repository area may introduce or expose non-blocking code-health risk.
 - Repeated review findings should be categorized as improvement candidates instead of being lost as one-off comments.
@@ -76,7 +77,9 @@ Security boundary: this skill can identify evidence-backed vulnerability and sec
 
 ## Output
 
-Use the `review-router` report format. Summarize these working notes in one Additional required gates entry with the exact signal IDs. Report missing inputs under Missing evidence.
+For a standalone recurring-correction investigation, report the cause, reproducer, valid neighboring case, prevention recommendation, evidence and gaps. Use the investigation output when required. Do not require a review route or invent an audit signal. The gate instructions below apply only to evaluative reviews.
+
+In a review, use the `review-router` report format. Summarize these working notes in one Additional required gates entry with the exact signal IDs. Report missing inputs under Missing evidence.
 
 Actionable code-health findings follow `ask.review-finding@1.0.0` in `docs/review-finding-contract.md` and join the one impact-ordered review inventory. Urgency, durable handoff, or rule/check promotion stays outside the finding item and references its Finding ID.
 

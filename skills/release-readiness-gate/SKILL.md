@@ -93,7 +93,7 @@ Release readiness:
 
 6. Keep action separate from decision.
    - Do not run deploys, migrations, notifications, publishing, or release commands.
-   - If the next step is a risky action, name the exact action and route to `risk-gate`.
+   - If the next step is a risky action, name the exact action and route to `risk-gate`. For example, use `Request risk-gate approval before npm publish` as the next action when publication needs approval. Keep any command to execute out of the review.
 
 ## Output
 

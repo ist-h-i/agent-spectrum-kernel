@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -146,7 +146,7 @@ const canonicalFields = new Map(HEADER.map(field => [normalize(field), field]));
 export function parseImprovementLedger(text) {
   const lines = text.split(/\r?\n/);
   const rows = [];
-  const openTables = [];
+  const tables = [];
   let section = "";
   for (let index = 0; index < lines.length; index += 1) {
     const heading = lines[index].match(/^##\s+(.+?)\s*$/);
@@ -154,7 +154,7 @@ export function parseImprovementLedger(text) {
       section = heading[1];
       continue;
     }
-    if (!LEDGER_ENTRY_SECTIONS.has(section)) continue;
+    // Also read project-specific history tables so their IDs stay reserved.
     const fields = splitMarkdownTableRow(lines[index]).map(cell => canonicalFields.get(normalize(cell)));
     if (!HEADER.every(field => fields.includes(field))) continue;
     let end = index + 1;
@@ -163,14 +163,14 @@ export function parseImprovementLedger(text) {
       const cells = splitMarkdownTableRow(lines[end]);
       if (!isSeparator(cells) && cells.some(Boolean)) {
         const values = Object.fromEntries(fields.map((field, i) => [field, cells[i] ?? ""]));
-        rows.push({ line: end, section, fields, values });
+        rows.push({ line: end, section, fields, values, managed: LEDGER_ENTRY_SECTIONS.has(section) });
       }
       end++;
     }
-    if (section === OPEN_SECTION) openTables.push({ fields, end });
+    tables.push({ section, fields, end });
     index = end - 1;
   }
-  return { lines, rows, openTables };
+  return { lines, rows, tables };
 }
 
 function isIsoDate(value) {
@@ -222,7 +222,7 @@ function staleCandidates(rows, today) {
   return rows.filter((row) => {
     const status = statusOf(row);
     const refreshDate = row.values["Refresh date"];
-    return refreshDate && refreshDate < today && !LEDGER_REFRESH_EXEMPT_STATUSES.has(status);
+    return row.managed && refreshDate && refreshDate < today && !LEDGER_REFRESH_EXEMPT_STATUSES.has(status);
   });
 }
 
@@ -321,8 +321,15 @@ function escapeCell(value) {
   return String(value).replace(/\|/g, "\\|").replace(/[\r\n]+/g, " ").trim();
 }
 
-function appendCandidates(lines, openTable, candidates, today) {
-  const { fields, end } = openTable;
+function candidateSection({ status, decision }) {
+  if (status === "converted_to_rule") return "Converted-to-Rule Items";
+  if (status === "converted_to_check") return "Converted-to-Check Items";
+  if (status === "resolved") return "Resolved Items";
+  if (status === "wont_fix" || decision === "accept" || decision === "wont_fix") return "Accepted / Wont-Fix Items";
+  return OPEN_SECTION;
+}
+
+function appendCandidates(lines, { fields, end, candidates }, today) {
   const additions = candidates.map(candidate => {
     const values = candidateValues(candidate, today);
     return "| " + fields.map(field => escapeCell(values[field] ?? "")).join(" | ") + " |";
@@ -421,10 +428,13 @@ function main() {
   const stale = staleCandidates(parsed.rows, today);
   const { candidates, blockersSkipped } = readCandidates(args.candidates, parsed.rows, today);
   const changes = candidates.length || (args.markStale && stale.length);
-  if (candidates.length && parsed.openTables.length !== 1) {
-    throw new Error("--candidates requires one Open Improvement Items table");
+  const additions = [];
+  for (const [section, group] of Map.groupBy(candidates, candidateSection)) {
+    const tables = parsed.tables.filter(table => table.section === section);
+    if (tables.length !== 1) throw new Error("--candidates requires one table in " + section);
+    additions.push({ ...tables[0], candidates: group });
   }
-  const editedTables = [...(candidates.length ? parsed.openTables : []), ...(args.markStale ? stale : [])];
+  const editedTables = [...additions, ...(args.markStale ? stale : [])];
   if (editedTables.some(({ fields }) => fields.length !== HEADER.length)) {
     throw new Error("Cannot edit a ledger table with duplicate or unsupported columns");
   }
@@ -437,7 +447,8 @@ function main() {
     }
     // Stale line numbers refer to the original ledger, before any insertions.
     if (args.markStale) markRowsStale(parsed.lines, stale);
-    if (candidates.length) appendCandidates(parsed.lines, parsed.openTables[0], candidates, today);
+    // Insert from the bottom so earlier table boundaries do not shift.
+    for (const table of additions.sort((a, b) => b.end - a.end)) appendCandidates(parsed.lines, table, today);
     nextText = parsed.lines.join("\n");
     if (nextText !== original) {
       writeFileSync(ledgerPath, nextText.endsWith("\n") ? nextText : `${nextText}\n`);
@@ -475,7 +486,7 @@ function main() {
   console.log(args.json ? JSON.stringify(summary, null, 2) : renderText(summary).trimEnd());
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (import.meta.main ?? (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url))) {
   try {
     main();
   } catch (error) {

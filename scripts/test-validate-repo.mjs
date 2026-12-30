@@ -2660,6 +2660,28 @@ function assertRuntimeScripts() {
   const [validated] = validateImprovementLedger(ledgerRoot, ledgerErrors);
   assert.deepEqual(ledgerErrors, []);
   assert.equal(validated.rowCount, 4);
+  // A caller may use a symlinked checkout. Reserve IDs in project-specific
+  // history tables even when only the open table receives the new entry.
+  const alias = resolve(ledgerRoot, "refresh.mjs");
+  symlinkSync(ledgerArgs[0], alias);
+  const history = ["## Archived Items", ledgerHeader, ledgerSeparator,
+    ledgerRow({ ID: "IMP-0012", Status: "resolved" }), ""].join("\n");
+  writeImprovementLedger(ledgerRoot, improvementLedgerFixture() + "\n" + history);
+  writeFileSync(candidatesPath, JSON.stringify([candidate, {
+    ...candidate, status: "converted_to_check", decision: "convert_to_check", repeat_pattern: "repeated",
+    prevention_target: "validation script", proposed_rule_or_check: "Run the check", scope: "generic",
+  }]));
+  const throughAlias = runRepoScript([alias, ...ledgerArgs.slice(1), "--write"]);
+  assertRuntimePass("ledger refresh via symlink", throughAlias);
+  assert.equal(JSON.parse(throughAlias.stdout).candidates_added, 2);
+  assert.match(readFileSync(ledgerPath, "utf8"), /^\| IMP-0013 \|/mu);
+  const afterAlias = readFileSync(ledgerPath, "utf8");
+  assert.ok(afterAlias.endsWith(history));
+  const checkTable = afterAlias.split("## Converted-to-Check Items")[1].split("## Resolved Items")[0];
+  assert.match(checkTable, /^\| IMP-0014 \|/mu);
+  const historyErrors = [];
+  validateImprovementLedger(ledgerRoot, historyErrors);
+  assert.deepEqual(historyErrors, []);
   const inactive = improvementLedgerFixture({ status: "template" });
   writeImprovementLedger(ledgerRoot, inactive);
   assertRuntimeFail("do not write project debt into a template", runRepoScript([...ledgerArgs, "--write"]), "active project ledger");

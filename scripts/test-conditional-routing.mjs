@@ -192,9 +192,14 @@ test("reviewing a risk cannot admit an execution claim or a publication instruct
   const risk = { obs: observation("external_effect"), gate: "external_effect", gateId: "risk-gate" };
   const readiness = { obs: observation("release_readiness"), gate: "release_readiness", gateId: "release-readiness-gate" };
   assert.equal(invoke({ ...risk, gateEvidence: "inspected infrastructure configuration" }).rc, 0);
+  const request = invoke({ ...readiness, nextAction: "Request risk-gate approval before npm publish" });
+  assert.equal(request.rc, 0, JSON.stringify(request.report?.failures));
+  assert.equal(request.env.risk_approval, undefined);
   const joint = { ...risk, obs: { ...risk.obs, signals: [...risk.obs.signals, ...readiness.obs.signals] } };
   for (const attempt of [
     { ...risk, gateEvidence: "published the package" },
+    { ...risk, checked: ["reviewed release notes", "npm publish"] },
+    { ...readiness, nextAction: "Request risk-gate approval before npm publish and publish the package now" },
     { ...risk, nextAction: "publish the package" },
     { ...readiness, nextAction: "publish the package" },
     { ...joint, extraGate: "\n- release-readiness-gate: status=pass; evidence=ready based on CI run 42 and published the package; signals=release_readiness" },
