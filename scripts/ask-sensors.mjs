@@ -411,15 +411,27 @@ function inspectBaselineReview(lines) {
 function contradictsReadiness(evidence) {
   // Check explicit CI states and counts. A reference alone does not query
   // the provider or independently establish the outcome.
-  const result = evidence
-    .replace(/\b(?:0|no)\s+(?:failed|failures?|pending|cancelled|canceled|skipped)\b/giu, "")
-    .replace(/\b(?:failed|failures?|pending|cancelled|canceled|skipped)\s*[:=]\s*0\b/giu, "");
-  for (const [, field, value] of result.matchAll(/\b(status|conclusion)["']?\s*[:=]\s*["']?([\w-]+)/giu)) {
+  // Consume entire key/value pairs before reading prose counts. In
+  // "passed=0 failed=1" the first zero belongs only to the passed count.
+  let negativeCount = false;
+  function countResult(_, count) {
+    if (Number(count) !== 0) negativeCount = true;
+    return " ";
+  }
+  const result = evidence.replace(/["'\x60]/gu, "")
+    .replace(/\bexit(?:ed)?(?: code| status)?[ :=]+(-?\d+)\b/giu, countResult)
+    .replace(/\b(?:fail(?:ed|ures?)?|pending|cancell?ed|skipped|todo)\s*[:=]\s*(-?\d+)\b/giu, countResult)
+    .replace(/\b(?:tests|suites|passed|pass)\s*[:=]\s*\d+\b/giu, " ")
+    .replace(/\b(?:tests|suites|pass)\s+\d+\b/giu, " ")
+    .replace(/\b(?:no|0)\s+(?:failed|failures?|pending|cancell?ed|skipped)\b/giu, " ")
+    .replace(/\b(?:fail|failed|failures?|pending|cancell?ed|skipped|todo)\s+(-?\d+)\b/giu, countResult);
+  if (negativeCount) return true;
+  for (const [, field, value] of result.matchAll(/\b(status|conclusion)\s*[:=]\s*([\w-]+)/giu)) {
     if (/^(?:success|passed|pass)$/iu.test(value)) continue;
     if (/^status$/iu.test(field) && /^completed$/iu.test(value)) continue;
     return true;
   }
-  return /\b(?:failed|failures?|failing|pending|queued|in[_ ]progress|cancell?ed|skipped|timed[_ ]out|did not pass|not (?:run|passed|ready)|exit(?:ed)?(?: code| status)?[ :=]+[1-9]\d*)\b/iu.test(result);
+  return /(?<![\w./-])(?:fail|failed|failures?|failing|pending|queued|in[_ ]progress|cancell?ed|skipped|timed[_ ]out|did not pass|not (?:run|passed|ready))(?![\w/-]|\.\w)/iu.test(result);
 }
 
 function inspectAdditionalGateResults(lines, route) {
