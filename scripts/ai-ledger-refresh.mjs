@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const DEFAULT_LEDGER = "docs/ai/improvement-ledger.md";
 const HEADER = [
@@ -25,6 +26,39 @@ const HEADER = [
   "Close condition",
 ];
 const OPEN_SECTION = "Open Improvement Items";
+const LEDGER_ENTRY_SECTIONS = new Set([
+  OPEN_SECTION,
+  "Converted-to-Rule Items",
+  "Converted-to-Check Items",
+  "Resolved Items",
+  "Accepted / Wont-Fix Items",
+]);
+const REQUIRED_LEDGER_FIELDS = HEADER.filter(field => !["Repeat pattern", "Proposed rule or check", "Scope"].includes(field));
+const ALLOWED_LEDGER_ROW_STATUSES = new Set([
+  "open",
+  "triaged",
+  "accepted",
+  "planned",
+  "in_progress",
+  "resolved",
+  "converted_to_rule",
+  "converted_to_check",
+  "wont_fix",
+  "stale",
+]);
+const ALLOWED_LEDGER_DECISIONS = new Set([
+  "fix_now",
+  "separate_pr",
+  "backlog",
+  "convert_to_rule",
+  "convert_to_check",
+  "accept",
+  "wont_fix",
+  "needs_more_evidence",
+]);
+const LEDGER_REFRESH_EXEMPT_STATUSES = new Set(["stale", "resolved", "wont_fix"]);
+const EXECUTABLE_CHECK_TARGET_PATTERN = /\b(validation script|lint|test|check|ci)\b/i;
+const WEAK_EVIDENCE_PATTERN = /\b(Hypothesis|Unknown)\b/i;
 const STATUS_METRIC_MAP = {
   detected: "debt_items_detected",
   recorded: "debt_items_recorded",
@@ -83,7 +117,8 @@ function printHelp() {
 Options:
   --ledger <path>       Improvement ledger markdown. Defaults to docs/ai/improvement-ledger.md.
   --candidates <path>   JSON array of ledger candidates. Convert review findings first.
-                        Each item needs finding and evidence text unless skipped by current_pr_blocker: true.
+                        Provide finding, evidence, impact, recommended_action and close_condition text.
+                        current_pr_blocker: true skips an item. Write only to an active ledger.
   --write               Write candidate appends and stale status changes. Default is dry-run.
   --mark-stale          Mark overdue active rows stale when --write is set.
   --json                Print JSON summary.
@@ -106,9 +141,12 @@ function normalize(value) {
   return value.toLowerCase().replace(/\s+/g, " ").trim();
 }
 
-function parseLedger(text) {
+// Keep the installed CLI and repository validator on the same table layout.
+const canonicalFields = new Map(HEADER.map(field => [normalize(field), field]));
+export function parseImprovementLedger(text) {
   const lines = text.split(/\r?\n/);
   const rows = [];
+  const openTables = [];
   let section = "";
   for (let index = 0; index < lines.length; index += 1) {
     const heading = lines[index].match(/^##\s+(.+?)\s*$/);
@@ -116,27 +154,60 @@ function parseLedger(text) {
       section = heading[1];
       continue;
     }
-    const cells = splitMarkdownTableRow(lines[index]);
-    if (cells.length === 0 || !HEADER.every((field) => cells.map(normalize).includes(normalize(field)))) {
-      continue;
-    }
-    let rowIndex = index + 1;
-    if (isSeparator(splitMarkdownTableRow(lines[rowIndex] || ""))) {
-      rowIndex += 1;
-    }
-    while (rowIndex < lines.length && lines[rowIndex].trim().startsWith("|")) {
-      const rowCells = splitMarkdownTableRow(lines[rowIndex]);
-      if (!isSeparator(rowCells) && rowCells.some(Boolean)) {
-        const values = {};
-        cells.forEach((field, fieldIndex) => {
-          values[field] = rowCells[fieldIndex] || "";
-        });
-        rows.push({ line: rowIndex, section, values });
+    if (!LEDGER_ENTRY_SECTIONS.has(section)) continue;
+    const fields = splitMarkdownTableRow(lines[index]).map(cell => canonicalFields.get(normalize(cell)));
+    if (!HEADER.every(field => fields.includes(field))) continue;
+    let end = index + 1;
+    if (isSeparator(splitMarkdownTableRow(lines[end] || ""))) end++;
+    while (end < lines.length && lines[end].trim().startsWith("|")) {
+      const cells = splitMarkdownTableRow(lines[end]);
+      if (!isSeparator(cells) && cells.some(Boolean)) {
+        const values = Object.fromEntries(fields.map((field, i) => [field, cells[i] ?? ""]));
+        rows.push({ line: end, section, fields, values });
       }
-      rowIndex += 1;
+      end++;
+    }
+    if (section === OPEN_SECTION) openTables.push({ fields, end });
+    index = end - 1;
+  }
+  return { lines, rows, openTables };
+}
+
+function isIsoDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/u.test(value)) return false;
+  const date = new Date(value + "T00:00:00Z");
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+export function improvementLedgerRowIssues(values, ledgerStatus, today) {
+  const issues = [];
+  const missing = REQUIRED_LEDGER_FIELDS.filter(field => !values[field]?.trim());
+  if (missing.length) issues.push("is missing required fields: " + missing.join(", "));
+  const { ID, Status, Decision, Evidence } = values;
+  if (ID && !/^IMP-\d{4}$/u.test(ID)) issues.push("has invalid ID '" + ID + "'; expected IMP-0001 style");
+  if (Status && !ALLOWED_LEDGER_ROW_STATUSES.has(Status)) issues.push("has invalid Status '" + Status + "'");
+  if (Decision && !ALLOWED_LEDGER_DECISIONS.has(Decision)) issues.push("has invalid Decision '" + Decision + "'");
+  for (const field of ["Created date", "Refresh date"]) {
+    if (values[field] && !isIsoDate(values[field])) issues.push("has invalid " + field + " '" + values[field] + "'; expected YYYY-MM-DD");
+  }
+  const refresh = values["Refresh date"];
+  if (ledgerStatus === "active" && isIsoDate(refresh) && refresh < today && !LEDGER_REFRESH_EXEMPT_STATUSES.has(Status)) {
+    issues.push("is past its Refresh date '" + refresh + "' and must be marked stale or reviewed");
+  }
+  const rule = Status === "converted_to_rule" || Decision === "convert_to_rule";
+  const check = Status === "converted_to_check" || Decision === "convert_to_check";
+  if (rule || check) {
+    const target = values["Prevention target"];
+    const proposal = values["Proposed rule or check"];
+    if (!values["Repeat pattern"]?.trim() || !values.Scope?.trim()) issues.push("conversion row needs Repeat pattern and Scope");
+    if (!target || target.trim() === "no prevention needed") issues.push("conversion row is missing Prevention target");
+    if (!proposal?.trim()) issues.push("conversion row is missing Proposed rule or check evidence");
+    if (WEAK_EVIDENCE_PATTERN.test(Evidence)) issues.push("converts weak evidence; use needs_more_evidence until evidence is stronger");
+    if (check && !EXECUTABLE_CHECK_TARGET_PATTERN.test([target, proposal, values["Close condition"]].join(" "))) {
+      issues.push("converted_to_check row must name an executable check target such as validation script, lint, test, check, or CI");
     }
   }
-  return { lines, rows };
+  return issues;
 }
 
 function statusOf(row) {
@@ -151,7 +222,7 @@ function staleCandidates(rows, today) {
   return rows.filter((row) => {
     const status = statusOf(row);
     const refreshDate = row.values["Refresh date"];
-    return refreshDate && refreshDate < today && !["resolved", "converted_to_rule", "converted_to_check", "wont_fix", "stale"].includes(status);
+    return refreshDate && refreshDate < today && !LEDGER_REFRESH_EXEMPT_STATUSES.has(status);
   });
 }
 
@@ -164,7 +235,7 @@ function countsByStatus(rows) {
   return counts;
 }
 
-function readCandidates(path, rows) {
+function readCandidates(path, rows, today) {
   const input = path ? JSON.parse(readFileSync(resolve(path), "utf8")) : [];
   if (!Array.isArray(input)) {
     throw new Error("--candidates must point to a JSON array");
@@ -186,9 +257,14 @@ function readCandidates(path, rows) {
       throw new Error(`${location}.current_pr_blocker must be a boolean`);
     }
     if (candidate.current_pr_blocker) return false;
-    for (const field of ["finding", "evidence"]) {
+    for (const field of ["finding", "evidence", "impact", "recommended_action", "close_condition"]) {
       if (typeof candidate[field] !== "string" || !candidate[field].trim()) {
         throw new Error(`${location}.${field} must be non-empty text`);
+      }
+    }
+    for (const field of HEADER.map(name => normalize(name).replaceAll(" ", "_"))) {
+      if (Object.hasOwn(candidate, field) && typeof candidate[field] !== "string") {
+        throw new Error(location + "." + field + " must be text");
       }
     }
     if (Object.hasOwn(candidate, "severity") && !["critical", "high", "medium", "low"].includes(candidate.severity)) {
@@ -210,11 +286,15 @@ function readCandidates(path, rows) {
       candidate.id = `IMP-${String(next++).padStart(4, "0")}`;
     } while (used.has(candidate.id));
   }
+  for (const candidate of candidates) {
+    const issues = improvementLedgerRowIssues(candidateValues(candidate, today), "active", today);
+    if (issues.length) throw new Error("--candidates " + candidate.id + " " + issues.join("; "));
+  }
   return { candidates, blockersSkipped: input.length - candidates.length };
 }
 
-function candidateToRow(candidate) {
-  const values = {
+function candidateValues(candidate, today) {
+  return {
     ID: candidate.id,
     Source: candidate.source || "review",
     Finding: candidate.finding || "",
@@ -231,49 +311,31 @@ function candidateToRow(candidate) {
     Scope: candidate.scope || "",
     Owner: candidate.owner || "unassigned",
     Status: candidate.status || "triaged",
-    "Created date": candidate.created_date || todayIso(),
-    "Refresh date": candidate.refresh_date || candidate.created_date || todayIso(),
+    "Created date": candidate.created_date || today,
+    "Refresh date": candidate.refresh_date || candidate.created_date || today,
     "Close condition": candidate.close_condition || "",
   };
-  return `| ${HEADER.map((field) => escapeCell(values[field] || "")).join(" | ")} |`;
 }
 
 function escapeCell(value) {
-  return String(value).replace(/\|/g, "\\|").replace(/\r?\n/g, " ").trim();
+  return String(value).replace(/\|/g, "\\|").replace(/[\r\n]+/g, " ").trim();
 }
 
-function appendCandidates(text, candidates) {
-  if (candidates.length === 0) {
-    return text;
-  }
-  const parsed = parseLedger(text);
-  const headingIndex = parsed.lines.findIndex((line) => line.trim() === `## ${OPEN_SECTION}`);
-  if (headingIndex === -1) {
-    throw new Error(`Ledger is missing section: ${OPEN_SECTION}`);
-  }
-  let sectionEnd = headingIndex + 1;
-  while (sectionEnd < parsed.lines.length && !parsed.lines[sectionEnd].startsWith("## ")) {
-    sectionEnd += 1;
-  }
-  let insertIndex = sectionEnd;
-  while (insertIndex > headingIndex && parsed.lines[insertIndex - 1].trim() === "") {
-    insertIndex -= 1;
-  }
-  parsed.lines.splice(insertIndex, 0, ...candidates.map(candidateToRow));
-  return parsed.lines.join("\n");
+function appendCandidates(lines, openTable, candidates, today) {
+  const { fields, end } = openTable;
+  const additions = candidates.map(candidate => {
+    const values = candidateValues(candidate, today);
+    return "| " + fields.map(field => escapeCell(values[field] ?? "")).join(" | ") + " |";
+  });
+  lines.splice(end, 0, ...additions);
 }
 
-function markRowsStale(text, staleRows) {
-  if (staleRows.length === 0) return text;
-  const parsed = parseLedger(text);
+function markRowsStale(lines, staleRows) {
   for (const stale of staleRows) {
-    const line = parsed.lines[stale.line];
-    const cells = splitMarkdownTableRow(line);
-    const statusIndex = HEADER.indexOf("Status");
-    cells[statusIndex] = "stale";
-    parsed.lines[stale.line] = `| ${cells.join(" | ")} |`;
+    const cells = splitMarkdownTableRow(lines[stale.line]);
+    cells[stale.fields.indexOf("Status")] = "stale";
+    lines[stale.line] = "| " + cells.join(" | ") + " |";
   }
-  return parsed.lines.join("\n");
 }
 
 function debtMovementDelta({ candidates, staleRowsMarked }) {
@@ -354,24 +416,35 @@ function main() {
     throw new Error(`Ledger not found: ${args.ledger}`);
   }
   const original = readFileSync(ledgerPath, "utf8");
-  const parsed = parseLedger(original);
+  const parsed = parseImprovementLedger(original);
   const today = todayIso();
   const stale = staleCandidates(parsed.rows, today);
-  const { candidates, blockersSkipped } = readCandidates(args.candidates, parsed.rows);
-
+  const { candidates, blockersSkipped } = readCandidates(args.candidates, parsed.rows, today);
+  const changes = candidates.length || (args.markStale && stale.length);
+  if (candidates.length && parsed.openTables.length !== 1) {
+    throw new Error("--candidates requires one Open Improvement Items table");
+  }
+  const editedTables = [...(candidates.length ? parsed.openTables : []), ...(args.markStale ? stale : [])];
+  if (editedTables.some(({ fields }) => fields.length !== HEADER.length)) {
+    throw new Error("Cannot edit a ledger table with duplicate or unsupported columns");
+  }
   let nextText = original;
-  if (args.write) {
-    // Stale line numbers refer to the original ledger, before any insertions.
-    if (args.markStale) {
-      nextText = markRowsStale(nextText, stale);
+  if (args.write && changes) {
+    const metadata = original.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/u)?.[1] ?? "";
+    const statuses = metadata.split(/\r?\n/u).filter(line => /^ledger_status:/u.test(line));
+    if (statuses.length !== 1 || !/^ledger_status:\s*(?:"active"|'active'|active)\s*$/u.test(statuses[0])) {
+      throw new Error("Writing improvements requires an active project ledger");
     }
-    nextText = appendCandidates(nextText, candidates);
+    // Stale line numbers refer to the original ledger, before any insertions.
+    if (args.markStale) markRowsStale(parsed.lines, stale);
+    if (candidates.length) appendCandidates(parsed.lines, parsed.openTables[0], candidates, today);
+    nextText = parsed.lines.join("\n");
     if (nextText !== original) {
       writeFileSync(ledgerPath, nextText.endsWith("\n") ? nextText : `${nextText}\n`);
     }
   }
 
-  const refreshedRows = parseLedger(nextText).rows;
+  const refreshedRows = parseImprovementLedger(nextText).rows;
   const statusCounts = countsByStatus(refreshedRows);
   const staleRowsMarked = args.write && args.markStale ? stale.length : 0;
   const movement = debtMovementDelta({
@@ -402,9 +475,11 @@ function main() {
   console.log(args.json ? JSON.stringify(summary, null, 2) : renderText(summary).trimEnd());
 }
 
-try {
-  main();
-} catch (error) {
-  console.error(`ai-ledger-refresh failed: ${error.message}`);
-  process.exit(1);
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    main();
+  } catch (error) {
+    console.error(`ai-ledger-refresh failed: ${error.message}`);
+    process.exit(1);
+  }
 }

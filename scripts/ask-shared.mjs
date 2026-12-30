@@ -458,6 +458,9 @@ export function collectTextFiles(root, paths, extensions = [".md", ".txt", ".jso
 function reviewRiskText(text, releaseAssessment) {
   const references = text
     .replace(/(?<![\w-])release-readiness-gate(?![\w-]|\.\w)/gu, "gate")
+    // Negation must belong to this verb. "No issues found" elsewhere in
+    // the sentence says nothing about whether a package was published.
+    .replace(/\b(?:not|never)\s+(?:been\s+)?(?:published|deployed|released)\b/giu, "not performed")
     // "Reviewed the published package" describes the object, not an action.
     .replace(/\b(checked|inspected|reviewed) (?:the |a )?(?:previously |already )?(?:published|released|deployed) (?=package|build|version|artifact|application)\b/giu, "$1 ");
   // Recognize names before splitting lists such as "checked release notes
@@ -467,6 +470,7 @@ function reviewRiskText(text, releaseAssessment) {
     (name, offset) => {
       const before = references.slice(Math.max(0, offset - 36), offset);
       const after = references.slice(offset + name.length, offset + name.length + 100);
+      if (/\b(?:checked|reviewed|inspected|compared|tested)\s+(?:the\s+|a\s+)?$/iu.test(before)) return "assessment";
       if (/\b(?:please|must|should|will|then|now|to)\s+$/iu.test(before)
         || /^(?:\s+v?\d[\w.+-]*)?\s+(?:now|to|on|into|immediately)\b/iu.test(after)) return name;
       return "assessment";
@@ -487,7 +491,7 @@ export function detectApprovalRequiredSurfaces({ text = "", paths = [], review =
   const units = splitDetectionUnits(text);
   for (const surface of APPROVAL_REQUIRED_SURFACES) {
     const textMatched = units.some(unit => {
-      if (review && surface.reportedAction?.test(unit) && hasUnnegatedRiskAction(unit.toLowerCase())) return true;
+      if (review && surface.reportedAction?.test(unit)) return true;
       return surface.patterns.some(pattern => pattern.test(unit)) && !isNonActionRiskReference(unit);
     });
     const pathMatched = paths.some((path) => surface.pathPatterns.some((pattern) => pattern.test(path)));

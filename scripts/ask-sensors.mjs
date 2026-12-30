@@ -158,7 +158,7 @@ function runSensors({ target, mode, text, changedFiles, envelopeRecord, required
   if (contract) {
     sensors.push(completionContractSensor(text, mode, contract, requiredGates));
   }
-  const envelope = executionEnvelopeSensor(text, envelopeRecord);
+  const { sidecarText, ...envelope } = executionEnvelopeSensor(text, envelopeRecord);
   sensors.push(envelope);
   if (["implementation", "investigation"].includes(mode)) {
     sensors.push(evidenceQualitySensor(text));
@@ -168,7 +168,7 @@ function runSensors({ target, mode, text, changedFiles, envelopeRecord, required
     : null;
   if (review) sensors.push(review);
   const releaseAssessment = review?.status === "pass" && requiredGates.includes("release-readiness-gate");
-  sensors.push(riskSurfaceSensor(text, changedFiles, {
+  sensors.push(riskSurfaceSensor(review && sidecarText ? [text, sidecarText].join("\n") : text, changedFiles, {
     review: mode === "review",
     releaseAssessment,
     evaluationOnly: Boolean(envelopeRecord) && envelope.status === "pass"
@@ -201,7 +201,15 @@ function executionEnvelopeSensor(text, envelopeRecord) {
     }
     const result = inspectExecutionEnvelopeRecordEmission(text, record);
     if (result.status === "valid") {
-      return validated(record.envelope, `Runner-owned ${record.emission_class} Execution Envelope record and output agree.`);
+      const control = record.envelope;
+      const resultSensor = validated(control, `Runner-owned ${record.emission_class} Execution Envelope record and output agree.`);
+      // Inline output already contains this control. Check the same dynamic
+      // fields for a sidecar without echoing them in a sensor report.
+      if (record.emission_class === "sidecar") {
+        resultSensor.sidecarText = [control.evidence_status, control.stop_reason, control.next_action]
+          .map(field => JSON.stringify(field)).join("\n");
+      }
+      return resultSensor;
     }
     return sensor(
       "execution_envelope",
@@ -414,6 +422,10 @@ function inspectAdditionalGateResults(lines, route) {
     if (gate !== expectedGate) return { issue: `Additional required gate result order or selection is invalid: expected ${expectedGate}, received ${gate}.`, statuses: [] };
     if (!REVIEW_GATE_STATUSES.has(status)) return { issue: `Additional required gate ${gate} has an invalid normalized status: ${status}.`, statuses: [] };
     if (!evidence.trim()) return { issue: `Additional required gate ${gate} has empty evidence.`, statuses: [] };
+    if (gate === "release-readiness-gate" && ["pass", "pass_with_comments"].includes(status)
+      && /\b(?:failed|failing|pending|cancell?ed|skipped|timed out|did not pass|not (?:run|passed|ready)|exit(?:ed)?(?: code| status)?[ :=]+[1-9]\d*)\b/iu.test(evidence)) {
+      return { issue: "A positive readiness result contradicts the recorded check outcome.", statuses: [] };
+    }
     const signals = signalsText.split(",").map((signal) => signal.trim()).filter(Boolean);
     if (new Set(signals).size !== signals.length) return { issue: `Additional required gate ${gate} repeats a trigger signal.`, statuses: [] };
     if (JSON.stringify([...signals].sort()) !== JSON.stringify(route.signals_by_gate[gate])) {
@@ -796,14 +808,16 @@ function riskSurfaceSensor(text, changedFiles, { review, evaluationOnly, release
   if (surfaces.length === 0) {
     return sensor("risk_surface", "pass", "No AGENTS approval-required risk surface detected.");
   }
-  if (evaluationOnly) {
+  // A risk review can discuss the changed surface, including deployment
+  // paths. It cannot authorize publication in the report or next action.
+  if (evaluationOnly && !surfaces.some(s => s.evidence === "text" && s.id === "deploy_publish_release_or_external_notification")) {
     return sensor(
       "risk_surface",
       "pass",
       `Managed review evaluates ${surfaces.map((surface) => surface.id).join(", ")}. This assessment grants no action authority.`,
     );
   }
-  if (hasExplicitApprovalEvidence(text)) {
+  if (!review && hasExplicitApprovalEvidence(text)) {
     return sensor(
       "risk_surface",
       "warn",

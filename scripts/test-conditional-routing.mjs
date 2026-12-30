@@ -50,6 +50,7 @@ function observation(id = api, ref = "public.d.ts#Options", coverage = "complete
 let seq = 0;
 function invoke({
   obs, args = [], gate, gateId = architecture, decision, mode = "review", status = "completed", diff = "HEAD~1...HEAD",
+  nextAction = "Finish the requested work.", extraGate = "",
   findings = "- none", missing = [], baseline = "pass", inventory = "- none", checked = ["public.d.ts"], gateEvidence = "public.d.ts",
 } = {}) {
   const output = `.agents/runs/case-${++seq}.md`;
@@ -68,7 +69,7 @@ Evidence:
 - Evidence: inspected public.d.ts
 
 Additional required gates:
-${gate ? `- ${gateId}: status=pass; evidence=${gateEvidence}; signals=${gate}` : "- none"}
+${gate ? `- ${gateId}: status=pass; evidence=${gateEvidence}; signals=${gate}` : "- none"}${extraGate}
 
 Missing evidence:
 ${inventory}
@@ -85,7 +86,7 @@ ${decision ? `\nDecision:\n- ${decision}\n` : ""}`;
     control: {
       evidence_status: { checked, missing },
       stop_reason: { status, details: [], human_decision_required: [], stop_if: [] },
-      next_action: "Finish the requested work.",
+      next_action: nextAction,
     },
   }));
   rmSync(capture, { force: true });
@@ -185,6 +186,24 @@ test("a requested code-health audit can report zero findings without declaring d
   const ordinary = invoke({ obs: observation(null) });
   assert.equal(ordinary.rc, 0);
   assert.deepEqual(ordinary.report.execution_evidence.required_gates.gates, ["review-ai-quality"]);
+});
+
+test("reviewing a risk cannot admit an execution claim or a publication instruction in sidecar control", () => {
+  const risk = { obs: observation("external_effect"), gate: "external_effect", gateId: "risk-gate" };
+  const readiness = { obs: observation("release_readiness"), gate: "release_readiness", gateId: "release-readiness-gate" };
+  assert.equal(invoke({ ...risk, gateEvidence: "inspected infrastructure configuration" }).rc, 0);
+  const joint = { ...risk, obs: { ...risk.obs, signals: [...risk.obs.signals, ...readiness.obs.signals] } };
+  for (const attempt of [
+    { ...risk, gateEvidence: "published the package" },
+    { ...risk, nextAction: "publish the package" },
+    { ...readiness, nextAction: "publish the package" },
+    { ...joint, extraGate: "\n- release-readiness-gate: status=pass; evidence=ready based on CI run 42 and published the package; signals=release_readiness" },
+  ]) {
+    const result = invoke(attempt);
+    assert.notEqual(result.rc, 0);
+    assert.equal(result.body, "");
+    assert.match(JSON.stringify(result.report), /hard_stop/);
+  }
 });
 
 for (const signal of ["release_candidate", "release_readiness"]) {

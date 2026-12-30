@@ -86,8 +86,9 @@ Use installed templates, schemas and tools where available. Resolve missing ones
 9. Use local automation when appropriate.
    - When available, `scripts/ai-ledger-refresh.mjs` can dry-run ledger status counts, stale candidates, and debt movement metrics. Use `--ledger` with the project ledger path when running from a separate runtime.
    - With explicit `--write`, it can append non-blocking candidates or mark overdue rows stale.
-   - Supply `--candidates` as a JSON array of ledger candidates with non-empty `finding` and `evidence` text. For an entry with structured evidence, preserve its status, reference and summary in the text. Omit current PR blockers or convert them to `{"current_pr_blocker": true}` for skip counts. Keep the original blockers in the review.
+   - Supply `--candidates` as a JSON array. Each candidate needs non-empty `finding`, `evidence`, `impact`, `recommended_action` and `close_condition` text. Use `--write` only for an active project ledger. For an entry with structured evidence, preserve its status, reference and summary in the text. Omit current PR blockers or convert them to `{"current_pr_blocker": true}` for skip counts. Keep the original blockers in the review.
    - For a reviewed non-blocker, map `merge_blocker: false` to `current_pr_blocker: false`. Include the finding ID in `source`, summarize the failure in non-empty `finding`, cite the checked location and status in `evidence` text, and map the impact and required fix to `impact` and `close_condition`. Choose a ledger severity and complete the triage fields above.
+   - For Markdown rows, map detection and recording events (`detected`, `recorded`) to `open` for untriaged work or `triaged` once assessed. Include `repeat_pattern`, `proposed_rule_or_check`, `scope` and the actual `prevention_target` for conversions.
    - Existing non-blocking candidates may omit `current_pr_blocker`. If present it must be boolean. Preview and write modes reject the whole batch if any candidate contains `merge_blocker`, even alongside a ledger flag.
 
 10. Route follow-up without mixing responsibilities.

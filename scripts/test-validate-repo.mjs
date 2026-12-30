@@ -2586,7 +2586,10 @@ function assertRuntimeScripts() {
     ledgerRoot,
     improvementLedgerFixture({
       openRows: [ledgerRow({ ID: "IMP-0001", Status: "planned", "Refresh date": "2999-12-31" })],
-    }) + ledgerRow({ ID: "IMP-0002", Status: "accepted", "Refresh date": "2000-01-01" }) + "\n",
+    }).replace("| ID |", "| Id |").replaceAll("| Owner | Status |", "| status | Owner |")
+      .replace("| unassigned | planned |", "| planned | unassigned |")
+      + ledgerRow({ ID: "IMP-0002", Status: "accepted", Owner: "Alice", "Refresh date": "2000-01-01" })
+        .replace("| Alice | accepted |", "| accepted | Alice |") + "\n",
   );
   const candidatesPath = resolve(ledgerRoot, "candidates.json");
   const candidate = {
@@ -2619,7 +2622,12 @@ function assertRuntimeScripts() {
     { ...candidate, current_pr_blocker: 0 },
     { ...candidate, severity: "blocker" },
     { ...candidate, evidence: { status: "Verified", reference: "PR #1", summary: "Review" } },
-    { finding: "Unsubstantiated" },
+    { ...candidate, evidence: "" },
+    { finding: "Unsubstantiated", evidence: "review" },
+    { ...candidate, status: "recorded" },
+    { ...candidate, decision: "convert_to_check" },
+    { ...candidate, evidence: "Unknown: missing evidence", decision: "convert_to_check", status: "converted_to_check",
+      prevention_target: "validation script", repeat_pattern: "repeated", proposed_rule_or_check: "Run the check", scope: "generic" },
     { ...candidate, id: "IMP-0001" },
   ]) {
     writeFileSync(candidatesPath, JSON.stringify([candidate, invalid]));
@@ -2644,10 +2652,18 @@ function assertRuntimeScripts() {
   assert.equal(JSON.parse(ledgerResult.stdout).current_pr_blockers_skipped, 1);
   const written = readFileSync(ledgerPath, "utf8");
   assert.doesNotMatch(written, /Blocked/);
-  assert.match(written, /^\| IMP-0002 \|.*\| stale \|/mu);
+  assert.match(written, /^\| IMP-0002 \|.*\| stale \| Alice \|/mu);
   assert.deepEqual([...written.matchAll(/^\| (IMP-\d+) \|/gmu)].map(m => m[1]).sort(),
     ["IMP-0001", "IMP-0002", "IMP-0003", "IMP-0004"]);
   assert.deepEqual(JSON.parse(ledgerResult.stdout).status_counts, { planned: 1, triaged: 2, stale: 1 });
+  const ledgerErrors = [];
+  const [validated] = validateImprovementLedger(ledgerRoot, ledgerErrors);
+  assert.deepEqual(ledgerErrors, []);
+  assert.equal(validated.rowCount, 4);
+  const inactive = improvementLedgerFixture({ status: "template" });
+  writeImprovementLedger(ledgerRoot, inactive);
+  assertRuntimeFail("do not write project debt into a template", runRepoScript([...ledgerArgs, "--write"]), "active project ledger");
+  assert.equal(readFileSync(ledgerPath, "utf8"), inactive);
   const ledgerEvent = JSON.parse(readFileSync(ledgerEvents, "utf8"));
   if (ledgerEvent.debt_movement_metrics.debt_items_recorded !== 2 || ledgerEvent.debt_movement_metrics.debt_items_planned) {
     throw new Error(`ledger refresh should write movement delta, not full inventory\n${JSON.stringify(ledgerEvent, null, 2)}`);
