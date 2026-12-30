@@ -83,7 +83,7 @@ function printHelp() {
 Options:
   --ledger <path>       Improvement ledger markdown. Defaults to docs/ai/improvement-ledger.md.
   --candidates <path>   JSON array of ledger candidates. Convert review findings first.
-                        Each item needs a non-empty finding unless skipped by current_pr_blocker: true.
+                        Each item needs finding and evidence text unless skipped by current_pr_blocker: true.
   --write               Write candidate appends and stale status changes. Default is dry-run.
   --mark-stale          Mark overdue active rows stale when --write is set.
   --json                Print JSON summary.
@@ -95,7 +95,7 @@ Options:
 function splitMarkdownTableRow(line) {
   const trimmed = line.trim();
   if (!trimmed.startsWith("|")) return [];
-  return trimmed.replace(/^\|/, "").replace(/\|$/, "").split("|").map((cell) => cell.trim());
+  return trimmed.replace(/^\|/, "").replace(/\|$/, "").split(/(?<!\\)\|/u).map((cell) => cell.trim());
 }
 
 function isSeparator(cells) {
@@ -189,8 +189,10 @@ function readCandidates(path) {
       throw new Error(`${location}.current_pr_blocker must be a boolean`);
     }
     if (candidate.current_pr_blocker) return false;
-    if (typeof candidate.finding !== "string" || !candidate.finding.trim()) {
-      throw new Error(`${location}.finding must be non-empty text`);
+    for (const field of ["finding", "evidence"]) {
+      if (typeof candidate[field] !== "string" || !candidate[field].trim()) {
+        throw new Error(`${location}.${field} must be non-empty text`);
+      }
     }
     if (Object.hasOwn(candidate, "severity") && !["critical", "high", "medium", "low"].includes(candidate.severity)) {
       throw new Error(`${location}.severity must be a ledger severity (critical, high, medium or low)`);

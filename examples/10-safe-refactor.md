@@ -13,7 +13,8 @@ Use:
 ```text
 refactor-implementation -> test-first-verification for regression proof
 application-boundary-architecture first if responsibility, dependency direction, public contract, schema, UI behavior, or ownership boundaries may move
-improvement-ledger only for follow-up debt or prevention candidates
+apply the shared implementation completion conditions for evidence and graph refresh
+keep follow-up debt local unless improvement-ledger is selected and promotion is explicitly authorized
 ```
 
 ## Expected first response

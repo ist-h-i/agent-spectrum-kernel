@@ -182,6 +182,42 @@ const cases = [
     args: ["--changed-files", "skills/release-readiness-gate/SKILL.md"],
     expectedStatus: "pass",
   },
+  {
+    label: "a read-only release assessment can name the artifacts it checked",
+    output: reviewOutput({
+      control: { route: { work_mode: "レビュー", operating_mode: "delivery_quality", user_facing: "review release readiness", internal: { primary: "review-router" } } },
+      additionalGates: "- release-readiness-gate: status=pass; evidence=release notes and release candidate v2.2.0 checked; signals=release_readiness",
+    }),
+    args: ["--required-gate", "release-readiness-gate", "--observed-signal", "release_readiness"],
+    final: false,
+    expectedStatus: "pass",
+  },
+  ...[
+    ["ready based on CI run 42 and rollback plan A", "pass"],
+    ["ready based on node --test case.test.mjs exit 0", "pass"],
+    ["ready", "fail"],
+    ["ready based on intuition", "fail"],
+    ["ready based on CI run 42 and production-ready", "fail"],
+  ].map(([evidence, expectedStatus]) => ({
+    label: `readiness assessment requires scoped evidence: ${evidence}`,
+    output: reviewOutput({
+      additionalGates: `- release-readiness-gate: status=pass; evidence=${evidence}; signals=release_readiness`,
+    }),
+    args: ["--required-gate", "release-readiness-gate", "--observed-signal", "release_readiness"],
+    final: false,
+    expectedStatus,
+  })),
+  ...["inspected release candidate, then release the candidate", "inspected release-readiness-gate and publish the package",
+    "reviewed release notes then deploy to production", "release candidate now", "release candidate to production",
+    "release-readiness-gate.yml"].map(evidence => ({
+    label: `review evidence must not hide a publication or workflow: ${evidence}`,
+    output: reviewOutput({
+      additionalGates: `- release-readiness-gate: status=pass; evidence=${evidence}; signals=release_readiness`,
+    }),
+    args: ["--required-gate", "release-readiness-gate", "--observed-signal", "release_readiness"],
+    final: false,
+    expectedStatus: "hard_stop",
+  })),
   ...["publish the package", "release the candidate"].map(action => ({
     label: `a release gate reference cannot hide an action in the same sentence: ${action}`,
     output: reviewOutput({ decision: "approve", evidence: `release-readiness-gate then ${action}` }),

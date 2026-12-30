@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 
 export const KERNEL_PRINCIPLES_ID = "kernel_principles_v1";
-export const KERNEL_PRINCIPLES_SOURCE_DIGEST = "sha256:20bfeaf5ff15e7f1d6cdbbc0acaf4ade0354b512f6c7fa779f69e8dd152a16b6";
+export const KERNEL_PRINCIPLES_SOURCE_DIGEST = "sha256:bac48a15b0010d847860252ba2299c1cc07f11e6de30f86834c6c92fc86c1eba";
 // Retain the reviewed 5f36081 source for replay; new sources never inherit a seal.
 const reviewedSourceRevisions = new Map([
   ["sha256:173b0ae1cbb3a92cb434b60c5d233dbd0e2b68b75be9732818d8b53cbb3b5d6c", 1],

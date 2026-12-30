@@ -164,7 +164,7 @@ operating-mode-router を使って、この依頼のmodeを選んでください
 
 ### 軽微な修正
 
-Kernelだけで十分です。
+通常はKernelだけで対応できます。次の例のように利用者が読む日本語を変更する場合は、選択済みの `ask-japanese-writing` も参照します。
 
 例:
 
@@ -387,13 +387,11 @@ Claude Code が対象runtimeの場合は、project adoption packで次を推奨�
 
 ### Skill effectiveness / adoption metrics
 
-使うSkill:
+`operating-mode-router` で、評価したい内容に応じて手順を選びます。
 
-```text
-operating-mode-router
-skill-effectiveness-evaluation for one completed task
-skill-adoption-metrics for multiple tasks or period measurement
-```
+- 条件をそろえて指示やスキルの効果を比べるときは、`skill-effectiveness-evaluation` の比較実験の手順を使います。複数の事例を扱う計画・実施・中断後の復旧も対象です。
+- 完了済みの1件を振り返るときは、同じスキルの単発評価の手順を使います。
+- 複数のタスクや一定期間の利用傾向を調べるときは、`skill-adoption-metrics` を使います。
 
 `skill-effectiveness-evaluation` は、1つの完了済みタスクでSkill選択が役に立ったか、過剰だったか、足りなかったかを根拠付きで評価します。finding、requirement、claim、route decision、token、duration、artifact、実測したreworkなどをclosed catalogの元の単位で記録し、measurementとeffectを分離して7つのdimensionを独立分類します。comparison metricのimpactはreference、native-unit delta、materiality rule、effect evidenceから導出し、観測済みresourceでも比較根拠がなければeffectはUnknownです。Unknown/unavailableは0へ変換せず、独自metric、総合点、平均は作りません。結果は次の類似task workflowへの狭い提案であり、benchmark score、capability level、ROI、Asset/Portfolio更新authorityではありません。
 

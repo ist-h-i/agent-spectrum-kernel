@@ -166,6 +166,32 @@ test("standalone delivery templates satisfy the runner's completion sections", (
   }
 });
 
+test("install and update cannot claim a project's identical finding guide for later removal", (t) => {
+  const repo = resolve(import.meta.dirname, "..");
+  const path = "docs/finding-intake.md";
+  for (const update of [false, true]) {
+    const { root, write } = fixture(t);
+    const run = (...args) => spawnSync(process.execPath, [resolve(repo, "scripts/install-kernel.mjs"),
+      "--target", root, "--skills", "review-router", ...args], { encoding: "utf8" });
+    const statePath = resolve(root, ".agent-spectrum-kernel/install-state.json");
+    if (update) {
+      assert.equal(run().status, 0);
+      // Model a prior installation that predates this newly managed guide.
+      const state = JSON.parse(readFileSync(statePath, "utf8"));
+      delete state.managed_files[path];
+      writeFileSync(statePath, JSON.stringify(state));
+    }
+    const guide = readFileSync(resolve(repo, path));
+    write(path, guide);
+    const result = run();
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /unmanaged target file.*finding-intake\.md/);
+    if (update) assert.equal(run("--detach").status, 0);
+    else assert.equal(existsSync(statePath), false);
+    assert.deepEqual(readFileSync(resolve(root, path)), guide);
+  }
+});
+
 test("installed review instructions reach the same opt-in finding guide on both adapters", (t) => {
   const repo = resolve(import.meta.dirname, "..");
   const target = mkdtempSync(resolve(tmpdir(), "ask-review-links-"));

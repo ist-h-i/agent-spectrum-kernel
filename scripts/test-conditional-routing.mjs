@@ -50,7 +50,7 @@ function observation(id = api, ref = "public.d.ts#Options", coverage = "complete
 let seq = 0;
 function invoke({
   obs, args = [], gate, gateId = architecture, decision, mode = "review", status = "completed", diff = "HEAD~1...HEAD",
-  findings = "- none", missing = [], baseline = "pass", inventory = "- none", checked = ["public.d.ts"],
+  findings = "- none", missing = [], baseline = "pass", inventory = "- none", checked = ["public.d.ts"], gateEvidence = "public.d.ts",
 } = {}) {
   const output = `.agents/runs/case-${++seq}.md`;
   const implementation = `Implementation Contract:
@@ -68,7 +68,7 @@ Evidence:
 - Evidence: inspected public.d.ts
 
 Additional required gates:
-${gate ? `- ${gateId}: status=pass; evidence=public.d.ts; signals=${gate}` : "- none"}
+${gate ? `- ${gateId}: status=pass; evidence=${gateEvidence}; signals=${gate}` : "- none"}
 
 Missing evidence:
 ${inventory}
@@ -190,7 +190,8 @@ test("a requested code-health audit can report zero findings without declaring d
 for (const signal of ["release_candidate", "release_readiness"]) {
   test(`a read-only ${signal} assessment publishes its result without authorizing an action`, () => {
     const gateId = "release-readiness-gate";
-    const r = invoke({ obs: observation(signal), gate: signal, gateId });
+    const r = invoke({ obs: observation(signal), gate: signal, gateId,
+      gateEvidence: "ready based on CI run 42, release candidate v2.2.0 and rollback plan checked" });
     assert.equal(r.rc, 0, JSON.stringify(r.report?.failures));
     assert.equal(r.capture.argv[r.capture.argv.indexOf("--sandbox") + 1], "read-only");
     assert.ok(!r.report.execution_evidence.required_gates.gates.includes("risk-gate"));

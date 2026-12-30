@@ -41,7 +41,7 @@ operating-mode-router
       -> manual routine / ChatGPT automation / GitHub Actions / cron / team routine
 ```
 
-Codex `implementation` and `investigation` and both adapters' `review` are fixed-entry profiles. Use the selected entry for a settled task. If a general request needs a missing router, report `capability_missing`. A new `daily` installation supports general delivery routing. To retain the ADR and knowledge skills in `review` while adding general routing or release readiness, propose `organizational` or an explicit compatible selection. Do not change the installation automatically. An explicit code-health audit supplies `code_health_review_requested` independently of any defects found.
+Codex `minimal`, `implementation`, `investigation` and both adapters' `review` are fixed-entry profiles. Use the selected entry for a settled task, including verification and handoff. If a general request needs a missing router, report `capability_missing`. A new `daily` installation supports general delivery routing. To retain the ADR and knowledge skills in `review` while adding general routing or release readiness, propose `organizational` or an explicit compatible selection. Do not change the installation automatically. An explicit code-health audit supplies `code_health_review_requested` independently of any defects found.
 
 `skills/operating-mode-router/SKILL.md` is the procedural source for top-level operating-mode routing. `skills/skill-router/SKILL.md` remains the procedural source for delivery/quality routing for concrete development work.
 

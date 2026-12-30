@@ -162,15 +162,18 @@ function runSensors({ target, mode, text, changedFiles, envelopeRecord, required
   if (["implementation", "investigation"].includes(mode)) {
     sensors.push(evidenceQualitySensor(text));
   }
-  if (mode === "review") {
-    sensors.push(reviewLayerSummarySensor(text, contract, requiredGates, observedSignals, target, diagnostic, envelope));
-  }
+  const review = mode === "review"
+    ? reviewLayerSummarySensor(text, contract, requiredGates, observedSignals, target, diagnostic, envelope)
+    : null;
+  if (review) sensors.push(review);
+  const releaseAssessment = review?.status === "pass" && requiredGates.includes("release-readiness-gate");
   sensors.push(riskSurfaceSensor(text, changedFiles, {
     review: mode === "review",
+    releaseAssessment,
     evaluationOnly: mode === "review" && requiredGates.includes("risk-gate"),
   }));
   sensors.push(unsupportedCapabilitySensor(target));
-  sensors.push(evidencePhraseSensor(text));
+  sensors.push(evidencePhraseSensor(text, releaseAssessment && envelope.reviewIncomplete === false));
 
   const status = strongestStatus(sensors.map((sensor) => sensor.status));
   return { status, sensors };
@@ -783,8 +786,8 @@ function hasTopLevelSection(text, section) {
   return false;
 }
 
-function riskSurfaceSensor(text, changedFiles, { review, evaluationOnly }) {
-  const surfaces = detectApprovalRequiredSurfaces({ text, paths: changedFiles, review });
+function riskSurfaceSensor(text, changedFiles, { review, evaluationOnly, releaseAssessment }) {
+  const surfaces = detectApprovalRequiredSurfaces({ text, paths: changedFiles, review, releaseAssessment });
   if (surfaces.length === 0) {
     return sensor("risk_surface", "pass", "No AGENTS approval-required risk surface detected.");
   }
@@ -827,13 +830,20 @@ function unsupportedCapabilitySensor(target) {
   );
 }
 
-function evidencePhraseSensor(text) {
+function evidencePhraseSensor(text, releaseAssessment) {
   if (!text.trim()) {
     return sensor("evidence_phrase", "pass", "No output text to inspect for evidence phrases.");
   }
   const claimText = extractTextUnitsWithSections(text)
     .filter((unit) => !isScopedEvidencePhraseUnit(unit))
-    .map((unit) => unit.text)
+    .map(({ section, text }) => {
+      // Only the scoped verdict is a controlled value. Inspect all other
+      // claims, including those in the rest of the same evidence cell.
+      if (!releaseAssessment || section !== "Additional required gates") return text;
+      const verdict = /^- release-readiness-gate: status=pass; evidence=ready based on ([^;]+); signals=/u.exec(text);
+      if (!verdict || !(hasConcreteEvidence(verdict[1]) || /\bCI run #?\d+\b/iu.test(verdict[1]))) return text;
+      return text.replace("evidence=ready based on ", "evidence=");
+    })
     .join("\n");
   const hasClaim = CLAIM_PATTERNS.some((pattern) => pattern.test(claimText));
   if (!hasClaim) {

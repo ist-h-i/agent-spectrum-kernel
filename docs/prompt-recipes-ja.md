@@ -815,14 +815,17 @@ repeated finding や high-impact single case がある場合だけ、Repeat patt
 ### そのまま貼る依頼文
 
 ```text
-improvement-ledger を使って、台帳内またはレビュー内の repeated finding / likely repeated finding / high-impact single case を、再発防止ruleまたはcheck候補に変換してください。
+繰り返す指摘、再発しそうな指摘、影響が大きい単発の指摘から、再発防止の規則や検査の候補を作ってください。
+レビュー由来の指摘は、まず review-finding-compiler で指摘IDごとに再利用の指定と、解決済みか別途追跡中かを確認してください。未解消の阻害要因は元のレビューに残してください。
+既存の台帳項目は improvement-ledger で直接検討できます。候補の保存は明示的に許可された範囲に限ります。
 すべてを AGENTS.md に入れず、AGENTS.md、CUSTOM_INSTRUCTIONS.md、project overlay、SKILL.md、review checklist、validation script、lint/test/check、implementation context、review context のどこに置くべきかを evidence と scope から判断してください。
 各候補は Finding、Repeat pattern、Prevention target、Proposed rule or check、Why this target、Evidence、Scope、Decision を含め、Decision は convert / defer / reject / needs_more_evidence から選んでください。
 ```
 
 ### 使われる主なSkill
 
-- `improvement-ledger`
+- `review-finding-compiler`（レビュー由来の指摘）
+- `improvement-ledger`（既存の台帳項目）
 - `evidence-ledger` only when repeat-pattern/readiness analysis reaches a closed formal-audit trigger; otherwise apply claim status inline
 
 ### 期待する出力

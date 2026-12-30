@@ -454,12 +454,28 @@ export function collectTextFiles(root, paths, extensions = [".md", ".txt", ".jso
   return files;
 }
 
-export function detectApprovalRequiredSurfaces({ text = "", paths = [], review = false } = {}) {
+function reviewRiskText(text, releaseAssessment) {
+  // A read-only clause ("inspected ...") cannot exempt a subsequent action.
+  const clauses = text
+    .replace(/(?<![\w-])release-readiness-gate(?![\w-]|\.\w)/gu, "gate")
+    .replace(/(?:[,;]|\b(?:then|and|but|also|next))\s+(?=(?:release|publish|deploy|send notification)\b)/giu, "\n");
+  if (!releaseAssessment) return clauses;
+  return clauses.split(/\r?\n/u).map(line => {
+    // Only assessment terminology in a requested gate. Keep bare verbs,
+    // deployment destinations, filenames and reports of executed actions.
+    if (/\b(?:published|deployed|released)\b/iu.test(line)) return line;
+    const assessed = line.replace(/\brelease (?:readiness|notes)\b(?![.-]\w)/giu, "assessment");
+    if (!/\b(?:review|reviewed|assess|assessed|checked|inspected|evaluated)\b/iu.test(assessed)) return assessed;
+    return assessed.replace(/\brelease candidates?\b(?![.-]\w|\s+(?:now|to|on|into|immediately)\b)/giu, "candidate");
+  }).join("\n");
+}
+
+export function detectApprovalRequiredSurfaces({ text = "", paths = [], review = false, releaseAssessment = false } = {}) {
   const findings = [];
   if (review) {
     // The gate ID contains the word "release". Keep scanning the rest of the
     // same line and path, including adjacent actions and workflow filenames.
-    text = text.replace(/(?<![\w-])release-readiness-gate(?![\w-]|\.\w)/gu, "gate");
+    text = reviewRiskText(text, releaseAssessment);
     paths = paths.map(path => path.replace(/(^|\/)release-readiness-gate(?=\/|$)/gu, "$1gate"));
   }
   const units = splitDetectionUnits(text);

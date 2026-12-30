@@ -316,6 +316,7 @@
     "docs/architecture/views/skill-assets.md",
     "docs/agent-session-state-contract.md",
     "docs/execution-envelope-contract.md",
+    "docs/finding-intake.md",
     "docs/lifecycle-artifact-contract.md",
     "docs/lifecycle-traceability-contract.md",
     "docs/claim-evidence-status-contract.md",

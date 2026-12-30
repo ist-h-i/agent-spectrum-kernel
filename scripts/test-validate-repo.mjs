@@ -2618,6 +2618,8 @@ function assertRuntimeScripts() {
     { ...candidate, merge_blocker: false },
     { ...candidate, current_pr_blocker: 0 },
     { ...candidate, severity: "blocker" },
+    { ...candidate, evidence: { status: "Verified", reference: "PR #1", summary: "Review" } },
+    { finding: "Unsubstantiated" },
   ]) {
     writeFileSync(candidatesPath, JSON.stringify([candidate, invalid]));
     for (const mode of [[], ["--write"]]) {
@@ -2628,7 +2630,7 @@ function assertRuntimeScripts() {
   }
   writeFileSync(candidatesPath, JSON.stringify([
     candidate,
-    { ...candidate, finding: "Converted follow-up", current_pr_blocker: false },
+    { ...candidate, finding: "Converted follow-up A | B", current_pr_blocker: false },
     { finding: "Blocked", current_pr_blocker: true },
   ]));
   const pendingResult = runRepoScript(ledgerArgs);

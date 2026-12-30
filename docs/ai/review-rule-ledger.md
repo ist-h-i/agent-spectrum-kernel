@@ -62,7 +62,7 @@ RR-0003
 
 <!--
 Example active row:
-| RR-0001 | Missing negative case for permission denial | Test / verification | Permission or role behavior changes | Unauthorized access regressions can pass happy-path tests | Block when permission behavior changes without denial evidence | verification-pattern-ledger; review checklist | Review comments on PR #123 and PR #145 | Supported | not_asserted | active | repeated | low | Suppress for copy-only docs changes | Permission model or route guard changes | platform-team |
+| RR-0001 | Missing negative case for permission denial | Test / verification | Permission or role behavior changes | Unauthorized access regressions can pass happy-path tests | Block when permission behavior changes without denial evidence | review checklist | Review comments on PR #123 and PR #145 | Supported | not_asserted | active | repeated | low | Suppress for copy-only docs changes | Permission model or route guard changes | platform-team |
 -->
 
 ## Stale Rule Review
