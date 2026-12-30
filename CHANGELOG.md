@@ -1,5 +1,11 @@
 # Changelog
 
+## npm 2.2.0 — 2026-12-30
+
+- Compare layout options and inspect rendered screens in the working product. Recheck affected states after repairs, including enlarged text where relevant.
+- Use bundled UI and Japanese writing guidance without personal skills. Explicit project and user instructions still apply.
+- Optionally collect local Codex chat activity through hooks. Activity counts do not establish task success or skill usage.
+
 ## [npm 2.1.0](docs/npm-release-2.1.0.md) — 2026-12-29
 
 - New Codex and Claude Code installations using `daily` include UI implementation, rendered review and Japanese writing alongside UI design.
