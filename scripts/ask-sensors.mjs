@@ -408,30 +408,31 @@ function inspectBaselineReview(lines) {
   return { issue: null, status: fields.get("Status") };
 }
 
+const RESULT_COUNTER = "tests|suites|pass|passed|fail|failed|failures?|pending|cancell?ed|skipped|todo";
+const KEYED_COUNT = new RegExp("\\b(" + RESULT_COUNTER + ")\\s*[:=]\\s*(-?\\d+)\\b", "giu");
+const PLAIN_COUNT = new RegExp("\\b(?:(no|\\d+)\\s+(" + RESULT_COUNTER + ")|(" + RESULT_COUNTER + ")\\s+(\\d+))\\b", "giu");
+
 function contradictsReadiness(evidence) {
-  // Check explicit CI states and counts. A reference alone does not query
-  // the provider or independently establish the outcome.
-  // Consume entire key/value pairs before reading prose counts. In
-  // "passed=0 failed=1" the first zero belongs only to the passed count.
-  let negativeCount = false;
-  function countResult(_, count) {
-    if (Number(count) !== 0) negativeCount = true;
-    return " ";
+  // Check explicit results only. A reference does not query the CI provider.
+  let contrary = false;
+  function count(label, value) {
+    if (!/^(?:tests|suites|pass|passed)$/iu.test(label) && !/^(?:no|0+)$/iu.test(value)) contrary = true;
+    return ",";
   }
+  // Parse named fields before free text. An exit status is not a CI status.
   const result = evidence.replace(/["'\x60]/gu, "")
-    .replace(/\bexit(?:ed)?(?: code| status)?[ :=]+(-?\d+)\b/giu, countResult)
-    .replace(/\b(?:fail(?:ed|ures?)?|pending|cancell?ed|skipped|todo)\s*[:=]\s*(-?\d+)\b/giu, countResult)
-    .replace(/\b(?:tests|suites|passed|pass)\s*[:=]\s*\d+\b/giu, " ")
-    .replace(/\b(?:tests|suites|pass)\s+\d+\b/giu, " ")
-    .replace(/\b(?:no|0)\s+(?:failed|failures?|pending|cancell?ed|skipped)\b/giu, " ")
-    .replace(/\b(?:fail|failed|failures?|pending|cancell?ed|skipped|todo)\s+(-?\d+)\b/giu, countResult);
-  if (negativeCount) return true;
-  for (const [, field, value] of result.matchAll(/\b(status|conclusion)\s*[:=]\s*([\w-]+)/giu)) {
-    if (/^(?:success|passed|pass)$/iu.test(value)) continue;
-    if (/^status$/iu.test(field) && /^completed$/iu.test(value)) continue;
-    return true;
-  }
-  return /(?<![\w./-])(?:fail|failed|failures?|failing|pending|queued|in[_ ]progress|cancell?ed|skipped|timed[_ ]out|did not pass|not (?:run|passed|ready))(?![\w/-]|\.\w)/iu.test(result);
+    .replace(/\bCI run #?\d+\b/giu, ",")
+    .replace(/\bexit(?:ed)?(?: code| status)?[ :=]+(-?\d+)\b/giu, (_, code) => count("exit", code))
+    .replace(/\b(status|conclusion)\s*[:=]\s*([\w-]+)/giu, (_, field, value) => {
+      const completed = /^status$/iu.test(field) && /^completed$/iu.test(value);
+      if (!completed && !/^(?:success|passed|pass)$/iu.test(value)) contrary = true;
+      return ",";
+    })
+    .replace(KEYED_COUNT, (_, label, value) => count(label, value))
+    // Consume both positive and negative pairs left-to-right. The zero in
+    // "1 failed 0 passed" and "passed 0 failed 1" belongs to the pass count.
+    .replace(PLAIN_COUNT, (_, n, label, key, value) => count(label ?? key, n ?? value));
+  return contrary || /(?<![\w./-])(?:fail|failed|failures?|failing|pending|queued|in[_ ]progress|cancell?ed|skipped|timed[_ ]out|did not pass|not (?:run|passed|ready))(?![\w/-]|\.\w)/iu.test(result);
 }
 
 function inspectAdditionalGateResults(lines, route) {
