@@ -197,6 +197,15 @@ const cases = [
     ["ready based on node --test case.test.mjs exit 0", "pass"],
     ["ready", "fail"],
     ["ready based on intuition", "fail"],
+    ["ready based on user-provided intuition", "fail"],
+    ["ready based on a benchmark", "fail"],
+    ["checked release notes and release candidate v2.2.0", "pass"],
+    ["reviewed the previously published package", "pass"],
+    ["reviewed the previously published package and deployed to production", "hard_stop"],
+    ["ready based on CI run 42, package was not published", "pass"],
+    ["ready based on CI run 42 and published the package", "hard_stop"],
+    ["ready based on CI run 42 and deployed to production", "hard_stop"],
+    ["ready based on CI run 42 and released v2.2.0", "hard_stop"],
     ["ready based on CI run 42 and production-ready", "fail"],
   ].map(([evidence, expectedStatus]) => ({
     label: `readiness assessment requires scoped evidence: ${evidence}`,
@@ -207,8 +216,28 @@ const cases = [
     final: false,
     expectedStatus,
   })),
+  {
+    label: "a deferred release assessment may cite a failed candidate",
+    output: reviewOutput({
+      additionalGates: "- release-readiness-gate: status=fail; evidence=defer because release candidate v2.2.0 failed; signals=release_readiness",
+    }),
+    args: ["--required-gate", "release-readiness-gate", "--observed-signal", "release_readiness"],
+    final: false,
+    expectedStatus: "pass",
+  },
+  {
+    label: "an inline risk assessment cannot certify a managed read-only run",
+    output: reviewOutput({
+      additionalGates: "- risk-gate: status=pass; evidence=assessed requested scope; signals=external_effect",
+      control: { next_action: "publish the package" },
+    }),
+    args: ["--required-gate", "risk-gate", "--observed-signal", "external_effect"],
+    final: false,
+    expectedStatus: "hard_stop",
+  },
   ...["inspected release candidate, then release the candidate", "inspected release-readiness-gate and publish the package",
     "reviewed release notes then deploy to production", "release candidate now", "release candidate to production",
+    "release candidate v1 to production after CI checked",
     "release-readiness-gate.yml"].map(evidence => ({
     label: `review evidence must not hide a publication or workflow: ${evidence}`,
     output: reviewOutput({

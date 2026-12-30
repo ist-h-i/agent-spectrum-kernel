@@ -166,6 +166,19 @@ test("standalone delivery templates satisfy the runner's completion sections", (
   }
 });
 
+test("published investigation and handoff examples pass direct output checks", () => {
+  const repo = resolve(import.meta.dirname, "..");
+  for (const [file, mode] of [["03-bug-fix.md", "investigation"], ["06-handoff-to-agent.md", "handoff"]]) {
+    const example = readFileSync(resolve(repo, "examples", file), "utf8");
+    const input = example.split("## Expected")[1]?.match(/````markdown\n([\s\S]*?)\n````/u)?.[1];
+    assert.ok(input, file);
+    const result = spawnSync(process.execPath, ["scripts/ask-sensors.mjs", "--target", repo, "--mode", mode],
+      { cwd: repo, input, encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /^ASK sensors: pass$/mu, file + "\n" + result.stdout);
+  }
+});
+
 test("install and update cannot claim a project's identical finding guide for later removal", (t) => {
   const repo = resolve(import.meta.dirname, "..");
   const path = "docs/finding-intake.md";

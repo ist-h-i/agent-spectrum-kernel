@@ -378,10 +378,12 @@ Allowed scope:
 Forbidden scope:
 Expected output:
 Verification:
-Evidence to report:
-Do not:
-Stop and ask if:
+- Completed checks and results
+Unverified evidence:
+- Gaps and the checks that would close them
 ```
+
+Keep stop conditions in `stop_reason.stop_if` and reference the single execution record. See the [CSV handoff](../examples/06-handoff-to-agent.md).
 
 ## 9. Full-layer reusable intelligence extraction
 

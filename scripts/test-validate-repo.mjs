@@ -2586,7 +2586,7 @@ function assertRuntimeScripts() {
     ledgerRoot,
     improvementLedgerFixture({
       openRows: [ledgerRow({ ID: "IMP-0001", Status: "planned", "Refresh date": "2999-12-31" })],
-    }),
+    }) + ledgerRow({ ID: "IMP-0002", Status: "accepted", "Refresh date": "2000-01-01" }) + "\n",
   );
   const candidatesPath = resolve(ledgerRoot, "candidates.json");
   const candidate = {
@@ -2620,6 +2620,7 @@ function assertRuntimeScripts() {
     { ...candidate, severity: "blocker" },
     { ...candidate, evidence: { status: "Verified", reference: "PR #1", summary: "Review" } },
     { finding: "Unsubstantiated" },
+    { ...candidate, id: "IMP-0001" },
   ]) {
     writeFileSync(candidatesPath, JSON.stringify([candidate, invalid]));
     for (const mode of [[], ["--write"]]) {
@@ -2630,7 +2631,7 @@ function assertRuntimeScripts() {
   }
   writeFileSync(candidatesPath, JSON.stringify([
     candidate,
-    { ...candidate, finding: "Converted follow-up A | B", current_pr_blocker: false },
+    { ...candidate, id: "IMP-0003", finding: "Converted follow-up A | B", current_pr_blocker: false },
     { finding: "Blocked", current_pr_blocker: true },
   ]));
   const pendingResult = runRepoScript(ledgerArgs);
@@ -2638,10 +2639,15 @@ function assertRuntimeScripts() {
   const pending = JSON.parse(pendingResult.stdout);
   assert.equal(pending.candidates_pending, 2);
   assert.equal(pending.current_pr_blockers_skipped, 1);
-  const ledgerResult = runRepoScript([...ledgerArgs, "--write", ...eventArgs]);
+  const ledgerResult = runRepoScript([...ledgerArgs, "--write", "--mark-stale", ...eventArgs]);
   assertRuntimePass("ledger refresh delta smoke", ledgerResult);
   assert.equal(JSON.parse(ledgerResult.stdout).current_pr_blockers_skipped, 1);
-  assert.doesNotMatch(readFileSync(ledgerPath, "utf8"), /Blocked/);
+  const written = readFileSync(ledgerPath, "utf8");
+  assert.doesNotMatch(written, /Blocked/);
+  assert.match(written, /^\| IMP-0002 \|.*\| stale \|/mu);
+  assert.deepEqual([...written.matchAll(/^\| (IMP-\d+) \|/gmu)].map(m => m[1]).sort(),
+    ["IMP-0001", "IMP-0002", "IMP-0003", "IMP-0004"]);
+  assert.deepEqual(JSON.parse(ledgerResult.stdout).status_counts, { planned: 1, triaged: 2, stale: 1 });
   const ledgerEvent = JSON.parse(readFileSync(ledgerEvents, "utf8"));
   if (ledgerEvent.debt_movement_metrics.debt_items_recorded !== 2 || ledgerEvent.debt_movement_metrics.debt_items_planned) {
     throw new Error(`ledger refresh should write movement delta, not full inventory\n${JSON.stringify(ledgerEvent, null, 2)}`);
@@ -4929,7 +4935,7 @@ EOF
   ) {
     throw new Error(`codex risk runner must emit approval-required state and stop before execution\n${riskResult.stdout}`);
   }
-  rmSync(resolve(target, ".git"), { recursive: true, force: true });
+  rmSync(resolve(target, ".git"), { recursive: true, force: true, maxRetries: 3 });
 
   const invocationsBeforeCapability = existsSync(riskInvocationMarker) ? readFileSync(riskInvocationMarker, "utf8") : "";
   const capabilityResult = runRepoScript([
@@ -6717,7 +6723,7 @@ try {
   assertSampleStores();
   console.log("validate-repo fixture tests passed");
 } finally {
-  rmSync(fixtureRoot, { recursive: true, force: true });
+  rmSync(fixtureRoot, { recursive: true, force: true, maxRetries: 3 });
 }
 
 function assertRepositoryCli() {

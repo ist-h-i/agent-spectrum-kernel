@@ -3,7 +3,7 @@
 ## Request
 
 ```text
-Use these existing review findings and prepare improvement-ledger entries. Do not rediscover debt.
+Draft an improvement-ledger entry for reusable finding F-42. Leave the ledger and checks unchanged.
 ```
 
 ## Workflow
@@ -11,7 +11,7 @@ Use these existing review findings and prepare improvement-ledger entries. Do no
 Use:
 
 ```text
-improvement-ledger -> ask.claim-evidence-status@1.0.0 inline
+review-finding-compiler checks eligibility by finding ID -> improvement-ledger draft -> ask.claim-evidence-status@1.0.0 inline
 formal evidence-ledger only when a closed audit trigger applies
 review-code-health only if findings still need detection
 ```
@@ -19,7 +19,7 @@ review-code-health only if findings still need detection
 ## Input findings
 
 ```text
-1. PR #42 found repeated stale count strings in adoption docs. Evidence: review comment links docs/quality-rubric.md and docs/validation-report.md.
+1. PR #42 corrected repeated stale count strings in adoption docs (F-42). The reviewer requested a separate prevention proposal. Evidence: review comment links docs/quality-rubric.md and docs/validation-report.md.
 2. "The code feels messy." No file, line, impact, or source evidence.
 3. PR #42 suggested turning the repeated stale count issue into a validation fixture.
 ```
@@ -31,12 +31,12 @@ Improvement ledger update:
 - Ledger target: docs/ai/improvement-ledger.md
 - Ledger status: active project ledger
 - Source reviewed: PR #42 review findings
-- Entries added:
-  - IMP-0001
+- Entries added: none
+- Draft only: IMP-0001, subject to an ID check at write time
 - Entries updated: none
 - Entries moved: none
 - Current PR blockers kept out of ledger:
-  - stale count validation bug remains a current-PR required fix if it affects the active PR
+  - none for F-42. The original corrections are in PR #42.
 - Follow-up routes:
   - validation script fixture for mechanically detectable stale count strings
 
@@ -44,7 +44,7 @@ Finding ID:
 - IMP-0001
 
 Source:
-- PR #42 review comment
+- PR #42 review comment F-42
 
 Finding:
 - Stale skill-count references recurred across adoption and validation docs.
@@ -65,17 +65,17 @@ Urgency:
 - soon
 
 Decision:
-- convert_to_check
+- backlog
 
 Recommended action:
-- Add or keep a validation fixture for stale count phrases.
+- Propose a validation fixture for stale count phrases. Record conversion only after the check exists and has been exercised.
 
 Prevention target:
 - validation script
 
 Owner / status:
 - unassigned
-- converted_to_check
+- triaged (proposed)
 
 Refresh rule:
 - Review by the next manifest skill-count change or before the next release.

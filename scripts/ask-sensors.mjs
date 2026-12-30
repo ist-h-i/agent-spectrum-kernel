@@ -65,8 +65,9 @@ const READINESS_CLAIM_PATTERNS = [
   /\bfixed\b/i,
   /\bno regression\b/i,
 ];
+const COMMAND_REFERENCE = /(?:^|[`:\s])(?:node|npm|pnpm|yarn|bun|npx|pytest|python3?|go|cargo|make|just|mvn|gradle|deno|tsc|eslint|prettier|vitest|jest|playwright|rg|grep|git|curl)\s+[\w./:@=-]+/i;
 const CONCRETE_EVIDENCE_PATTERNS = [
-  /(?:^|[`:\s])(?:node|npm|pnpm|yarn|bun|npx|pytest|python3?|go|cargo|make|just|mvn|gradle|deno|tsc|eslint|prettier|vitest|jest|playwright|rg|grep|git|curl)\s+[\w./:@=-]+/i,
+  COMMAND_REFERENCE,
   /\b(?:scripts\/test-[\w.-]+|[\w./-]+(?:\.test|\.spec)\.(?:mjs|cjs|js|ts|tsx|py|go|rs)|tests?\/[\w./-]+)\b/i,
   /\b(?:build|typecheck|lint|test)\b.{0,40}\b(?:command|target|suite|file)\b/i,
   /\b(?:manual verification|manual check|runtime check|dry-run|dry run)\s*[:=-]\s*\S+/i,
@@ -170,10 +171,14 @@ function runSensors({ target, mode, text, changedFiles, envelopeRecord, required
   sensors.push(riskSurfaceSensor(text, changedFiles, {
     review: mode === "review",
     releaseAssessment,
-    evaluationOnly: mode === "review" && requiredGates.includes("risk-gate"),
+    evaluationOnly: Boolean(envelopeRecord) && envelope.status === "pass"
+      && review?.status === "pass" && requiredGates.includes("risk-gate"),
   }));
   sensors.push(unsupportedCapabilitySensor(target));
-  sensors.push(evidencePhraseSensor(text, releaseAssessment && envelope.reviewIncomplete === false));
+  sensors.push(evidencePhraseSensor(text, {
+    releaseAssessment: releaseAssessment && envelope.reviewIncomplete === false,
+    handoff: mode === "handoff",
+  }));
 
   const status = strongestStatus(sensors.map((sensor) => sensor.status));
   return { status, sensors };
@@ -795,7 +800,7 @@ function riskSurfaceSensor(text, changedFiles, { review, evaluationOnly, release
     return sensor(
       "risk_surface",
       "pass",
-      `Approval-required risk surface evaluated by a managed read-only review: ${surfaces.map((surface) => surface.id).join(", ")}. No risky action was authorized or performed.`,
+      `Managed review evaluates ${surfaces.map((surface) => surface.id).join(", ")}. This assessment grants no action authority.`,
     );
   }
   if (hasExplicitApprovalEvidence(text)) {
@@ -830,18 +835,21 @@ function unsupportedCapabilitySensor(target) {
   );
 }
 
-function evidencePhraseSensor(text, releaseAssessment) {
+function evidencePhraseSensor(text, { releaseAssessment, handoff }) {
   if (!text.trim()) {
     return sensor("evidence_phrase", "pass", "No output text to inspect for evidence phrases.");
   }
   const claimText = extractTextUnitsWithSections(text)
     .filter((unit) => !isScopedEvidencePhraseUnit(unit))
+    // The resume record's standalone status label is metadata. Its evidence
+    // and any assertions on the same line still undergo normal checks.
+    .filter(unit => !(handoff && unit.text === "- status: Verified"))
     .map(({ section, text }) => {
       // Only the scoped verdict is a controlled value. Inspect all other
       // claims, including those in the rest of the same evidence cell.
       if (!releaseAssessment || section !== "Additional required gates") return text;
       const verdict = /^- release-readiness-gate: status=pass; evidence=ready based on ([^;]+); signals=/u.exec(text);
-      if (!verdict || !(hasConcreteEvidence(verdict[1]) || /\bCI run #?\d+\b/iu.test(verdict[1]))) return text;
+      if (!verdict || !(COMMAND_REFERENCE.test(verdict[1]) || /\bCI run #?\d+\b/iu.test(verdict[1]))) return text;
       return text.replace("evidence=ready based on ", "evidence=");
     })
     .join("\n");

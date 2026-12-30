@@ -164,18 +164,15 @@ function countsByStatus(rows) {
   return counts;
 }
 
-function nextId(rows) {
-  const max = rows.reduce((current, row) => {
-    const match = String(row.values.ID || "").match(/^IMP-(\d{4})$/);
-    return match ? Math.max(current, Number(match[1])) : current;
-  }, 0);
-  return `IMP-${String(max + 1).padStart(4, "0")}`;
-}
-
-function readCandidates(path) {
+function readCandidates(path, rows) {
   const input = path ? JSON.parse(readFileSync(resolve(path), "utf8")) : [];
   if (!Array.isArray(input)) {
     throw new Error("--candidates must point to a JSON array");
+  }
+  const used = new Set(rows.map(row => row.values.ID));
+  let next = 1;
+  for (const id of used) {
+    if (/^IMP-\d{4}$/u.test(id)) next = Math.max(next, Number(id.slice(4)) + 1);
   }
   const candidates = input.filter((candidate, index) => {
     const location = `--candidates[${index}]`;
@@ -197,14 +194,28 @@ function readCandidates(path) {
     if (Object.hasOwn(candidate, "severity") && !["critical", "high", "medium", "low"].includes(candidate.severity)) {
       throw new Error(`${location}.severity must be a ledger severity (critical, high, medium or low)`);
     }
+    if (Object.hasOwn(candidate, "id")) {
+      if (typeof candidate.id !== "string" || !/^IMP-\d{4}$/u.test(candidate.id) || used.has(candidate.id)) {
+        throw new Error(`${location}.id must be an unused IMP-0000 style ID`);
+      }
+      used.add(candidate.id);
+    }
     return true;
   });
+  // Reserve the entire batch before assigning IDs, even for a preview.
+  for (const candidate of candidates) {
+    if (candidate.id) continue;
+    do {
+      if (next > 9999) throw new Error("--candidates: no remaining four-digit improvement ID");
+      candidate.id = `IMP-${String(next++).padStart(4, "0")}`;
+    } while (used.has(candidate.id));
+  }
   return { candidates, blockersSkipped: input.length - candidates.length };
 }
 
-function candidateToRow(candidate, id) {
+function candidateToRow(candidate) {
   const values = {
-    ID: candidate.id || id,
+    ID: candidate.id,
     Source: candidate.source || "review",
     Finding: candidate.finding || "",
     Category: candidate.category || "technical_debt",
@@ -231,7 +242,7 @@ function escapeCell(value) {
   return String(value).replace(/\|/g, "\\|").replace(/\r?\n/g, " ").trim();
 }
 
-function appendCandidates(text, rows, candidates) {
+function appendCandidates(text, candidates) {
   if (candidates.length === 0) {
     return text;
   }
@@ -248,16 +259,7 @@ function appendCandidates(text, rows, candidates) {
   while (insertIndex > headingIndex && parsed.lines[insertIndex - 1].trim() === "") {
     insertIndex -= 1;
   }
-  const newRows = [];
-  let next = nextId(rows);
-  for (const candidate of candidates) {
-    newRows.push(candidateToRow(candidate, candidate.id || next));
-    if (!candidate.id) {
-      const numeric = Number(next.slice(4)) + 1;
-      next = `IMP-${String(numeric).padStart(4, "0")}`;
-    }
-  }
-  parsed.lines.splice(insertIndex, 0, ...newRows);
+  parsed.lines.splice(insertIndex, 0, ...candidates.map(candidateToRow));
   return parsed.lines.join("\n");
 }
 
@@ -355,14 +357,15 @@ function main() {
   const parsed = parseLedger(original);
   const today = todayIso();
   const stale = staleCandidates(parsed.rows, today);
-  const { candidates, blockersSkipped } = readCandidates(args.candidates);
+  const { candidates, blockersSkipped } = readCandidates(args.candidates, parsed.rows);
 
   let nextText = original;
   if (args.write) {
-    nextText = appendCandidates(nextText, parsed.rows, candidates);
+    // Stale line numbers refer to the original ledger, before any insertions.
     if (args.markStale) {
       nextText = markRowsStale(nextText, stale);
     }
+    nextText = appendCandidates(nextText, candidates);
     if (nextText !== original) {
       writeFileSync(ledgerPath, nextText.endsWith("\n") ? nextText : `${nextText}\n`);
     }

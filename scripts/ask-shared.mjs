@@ -40,6 +40,7 @@ export const APPROVAL_REQUIRED_SURFACES = [
     id: "deploy_publish_release_or_external_notification",
     label: "deploy, publish, release, or external notification",
     patterns: [/\b(deploy|publish|release|external notification|send notification)\b/i],
+    reportedAction: /\b(?:published|deployed|released)\b/iu,
     pathPatterns: [/(^|\/)(deploy|release|notifications?)\b/i],
   },
   {
@@ -455,19 +456,24 @@ export function collectTextFiles(root, paths, extensions = [".md", ".txt", ".jso
 }
 
 function reviewRiskText(text, releaseAssessment) {
-  // A read-only clause ("inspected ...") cannot exempt a subsequent action.
-  const clauses = text
+  const references = text
     .replace(/(?<![\w-])release-readiness-gate(?![\w-]|\.\w)/gu, "gate")
-    .replace(/(?:[,;]|\b(?:then|and|but|also|next))\s+(?=(?:release|publish|deploy|send notification)\b)/giu, "\n");
-  if (!releaseAssessment) return clauses;
-  return clauses.split(/\r?\n/u).map(line => {
-    // Only assessment terminology in a requested gate. Keep bare verbs,
-    // deployment destinations, filenames and reports of executed actions.
-    if (/\b(?:published|deployed|released)\b/iu.test(line)) return line;
-    const assessed = line.replace(/\brelease (?:readiness|notes)\b(?![.-]\w)/giu, "assessment");
-    if (!/\b(?:review|reviewed|assess|assessed|checked|inspected|evaluated)\b/iu.test(assessed)) return assessed;
-    return assessed.replace(/\brelease candidates?\b(?![.-]\w|\s+(?:now|to|on|into|immediately)\b)/giu, "candidate");
-  }).join("\n");
+    // "Reviewed the published package" describes the object, not an action.
+    .replace(/\b(checked|inspected|reviewed) (?:the |a )?(?:previously |already )?(?:published|released|deployed) (?=package|build|version|artifact|application)\b/giu, "$1 ");
+  // Recognize names before splitting lists such as "checked release notes
+  // and release candidate v2". Keep commands, destinations and filenames.
+  const assessed = releaseAssessment ? references.replace(
+    /\brelease (?:readiness|notes|candidates?)\b(?![.-]\w)/giu,
+    (name, offset) => {
+      const before = references.slice(Math.max(0, offset - 36), offset);
+      const after = references.slice(offset + name.length, offset + name.length + 100);
+      if (/\b(?:please|must|should|will|then|now|to)\s+$/iu.test(before)
+        || /^(?:\s+v?\d[\w.+-]*)?\s+(?:now|to|on|into|immediately)\b/iu.test(after)) return name;
+      return "assessment";
+    },
+  ) : references;
+  // An earlier "inspected ..." cannot exempt a subsequent action.
+  return assessed.replace(/(?:[,;]|\b(?:then|and|but|also|next))\s+(?=(?:release[ds]?|publish(?:ed)?|deploy(?:ed)?|send notification)\b)/giu, "\n");
 }
 
 export function detectApprovalRequiredSurfaces({ text = "", paths = [], review = false, releaseAssessment = false } = {}) {
@@ -480,9 +486,10 @@ export function detectApprovalRequiredSurfaces({ text = "", paths = [], review =
   }
   const units = splitDetectionUnits(text);
   for (const surface of APPROVAL_REQUIRED_SURFACES) {
-    const textMatched = units.some(
-      (unit) => surface.patterns.some((pattern) => pattern.test(unit)) && !isNonActionRiskReference(unit),
-    );
+    const textMatched = units.some(unit => {
+      if (review && surface.reportedAction?.test(unit) && hasUnnegatedRiskAction(unit.toLowerCase())) return true;
+      return surface.patterns.some(pattern => pattern.test(unit)) && !isNonActionRiskReference(unit);
+    });
     const pathMatched = paths.some((path) => surface.pathPatterns.some((pattern) => pattern.test(path)));
     if (textMatched || pathMatched) {
       findings.push({
