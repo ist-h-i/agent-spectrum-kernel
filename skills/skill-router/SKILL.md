@@ -21,7 +21,7 @@ This skill is the canonical delivery/quality router. `operating-mode-router` sel
 
 - The task is a trivial local edit.
 - The user specifies compatible methods or skills, or a fixed entry already settles the route. Apply the same scope, capability, risk and proof constraints directly.
-- The request is about first-time rollout of the ASK skill set, skill effectiveness, adoption metrics, or weekly/monthly reporting. Use `operating-mode-router` first. A concrete executable-spec method setup belongs to delivery/quality, including in a new project.
+- The request is about first-time rollout of the ASK skill set, skill effectiveness, adoption metrics, or recurring weekly/monthly reporting. Use `operating-mode-router` first. A concrete executable-spec method setup belongs to delivery/quality, including in a new project.
 
 ## Inputs
 
@@ -97,9 +97,10 @@ The user-facing route should describe work steps and stop points without requiri
 | Executable-spec method setup, or specification/test scenario visualization for human review | `spec-driven-development` | Read the setup workflow for method setup, or `references/scenario-visual-review.md` for a visual preview/comparison. Do not require a behavior change, an existing business Spec, or an ASK adoption pack. A preview does not require full setup. Check the selected capability before delegation. A PR review still enters `review-router`; a visual aid never replaces its gates. |
 | First-time rollout of the ASK skill set or adoption pack request | `operating-mode-router` | Route to `adoption_bootstrap` -> `project-adoption-pack-generation` |
 | Explicit practical instruction-environment comparison/recovery, skill effectiveness, routing quality of an actual run, or one-task workflow retrospective | `operating-mode-router` | Route to `observability_metrics` -> `skill-effectiveness-evaluation`; ordinary application tests remain delivery verification |
-| Adoption maturity, instruction quality, usage metrics, or multi-task adoption impact | `operating-mode-router` | Route to `observability_metrics` -> `skill-adoption-metrics` |
+| ASK adoption maturity, instruction quality, skill usage metrics, or multi-task adoption impact | `operating-mode-router` | Route to `observability_metrics` -> `skill-adoption-metrics` |
 | Evidence-backed full-layer engineering capability evaluation | `operating-mode-router` | Route to `observability_metrics` -> `engineering-capability-evaluation` |
-| Weekly/monthly reporting, recurring summary, scheduler, or automation cadence | `operating-mode-router` | Route to `operation_automation`; use report templates or external operation, not a delivery skill |
+| Show product model data, Issue trends, structural complexity, or recorded contributions by developer, feature, importance and period | `traceability-visualization` | Use the read-only product evidence workflow. Follow the requested dimensions, including weekly or monthly breakdowns. Stop at sourced observations. Leave staffing and assessment to people. |
+| Recurring weekly/monthly reporting, scheduler, or automation cadence | `operating-mode-router` | Route to `operation_automation`; use report templates or external operation, not a delivery skill |
 | Understand a system, map or update its architecture, compare existing responsibility boundaries | `architecture-modeling` | Trace only relevant structure to contracts, code and tests. Keep design choices with their decision owners. |
 | Create or update a technical guide, functional specification or design document | `engineering-documentation-generation` | Follow the reader’s question. Reuse authoritative sources and request structural views only when needed. Unresolved product decisions return to the requirements owner. PR summaries stay with `mr-readme-generation`. |
 | Visualize existing code, PR behavior or proposed design alternatives | `code-visualization` | Use source-bound catch-up or PR guides for real code and `design-preview` for unimplemented proposals. A review decision still enters `review-router`. |

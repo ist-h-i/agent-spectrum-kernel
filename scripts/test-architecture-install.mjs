@@ -63,6 +63,7 @@ test('architecture, documentation and traceability routes follow selection witho
         'architecture-modeling/references/architecture-model.mjs',
         'engineering-documentation-generation/references/diagram-selection.md',
         'traceability-visualization/references/traceability.mjs',
+        'traceability-visualization/references/product-evidence.md',
         'traceability-visualization/references/decision-impact.mjs',
         'traceability-visualization/references/decision-evaluation.mjs',
         'traceability-visualization/references/decision-view.css',
