@@ -10,7 +10,7 @@
     "origin": "recommendation:draft@1", "proposer": "AI",
     "kind": "selection", "concern": "behavior", "decider": "業務担当", "delegation_ref": "mandate:draft@1",
     "scope": "申請の下書き", "effective_from": "2026-12-16",
-    "statement": "下書きの入力途中の日付をそのまま復元する", "example": {"input": "2027/04/", "expected": "2027/04/"},
+    "statement": "下書きの入力を復元する。入力途中の日付もそのまま戻す", "example": {"input": "2027/04/", "expected": "2027/04/"},
     "exceptions": ["保存禁止項目"], "revisit": "共用端末にも適用するとき",
     "target": {"namespace": "applications", "kind": "specification", "artifact_id": "application__draft--specification", "item_id": "restore", "observed_revision": 1},
     "source": {"namespace": "applications", "path": "records.json", "anchor": "下書きの入力を復元する",

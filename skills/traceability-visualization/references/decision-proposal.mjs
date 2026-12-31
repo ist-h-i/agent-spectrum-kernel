@@ -93,7 +93,7 @@ function handoff(entry, byId, scopes, data) {
     const branch = byId.get(topic_id);
     if (!branch || branch.scope !== entry.scope || branch.gaps.length || ['decided','withdrawn'].includes(branch.state)) continue;
     const needed = [...byId.values()].some(t => t.state !== 'withdrawn' && t.waiting_for.includes(topic_id));
-    if (!needed) entry.withdrawals.push({topic_id,revision:branch.revision,reason:topic.reason});
+    if (!needed) entry.withdrawals.push({topic_id,revision:branch.revision,reason:entry.reason});
   }
   if (!['reflected','not_required'].includes(entry.reflection)) return;
   const row = data.rows.get(keyOf(entry.current));

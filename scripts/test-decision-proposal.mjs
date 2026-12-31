@@ -108,7 +108,9 @@ test('current coverage needs no duplicate, superseded branches have a reason, an
   const branch = {topic_id:'discard',kind:'choice',question:'いつ消すか',origin:'proposal:discard',scope:topic.scope,
     revision:1,state:'new',at:topic.at,reason:'復元をやめる場合の案'};
   topic.replaces = [branch.topic_id];
-  put(config.topics,[topic,branch,{...branch,topic_id:'screen',question:'どの画面で通知するか'}]);
+  const {revision,state,at,reason,evidence_refs}=topic;
+  const progress={...topic,revision:3,reason:'担当を交代した',history:[...topic.history,{revision,state,at,reason,evidence_refs}]};
+  put(config.topics,[progress,branch,{...branch,topic_id:'screen',question:'どの画面で通知するか'}]);
   const doc = get(config.decisions);
   const [r] = doc.records;
   r.statement = r.from;

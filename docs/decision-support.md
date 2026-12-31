@@ -59,6 +59,8 @@ node "$r/decision-impact.mjs" "$e/projects.json" --change "$e/decisions/change-b
 
 信頼できる3版の `skills` を、それぞれ別のディレクトリに展開します。Aは導入前、Bは第1段階だけを反映した版、Cは実行するツールと同じ版です。`CODEX` には信頼するローカルのCodex CLIの絶対パス、`MODEL` には比較するモデル名を指定します。CLIのバージョン確認と入力の保存まではモデルを呼び出しません。
 
+今回の回帰確認では、レビュー強化後の `e7f9f8de` をAに使えます。BはAを複製し、`skill-router`、`requirement-grill`（質問の手引きを含む）、`grill-design`、`grill-with-docs` の4つだけをCの版に替えます。この構成は過去の実モデル試験の再現には使えません。
+
 ```sh
 node scripts/decision-eval-worker.mjs prepare "$NEW_DIR" "$A" "$B" "$C" "$CODEX" "$MODEL" 2
 node scripts/practical-evaluation-cli.mjs status --root "$NEW_DIR/run"

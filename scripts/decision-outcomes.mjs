@@ -103,7 +103,7 @@ export function summarizeDecisions(input) {
     known.missed_resume += Number(row.missed_resume);
     known.extra_questions = count(known.extra_questions + count(row.extra_questions));
   }
-  const follow_up = input.follow_up == null ? null : followUp(input.follow_up,as_of);
+  const follow_up = input.follow_up == null ? input.follow_up : followUp(input.follow_up,as_of);
   const scope = comparison == null ? null : {
     expected:comparison.expected == null ? null : label(comparison.expected),
     actual:comparison.actual == null ? null : label(comparison.actual)};
@@ -112,7 +112,7 @@ export function summarizeDecisions(input) {
   const totals = Object.fromEntries(Object.entries(known).map(([key,value])=>[key,complete ? value : null]));
   const metrics = ['ai_duration_ms','wait_ms','maintenance_cost_micros','additional_ai_cost_micros'];
   return {contract:'ask.decision-outcomes@1.0.0',evidence_kind:'synthetic',as_of,
-    status:complete && (!Object.hasOwn(input,'follow_up') || follow_up?.status === 'observed') ? 'complete' : 'insufficient_evidence',
+    status:complete && (follow_up === undefined || follow_up?.status === 'observed') ? 'complete' : 'insufficient_evidence',
     comparison:scope, mismatch, due:due.length, not_due, missing, ...totals,
     observed_count:due.length-missing.length, observed:due.length === missing.length ? null : known, follow_up,
     resources:{human_minutes:null, ...Object.fromEntries(metrics.map(k=>[k,resources[k] == null ? null : count(resources[k])]))},
