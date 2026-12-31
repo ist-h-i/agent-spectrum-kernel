@@ -17,33 +17,48 @@ formal evidence-ledger only when a closed audit trigger applies
 
 ## Expected output
 
-```text
+In this example the outgoing agent inspected the CSV helper but did not run the tests. The handoff uses a single inline execution record.
+
+````markdown
 Task:
-Finish CSV export escaping and tests.
+Add a failing example for a quotation mark inside a CSV field, then finish escaping.
 
 Context:
-The export UI and basic CSV generation are implemented. Current gap is standards-compliant escaping and regression coverage.
+- task_intent: Finish CSV escaping and regression coverage.
+- execution_envelope_ref: inline_boundary
+- current_phase: handoff
+- evidence_details:
+  - status: Verified
+    evidence: The helper joins field values directly.
+    source: src/export/csv.ts
+- open_assumptions: []
+- resume_context: The UI and basic CSV generation exist. Reuse the existing export API.
+- updated_at: 2026-12-30T10:00:00+09:00
 
 Allowed scope:
 - src/export/csv.ts
 - src/export/csv.test.ts
 
 Forbidden scope:
-- UI redesign
-- dependency changes
-- unrelated date/filter behavior
+- UI redesign, dependency changes, public API changes and unrelated date or filter behavior
 
 Expected output:
-- Correct quote escaping.
-- Regression tests for comma, quote, newline, and empty value.
+- Escape embedded quotes and cover comma, quote, newline and empty fields.
 
 Verification:
-- npm test -- csv
-- npm run typecheck
+- Inspected src/export/csv.ts and found no escaping at the join.
 
-Do not:
-- Change the export API shape unless tests prove current API cannot support the fix.
+Unverified evidence:
+- No tests ran before handoff. Run npm test -- csv and npm run typecheck after the change.
 
-Stop condition:
-- Stop if escaping requires changing persisted export settings or public API contracts.
+Execution Envelope:
+```json
+{
+  "schema_version": "1.0.0",
+  "route": {"work_mode":"ドキュメント整理","operating_mode":"delivery_quality","user_facing":"Hand off CSV escaping","internal":{"primary":"handoff-generation"}},
+  "evidence_status": {"checked":["src/export/csv.ts"],"missing":["CSV regression and typecheck results"]},
+  "stop_reason": {"status":"none","details":[],"human_decision_required":[],"stop_if":["Escaping requires changing persisted export settings or public API contracts."]},
+  "next_action": "Reproduce the missing CSV escape in src/export/csv.test.ts."
+}
 ```
+````

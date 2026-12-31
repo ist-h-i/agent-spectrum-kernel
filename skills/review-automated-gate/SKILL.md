@@ -36,12 +36,14 @@ Status: pass | fail | skipped | not run | insufficient
 
 3. Flag failures and gaps.
    - A failed required check blocks final approval.
-   - A missing check may be acceptable only when the reason and residual risk are explicit.
+   - Preserve individual check statuses. A missing required result makes the dependent judgment `insufficient_evidence`. Explain omissions and residual risk for non-required checks.
    - Passing checks prove only the covered property.
 
 4. Do not infer correctness, maintainability, security, or domain validity from passing checks alone.
 
 ## Output
+
+Use the `review-router` report format. Summarize these working notes in one Additional required gates entry with the exact signal IDs. Report missing inputs under Missing evidence.
 
 An actionable failed-check finding follows `ask.review-finding@1.0.0` in `docs/review-finding-contract.md`. Missing or not-run checks normally remain Missing evidence rather than synthetic findings.
 
@@ -52,18 +54,10 @@ Automated gate:
 - Missing checks:
 - Failed checks:
 - Coverage limits:
-- Gate status: pass | fail | insufficient
+- Gate status: pass | pass_with_comments | fail | insufficient_evidence
+- Evidence: checked target, supporting facts and any residual risk
+- Actionable findings: shared fields, optional category `automated-evidence`
 - Next command:
-
-Findings:
-- Finding ID:
-  Severity:
-  Merge blocker:
-  Practical impact:
-  Trigger or failure trace:
-  Evidence location:
-  Required post-fix condition:
-  Category: automated-evidence
 ```
 
 ## Exit criteria

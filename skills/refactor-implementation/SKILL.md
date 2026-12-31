@@ -29,7 +29,7 @@ This skill is for safe refactor execution after a candidate exists. It does not 
 
 ## Process
 
-1. Identify the refactor objective.
+1. Identify the refactor objective. Start the shared Implementation Contract from `docs/lifecycle-artifact-contract.md` with the header, upstream refs and any new decisions. Reuse upstream scope and obligations by reference.
    - Name the approved candidate, source, files, and reason.
    - Separate the structural improvement from any requested behavior change.
    - Apply this decision tree before editing:
@@ -73,45 +73,34 @@ This skill is for safe refactor execution after a candidate exists. It does not 
    - Use the existing before/after summary to explain what structure changed, its current necessity, expected maintenance/investigation effect, and what behavior was preserved; include any retained obsolete structure and its retirement condition.
    - Inspect the final diff for hidden behavior changes, formatting churn, unrelated files, and stale comments.
 
-8. Route follow-up.
-   - Send newly discovered debt, repeated patterns, or prevention-rule candidates to `improvement-ledger`.
-   - Do not implement rule/check conversion inside this skill unless explicitly requested as a separate scoped change.
+8. Complete the same Implementation Contract as `controlled-implementation`.
+   - Keep trace change IDs and observed upstream revisions when required by `docs/lifecycle-traceability-contract.md`. Record the actual boundary, regression evidence and any limitations.
+   - Apply “Completion for implementation and refactoring” in `docs/lifecycle-artifact-contract.md`. Check the `ask-model.json` and `traceability-visualization` conditions before any graph refresh. Keep new debt local unless promotion to `improvement-ledger` is explicitly authorized and selected.
 
 ## Output
 
+Use the shared `Execution Envelope` from `docs/execution-envelope-contract.md`. Include the following refactor details within the implementation record. Reference existing decisions instead of repeating them.
+
 ```text
-Refactor objective:
-- ...
+Implementation Contract:
+- Artifact ID:
+- Artifact type: implementation
+- Upstream refs: approved objective, behavior to preserve, allowed and forbidden scope
+- Actual change boundary: files, components and before/after structure
+- Verification attempted:
+- Evidence references:
+- Selected Compact Proof or Formal Verification Contract ref:
+- Handoff state:
 
-Behavior preservation contract:
-- Must not change: public API / UI / schema / snapshots / runtime behavior / errors / logs / data shape
+Conditional fields, omit when irrelevant:
+- Trace change IDs and observed upstream revisions:
+- Implementation decisions not fixed upstream: objective, preservation constraints, scope, boundary decision
+- Deviations, assumptions, risks or blockers:
+- Remaining limitations and authorized follow-up:
+- Approved deltas:
 
-Allowed scope:
-- ...
-
-Forbidden scope:
-- ...
-
-Boundary decision:
-- No boundary change | Use application-boundary-architecture first | Approved boundary movement
-
-Selected proof ref:
-- Compact Proof | Formal Verification Contract
-
-Implementation summary:
-- ...
-
-Before / after:
-- What structure improved
-
-Verified:
-- ...
-
-Not verified:
-- ...
-
-Follow-up:
-- improvement-ledger entry | rule update | no follow-up
+Evidence:
+- Preserved behavior, command or observation, and exact result
 ```
 
 ## Optional Metrics Event Candidate
@@ -128,7 +117,7 @@ Record refactor candidate implemented, behavior-preservation verification, valid
 - Boundary-impacting changes are routed to `application-boundary-architecture` before implementation.
 - Regression proof is executed and recorded before claiming preservation.
 - Final diff stays inside the refactor scope.
-- Follow-up debt or prevention candidates are routed without mixing responsibilities.
+- Follow-up debt and prevention candidates remain local unless knowledge promotion is explicitly authorized.
 
 ## Failure modes
 

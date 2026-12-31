@@ -296,6 +296,7 @@ function buildPlan(args) {
       relativePath: asset,
       content,
       reason: `${kind}:${asset}`,
+      requireOwnership: asset === "docs/finding-intake.md",
       previousState,
       force: args.force,
       rollback,

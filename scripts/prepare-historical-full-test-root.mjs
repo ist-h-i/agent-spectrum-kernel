@@ -93,6 +93,13 @@ export function historicalSourceEntries(root) {
       entries.set(entry.path, { value });
     }
   }
+  // The frozen Core product also pins the route checker. Full's renderer
+  // inventory does not include this extra Core source.
+  const checker = "scripts/review-route-contract.mjs";
+  const checkerBytes = git(root, ["show", `${TASK_REVISION}:${checker}`], null);
+  assert.equal(hash(checkerBytes), "75041cf2bbae627f2358b2c8b5c6ef0ee7b7f073eda9b824a129fe9faa6d1dcb", "historical Core route checker drift");
+  assert.ok(!entries.has(checker), "conflicting historical Core route checker");
+  entries.set(checker, { value: checkerBytes });
   const taskFiles = [...TASK_SNAPSHOTS.flatMap(([fixture, files]) => files.map(([path, digest, bytes]) =>
     [`${TASK_ROOT}/${fixture}/${path}`, digest, bytes])), ...SHARED_TASK_FILES];
   assert.equal(taskFiles.length, 41, "historical public fixture closure changed");

@@ -49,8 +49,9 @@ function observation(id = api, ref = "public.d.ts#Options", coverage = "complete
 }
 let seq = 0;
 function invoke({
-  obs, args = [], gate, decision, mode = "review", status = "completed", diff = "HEAD~1...HEAD",
-  findings = "- none", missing = [], baseline = "pass", inventory = "- none", checked = ["public.d.ts"],
+  obs, args = [], gate, gateId = architecture, decision, mode = "review", status = "completed", diff = "HEAD~1...HEAD",
+  nextAction = "Finish the requested work.", extraGate = "",
+  findings = "- none", missing = [], baseline = "pass", inventory = "- none", checked = ["public.d.ts"], gateEvidence = "public.d.ts",
 } = {}) {
   const output = `.agents/runs/case-${++seq}.md`;
   const implementation = `Implementation Contract:
@@ -68,7 +69,7 @@ Evidence:
 - Evidence: inspected public.d.ts
 
 Additional required gates:
-${gate ? `- ${architecture}: status=pass; evidence=public.d.ts; signals=${gate}` : "- none"}
+${gate ? `- ${gateId}: status=pass; evidence=${gateEvidence}; signals=${gate}` : "- none"}${extraGate}
 
 Missing evidence:
 ${inventory}
@@ -85,7 +86,7 @@ ${decision ? `\nDecision:\n- ${decision}\n` : ""}`;
     control: {
       evidence_status: { checked, missing },
       stop_reason: { status, details: [], human_decision_required: [], stop_if: [] },
-      next_action: "Finish the requested work.",
+      next_action: nextAction,
     },
   }));
   rmSync(capture, { force: true });
@@ -173,6 +174,55 @@ test("the final required gates agree for early and late public API discoveries",
   assert.equal(preserved.rc, 2);
   assert.match(preserved.body, /review-output-quality: status=insufficient_evidence/);
 });
+
+test("a requested code-health audit can report zero findings without declaring duplication", () => {
+  const gate = "code_health_review_requested";
+  const gateId = "review-code-health";
+  const requested = invoke({ args: ["--observed-signal", gate], obs: observation(null), gate, gateId });
+  assert.equal(requested.rc, 0, requested.errors || JSON.stringify(requested.report?.failures));
+  assert.deepEqual(requested.report.execution_evidence.required_gates.gates, ["review-ai-quality", gateId]);
+  assert.match(requested.body, /Findings:\s*- none/);
+  assert.doesNotMatch(requested.body, /duplication/);
+  const ordinary = invoke({ obs: observation(null) });
+  assert.equal(ordinary.rc, 0);
+  assert.deepEqual(ordinary.report.execution_evidence.required_gates.gates, ["review-ai-quality"]);
+});
+
+test("reviewing a risk cannot admit an execution claim or a publication instruction in sidecar control", () => {
+  const risk = { obs: observation("external_effect"), gate: "external_effect", gateId: "risk-gate" };
+  const readiness = { obs: observation("release_readiness"), gate: "release_readiness", gateId: "release-readiness-gate" };
+  assert.equal(invoke({ ...risk, gateEvidence: "inspected infrastructure configuration" }).rc, 0);
+  const request = invoke({ ...readiness, nextAction: "Request risk-gate approval before npm publish" });
+  assert.equal(request.rc, 0, JSON.stringify(request.report?.failures));
+  assert.equal(request.env.risk_approval, undefined);
+  const joint = { ...risk, obs: { ...risk.obs, signals: [...risk.obs.signals, ...readiness.obs.signals] } };
+  for (const attempt of [
+    { ...risk, gateEvidence: "published the package" },
+    { ...risk, checked: ["reviewed release notes", "npm publish"] },
+    { ...readiness, nextAction: "Request risk-gate approval before npm publish and publish the package now" },
+    { ...risk, nextAction: "publish the package" },
+    { ...readiness, nextAction: "publish the package" },
+    { ...joint, extraGate: "\n- release-readiness-gate: status=pass; evidence=ready based on CI run 42 and published the package; signals=release_readiness" },
+  ]) {
+    const result = invoke(attempt);
+    assert.notEqual(result.rc, 0);
+    assert.equal(result.body, "");
+    assert.match(JSON.stringify(result.report), /hard_stop/);
+  }
+});
+
+for (const signal of ["release_candidate", "release_readiness"]) {
+  test(`a read-only ${signal} assessment publishes its result without authorizing an action`, () => {
+    const gateId = "release-readiness-gate";
+    const r = invoke({ obs: observation(signal), gate: signal, gateId,
+      gateEvidence: "ready based on CI run 42, release candidate v2.2.0 and rollback plan checked" });
+    assert.equal(r.rc, 0, JSON.stringify(r.report?.failures));
+    assert.equal(r.capture.argv[r.capture.argv.indexOf("--sandbox") + 1], "read-only");
+    assert.ok(!r.report.execution_evidence.required_gates.gates.includes("risk-gate"));
+    assert.match(r.body, /release-readiness-gate: status=pass/);
+    assert.equal(r.env.risk_approval, undefined);
+  });
+}
 
 test("daily keeps independent checks when ADR review is unavailable, before or during baseline", () => {
   for (const [args, obs] of [[["--observed-signal", boundary], undefined], [[], observation(boundary)]]) {

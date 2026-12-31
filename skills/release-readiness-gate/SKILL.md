@@ -93,9 +93,13 @@ Release readiness:
 
 6. Keep action separate from decision.
    - Do not run deploys, migrations, notifications, publishing, or release commands.
-   - If the next step is a risky action, name the exact action and route to `risk-gate`.
+   - If the next step is a risky action, name the exact action and route to `risk-gate`. For example, use `Request risk-gate approval before npm publish` as the next action when publication needs approval. Keep any command to execute out of the review.
 
 ## Output
+
+When `review-router` requests this gate, use the Additional required gates record. Map `ready` to `pass`, `ready_with_conditions` to `pass_with_comments` only for non-blocking observations, `defer` or `block` to `fail` and missing proof to `insufficient_evidence`. Preserve the decision, concrete check reference and conditions in evidence. For example, `evidence=ready based on CI run 42 and rollback rehearsal log 17`. A required condition still open prevents a pass. This does not authorize an action.
+
+For a standalone assessment, use the following format.
 
 ```text
 Trace refs, when required for the release claim:

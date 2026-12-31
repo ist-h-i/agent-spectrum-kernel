@@ -71,6 +71,7 @@ Do not confuse with:
 ## Skill effectiveness evaluation
 
 Meaning:
+- スキルや指示の構成を比べる実験の計画・実施・復旧と、完了済みタスクの振り返りを扱います。比較実験では事例ごとの条件と予算を決め、実行前に対象の承認を得ます。復旧には承認済みの計画と実行記録を使います。
 - 1つの完了済みタスクについて、選んだSkillが効果的だったか、過剰だったか、足りなかったかを、closed catalogのnative-unit measurement、根拠から導出したeffect、7つの独立したdimension classificationで評価するworkflowです。独自metricや総合点は作りません。
 
 Use when:

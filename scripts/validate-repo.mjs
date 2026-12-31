@@ -4,6 +4,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseImprovementLedger, improvementLedgerRowIssues } from "./ai-ledger-refresh.mjs";
 import { validateId, validateItem } from "./semantic-id.mjs";
 import { ADAPTER_RENDERER_METADATA } from "./adapter-runtime-inventory.mjs";
 import { APPROVAL_REQUIRED_SURFACE_IDS, OPERATING_MODES, TASK_CLASSES, findUnsupportedCapabilityClaims } from "./ask-shared.mjs";
@@ -410,7 +411,7 @@ const REVIEW_SIGNAL_GATE_REQUIREMENTS = {
   "review-architecture-impact": ["public_api_change", "public_contract_change", "dependency_direction_change", "persistence_boundary_change", "state_ownership_change", "cross_module_responsibility_change", "infrastructure_change", "deployment_change", "lifecycle_boundary_change", "coupling_change", "boundary_weakness", "hard_to_reverse_boundary"],
   "review-output-quality": ["ui_change", "docs_output_change", "report_output_change", "notification_output_change", "cli_output_change", "api_response_change", "generated_text_change", "generated_output_change", "ai_output_change", "ai_facing_output_change", "structured_output_change", "consumer_facing_wording_change"],
   "review-adversarial-risk": ["untrusted_input", "security_impact", "privacy_impact", "prompt_failure_mode", "generated_output_failure_mode", "critical_workflow_blast_radius", "misuse_path", "release_readiness_risk", "safety_boundary_uncertainty"],
-  "review-code-health": ["technical_debt", "code_smell", "duplication", "dead_code", "maintainability_risk", "testability_risk", "performance_risk", "dependency_tooling_risk", "boundary_weakness", "repeated_finding"],
+  "review-code-health": ["code_health_review_requested", "technical_debt", "code_smell", "duplication", "dead_code", "maintainability_risk", "testability_risk", "performance_risk", "dependency_tooling_risk", "boundary_weakness", "repeated_finding"],
   "review-automated-gate": ["automated_evidence_required"],
   "risk-gate": ["destructive_action", "external_effect", "auth_change", "secret_change", "production_change", "dependency_change", "migration_change", "billing_change", "email_change", "infrastructure_change", "deployment_change"],
   "adr-review": ["architecture_decision", "hard_to_reverse_boundary"],
@@ -615,62 +616,6 @@ const ALLOWED_CONTEXT_STATUSES = new Set(["template", "initialized", "stale"]);
 const IMPROVEMENT_LEDGER_PATH = "docs/ai/improvement-ledger.md";
 const REQUIRED_LEDGER_METADATA_FIELDS = ["ledger_status", "last_updated", "evidence_owner", "source_scope"];
 const ALLOWED_LEDGER_STATUSES = new Set(["template", "active", "archived"]);
-const LEDGER_ENTRY_SECTIONS = new Set([
-  "Open Improvement Items",
-  "Converted-to-Rule Items",
-  "Converted-to-Check Items",
-  "Resolved Items",
-  "Accepted / Wont-Fix Items",
-]);
-const REQUIRED_LEDGER_FIELDS = [
-  "ID",
-  "Source",
-  "Finding",
-  "Category",
-  "Evidence",
-  "Impact",
-  "Severity",
-  "Urgency",
-  "Decision",
-  "Recommended action",
-  "Prevention target",
-  "Owner",
-  "Status",
-  "Created date",
-  "Refresh date",
-  "Close condition",
-];
-const LEDGER_TABLE_FIELDS = [
-  ...REQUIRED_LEDGER_FIELDS,
-  "Repeat pattern",
-  "Proposed rule or check",
-  "Scope",
-];
-const ALLOWED_LEDGER_ROW_STATUSES = new Set([
-  "open",
-  "triaged",
-  "accepted",
-  "planned",
-  "in_progress",
-  "resolved",
-  "converted_to_rule",
-  "converted_to_check",
-  "wont_fix",
-  "stale",
-]);
-const ALLOWED_LEDGER_DECISIONS = new Set([
-  "fix_now",
-  "separate_pr",
-  "backlog",
-  "convert_to_rule",
-  "convert_to_check",
-  "accept",
-  "wont_fix",
-  "needs_more_evidence",
-]);
-const LEDGER_REFRESH_EXEMPT_STATUSES = new Set(["stale", "resolved", "wont_fix"]);
-const EXECUTABLE_CHECK_TARGET_PATTERN = /\b(validation script|lint|test|check|ci)\b/i;
-const WEAK_EVIDENCE_PATTERN = /\b(Hypothesis|Unknown)\b/i;
 const DOMAIN_RULE_LEDGER_PATH = "docs/ai/domain-rule-ledger.md";
 const REQUIRED_DOMAIN_RULE_METADATA_FIELDS = ["ledger_status", "last_updated", "evidence_owner", "source_scope"];
 const ALLOWED_DOMAIN_RULE_LEDGER_STATUSES = new Set(["template", "active", "archived"]);
@@ -3634,7 +3579,7 @@ export function validateImprovementLedger(root, errors) {
   const missing = REQUIRED_LEDGER_METADATA_FIELDS.filter((field) => !frontmatter.has(field));
   const status = frontmatter.get("ledger_status") ?? "missing";
   const statusOk = ALLOWED_LEDGER_STATUSES.has(status);
-  const rows = parseImprovementLedgerRows(text);
+  const { rows } = parseImprovementLedger(text);
 
   if (missing.length > 0) {
     fail(errors, "improvement ledger", `${IMPROVEMENT_LEDGER_PATH} is missing ledger metadata fields: ${missing.join(", ")}`);
@@ -3841,56 +3786,6 @@ function validateDomainRuleLedgerRows(rows, ledgerStatus, errors) {
   }
 }
 
-function parseImprovementLedgerRows(text) {
-  const rows = [];
-  const lines = text.split(/\r?\n/);
-  let currentSection = null;
-
-  for (let index = 0; index < lines.length; index += 1) {
-    const heading = lines[index].match(/^##\s+(.+?)\s*$/);
-    if (heading) {
-      currentSection = heading[1];
-      continue;
-    }
-
-    if (!LEDGER_ENTRY_SECTIONS.has(currentSection) || !lines[index].trim().startsWith("|")) {
-      continue;
-    }
-
-    const headers = splitMarkdownTableRow(lines[index]);
-    if (!isLedgerEntryHeader(headers)) {
-      continue;
-    }
-
-    let rowIndex = index + 1;
-    if (rowIndex < lines.length && isMarkdownSeparatorRow(splitMarkdownTableRow(lines[rowIndex]))) {
-      rowIndex += 1;
-    }
-
-    while (rowIndex < lines.length && lines[rowIndex].trim().startsWith("|")) {
-      const cells = splitMarkdownTableRow(lines[rowIndex]);
-      if (!isMarkdownSeparatorRow(cells)) {
-        const values = new Map();
-        headers.forEach((header, headerIndex) => {
-          values.set(normalizeLedgerField(header), cells[headerIndex]?.trim() ?? "");
-        });
-        if ([...values.values()].some(Boolean)) {
-          rows.push({
-            line: rowIndex + 1,
-            section: currentSection,
-            values,
-          });
-        }
-      }
-      rowIndex += 1;
-    }
-
-    index = rowIndex - 1;
-  }
-
-  return rows;
-}
-
 function splitMarkdownTableRow(line) {
   const trimmed = line.trim();
   if (!trimmed.startsWith("|")) {
@@ -3905,104 +3800,25 @@ function isMarkdownSeparatorRow(cells) {
   return cells.length > 0 && cells.every((cell) => /^:?-{3,}:?$/.test(cell));
 }
 
-function isLedgerEntryHeader(headers) {
-  const normalizedHeaders = new Set(headers.map(normalizeLedgerField));
-  return LEDGER_TABLE_FIELDS.every((field) => normalizedHeaders.has(normalizeLedgerField(field)));
-}
-
 function normalizeLedgerField(field) {
   return field.toLowerCase().replace(/\s+/g, " ").trim();
-}
-
-function ledgerValue(row, field) {
-  return row.values.get(normalizeLedgerField(field)) ?? "";
 }
 
 function validateImprovementLedgerRows(rows, ledgerStatus, errors) {
   const ids = new Map();
   const today = currentIsoDate();
-
-  for (const row of rows) {
-    const rowLabel = `${IMPROVEMENT_LEDGER_PATH}:${row.line}`;
-    const missingRequiredFields = REQUIRED_LEDGER_FIELDS.filter((field) => ledgerValue(row, field) === "");
-    if (missingRequiredFields.length > 0) {
-      fail(errors, "improvement ledger", `${rowLabel} is missing required fields: ${missingRequiredFields.join(", ")}`);
+  for (const { line, values, managed } of rows) {
+    const rowLabel = `${IMPROVEMENT_LEDGER_PATH}:${line + 1}`;
+    const id = values.ID;
+    if (id && ids.has(id)) {
+      fail(errors, "improvement ledger", `${rowLabel} duplicates ledger ID '${id}' first used at ${IMPROVEMENT_LEDGER_PATH}:${ids.get(id)}`);
+    } else if (id) {
+      ids.set(id, line + 1);
     }
-
-    const id = ledgerValue(row, "ID");
-    if (id && !/^IMP-\d{4}$/.test(id)) {
-      fail(errors, "improvement ledger", `${rowLabel} has invalid ID '${id}'; expected IMP-0001 style`);
+    if (!managed) continue;
+    for (const issue of improvementLedgerRowIssues(values, ledgerStatus, today)) {
+      fail(errors, "improvement ledger", `${rowLabel} ${issue}`);
     }
-    if (id) {
-      if (ids.has(id)) {
-        fail(errors, "improvement ledger", `${rowLabel} duplicates ledger ID '${id}' first used at ${IMPROVEMENT_LEDGER_PATH}:${ids.get(id)}`);
-      } else {
-        ids.set(id, row.line);
-      }
-    }
-
-    const status = ledgerValue(row, "Status");
-    if (status && !ALLOWED_LEDGER_ROW_STATUSES.has(status)) {
-      fail(errors, "improvement ledger", `${rowLabel} has invalid Status '${status}'`);
-    }
-
-    const decision = ledgerValue(row, "Decision");
-    if (decision && !ALLOWED_LEDGER_DECISIONS.has(decision)) {
-      fail(errors, "improvement ledger", `${rowLabel} has invalid Decision '${decision}'`);
-    }
-
-    validateLedgerDates(row, rowLabel, ledgerStatus, today, errors);
-    validateLedgerConversion(row, rowLabel, errors);
-  }
-}
-
-function validateLedgerDates(row, rowLabel, ledgerStatus, today, errors) {
-  const status = ledgerValue(row, "Status");
-  const createdDate = ledgerValue(row, "Created date");
-  const refreshDate = ledgerValue(row, "Refresh date");
-
-  if (createdDate && !isIsoDate(createdDate)) {
-    fail(errors, "improvement ledger", `${rowLabel} has invalid Created date '${createdDate}'; expected YYYY-MM-DD`);
-  }
-  if (refreshDate && !isIsoDate(refreshDate)) {
-    fail(errors, "improvement ledger", `${rowLabel} has invalid Refresh date '${refreshDate}'; expected YYYY-MM-DD`);
-  }
-  if (
-    ledgerStatus === "active"
-    && refreshDate
-    && isIsoDate(refreshDate)
-    && refreshDate < today
-    && !LEDGER_REFRESH_EXEMPT_STATUSES.has(status)
-  ) {
-    fail(errors, "improvement ledger", `${rowLabel} is past its Refresh date '${refreshDate}' and must be marked stale or reviewed`);
-  }
-}
-
-function validateLedgerConversion(row, rowLabel, errors) {
-  const status = ledgerValue(row, "Status");
-  const decision = ledgerValue(row, "Decision");
-  const evidence = ledgerValue(row, "Evidence");
-  const preventionTarget = ledgerValue(row, "Prevention target");
-  const proposedRuleOrCheck = ledgerValue(row, "Proposed rule or check");
-  const closeCondition = ledgerValue(row, "Close condition");
-  const isRuleConversion = status === "converted_to_rule" || decision === "convert_to_rule";
-  const isCheckConversion = status === "converted_to_check" || decision === "convert_to_check";
-
-  if (!isRuleConversion && !isCheckConversion) {
-    return;
-  }
-
-  if (!preventionTarget) {
-    fail(errors, "improvement ledger", `${rowLabel} conversion row is missing Prevention target`);
-  }
-  if (!proposedRuleOrCheck) {
-    fail(errors, "improvement ledger", `${rowLabel} conversion row is missing Proposed rule or check evidence`);
-  }
-  if (WEAK_EVIDENCE_PATTERN.test(evidence)) {
-    fail(errors, "improvement ledger", `${rowLabel} converts weak evidence; use needs_more_evidence until evidence is stronger`);
-  }
-  if (isCheckConversion && !EXECUTABLE_CHECK_TARGET_PATTERN.test(`${preventionTarget} ${proposedRuleOrCheck} ${closeCondition}`)) {
-    fail(errors, "improvement ledger", `${rowLabel} converted_to_check row must name an executable check target such as validation script, lint, test, check, or CI`);
   }
 }
 

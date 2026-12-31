@@ -33,9 +33,9 @@ Read available project review context before judging adversarial risk:
 - project overlay rules such as `AGENTS.project.md`,
 - relevant docs, ADRs, threat models, security notes, accepted risks, known issues, incidents, or critical workflow docs.
 
-If `docs/ai/review-context.md` has `context_status: template`, treat it as missing context. If it has `context_status: stale`, refresh affected claims or mark those judgments as `insufficient evidence`.
+If `docs/ai/review-context.md` has `context_status: template`, treat it as missing context. If it has `context_status: stale`, refresh affected claims or mark those judgments as `insufficient_evidence`.
 
-If assets, actors, safety boundaries, accepted risks, or threat/misuse model are missing, mark the affected judgment as `insufficient evidence` instead of inventing threats.
+If assets, actors, safety boundaries, accepted risks, or threat/misuse model are missing, mark the affected judgment as `insufficient_evidence` instead of inventing threats.
 
 ## Process
 
@@ -70,26 +70,20 @@ If assets, actors, safety boundaries, accepted risks, or threat/misuse model are
 
 ## Output
 
+Use the `review-router` report format. Summarize these working notes in one Additional required gates entry with the exact signal IDs. Report missing inputs under Missing evidence.
+
 Actionable adversarial findings follow `ask.review-finding@1.0.0` in `docs/review-finding-contract.md` and join the one impact-ordered review inventory.
 
 ```text
 Adversarial risk gate:
-- Gate status: pass | pass with residual risk | fail | insufficient evidence
+- Gate status: pass | pass_with_comments | fail | insufficient_evidence
+- Evidence: checked target, supporting facts and any residual risk
+- Actionable findings: shared fields, optional category `adversarial-risk`
 - Scope reviewed:
 - Explicit exclusions:
 - Project constraints applied:
 - Known issues ignored:
 - Missing context:
-
-Findings:
-- Finding ID:
-  Severity:
-  Merge blocker:
-  Practical impact:
-  Trigger or failure trace:
-  Evidence location:
-  Required post-fix condition:
-  Category: adversarial-risk
 
 Non-findings:
 - Items intentionally not reported:
@@ -102,7 +96,7 @@ Residual adversarial risk:
 
 - Findings are limited to severe, evidence-backed, high-impact risks.
 - Known, accepted, duplicate, generic, and low-severity issues are suppressed.
-- Missing context produces `insufficient evidence` rather than invented threats.
+- Missing context produces `insufficient_evidence` rather than invented threats.
 - Each finding encodes the asset/actor/precondition and failure path in the common trace and impact fields.
 - Final merge decision is left to `review-final-merge-gate`.
 

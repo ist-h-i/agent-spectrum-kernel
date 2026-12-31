@@ -184,8 +184,9 @@ Workflow:
 ```text
 next-best-change-finder
 requirement-grill
-work-package-compiler only after required business decisions are resolved
-review-domain-impact during review
+work-package-compiler for the scope whose required business decisions are resolved
+review-router starts review with one review-ai-quality baseline
+review-domain-impact only for a business change matching a registry signal such as business_rule_change
 review-to-rule-compiler after review when rule candidates appear
 domain-rule-ledger only for explicitly accepted durable rule updates
 ```
@@ -195,7 +196,8 @@ Expected behavior:
 - Rank candidates by evidence, value, risk reduction, tractability, and verification feasibility.
 - Treat candidates as hypotheses until selected or clarified.
 - Produce a Requirement Contract before compiling an agent task.
-- Refuse to convert unresolved business decisions into implementation scope.
+- Hold only work that depends on an unresolved business decision. Continue independent, authorized scope.
+- Keep unchanged business rules as review context. If the evidence cannot establish preservation, mark the affected judgment insufficient.
 - Use confirmed or verified domain rules as constraints; use hypothesis rules only for questions.
 
 ## 4.1 Complete, partial, compact, and changed chains
@@ -376,31 +378,33 @@ Allowed scope:
 Forbidden scope:
 Expected output:
 Verification:
-Evidence to report:
-Do not:
-Stop and ask if:
+- Completed checks and results
+Unverified evidence:
+- Gaps and the checks that would close them
 ```
+
+Keep stop conditions in `stop_reason.stop_if` and reference the single execution record. See the [CSV handoff](../examples/06-handoff-to-agent.md).
 
 ## 9. Full-layer reusable intelligence extraction
 
 User request:
 
 ```text
-This review found the same missing permission-denial test again. Turn the reusable lesson into the right durable place without hiding the current PR blocker.
+F-A still blocks this PR because export lacks a permission check. F-B was resolved by adding the missing denial test for imports. Preserve the recurring verification lesson from F-B only.
 ```
 
 Workflow:
 
 ```text
-review-router keeps the blocker in the current PR review
-review-finding-compiler
-verification-pattern-ledger when the reusable lesson is evidence expectation
-improvement-ledger only when follow-up work needs tracking
+review-router keeps F-A in the current PR review
+review-finding-compiler checks the resolution, evidence and reuse request for F-B
+verification-pattern-ledger receives the evidence expectation from F-B
+improvement-ledger only when non-blocking follow-up work needs tracking
 ```
 
 Expected behavior:
 
-- Keep current PR blockers in the review output.
+- Keep F-A in the review output. Hold F-B alone if its resolution or separate tracking cannot be verified.
 - Classify evidence status and repeat pattern.
 - Route domain/business rules to `review-to-rule-compiler`.
 - Route implementation shape to `engineering-pattern-ledger`.

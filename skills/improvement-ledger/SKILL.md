@@ -9,14 +9,16 @@ description: Persist review findings, technical debt, refactor candidates, and r
 
 Turn evidence-backed review findings into durable improvement ledger entries so non-blocking debt, refactor candidates, rule gaps, validation checks, and accepted risks are not lost after a PR review.
 
-This skill starts after detection. It classifies, prioritizes, records, and refreshes improvement items. It does not discover code-health findings and does not implement fixes or refactors. The lifecycle contract is `docs/debt-lifecycle-contract.md`; machine-readable entry examples should conform to `schemas/improvement-ledger-entry.schema.json`.
+This skill starts after detection. It classifies, prioritizes, records, and refreshes improvement items. It does not discover code-health findings and does not implement fixes or refactors. The lifecycle contract is `docs/debt-lifecycle-contract.md`. Machine-readable entries follow `schemas/improvement-ledger-entry.schema.json`.
+
+Use installed templates, schemas and tools where available. Resolve missing ones in the same version of the ASK runtime. Keep project records in the project. If a required asset is unavailable, identify the affected check or automation and continue independent triage.
 
 ## Use when
 
 - `review-code-health` produces non-blocking debt, refactor candidates, code smells, vulnerabilities, repeated findings, or rule/check feedback.
 - A review produces improvement items that should become separate PRs, backlog entries, validation checks, project overlay updates, review checklist items, or accepted risks.
 - The user asks to update, triage, refresh, or close entries in `docs/ai/improvement-ledger.md`.
-- A finding should be classified as current PR blocker, separate PR, backlog, rule feedback, validation check, or accepted risk.
+- A non-blocking finding needs a separate PR, backlog, rule feedback, validation check, or accepted risk decision.
 - Repeated or high-leverage findings should be converted into prevention rule or executable check proposals.
 - Stale ledger entries need owner, evidence, urgency, status, or close-condition review.
 
@@ -82,9 +84,12 @@ This skill starts after detection. It classifies, prioritizes, records, and refr
    - Conversion entries need a close condition that names the accepted rule, overlay, Skill, checklist, context, validation script, lint, test, or CI change.
 
 9. Use local automation when appropriate.
-   - `scripts/ai-ledger-refresh.mjs` can dry-run ledger status counts, stale candidates, and debt movement metrics.
+   - When available, `scripts/ai-ledger-refresh.mjs` can dry-run ledger status counts, stale candidates, and debt movement metrics. Use `--ledger` with the project ledger path when running from a separate runtime.
    - With explicit `--write`, it can append non-blocking candidates or mark overdue rows stale.
-   - Keep current-PR blockers out of candidate files or mark them as blockers so the script skips them.
+   - Supply `--candidates` as a JSON array. Each candidate needs non-empty `finding`, `evidence`, `impact`, `recommended_action` and `close_condition` text. Use `--write` only for an active project ledger. For an entry with structured evidence, preserve its status, reference and summary in the text. Omit current PR blockers or convert them to `{"current_pr_blocker": true}` for skip counts. Keep the original blockers in the review.
+   - For a reviewed non-blocker, map `merge_blocker: false` to `current_pr_blocker: false`. Include the finding ID in `source`, summarize the failure in non-empty `finding`, cite the checked location and status in `evidence` text, and map the impact and required fix to `impact` and `close_condition`. Choose a ledger severity and complete the triage fields above.
+   - For Markdown rows, map detection and recording events (`detected`, `recorded`) to `open` for untriaged work or `triaged` once assessed. Include `repeat_pattern`, `proposed_rule_or_check`, `scope` and the actual `prevention_target` for conversions.
+   - Existing non-blocking candidates may omit `current_pr_blocker`. If present it must be boolean. Preview and write modes reject the whole batch if any candidate contains `merge_blocker`, even alongside a ledger flag.
 
 10. Route follow-up without mixing responsibilities.
    - Rule/check implementation details can be handled later by the selected prevention target follow-up.

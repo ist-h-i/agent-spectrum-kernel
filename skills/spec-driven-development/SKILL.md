@@ -65,25 +65,7 @@ When a choice is disputed, preserve observable outcomes and identify any explici
 
 1. Read `docs/lifecycle-artifact-contract.md` and inspect the current behavior plus any upstream Requirement or design artifact. If acceptance or behavior must be mapped to a later claim, use `docs/lifecycle-traceability-contract.md` and assign stable item IDs without copying upstream content.
 
-2. Draft the Spec at the smallest useful fidelity.
-
-```text
-Spec:
-- Artifact ID:
-- Artifact type: spec
-- Upstream refs:
-- Observable behavior delta:
-- Acceptance criteria:
-
-Conditional fields, omit when irrelevant:
-- Trace behavior / acceptance IDs:
-- Inputs / outputs:
-- State changes:
-- Error / edge cases:
-- Compatibility constraints:
-- Observable security, privacy, or performance constraints:
-- Deltas to upstream assumptions or acceptance conditions:
-```
+2. Draft the Spec at the smallest useful fidelity using the Output format below. Record deltas to upstream assumptions or acceptance conditions explicitly.
 
 3. Validate the Spec.
    - Are acceptance criteria observable?
@@ -121,7 +103,7 @@ Conditional fields, omit when irrelevant:
 - State changes:
 - Error / edge cases:
 - Compatibility constraints:
-- Observable constraints:
+- Observable security, privacy, or performance constraints:
 - Deltas: target ref / field / previous / new / reason / decision evidence:
 ```
 

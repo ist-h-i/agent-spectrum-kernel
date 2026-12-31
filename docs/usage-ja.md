@@ -141,7 +141,7 @@ Optional plugin はproject adapterと併用できます。plugin hooksは `${CLA
 
 Codexの管理ランナーを使う場合は、依頼と制約をUTF-8のファイルに書き、`--task-file task.txt` で渡します。調査コマンドは読み取り専用です。従来の `--sandbox workspace-write` は外してください。修正も許可されている場合は、再現条件を実装コマンドに引き継ぎます。
 
-レビューでは、確認した差分に該当する条件がなかった場合に限り `--gates-observed` を指定します。条件が分かっている場合は `--observed-signal` で指定します。最終判断を求める場合だけ `--final-decision` を追加します。詳しい手順は[コマンド例](../adapters/codex/commands/codex-exec.md)を参照してください。
+レビューでは、依頼内容と差分の両方を確認し、追加の確認が必要な条件に一つも該当しなかった場合に限り `--gates-observed` を指定します。条件が分かっている場合は `--observed-signal` で指定します。最終判断を求める場合だけ `--final-decision` を追加します。詳しい手順は[コマンド例](../adapters/codex/commands/codex-exec.md)を参照してください。
 
 ### Operating mode routing
 
@@ -164,7 +164,7 @@ operating-mode-router を使って、この依頼のmodeを選んでください
 
 ### 軽微な修正
 
-Kernelだけで十分です。
+通常はKernelだけで対応できます。次の例のように利用者が読む日本語を変更する場合は、選択済みの `ask-japanese-writing` も参照します。
 
 例:
 
@@ -174,17 +174,6 @@ Kernelだけで十分です。
 
 ### Requirement-to-Rule Loop
 
-使うSkill:
-
-```text
-next-best-change-finder
-requirement-grill
-work-package-compiler
-review-domain-impact
-review-to-rule-compiler
-domain-rule-ledger
-```
-
 使う場面:
 
 - 次にやるべき変更候補をrepo evidenceから探したい
@@ -193,26 +182,14 @@ domain-rule-ledger
 - PRやdiffが既存要件・業務ルールに反していないか確認したい
 - レビューや人間の訂正から再利用可能な業務ルール候補を抽出したい
 
-基本route:
+| 段階 | 進め方 |
+|---|---|
+| 要件を決める | `next-best-change-finder` で変更候補を探します。候補の選定だけでは実装の許可は得られません。業務上の未決事項は `requirement-grill` で整理し、Requirement Contract の `Unresolved human decisions` に残します。 |
+| 作業を切り分ける | `work-package-compiler` で確定した範囲を作業に分け、守るべき業務ルールと確認方法を示します。未決事項に依存する作業だけを保留します。 |
+| 変更を確認する | `review-router` はまず `review-ai-quality` を実行します。業務ルールや責任の変更などに該当すれば、`review-domain-impact` を追加します。新しい業務判断は要件の担当者に戻します。 |
+| ルールを残す | 抽出を依頼されたら `review-to-rule-compiler` で候補を整理します。登録の許可があれば `domain-rule-ledger` に根拠や見直しの条件を記録します。AIの推測を確定済みのルールとして扱いません。 |
 
-```text
-next-best-change-finder
-  -> requirement-grill
-  -> human decision
-  -> work-package-compiler
-  -> review-domain-impact
-  -> review-to-rule-compiler
-  -> domain-rule-ledger
-```
-
-注意:
-
-- `next-best-change-finder` は候補生成であり、実装承認ではありません。
-- `requirement-grill` は判断支援であり、未解決の業務判断を実装タスクに変換しません。
-- `work-package-compiler` は確定済みRequirement Contractの変換だけを行います。
-- `review-domain-impact` は検証Skillであり、新しい業務判断を作りません。
-- `review-to-rule-compiler` は候補抽出であり、AI推測をconfirmed ruleに昇格しません。
-- `domain-rule-ledger` は証拠状態、stale trigger、contradictionを残す台帳です。
+たとえば割引計算を関数に切り出し、結果が変わらないと確認できれば、それだけで業務レビューを追加する必要はありません。端数の丸め方が変われば `business_rule_change` に該当し、業務レビューが必要です。結果が同じか確認できなければ、その判断は `insufficient_evidence` とします。
 
 ### Full-layer Engineering Intelligence
 
@@ -348,37 +325,23 @@ doubt-driven-development を使って、最初の仮説に飛びつかず、反�
 
 ### PRレビュー
 
-使うSkill:
-
 ```text
-review-router
-review-ai-quality（必須baseline）
-review-automated-gate
-review-architecture-impact if needed
-review-output-quality if needed
-review-adversarial-risk if needed
-review-domain-impact if needed
-adr-review if needed
-risk-gate if needed
-evidence-ledger only for a closed formal-audit trigger
-review-final-merge-gate if a final merge decision is requested
+review-router を使ってこの差分をレビューしてください。マージしてよいかも最後に判断してください。
 ```
 
-例:
+`review-router` は、依頼された範囲でまず `review-ai-quality` による共通の確認を1回行います。その後、[追加レビューの条件と順序](../schemas/review-signal-gate-map.json)に従い、依頼や差分から確認した条件に該当するものだけを追加します。たとえば技術負債の調査を明示的に依頼すると、`code_health_review_requested` により `review-code-health` を実行します。問題が見つからなかった場合も、確認した範囲と根拠を報告します。
 
-```text
-review-router を使ってこのdiffをレビューしてください。必ず1件のreview-ai-quality baselineを出し、観測した正確なsignal IDから必要な追加gateだけを選んでください。merge判断も必要なので、最後にreview-final-merge-gateでapprove/request changes/blockを判断してください。
-```
-
-`review-router` は、すべての評価レビューに1件の `review-ai-quality` baselineを置きます。その後、観測した正確なsignal IDから追加gateだけを選びます。通常出力では、選ばれなかったgateや空のcategoryを列挙しません。diff・context・output・verificationが不足している場合は、該当判断を `insufficient evidence` とします。完全な適用診断はdebug用に限定します。
+判定には `pass`、`pass_with_comments`、`fail`、`insufficient_evidence` を使います。根拠が足りない項目は `insufficient_evidence` とし、足りない資料と次の確認方法を示します。通常は実行しなかったレビューや空の分類を列挙しません。詳しい適用診断はデバッグ時に限ります。
 
 `review-architecture-impact` は、dependency direction、module boundary、public API、persistence / infrastructure、ownership / lifecycle、cross-module coupling などの構造影響をレビューします。詳細な境界メカニクスは `application-boundary-architecture`、記録が必要な判断は `adr-review` に分けます。
 
-`review-output-quality` は、UI、docs、通知、CLI、API response、generated text、AI/system-consumed output の消費者適合・構造・完全性・契約適合をレビューします。persona、medium、output contract が不足している判断は `insufficient evidence` にします。
+`review-output-quality` は、UI、文書、通知、CLI、APIの応答や生成テキストなどを確認します。人やシステムが受け取る情報に不足がないか、構造や内容が仕様と用途に合うかを評価します。利用者、媒体、出力仕様に関する判断材料が足りない場合は `insufficient_evidence` とします。
 
 `review-adversarial-risk` は、通常レビュー後に残る高impactの失敗経路、misuse、blast radiusを最大3件程度に絞って確認します。known issueやaccepted riskを再報告しないため、利用可能なら `docs/ai/review-context.md` を先に読みます。
 
-`review-final-merge-gate` は、merge判断が明示的に要求された場合だけ最後に実行し、`Decision` を追加します。baselineと追加gateのfindingは共通fieldを持つ1つのimpact順一覧に統合します。lint/testのようなMechanical passだけでは、Domain、Architecture、Output quality、Adversarial risk、Risk、Evidenceの未解決問題を上書きできません。
+判定にテストやCIの結果を使う場合は `review-automated-gate` で証拠を確認します。検査に通っても、ほかのレビューの未解決事項は残ります。根拠を正式に監査する条件に該当した場合は `evidence-ledger` も使います。
+
+指摘は影響の大きい順に一つの一覧にまとめます。マージ判断を明示的に求めた場合だけ、最後に `review-final-merge-gate` を実行して `Decision` を追加します。
 
 ### 繰り返しレビュー文脈
 
@@ -424,13 +387,11 @@ Claude Code が対象runtimeの場合は、project adoption packで次を推奨�
 
 ### Skill effectiveness / adoption metrics
 
-使うSkill:
+`operating-mode-router` で、評価したい内容に応じて手順を選びます。
 
-```text
-operating-mode-router
-skill-effectiveness-evaluation for one completed task
-skill-adoption-metrics for multiple tasks or period measurement
-```
+- 条件をそろえて指示やスキルの効果を比べるときは、`skill-effectiveness-evaluation` の比較実験の手順を使います。複数の事例を扱う計画・実施・中断後の復旧も対象です。
+- 完了済みの1件を振り返るときは、同じスキルの単発評価の手順を使います。
+- 複数のタスクや一定期間の利用傾向を調べるときは、`skill-adoption-metrics` を使います。
 
 `skill-effectiveness-evaluation` は、1つの完了済みタスクでSkill選択が役に立ったか、過剰だったか、足りなかったかを根拠付きで評価します。finding、requirement、claim、route decision、token、duration、artifact、実測したreworkなどをclosed catalogの元の単位で記録し、measurementとeffectを分離して7つのdimensionを独立分類します。comparison metricのimpactはreference、native-unit delta、materiality rule、effect evidenceから導出し、観測済みresourceでも比較根拠がなければeffectはUnknownです。Unknown/unavailableは0へ変換せず、独自metric、総合点、平均は作りません。結果は次の類似task workflowへの狭い提案であり、benchmark score、capability level、ROI、Asset/Portfolio更新authorityではありません。
 
@@ -498,5 +459,5 @@ handoff-generation
 例:
 
 ```text
-handoff-generation を使って、次のCodexに渡せるタスク指示を作ってください。Allowed scope / Forbidden scope / Verification / Stop condition を必ず含めてください。
+handoff-generation を使って、次のCodexが再開できるように、作業範囲と禁止事項、検証結果、未確認事項（Unverified evidence）を整理してください。停止条件は実行記録の stop_reason.stop_if に記載してください。
 ```

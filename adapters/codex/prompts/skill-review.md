@@ -7,6 +7,8 @@ Review entry. Primary contract: `review-router`. Read schemas/review-signal-gate
 Produce exactly one review-ai-quality baseline result. It is signal-independent. Select additional gates only for exact observed signal IDs. Run review-final-merge-gate last only when runner-required.
 Use one impact-ordered Findings inventory with the listed fields.
 
+For an explicit code-health audit, use `code_health_review_requested` even with zero findings. Cite the checked scope. Reserve `duplication` for observed duplication.
+
 {{ASK_COMPACT_CONTROLS}}
 
 {{ASK_COMPACT_DIRECT_TRIGGERS}}

@@ -59,9 +59,9 @@ For a new [setup plan](../../docs/adoption-setup.md), `daily` is the usual devel
 | `daily` | Manifest `daily_delivery` pack with execution and control Skills only. |
 | `organizational` | Manifest `organizational_intelligence` pack with all three planes for explicit knowledge lifecycle work. |
 | `minimal` | Verification and handoff without installing broad routing/review skills. |
-| `implementation` | Default scoped implementation work. |
-| `investigation` | Bug, regression, reliability, and unknown-root-cause work. |
-| `review` | PR, diff, generated-output, and readiness review. |
+| `implementation` | `skill-implement.md` for scoped implementation (standalone default). |
+| `investigation` | `skill-investigate.md` for bugs, regressions and unknown causes. |
+| `review` | `skill-review.md` for PR, diff and output review, including a requested merge decision. |
 | `adoption` | Project adoption and durable context setup. |
 | `observability` | Skill effectiveness, adoption metrics, and capability evaluation. |
 | `full` | All manifest skills and all Codex prompt templates. |
@@ -74,11 +74,13 @@ Pack profiles are strict projection boundaries. When changing from `full` or `or
 
 Use `--task-file task.txt` for the UTF-8 request, including scope and exclusions. Input is inserted once as text. Do not include secrets. Investigation is read-only. For authorized edits, carry the evidence into a separate implementation or verification run.
 
-Use `--gates-observed` only after checking the target and finding no mapped signals. Repeat `--observed-signal <id>` for known signals. Never combine `--gates-observed` with `--observed-signal`. With neither option, the review must supply supported observations or classification remains open. Add `--final-decision` only for a requested merge judgment.
+Use `--gates-observed` only after checking the target and finding no mapped signals. Repeat `--observed-signal <id>` for known signals. Never combine `--gates-observed` with `--observed-signal`. Use `--observed-signal code_health_review_requested` for an explicit code-health audit, including one with no findings. With neither option, the review must supply supported observations or classification remains open. Add `--final-decision` only for a requested merge judgment.
 
 The review runner requests `codex-review-result.schema.json` (1.1.0). Report `review_observation.coverage` as `complete`, `limited` or `unclassified`, plus `checked_refs` (changed file paths, optionally with `#symbol`) and exact `signals` (each with `id` and a checked `ref`). Supply `--diff-base` and account for every changed path to claim complete coverage. The runner checks path membership, combines signals with earlier observations and rechecks the diff before accepting the result. With no supplied diff, use `unclassified` and empty reference and signal arrays. References alone do not prove semantic correctness. Legacy 1.0.0 results need explicit classification. Missing specialist evidence leaves independent findings available. Resume against the same target after obtaining the missing evidence. No automatic retry occurs.
 
 Use `--json` to compare fixed candidates in `execution_evidence.requested_contracts`, the required gates for this diff in `execution_evidence.required_gates`, and accepted statuses in `execution_evidence.review_results`. A missing result is unknown. An unavailable review is marked `insufficient_evidence`. Neither the candidate list nor self-reported checks establish which Skills actually ran. Check the diff range and digest before reusing evidence.
+
+For ordinary conversation that needs `skill-router`, choose `daily` for a new project. The `review` profile has a fixed review entry and omits both `skill-router` and `release-readiness-gate`. For release readiness or general routing on top of `review`, plan `organizational` or a compatible override that retains the current selection. Report `capability_missing` until the required skills are selected.
 
 Named implementation and investigation profiles are compact explicit-entry projections: they install the primary workflow and critical verification/evidence/risk/handoff contracts without upper routers. `daily`, `organizational`, `adoption`, `observability`, and `full` retain routers where the entry intent is broader. Review retains `review-router`, always projects one `review-ai-quality` baseline, and lets exact observed signals select only additional gates. `review-final-merge-gate` runs last only with `--final-decision`. Durable domain-rule work requires an explicit knowledge-plane profile or advanced override.
 

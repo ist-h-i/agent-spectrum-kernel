@@ -147,8 +147,9 @@ Execution Envelope:
 業務判断を楽にする変更候補をrepo evidenceから探し、実装前に責任境界を崩さない形で要件化してください。
 まず next-best-change-finder で候補、根拠、期待価値、リスク、反証条件を出してください。
 業務意図や成功条件が曖昧な候補は requirement-grill に回し、Requirement Contract を作ってください。
-未解決の業務判断が残る場合は work-package-compiler に進まず、needs human decision としてください。
-確定済みRequirement Contractだけを work-package-compiler でWork Packageに変換してください。
+未決の業務判断は Unresolved human decisions に残し、その判断に依存する作業だけを保留してください。
+技術的な選択は grill-design で検討し、確定した要件の振る舞いや受け入れ条件は必要に応じて spec-driven-development で定義してください。
+独立して進められる確定済みの作業は、work-package-compiler で Work Package にまとめてください。守るべき業務ルールと確認方法も示してください。
 ```
 
 ### 使われる主なSkill
@@ -156,21 +157,20 @@ Execution Envelope:
 - `next-best-change-finder`
 - `requirement-grill`
 - `work-package-compiler`
-- `review-domain-impact`
-- `review-to-rule-compiler`
-- `domain-rule-ledger`
+- `grill-design`、`spec-driven-development`（必要な場合）
 
 ### 期待する出力
 
 - Change Candidate
 - Requirement Contract
 - Work Package when executable
-- Domain rule candidates when evidence exists
 - Human decision required / not required
 
 ### 注意
 
-- 候補探索は実装承認ではありません。
+- 候補を選んだだけでは実装の許可は得られません。
+- 後で差分の評価を頼むと、`review-router` が最初に `review-ai-quality` を実行します。業務ルールの変更など、該当する条件を確認したら `review-domain-impact` を追加します。
+- ルールの抽出を頼む場合は `review-to-rule-compiler` を使います。`domain-rule-ledger` への登録は許可された範囲に限ります。
 - `Hypothesis` domain rule は質問や警告にだけ使い、review blockの単独根拠にしません。
 - AI推測を人間確認だけで強いevidence statusへ昇格せず、human authorityを別metadataとして記録します。
 
@@ -444,8 +444,10 @@ doubt-driven-development を使って原因調査してください。
 
 ### 期待する出力
 
-- Verified / Supported / Hypothesis / Unknown の区別
-- 最小の次アクション
+- `Findings` に観測した事実、仮説、反証の結果
+- `Cause` に原因と根拠の確かさ（Verified / Supported / Hypothesis / Unknown / Falsified）
+- `Changed` に変更の有無（調査のみなら変更なし）
+- `Evidence` に実行結果と未確認事項
 
 ### 注意
 
@@ -601,11 +603,11 @@ test-first-verification を使って、実装前に upstream refs、behavior pro
 
 ```text
 refactor-implementation を使って、承認済みのリファクタ候補だけを安全に実装してください。
-まず Refactor objective、Behavior preservation contract、Allowed scope、Forbidden scope、Boundary decision、Verification contract を出してください。
+まず目的、維持する挙動、変更を認める範囲と対象外、責務の境界、変更前後の挙動を確かめる方法を示してください。
 public API、UI、schema、snapshot、runtime behavior、errors、logs、data shape は明示承認なしに変えないでください。
-境界移動や責務移動が必要なら application-boundary-architecture を先に使って止めてください。
+責務の移動が必要なら、先に application-boundary-architecture で検討し、承認を得ていない変更は保留してください。
 候補はあるがscopeが曖昧な場合は、最小の安全な対象を提案し、編集承認がなければ実装前に止めてください。
-実装後は before / after、実行した検証、未検証事項、improvement-ledger へのfollow-up有無を報告してください。
+実装後は Implementation Contract と Evidence に、構造の変更点、検証結果、未確認事項をまとめてください。新たに見つけた改善候補は報告にとどめてください。
 ```
 
 ### 使われる主なSkill
@@ -613,7 +615,7 @@ public API、UI、schema、snapshot、runtime behavior、errors、logs、data sh
 - `refactor-implementation`
 - `test-first-verification`
 - `application-boundary-architecture` when boundary movement may be needed
-- `improvement-ledger` when follow-up debt or prevention candidates remain
+- `traceability-visualization`（プロジェクトが `ask-model.json` を採用し、このスキルを選択している場合）
 
 ### 期待する出力
 
@@ -627,7 +629,8 @@ public API、UI、schema、snapshot、runtime behavior、errors、logs、data sh
 ### 注意
 
 - リファクタ候補の検出は `review-code-health` の責務です。
-- backlog保存やrule/check候補化は `improvement-ledger` の責務です。
+- `improvement-ledger` に改善候補を残すのは、明示的に許可され、このスキルを選択している場合に限ります。
+- 開発グラフの更新条件は通常の実装と同じです。書き込み可能な通常の実装で、検証に成功した後に更新します。管理ランナーが更新する場合は重ねて実行しません。
 - リファクタ名目で挙動変更しません。
 - 承認済み候補と具体scopeがある場合は、behavior preservation と regression proof を先に定義して進めます。
 
@@ -689,7 +692,7 @@ Angular固有の制約は controlled-implementation に、検証補足は test-f
 ```text
 review-router を使ってこのdiffをレビューしてください。
 必ず1件のreview-ai-quality baselineを出し、観測した正確なsignal IDから必要な追加gateだけを実行してください。
-Missing evidenceは該当判断のinsufficient evidenceとして残し、選ばれなかったgateや空のcategoryは通常出力に出さないでください。
+根拠が足りない判定は insufficient_evidence とし、不足分を Missing evidence に示してください。選ばれなかったレビューや空の分類は省いてください。
 findingは共通fieldを持つ1つのimpact順一覧に統合してください。merge判断も必要なので、review-final-merge-gateを最後に実行してください。
 ```
 
@@ -719,16 +722,16 @@ findingは共通fieldを持つ1つのimpact順一覧に統合してください�
 
 ```text
 review-code-health を使って、このdiffまたは指定範囲の技術負債、脆弱性/security weakness、リファクタ候補、コードスメル、保守性・テスト容易性・性能・依存関係リスク、dead code、重複、境界問題、repeated review finding を確認してください。
-各findingは evidence、impact、severity、urgency、recommended action、scope guidance、AI-rule feedback を含め、current PRで直すものと separate PR / project-level improvement / no action に分けてください。
+指摘は共通の形式でまとめ、今回のPRで直すものと後で検討するものを分けてください。緊急度、対応案、対象範囲、AI向けのルール改善案は、指摘のIDを添えて補足してください。
 これは完全なセキュリティ監査、SAST、依存脆弱性スキャン、脅威モデリング、ペンテスト、コンプライアンスレビューの代替ではありません。
-必須baselineのreview-ai-qualityは置き換えず、review-architecture-impactとreview-adversarial-riskは正確なsignalが該当する場合だけroutingしてください。
+対象範囲で review-ai-quality の共通確認を先に行い、問題が見つからない場合も review-code-health で確認した内容を示してください。ほかの専門レビューは条件に該当する場合だけ追加してください。
 ```
 
 ### 使われる主なSkill
 
 - `review-router`
-- `review-code-health`
-- `review-ai-quality` mandatory baseline
+- `review-ai-quality`（指定範囲の共通確認）
+- `review-code-health`（明示的な調査依頼に対応する `code_health_review_requested` を使用）
 - `review-architecture-impact` / `review-adversarial-risk` when specialized signals appear
 - `evidence-ledger` only when a closed formal-audit trigger applies; otherwise apply claim status inline
 
@@ -812,14 +815,17 @@ repeated finding や high-impact single case がある場合だけ、Repeat patt
 ### そのまま貼る依頼文
 
 ```text
-improvement-ledger を使って、台帳内またはレビュー内の repeated finding / likely repeated finding / high-impact single case を、再発防止ruleまたはcheck候補に変換してください。
+繰り返す指摘、再発しそうな指摘、影響が大きい単発の指摘から、再発防止の規則や検査の候補を作ってください。
+レビュー由来の指摘は、まず review-finding-compiler で指摘IDごとに再利用の指定と、解決済みか別途追跡中かを確認してください。未解消の阻害要因は元のレビューに残してください。
+既存の台帳項目は improvement-ledger で直接検討できます。候補の保存は明示的に許可された範囲に限ります。
 すべてを AGENTS.md に入れず、AGENTS.md、CUSTOM_INSTRUCTIONS.md、project overlay、SKILL.md、review checklist、validation script、lint/test/check、implementation context、review context のどこに置くべきかを evidence と scope から判断してください。
 各候補は Finding、Repeat pattern、Prevention target、Proposed rule or check、Why this target、Evidence、Scope、Decision を含め、Decision は convert / defer / reject / needs_more_evidence から選んでください。
 ```
 
 ### 使われる主なSkill
 
-- `improvement-ledger`
+- `review-finding-compiler`（レビュー由来の指摘）
+- `improvement-ledger`（既存の台帳項目）
 - `evidence-ledger` only when repeat-pattern/readiness analysis reaches a closed formal-audit trigger; otherwise apply claim status inline
 
 ### 期待する出力
@@ -939,7 +945,9 @@ hard-to-reverse な判断がある場合は adr-review も使ってください�
 
 ```text
 handoff-generation を使って、次のAgentに渡せるタスク指示を作ってください。
-Task、Context、Allowed scope、Forbidden scope、Expected output、Verification、Stop condition を必ず含めてください。
+Task、Context、Allowed scope、Forbidden scope、Expected output に作業の内容をまとめてください。
+検証結果は Verification に、未確認事項は Unverified evidence に必ず記載してください。
+停止条件は実行記録の stop_reason.stop_if に一度だけ記載してください。
 事実、推論、未確認を分けてください。
 ```
 

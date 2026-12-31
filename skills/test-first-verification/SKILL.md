@@ -57,27 +57,7 @@ When `docs/ai/verification-pattern-ledger.md` exists, consult it only for matchi
 
 Stored verification patterns do not prove current task behavior. Current commands, focused tests, runtime checks, or explicit insufficient evidence remain required.
 
-```text
-Verification Contract:
-- Artifact ID:
-- Artifact type: verification
-- Upstream refs:
-- Behavior to prove:
-- Focused checks:
-- Required evidence:
-- Insufficient-evidence conditions:
-- Evidence required before completion claim:
-
-Conditional fields, omit when irrelevant:
-- Trace obligation IDs:
-- Regression obligations and broader checks:
-- Negative cases:
-- Manual/runtime checks:
-- Measurement methods:
-- Merge or release claim evidence:
-- Existing coverage and verification-pattern refs:
-- Deltas to upstream proof obligations:
-```
+Use the selected proof format described under Output. Append execution evidence to the same record.
 
 2. Tie the contract to the change type.
 
@@ -130,10 +110,14 @@ Verification Contract:
 - Evidence required before completion claim:
 
 Conditional fields, omit when irrelevant:
-- Regression / broader / negative / manual / runtime / measurement obligations:
+- Trace obligation IDs:
+- Regression obligations and broader checks:
+- Negative cases:
+- Manual/runtime checks:
+- Measurement methods:
 - Merge or release claim evidence:
 - Existing coverage and verification-pattern refs:
-- Deltas:
+- Deltas to upstream proof obligations:
 
 Evidence:
 - Selected proof artifact ref:

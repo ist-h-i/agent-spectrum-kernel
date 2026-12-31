@@ -186,6 +186,8 @@ Choose by the requested outcome, constraints and repository evidence. No special
 | Vague business intent, success condition, responsibility boundary, or durable domain rule impact | `skill-router` -> `requirement-grill` / `work-package-compiler` / `domain-rule-ledger` as appropriate |
 | Project overlay contains framework/domain-specific skills | When a relevant non-ASK project skill is available in the current context, you may consider it alongside the selected workflow. |
 
+Without `skill-router`, use the matching selected fixed entry for a settled task, including verification and handoff. This applies to Codex `minimal`, `implementation`, `investigation` and both adapters’ `review`. Preserve all required gates. `review` covers PR merge decisions and omits `release-readiness-gate`. For missing general routing or release readiness, report `capability_missing`. Suggest `daily` if it retains the selection, otherwise `organizational` or a compatible override.
+
 Stack implementation overlays:
 After generic workflow selection, use a matching stack overlay only when stack-specific implementation signals apply. Stack overlays supplement `controlled-implementation` with implementation constraints and `test-first-verification` with verification supplements; they do not replace the generic workflow.
 

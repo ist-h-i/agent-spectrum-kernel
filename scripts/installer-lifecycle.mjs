@@ -13,6 +13,7 @@ export const CORE_IMMUTABLE_CONTRACT_ASSETS = Object.freeze([
   "docs/claim-evidence-status-contract.md",
   "docs/debt-lifecycle-contract.md",
   "docs/execution-envelope-contract.md",
+  "docs/finding-intake.md",
   "docs/lifecycle-artifact-contract.md",
   "docs/lifecycle-traceability-contract.md",
   "docs/metrics-event-contract.md",

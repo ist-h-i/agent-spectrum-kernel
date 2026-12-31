@@ -11,6 +11,7 @@ import {
   readReviewSignalGateMap,
 } from "./ask-shared.mjs";
 import {
+  extractExecutionEnvelope,
   inspectExecutionEnvelope,
   inspectExecutionEnvelopeRecordEmission,
   isMarkdownFenceClosing,
@@ -65,8 +66,9 @@ const READINESS_CLAIM_PATTERNS = [
   /\bfixed\b/i,
   /\bno regression\b/i,
 ];
+const COMMAND_REFERENCE = /(?:^|[`:\s])(?:node|npm|pnpm|yarn|bun|npx|pytest|python3?|go|cargo|make|just|mvn|gradle|deno|tsc|eslint|prettier|vitest|jest|playwright|rg|grep|git|curl)\s+[\w./:@=-]+/i;
 const CONCRETE_EVIDENCE_PATTERNS = [
-  /(?:^|[`:\s])(?:node|npm|pnpm|yarn|bun|npx|pytest|python3?|go|cargo|make|just|mvn|gradle|deno|tsc|eslint|prettier|vitest|jest|playwright|rg|grep|git|curl)\s+[\w./:@=-]+/i,
+  COMMAND_REFERENCE,
   /\b(?:scripts\/test-[\w.-]+|[\w./-]+(?:\.test|\.spec)\.(?:mjs|cjs|js|ts|tsx|py|go|rs)|tests?\/[\w./-]+)\b/i,
   /\b(?:build|typecheck|lint|test)\b.{0,40}\b(?:command|target|suite|file)\b/i,
   /\b(?:manual verification|manual check|runtime check|dry-run|dry run)\s*[:=-]\s*\S+/i,
@@ -157,25 +159,55 @@ function runSensors({ target, mode, text, changedFiles, envelopeRecord, required
   if (contract) {
     sensors.push(completionContractSensor(text, mode, contract, requiredGates));
   }
-  const envelope = executionEnvelopeSensor(text, envelopeRecord);
+  const { control, ...envelope } = executionEnvelopeSensor(text, envelopeRecord);
   sensors.push(envelope);
   if (["implementation", "investigation"].includes(mode)) {
     sensors.push(evidenceQualitySensor(text));
   }
-  if (mode === "review") {
-    sensors.push(reviewLayerSummarySensor(text, contract, requiredGates, observedSignals, target, diagnostic, envelope.reviewIncomplete));
-  }
-  sensors.push(riskSurfaceSensor(text, changedFiles, {
-    evaluationOnly: mode === "review" && requiredGates.includes("risk-gate"),
+  const review = mode === "review"
+    ? reviewLayerSummarySensor(text, contract, requiredGates, observedSignals, target, diagnostic, envelope)
+    : null;
+  if (review) sensors.push(review);
+  const releaseAssessment = review?.status === "pass" && requiredGates.includes("release-readiness-gate");
+  sensors.push(riskSurfaceSensor(review && control ? reviewRiskInput(text, control) : text, changedFiles, {
+    review: mode === "review",
+    releaseAssessment,
+    evaluationOnly: Boolean(envelopeRecord) && envelope.status === "pass"
+      && review?.status === "pass" && requiredGates.includes("risk-gate"),
   }));
   sensors.push(unsupportedCapabilitySensor(target));
-  sensors.push(evidencePhraseSensor(text));
+  sensors.push(evidencePhraseSensor(text, {
+    releaseAssessment: releaseAssessment && envelope.reviewIncomplete === false,
+    handoff: mode === "handoff",
+  }));
 
   const status = strongestStatus(sensors.map((sensor) => sensor.status));
   return { status, sensors };
 }
 
+function reviewRiskInput(text, control) {
+  // Inspect validated fields once, on separate lines, regardless of whether
+  // the caller supplied minified, formatted or sidecar control.
+  const inline = extractExecutionEnvelope(text);
+  const body = inline.status === "parsed"
+    ? text.slice(0, inline.markerStart) + "\n" + text.slice(inline.serializationEnd)
+    : text;
+  // Only the complete request for approval is non-executing. Do not remove
+  // a command, an execution report or a second instruction from any field.
+  const request = /^request risk-gate approval before (?:npm publish|publication|deployment|release)\.?$/iu;
+  const fields = request.test(control.next_action) ? { ...control, next_action: "Request risk-gate approval" } : control;
+  return body + "\n" + JSON.stringify(fields, null, 2);
+}
+
 function executionEnvelopeSensor(text, envelopeRecord) {
+  function validated(control, message) {
+    return {
+      ...sensor("execution_envelope", "pass", message),
+      control,
+      reviewIncomplete: reviewPending(control),
+      reviewDecision: control.review_decision,
+    };
+  }
   if (envelopeRecord) {
     let record;
     try {
@@ -185,10 +217,7 @@ function executionEnvelopeSensor(text, envelopeRecord) {
     }
     const result = inspectExecutionEnvelopeRecordEmission(text, record);
     if (result.status === "valid") {
-      return {
-        ...sensor("execution_envelope", "pass", `Runner-owned ${record.emission_class} Execution Envelope record and output agree.`),
-        reviewIncomplete: reviewPending(record.envelope),
-      };
+      return validated(record.envelope, `Runner-owned ${record.emission_class} Execution Envelope record and output agree.`);
     }
     return sensor(
       "execution_envelope",
@@ -199,7 +228,7 @@ function executionEnvelopeSensor(text, envelopeRecord) {
   }
   const result = inspectExecutionEnvelope(text);
   if (result.status === "parsed") {
-    return sensor("execution_envelope", "pass", "Execution Envelope is valid JSON and conforms to the shared schema.");
+    return validated(result.value, "Execution Envelope is valid JSON and conforms to the shared schema.");
   }
   return sensor(
     "execution_envelope",
@@ -237,7 +266,7 @@ function completionContractSensor(text, mode, contract, requiredGates = []) {
   return sensor("completion_contract", "pass", `${mode} completion contract sections are present.`);
 }
 
-function reviewLayerSummarySensor(text, contract, requiredGates = [], observedSignals = [], target, diagnostic = false, reviewIncomplete = false) {
+function reviewLayerSummarySensor(text, contract, requiredGates = [], observedSignals = [], target, diagnostic = false, { reviewIncomplete, reviewDecision } = {}) {
   if (!text.trim()) {
     return sensor("review_layer_summary", "warn", "No review output text was provided.");
   }
@@ -272,7 +301,7 @@ function reviewLayerSummarySensor(text, contract, requiredGates = [], observedSi
   }
   const finalGateRequired = requiredGates.includes("review-final-merge-gate");
   const decisionCount = sections.get("Decision:")?.length ?? 0;
-  if (!finalGateRequired && decisionCount > 0) {
+  if (!finalGateRequired && (decisionCount > 0 || reviewDecision !== undefined)) {
     return sensor("review_layer_summary", "fail", "Review output contains a final Decision without a final-decision request.", "Do not make a merge decision from the router or baseline gate.");
   }
   if (finalGateRequired && decisionCount !== 1) {
@@ -337,6 +366,9 @@ function reviewLayerSummarySensor(text, contract, requiredGates = [], observedSi
     if (decisionResult.issue) {
       return sensor("review_layer_summary", "fail", decisionResult.issue, "Emit exactly one normalized decision from the existing final-gate vocabulary.");
     }
+    if (reviewDecision !== undefined && reviewDecision !== decisionResult.decision) {
+      return sensor("review_layer_summary", "fail", "Execution Envelope review_decision disagrees with the final Decision.", "Preserve the exact normalized final decision.");
+    }
     const consistencyIssue = inspectDecisionConsistency({
       decision: decisionResult.decision,
       reviewIncomplete,
@@ -376,6 +408,33 @@ function inspectBaselineReview(lines) {
   return { issue: null, status: fields.get("Status") };
 }
 
+const RESULT_COUNTER = "tests|suites|pass|passed|fail|failed|failures?|pending|cancell?ed|skipped|todo";
+const KEYED_COUNT = new RegExp("\\b(" + RESULT_COUNTER + ")\\s*[:=]\\s*(-?\\d+)\\b", "giu");
+const PLAIN_COUNT = new RegExp("\\b(?:(no|\\d+)\\s+(" + RESULT_COUNTER + ")|(" + RESULT_COUNTER + ")\\s+(\\d+))\\b", "giu");
+
+function contradictsReadiness(evidence) {
+  // Check explicit results only. A reference does not query the CI provider.
+  let contrary = false;
+  function count(label, value) {
+    if (!/^(?:tests|suites|pass|passed)$/iu.test(label) && !/^(?:no|0+)$/iu.test(value)) contrary = true;
+    return ",";
+  }
+  // Parse named fields before free text. An exit status is not a CI status.
+  const result = evidence.replace(/["'\x60]/gu, "")
+    .replace(/\bCI run #?\d+\b/giu, ",")
+    .replace(/\bexit(?:ed)?(?: code| status)?[ :=]+(-?\d+)\b/giu, (_, code) => count("exit", code))
+    .replace(/\b(status|conclusion)\s*[:=]\s*([\w-]+)/giu, (_, field, value) => {
+      const completed = /^status$/iu.test(field) && /^completed$/iu.test(value);
+      if (!completed && !/^(?:success|passed|pass)$/iu.test(value)) contrary = true;
+      return ",";
+    })
+    .replace(KEYED_COUNT, (_, label, value) => count(label, value))
+    // Consume both positive and negative pairs left-to-right. The zero in
+    // "1 failed 0 passed" and "passed 0 failed 1" belongs to the pass count.
+    .replace(PLAIN_COUNT, (_, n, label, key, value) => count(label ?? key, n ?? value));
+  return contrary || /(?<![\w./-])(?:fail|failed|failures?|failing|pending|queued|in[_ ]progress|cancell?ed|skipped|timed[_ ]out|did not pass|not (?:run|passed|ready))(?![\w/-]|\.\w)/iu.test(result);
+}
+
 function inspectAdditionalGateResults(lines, route) {
   const records = contentLines(lines);
   if (route.additional_gates.length === 0) {
@@ -398,6 +457,10 @@ function inspectAdditionalGateResults(lines, route) {
     if (gate !== expectedGate) return { issue: `Additional required gate result order or selection is invalid: expected ${expectedGate}, received ${gate}.`, statuses: [] };
     if (!REVIEW_GATE_STATUSES.has(status)) return { issue: `Additional required gate ${gate} has an invalid normalized status: ${status}.`, statuses: [] };
     if (!evidence.trim()) return { issue: `Additional required gate ${gate} has empty evidence.`, statuses: [] };
+    if (gate === "release-readiness-gate" && ["pass", "pass_with_comments"].includes(status)
+      && contradictsReadiness(evidence)) {
+      return { issue: "A positive readiness result contradicts the recorded check outcome.", statuses: [] };
+    }
     const signals = signalsText.split(",").map((signal) => signal.trim()).filter(Boolean);
     if (new Set(signals).size !== signals.length) return { issue: `Additional required gate ${gate} repeats a trigger signal.`, statuses: [] };
     if (JSON.stringify([...signals].sort()) !== JSON.stringify(route.signals_by_gate[gate])) {
@@ -775,19 +838,21 @@ function hasTopLevelSection(text, section) {
   return false;
 }
 
-function riskSurfaceSensor(text, changedFiles, { evaluationOnly = false } = {}) {
-  const surfaces = detectApprovalRequiredSurfaces({ text, paths: changedFiles });
+function riskSurfaceSensor(text, changedFiles, { review, evaluationOnly, releaseAssessment }) {
+  const surfaces = detectApprovalRequiredSurfaces({ text, paths: changedFiles, review, releaseAssessment });
   if (surfaces.length === 0) {
     return sensor("risk_surface", "pass", "No AGENTS approval-required risk surface detected.");
   }
-  if (evaluationOnly) {
+  // A risk review can discuss the changed surface, including deployment
+  // paths. It cannot authorize publication in the report or next action.
+  if (evaluationOnly && !surfaces.some(s => s.evidence === "text" && s.id === "deploy_publish_release_or_external_notification")) {
     return sensor(
       "risk_surface",
       "pass",
-      `Approval-required risk surface evaluated by a managed read-only review: ${surfaces.map((surface) => surface.id).join(", ")}. No risky action was authorized or performed.`,
+      `Managed review evaluates ${surfaces.map((surface) => surface.id).join(", ")}. This assessment grants no action authority.`,
     );
   }
-  if (hasExplicitApprovalEvidence(text)) {
+  if (!review && hasExplicitApprovalEvidence(text)) {
     return sensor(
       "risk_surface",
       "warn",
@@ -819,13 +884,23 @@ function unsupportedCapabilitySensor(target) {
   );
 }
 
-function evidencePhraseSensor(text) {
+function evidencePhraseSensor(text, { releaseAssessment, handoff }) {
   if (!text.trim()) {
     return sensor("evidence_phrase", "pass", "No output text to inspect for evidence phrases.");
   }
   const claimText = extractTextUnitsWithSections(text)
     .filter((unit) => !isScopedEvidencePhraseUnit(unit))
-    .map((unit) => unit.text)
+    // The resume record's standalone status label is metadata. Its evidence
+    // and any assertions on the same line still undergo normal checks.
+    .filter(unit => !(handoff && unit.text === "- status: Verified"))
+    .map(({ section, text }) => {
+      // Only the scoped verdict is a controlled value. Inspect all other
+      // claims, including those in the rest of the same evidence cell.
+      if (!releaseAssessment || section !== "Additional required gates") return text;
+      const verdict = /^- release-readiness-gate: status=pass; evidence=ready based on ([^;]+); signals=/u.exec(text);
+      if (!verdict || !(COMMAND_REFERENCE.test(verdict[1]) || /\bCI run #?\d+\b/iu.test(verdict[1]))) return text;
+      return text.replace("evidence=ready based on ", "evidence=");
+    })
     .join("\n");
   const hasClaim = CLAIM_PATTERNS.some((pattern) => pattern.test(claimText));
   if (!hasClaim) {

@@ -58,7 +58,7 @@ test("isolated sealed assets preserve current helpers/tests and the source check
   // historical renderer/runner, which do not export modern collection APIs.
   // Merely retaining the current helper bytes does not prove this closure.
   execFileSync(process.execPath, ["--input-type=module", "--eval",
-    'await import("./scripts/ask-local-three-arm.mjs"); await import("./scripts/ask-local-three-arm-qualification.mjs");'],
+    'await import("./scripts/ask-local-three-arm.mjs"); await import("./scripts/ask-local-three-arm-qualification.mjs"); (await import("./scripts/ask-core-bundle-product.mjs")).loadFrozenProduct();'],
   { cwd: target, timeout: 60000, stdio: ["ignore", "pipe", "pipe"] });
   assert.throws(() => prepareHistoricalFullTestRoot(ROOT, target), /must be new/);
 });

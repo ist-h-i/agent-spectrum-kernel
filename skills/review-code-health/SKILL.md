@@ -15,6 +15,7 @@ Security boundary: this skill can identify evidence-backed vulnerability and sec
 
 ## Use when
 
+- A recurring correction needs a cause and a prevention recommendation, even outside a review.
 - The user asks for technical debt review, code smell inspection, vulnerability-oriented code review, maintainability audit, or refactor candidate discovery.
 - A PR, diff, commit, patch, or repository area may introduce or expose non-blocking code-health risk.
 - Repeated review findings should be categorized as improvement candidates instead of being lost as one-off comments.
@@ -27,7 +28,7 @@ Security boundary: this skill can identify evidence-backed vulnerability and sec
 - The primary issue is misuse, blast radius, security/privacy abuse path, or prompt/generated-output adversarial risk. Use `review-adversarial-risk`.
 - The task is to implement an approved refactor. Use `refactor-implementation`.
 - The task is to store, prioritize, or update improvement items after findings already exist. Use `improvement-ledger`.
-- There is no concrete code, diff, repository pattern, review comment, or CI evidence to inspect.
+- If the target is missing, report `insufficient_evidence` through `review-router`. Do not infer a clean result.
 
 ## Process
 
@@ -37,9 +38,8 @@ Security boundary: this skill can identify evidence-backed vulnerability and sec
    - Read nearby implementation, tests, public contracts, docs, and existing review context when needed.
 
 2. Decide applicability before findings.
-   - Required when the user explicitly asks for debt, smell, refactor, maintainability, vulnerability, dependency/tooling, dead code, duplicated logic, boundary weakness, or repeated finding analysis.
-   - Optional when ordinary review surfaces non-blocking code-health risk that should not block the current PR.
-   - Skipped when inspected evidence shows only mechanical, correctness, domain, architecture, output-quality, or adversarial concerns covered by other gates.
+   - For an explicit code-health audit, `review-router` uses `code_health_review_requested` after one scoped baseline. Inspect the requested surface even if no defect is apparent. A clean result needs checked evidence and no invented finding.
+   - In other reviews, use this gate only for an observed signal mapped to it. The urgency of a finding does not determine applicability.
 
 3. Inspect required categories.
    - vulnerability / security weakness signals within the reviewed code
@@ -77,22 +77,18 @@ Security boundary: this skill can identify evidence-backed vulnerability and sec
 
 ## Output
 
+For a standalone recurring-correction investigation, report the cause, reproducer, valid neighboring case, prevention recommendation, evidence and gaps. Use the investigation output when required. Do not require a review route or invent an audit signal. The gate instructions below apply only to evaluative reviews.
+
+In a review, use the `review-router` report format. Summarize these working notes in one Additional required gates entry with the exact signal IDs. Report missing inputs under Missing evidence.
+
 Actionable code-health findings follow `ask.review-finding@1.0.0` in `docs/review-finding-contract.md` and join the one impact-ordered review inventory. Urgency, durable handoff, or rule/check promotion stays outside the finding item and references its Finding ID.
 
 ```text
 Code health review:
-- Gate status: pass | pass with findings | fail | insufficient evidence
+- Gate status: pass | pass_with_comments | fail | insufficient_evidence
+- Evidence: checked target, supporting facts and any residual risk
+- Actionable findings: shared fields, optional category `code-health`
 - Scope reviewed:
-
-Findings:
-- Finding ID:
-  Severity:
-  Merge blocker:
-  Practical impact:
-  Trigger or failure trace:
-  Evidence location:
-  Required post-fix condition:
-  Category: code-health
 
 Code-health follow-up:
 - Finding ID: urgency, current/separate scope, durable handoff or rule/check candidate
@@ -123,7 +119,7 @@ Use counts for debt detected, ledger candidates, converted rules/checks, and ref
 - Current-PR blockers are separated from separate-PR or backlog candidates.
 - Refactor implementation is not performed during the review.
 - Existing review gates keep their responsibilities.
-- Non-blocking findings have a clear handoff target to `improvement-ledger` when durable tracking is needed.
+- Route non-blocking findings to `improvement-ledger` only when durable tracking is authorized and the skill is selected.
 
 ## Failure modes
 

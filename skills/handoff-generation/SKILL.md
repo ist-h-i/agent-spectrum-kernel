@@ -55,17 +55,13 @@ Status: complete | partial | blocked | needs review | needs verification
 Use the shared `Execution Envelope` from `docs/execution-envelope-contract.md`. Emit it once as fenced JSON and keep detailed proof, assumptions, and resume context in the handoff artifact without duplicating envelope fields.
 
 ```text
-Handoff:
-- Goal:
-- Current state:
-- Changed/relevant files:
-- Verified:
-- Not verified:
-- Assumptions:
-- Risks:
-- Important context:
-- Next task:
-- Resume state: optional; include only for handoff, non-trivial continuation, interrupted work, or risk-gated work. Omit for trivial or fully captured simple tasks.
+Task:
+- First safe next step toward the goal
+
+Context:
+- Current revision, status and relevant files
+- Important decisions, assumptions and risks
+- Resume state, when needed:
   - task_intent:
   - execution_envelope_ref:
   - current_phase:
@@ -73,18 +69,14 @@ Handoff:
   - open_assumptions:
   - resume_context:
   - updated_at:
-```
 
-## Next task format
-
-```text
-Task:
-Context:
 Allowed scope:
 Forbidden scope:
 Expected output:
 Verification:
-Do not:
+- Completed checks, exact results and references
+Unverified evidence:
+- Remaining gaps, reasons and the checks that would close them, or none
 ```
 
 ## Exit criteria

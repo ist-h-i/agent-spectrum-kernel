@@ -2586,43 +2586,111 @@ function assertRuntimeScripts() {
     ledgerRoot,
     improvementLedgerFixture({
       openRows: [ledgerRow({ ID: "IMP-0001", Status: "planned", "Refresh date": "2999-12-31" })],
-    }),
+    }).replace("| ID |", "| Id |").replaceAll("| Owner | Status |", "| status | Owner |")
+      .replace("| unassigned | planned |", "| planned | unassigned |")
+      + ledgerRow({ ID: "IMP-0002", Status: "accepted", Owner: "Alice", "Refresh date": "2000-01-01" })
+        .replace("| Alice | accepted |", "| accepted | Alice |") + "\n",
   );
   const candidatesPath = resolve(ledgerRoot, "candidates.json");
-  writeFileSync(
-    candidatesPath,
-    JSON.stringify([
-      {
-        source: "PR #1",
-        finding: "Non-blocking debt",
-        evidence: "Verified: review output",
-        impact: "Can recur",
-        recommended_action: "Track separately",
-        close_condition: "Follow-up issue is created",
-        refresh_date: "2999-12-31",
-      },
-    ]),
-  );
+  const candidate = {
+    source: "PR #1",
+    finding: "Non-blocking debt",
+    evidence: "Verified: review output",
+    impact: "Can recur",
+    recommended_action: "Track separately",
+    close_condition: "Follow-up issue is created",
+    refresh_date: "2999-12-31",
+  };
+  const rawFinding = {
+    finding_id: "F-1",
+    severity: "blocker",
+    merge_blocker: true,
+    practical_impact: "Permission check missing",
+    trigger_or_failure_trace: "Request without permission succeeds",
+    evidence_location: "access.test.js:12",
+    required_post_fix_condition: "Deny the request",
+  };
+  const ledgerPath = resolve(ledgerRoot, "docs/ai/improvement-ledger.md");
   const ledgerEvents = resolve(ledgerRoot, "docs/ai/metrics/events.jsonl");
-  const ledgerResult = runRepoScript([
-    resolve(repoRoot, "scripts/ai-ledger-refresh.mjs"),
-    "--ledger",
-    resolve(ledgerRoot, "docs/ai/improvement-ledger.md"),
-    "--candidates",
-    candidatesPath,
-    "--write",
-    "--task-id",
-    "LEDGER-1",
-    "--event-store",
-    ledgerEvents,
-    "--json",
-  ]);
+  const ledgerArgs = [resolve(repoRoot, "scripts/ai-ledger-refresh.mjs"), "--ledger", ledgerPath, "--candidates", candidatesPath, "--json"];
+  const eventArgs = ["--task-id", "LEDGER-1", "--event-store", ledgerEvents];
+  const ledgerBefore = readFileSync(ledgerPath, "utf8");
+  for (const invalid of [
+    rawFinding,
+    { ...candidate, merge_blocker: true, current_pr_blocker: false },
+    { ...candidate, merge_blocker: false },
+    { ...candidate, current_pr_blocker: 0 },
+    { ...candidate, severity: "blocker" },
+    { ...candidate, evidence: { status: "Verified", reference: "PR #1", summary: "Review" } },
+    { ...candidate, evidence: "" },
+    { finding: "Unsubstantiated", evidence: "review" },
+    { ...candidate, status: "recorded" },
+    { ...candidate, decision: "convert_to_check" },
+    { ...candidate, evidence: "Unknown: missing evidence", decision: "convert_to_check", status: "converted_to_check",
+      prevention_target: "validation script", repeat_pattern: "repeated", proposed_rule_or_check: "Run the check", scope: "generic" },
+    { ...candidate, id: "IMP-0001" },
+  ]) {
+    writeFileSync(candidatesPath, JSON.stringify([candidate, invalid]));
+    for (const mode of [[], ["--write"]]) {
+      assertRuntimeFail("ledger refresh invalid candidate", runRepoScript([...ledgerArgs, ...mode, ...eventArgs]), "--candidates");
+      assert.equal(readFileSync(ledgerPath, "utf8"), ledgerBefore);
+      assert.equal(existsSync(ledgerEvents), false);
+    }
+  }
+  writeFileSync(candidatesPath, JSON.stringify([
+    candidate,
+    { ...candidate, id: "IMP-0003", finding: "Converted follow-up A | B", current_pr_blocker: false },
+    { finding: "Blocked", current_pr_blocker: true },
+  ]));
+  const pendingResult = runRepoScript(ledgerArgs);
+  assertRuntimePass("ledger refresh preview", pendingResult);
+  const pending = JSON.parse(pendingResult.stdout);
+  assert.equal(pending.candidates_pending, 2);
+  assert.equal(pending.current_pr_blockers_skipped, 1);
+  const ledgerResult = runRepoScript([...ledgerArgs, "--write", "--mark-stale", ...eventArgs]);
   assertRuntimePass("ledger refresh delta smoke", ledgerResult);
+  assert.equal(JSON.parse(ledgerResult.stdout).current_pr_blockers_skipped, 1);
+  const written = readFileSync(ledgerPath, "utf8");
+  assert.doesNotMatch(written, /Blocked/);
+  assert.match(written, /^\| IMP-0002 \|.*\| stale \| Alice \|/mu);
+  assert.deepEqual([...written.matchAll(/^\| (IMP-\d+) \|/gmu)].map(m => m[1]).sort(),
+    ["IMP-0001", "IMP-0002", "IMP-0003", "IMP-0004"]);
+  assert.deepEqual(JSON.parse(ledgerResult.stdout).status_counts, { planned: 1, triaged: 2, stale: 1 });
+  const ledgerErrors = [];
+  const [validated] = validateImprovementLedger(ledgerRoot, ledgerErrors);
+  assert.deepEqual(ledgerErrors, []);
+  assert.equal(validated.rowCount, 4);
+  // A caller may use a symlinked checkout. Reserve IDs in project-specific
+  // history tables even when only the open table receives the new entry.
+  const alias = resolve(ledgerRoot, "refresh.mjs");
+  symlinkSync(ledgerArgs[0], alias);
+  const history = ["## Archived Items", ledgerHeader, ledgerSeparator,
+    ledgerRow({ ID: "IMP-0012", Status: "resolved" }), ""].join("\n");
+  writeImprovementLedger(ledgerRoot, improvementLedgerFixture() + "\n" + history);
+  writeFileSync(candidatesPath, JSON.stringify([candidate, {
+    ...candidate, status: "converted_to_check", decision: "convert_to_check", repeat_pattern: "repeated",
+    prevention_target: "validation script", proposed_rule_or_check: "Run the check", scope: "generic",
+  }]));
+  const throughAlias = runRepoScript([alias, ...ledgerArgs.slice(1), "--write"]);
+  assertRuntimePass("ledger refresh via symlink", throughAlias);
+  assert.equal(JSON.parse(throughAlias.stdout).candidates_added, 2);
+  assert.match(readFileSync(ledgerPath, "utf8"), /^\| IMP-0013 \|/mu);
+  const afterAlias = readFileSync(ledgerPath, "utf8");
+  assert.ok(afterAlias.endsWith(history));
+  const checkTable = afterAlias.split("## Converted-to-Check Items")[1].split("## Resolved Items")[0];
+  assert.match(checkTable, /^\| IMP-0014 \|/mu);
+  const historyErrors = [];
+  validateImprovementLedger(ledgerRoot, historyErrors);
+  assert.deepEqual(historyErrors, []);
+  const inactive = improvementLedgerFixture({ status: "template" });
+  writeImprovementLedger(ledgerRoot, inactive);
+  assertRuntimeFail("do not write project debt into a template", runRepoScript([...ledgerArgs, "--write"]), "active project ledger");
+  assert.equal(readFileSync(ledgerPath, "utf8"), inactive);
   const ledgerEvent = JSON.parse(readFileSync(ledgerEvents, "utf8"));
-  if (ledgerEvent.debt_movement_metrics.debt_items_recorded !== 1 || ledgerEvent.debt_movement_metrics.debt_items_planned) {
+  if (ledgerEvent.debt_movement_metrics.debt_items_recorded !== 2 || ledgerEvent.debt_movement_metrics.debt_items_planned) {
     throw new Error(`ledger refresh should write movement delta, not full inventory\n${JSON.stringify(ledgerEvent, null, 2)}`);
   }
-  if (ledgerEvent.debt_inventory_snapshot.planned !== 1 || ledgerEvent.debt_inventory_snapshot.triaged !== 1) {
+  if (ledgerEvent.debt_inventory_snapshot.planned !== 1 || ledgerEvent.debt_inventory_snapshot.triaged !== 2) {
     throw new Error(`ledger refresh should include full inventory as snapshot\n${JSON.stringify(ledgerEvent.debt_inventory_snapshot, null, 2)}`);
   }
 }
@@ -4905,7 +4973,7 @@ EOF
   ) {
     throw new Error(`codex risk runner must emit approval-required state and stop before execution\n${riskResult.stdout}`);
   }
-  rmSync(resolve(target, ".git"), { recursive: true, force: true });
+  rmSync(resolve(target, ".git"), { recursive: true, force: true, maxRetries: 3 });
 
   const invocationsBeforeCapability = existsSync(riskInvocationMarker) ? readFileSync(riskInvocationMarker, "utf8") : "";
   const capabilityResult = runRepoScript([
@@ -6693,7 +6761,7 @@ try {
   assertSampleStores();
   console.log("validate-repo fixture tests passed");
 } finally {
-  rmSync(fixtureRoot, { recursive: true, force: true });
+  rmSync(fixtureRoot, { recursive: true, force: true, maxRetries: 3 });
 }
 
 function assertRepositoryCli() {

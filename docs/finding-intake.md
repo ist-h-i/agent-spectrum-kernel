@@ -2,8 +2,8 @@
 
 Finding intake saves task discoveries, user corrections and AI review findings as
 local JSON observations. It does not turn them into confirmed defects, instructions,
-approvals or durable rules. It complements [rule lifecycle](review-rule-lifecycle.md)
-and reuses [work feedback](instruction-improvement-continuity.md) for candidate selection.
+approvals or durable rules. For background on candidate selection, see `docs/review-rule-lifecycle.md` and
+`docs/instruction-improvement-continuity.md` in the ASK source.
 
 ## Enable once for a project
 
@@ -171,7 +171,8 @@ in an explicit JSON array of 1–64 distinct project-relative Markdown, MDC or
 text files (UTF-8, up to 256 KiB each). Use `-` for stdin. Blank lines and code
 fences delimit blocks. Trimmed matches of at least 24 UTF-16 code units yield
 a digest and starting lines. It reads no event store, infers no semantic
-equivalence, and writes nothing. See the [worked decision guide](../skills/review-code-health/references/prevention.md).
+equivalence, and writes nothing. For a worked example, see `references/prevention.md`
+in the selected `review-code-health` skill.
 
 For `feedback`, use a single string as the selection's `kind`. The current
 correction, owning boundary, action and valid exception belong in the existing

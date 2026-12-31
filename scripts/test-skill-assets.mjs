@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
@@ -144,6 +144,93 @@ test("executable-spec setup has selected capability and references in delivery a
   }
   const minimal = buildCodexProjectionPlan({ profileName: "minimal" });
   assert.ok(!minimal.skills.includes(route.primary), "method setup must not expand unrelated minimal profiles");
+});
+
+test("standalone delivery templates satisfy the runner's completion sections", () => {
+  const repo = resolve(import.meta.dirname, "..");
+  for (const [skill, mode] of [
+    ["handoff-generation", "handoff"],
+    ["doubt-driven-development", "investigation"],
+    ["controlled-implementation", "implementation"],
+    ["refactor-implementation", "implementation"],
+  ]) {
+    const source = readFileSync(resolve(repo, "skills", skill, "SKILL.md"), "utf8");
+    const output = source.split(/^## Output\s*$/mu)[1]?.split(/^## /mu)[0];
+    const template = output?.match(/```text\n([\s\S]*?)\n```/u)?.[1];
+    assert.ok(template, skill);
+    const result = spawnSync(process.execPath, ["scripts/ask-sensors.mjs", "--target", repo, "--mode", mode],
+      { cwd: repo, input: template, encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr);
+    // Isolate the fields the template owns. Evidence and execution state require a real task.
+    assert.match(result.stdout, /^- completion_contract: pass /mu, skill + "\n" + result.stdout);
+  }
+});
+
+test("published investigation and handoff examples pass direct output checks", () => {
+  const repo = resolve(import.meta.dirname, "..");
+  for (const [file, mode] of [["03-bug-fix.md", "investigation"], ["06-handoff-to-agent.md", "handoff"]]) {
+    const example = readFileSync(resolve(repo, "examples", file), "utf8");
+    const input = example.split("## Expected")[1]?.match(/````markdown\n([\s\S]*?)\n````/u)?.[1];
+    assert.ok(input, file);
+    const result = spawnSync(process.execPath, ["scripts/ask-sensors.mjs", "--target", repo, "--mode", mode],
+      { cwd: repo, input, encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /^ASK sensors: pass$/mu, file + "\n" + result.stdout);
+  }
+});
+
+test("install and update cannot claim a project's identical finding guide for later removal", (t) => {
+  const repo = resolve(import.meta.dirname, "..");
+  const path = "docs/finding-intake.md";
+  for (const update of [false, true]) {
+    const { root, write } = fixture(t);
+    const run = (...args) => spawnSync(process.execPath, [resolve(repo, "scripts/install-kernel.mjs"),
+      "--target", root, "--skills", "review-router", ...args], { encoding: "utf8" });
+    const statePath = resolve(root, ".agent-spectrum-kernel/install-state.json");
+    if (update) {
+      assert.equal(run().status, 0);
+      // Model a prior installation that predates this newly managed guide.
+      const state = JSON.parse(readFileSync(statePath, "utf8"));
+      delete state.managed_files[path];
+      writeFileSync(statePath, JSON.stringify(state));
+    }
+    const guide = readFileSync(resolve(repo, path));
+    write(path, guide);
+    const result = run();
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /unmanaged target file.*finding-intake\.md/);
+    if (update) assert.equal(run("--detach").status, 0);
+    else assert.equal(existsSync(statePath), false);
+    assert.deepEqual(readFileSync(resolve(root, path)), guide);
+  }
+});
+
+test("installed review instructions reach the same opt-in finding guide on both adapters", (t) => {
+  const repo = resolve(import.meta.dirname, "..");
+  const target = mkdtempSync(resolve(tmpdir(), "ask-review-links-"));
+  t.after(() => rmSync(target, { recursive: true, force: true }));
+  function install(name, ...options) {
+    const result = spawnSync(process.execPath, [resolve(repo, "scripts", name), "--target", target, ...options], { encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr);
+  }
+  install("install-kernel.mjs", "--merge-agents");
+  const link = readFileSync(resolve(target, "AGENTS.md"), "utf8").match(/\]\(([^)]+finding-intake\.md)\)/u);
+  assert.ok(link);
+  assert.deepEqual(readFileSync(resolve(target, link[1])), readFileSync(resolve(repo, "docs/finding-intake.md")));
+  const skills = JSON.parse(readFileSync(resolve(repo, "manifest.json"), "utf8")).skills;
+  for (const [adapter, dir] of [["codex", ".agents"], ["claude", ".claude"]]) {
+    install("install-" + adapter + "-adapter.mjs", "--profile", "full");
+    const root = resolve(target, dir);
+    assert.ok(readFileSync(resolve(root, "skills/review-router/SKILL.md"), "utf8").includes(link[1]));
+    for (const { sourcePath } of skillAssets(repo, skills)) {
+      if (!sourcePath.endsWith(".md")) continue;
+      const file = resolve(root, sourcePath);
+      for (const [, path] of readFileSync(file, "utf8").matchAll(/\]\((?![a-z]+:)([^)#\s]+)(?:#[^)]*)?\)/giu)) {
+        assert.ok(existsSync(resolve(dirname(file), path)), file + " -> " + path);
+      }
+    }
+  }
+  assert.equal(existsSync(resolve(target, ".agent-spectrum-kernel/findings")), false);
 });
 
 test("installed Codex decision strategy resolves its walkthrough and executes the documented comparison", (t) => {

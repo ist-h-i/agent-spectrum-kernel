@@ -125,8 +125,8 @@ export function inspectReviewRouteCase(registry, scenario) {
   for (const gate of overProcessing) issues.push(`over_processing:${gate}`);
   if (!scenario.final_decision_requested && executed.includes(FINAL_GATE)) issues.push(`final_gate_overactivation:${FINAL_GATE}`);
   if (scenario.final_decision_requested && executed.at(-1) !== FINAL_GATE) issues.push(`final_gate_not_last:${FINAL_GATE}`);
-  const expectedExecutionOrder = [BASELINE_GATE, ...additional, ...(scenario.final_decision_requested ? [FINAL_GATE] : [])];
-  if (issues.length === 0 && baselineStatus !== "insufficient_evidence" && JSON.stringify(executed) !== JSON.stringify(expectedExecutionOrder)) issues.push("gate_execution_order:invalid");
+  // A missing target can produce an insufficient baseline without executing a gate.
+  if (issues.length === 0 && executed.length && JSON.stringify(executed) !== JSON.stringify(requiredGates)) issues.push("gate_execution_order:invalid");
   issues.push(...findingIssues(registry, scenario.findings ?? []));
   issues.push(...ordinaryOutputIssues(scenario));
   return { required_gates: requiredGates, additional_required_gates: additional, baseline_status: baselineStatus, under_processing: underProcessing, over_processing: overProcessing, missing_evidence: missingEvidence, findings: scenario.findings ?? [], issues };

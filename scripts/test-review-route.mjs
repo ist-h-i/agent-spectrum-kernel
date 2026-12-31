@@ -72,6 +72,13 @@ for (const scenario of fixture.scenarios) {
   if (actual.over_processing.includes(BASELINE_GATE)) throw new Error(`${scenario.id}: baseline must never be classified as over-processing`);
 }
 
+const incomplete = fixture.scenarios.find(s => s.id === "missing_applicable_evidence");
+const reversed = inspectReviewRouteCase(registry, {
+  ...incomplete, target_present: true, observed_signals: ["business_rule_change", "automated_evidence_required"],
+  executed_gates: ["review-domain-impact", BASELINE_GATE, "review-automated-gate"],
+});
+if (!reversed.issues.includes("gate_execution_order:invalid")) throw new Error("Missing evidence cannot excuse reversed gate order");
+
 const runtimeRegistry = readReviewSignalGateMap(root);
 if (JSON.stringify(runtimeRegistry) !== JSON.stringify(registry)) throw new Error("runtime review registry reader diverges from the canonical fixture registry");
 const runtimeRoute = deriveReviewSignalGateRoute(runtimeRegistry, ["untrusted_input", "docs_output_change", "notification_change"]);

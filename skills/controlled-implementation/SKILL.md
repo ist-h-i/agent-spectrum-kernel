@@ -18,7 +18,8 @@ Implement the required behavior without scope drift, speculative architecture, o
 
 ## Do not use when
 
-- Core requirements are still unclear. Use `grill-design` or `spec-driven-development` first.
+- A business decision is open. Check `Unresolved human decisions` in the Requirement Contract and return that decision to `requirement-grill`. Hold only dependent work and continue independent authorized tasks.
+- Technical choices remain open. Use `grill-design`. For settled intent that needs observable behavior or acceptance criteria, use `spec-driven-development`.
 - Root cause is unknown. Use `doubt-driven-development` first.
 - The operation is destructive or externally visible. Use `risk-gate` first.
 
@@ -50,18 +51,7 @@ When `docs/ai/engineering-pattern-ledger.md` exists, consult it only when the ta
 
 If the implementation decision depends on a prior architecture or boundary decision, consult `docs/ai/architecture-decision-memory.md` with the same evidence-status discipline and route to `application-boundary-architecture` or `adr-review` when mechanics or durable ADR action are unresolved.
 
-```text
-Implementation Contract:
-- Artifact ID:
-- Artifact type: implementation
-- Upstream refs:
-
-Conditional entry fields, omit when irrelevant:
-- Trace change IDs:
-- Change class: feature | bug fix | refactor | cleanup | test | docs
-- Implementation decisions not fixed upstream:
-- Implementation context / engineering pattern / architecture memory / stack overlay refs:
-```
+At entry, fill only the header, upstream references and decisions not fixed upstream in the Output format below. Complete that record as work proceeds.
 
 Inherit behavior, acceptance criteria, allowed/forbidden scope, proof obligations, and stop conditions from upstream refs. If any must change, record an explicit delta and obtain the decision evidence required by the owning contract.
 
@@ -137,24 +127,9 @@ Check for:
 - unsupported claims.
 - next action summarized in work terms such as running missing checks, preparing review, or stopping for approval.
 
-```text
-Implementation completion:
-- Actual files/components and change boundary:
-- Verification attempted:
-- Evidence references:
-- Handoff state:
+## Completion
 
-Conditional fields, omit when irrelevant:
-- Trace change IDs and observed upstream revisions:
-- Deviations from upstream contracts:
-- Newly discovered assumptions, risks, or blockers:
-- Remaining limitations:
-- Approved deltas:
-```
-
-## Project model
-
-When the project has adopted a trusted root `ask-model.json` and selected `traceability-visualization`, keep affected model references with the implementation and tests in the same change. Use the selected skill’s development graph procedure. For a successful ordinary writable implementation, refresh before reporting completion unless the managed runner owns refresh. Respect read-only tasks, approval boundaries and project scope.
+Apply “Completion for implementation and refactoring” in `docs/lifecycle-artifact-contract.md`. Check the `ask-model.json` and `traceability-visualization` conditions before any graph refresh. Knowledge promotion requires explicit authorization.
 
 ## Exit criteria
 
@@ -177,19 +152,24 @@ Implementation Contract:
 - Artifact ID:
 - Artifact type: implementation
 - Upstream refs:
-- Actual files/components and change boundary:
+- Actual change boundary: files and components changed
 - Verification attempted:
 - Evidence references:
+- Selected Compact Proof or Formal Verification Contract ref:
 - Handoff state:
 
 Conditional fields, omit when irrelevant:
-- Change class:
+- Trace change IDs and observed upstream revisions:
+- Change class: feature | bug fix | refactor | cleanup | test | docs
 - Implementation decisions not fixed upstream:
-- Context, pattern, memory, or overlay refs:
-- Deviations:
+- Implementation context / engineering pattern / architecture memory / stack overlay refs:
+- Deviations from upstream contracts:
 - Newly discovered assumptions, risks, or blockers:
 - Remaining limitations:
 - Approved deltas:
+
+Evidence:
+- Claim, command or observation, and exact result
 ```
 
 ## Optional Metrics Event Candidate
@@ -202,7 +182,7 @@ Use counts, related IDs, verification references, and a privacy note. Do not sto
 
 | Failure | Correction |
 |---|---|
-| Implements before requirements are clear | Stop and route to spec or grill. |
+| Implements an unresolved business choice | Return it to `requirement-grill` before editing the affected behavior. |
 | Refactors while implementing | Split cleanup unless required for the change. |
 | Copies patterns without checking tests | Inspect tests and contracts near the pattern. |
 | Claims complete from diff alone | Record verification evidence or downgrade claim. |

@@ -9,6 +9,8 @@ Entry mode is fixed to review. Primary contract: `review-router`. Apply the revi
 
 Produce exactly one `review-ai-quality` baseline result. Select additional gates only for exact observed signal IDs. Run `review-final-merge-gate` last only when `$ARGUMENTS` explicitly requests a final merge decision.
 
+For an explicit code-health audit, use `code_health_review_requested` even with zero findings. Cite the checked scope. Reserve `duplication` for observed duplication.
+
 {{ASK_COMPACT_CONTROLS}}
 
 {{ASK_COMPACT_DIRECT_TRIGGERS}}
