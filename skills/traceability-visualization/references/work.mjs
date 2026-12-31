@@ -81,9 +81,16 @@ function validate(event) {
     && !Object.hasOwn(t,'history') && !Object.hasOwn(event,'topic_id'),'Invalid topic revision');
   if (t.reflection === 'recorded') {
     const targets = new Map(list(t.refs).filter(r=>!r.model).map(r=>[keyOf(r),r.observed_revision]));
+    // A request may precede its first model. Only an explicit first
+    // edition can start that link. Never relax an existing target.
+    const initial = !targets.size;
+    const seen = new Set();
     for (const ref of list(event.models)) {
-      requireValue(ref.observed_revision >= targets.get(keyOf(ref)),'Reflection must reference the original target');
-      targets.delete(keyOf(ref));
+      const key = keyOf(ref);
+      requireValue(!seen.has(key) && (initial ? ref.observed_revision === 1 : ref.observed_revision >= targets.get(key)),
+        'Reflection must reference the original target or its first definition');
+      seen.add(key);
+      targets.delete(key);
     }
     requireValue(!targets.size && event.evidence_refs.some(r=>!t.evidence_refs?.includes(r)),
       'Record the applied sources and separate evidence');
@@ -101,7 +108,12 @@ function validate(event) {
     fields(human,['by','outcome','ref']);
     requireValue(name(human.by) === t.decider && choices[t.state].includes(human.outcome)
       && t.evidence_refs?.includes(name(human.ref)), 'Explicit owner decision required');
-    if (t.state === 'decided') requireValue(t.reflection,'Record reflection separately');
+    if (t.state === 'decided') {
+      requireValue(t.reflection,'Record reflection separately');
+      // The portable topic schema intentionally has no human.outcome.
+      // Non-adoption must remain non-actionable even after export.
+      if (human.outcome !== 'adopt') requireValue(t.reflection === 'not_needed','Only an adoption can require a source edit');
+    }
   } else requireValue(!Object.hasOwn(event,'human'),'Unexpected decision');
 }
 
@@ -195,8 +207,7 @@ async function main([action,...args]) {
       for (const row of entries.values()) {
         const {topic,event} = row;
         if (topic.reflection === 'recorded' && event.models?.length) {
-          const current = new Map(event.models.map(r=>[keyOf(r),r]));
-          row.topic = {...topic,refs:topic.refs.map(r=>r.model ? r : current.get(keyOf(r)))};
+          row.topic = {...topic,refs:[...list(topic.refs).filter(r=>r.model),...event.models]};
         }
       }
       return {entries,problems:[],fingerprint:hash(JSON.stringify([...entries.values()]))};

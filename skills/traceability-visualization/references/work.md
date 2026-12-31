@@ -69,7 +69,7 @@ JSON
 
 - 活動の種別は `implementation / design / review / verification / investigation / change`。関連する内部論点は `topic_id`、外部IssueやPRは提供元・リポジトリ・種別が分かる参照を記す。根拠には版が分かる識別子や検証結果の場所を使う。発生時刻 `at` は省略時に記録時刻。過去の観測を入力する場合は `2026-12-16T09:00:00.000Z` のようにUTCで渡す。
 - 論点は [topic](schemas/topic.schema.json) の現行内容を毎回渡す。更新時は同じ `topic_id` の `revision` を1増やす。`history` は自動で復元する。照会結果の計算列は渡さない。論点を[決定の反映](decision-guide.md)に使うときは、`work.mjs topics` の出力を許可された入力範囲外の一時ファイルに保存し、`--topics` に渡す。既存の判断根拠を変更する前に `reopened` を挟む。
-- 正式な採択は `topic.state` を `decided`、`reflection` を `pending` にし、論点の外側に `"human":{"by":"商品責任者","outcome":"adopt","ref":"decision:tax-1"}` を加える。見送りは `decline`、リスク受容は `accept-risk`、保留は `deferred` と `defer`、取り下げは `withdrawn` と `withdraw`。反映後は決定時の `topic.refs` と内容を保ち、版・日付・`reflection` だけを更新する。`recorded` に進め、外側の `models` に同じ対象の反映後の版、`evidence_refs` に反映先の根拠を追記する。再開時は `human.outcome` と決定時の `decision_refs` を確かめる。見送った提案を実装しない。反映不要なら `not_needed` を使う。ツールは本人確認を行わない。
+- 正式な採択は `topic.state` を `decided`、`reflection` を `pending` にし、論点の外側に `"human":{"by":"商品責任者","outcome":"adopt","ref":"decision:tax-1"}` を加える。見送りは `decline`、リスク受容は `accept-risk` で、いずれも `reflection: not_needed` とする。別の変更を採用する場合は独立した選択として残す。保留は `deferred` と `defer`、取り下げは `withdrawn` と `withdraw`。反映後は決定時の `topic.refs` と内容を保ち、版・日付・`reflection` だけを更新する。`recorded` に進め、外側の `models` に同じ対象の反映後の版、`evidence_refs` に反映先の根拠を追記する。決定時に正本がなかった場合は `topic.refs` を空のまま保ち、作成した初版を `models` に指定する。再開時は `human.outcome` と決定時の `decision_refs` を確かめる。見送った提案を実装しない。反映不要なら `not_needed` を使う。ツールは本人確認を行わない。
 - IDや版の競合を上書きしない。正本を照合してから統合する。履歴はローカルの記録で、マージ済み・本番適用済みとは限らない。
 
 ## 後から見る

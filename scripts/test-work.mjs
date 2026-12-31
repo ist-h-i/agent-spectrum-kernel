@@ -104,6 +104,28 @@ test('factual completion unblocks work without turning a human choice into a fac
   save({topic:fact,evidence_refs:['response:27']});
   assert.deepEqual(run(['resume','{"operation":"completion","completed":"status"}']).entries.map(t=>t.topic_id),['display']);
   const human = {by:'owner',outcome:'decline',ref:'decision:27'};
-  save({topic:{...choice,revision:2,state:'decided',decider:'owner',reflection:'not_needed'},human,evidence_refs:[human.ref]});
+  const declined = {topic:{...choice,revision:2,state:'decided',decider:'owner',reflection:'not_needed'},human,evidence_refs:[human.ref]};
+  save({...declined,topic:{...declined.topic,reflection:'pending'}},false);
+  save(declined);
+  assert.equal(run(['topics']).find(t=>t.topic_id==='display').reflection,'not_needed');
   assert.deepEqual(run(['resume','{"topic_id":"display"}']).entries[0].human,human);
+});
+
+test('a choice can precede the first model without retroactively changing its basis', t => {
+  const {file,run,save} = project(t);
+  run(['init','web']);
+  const human = {by:'owner',outcome:'adopt',ref:'decision:1'};
+  const topic = {topic_id:'new',kind:'choice',revision:1,state:'decided',question:'Show tax?',
+    scope:'checkout',reason:'Show confirmed tax',decider:'owner',origin:'request:1',reflection:'pending'};
+  save({topic,human,evidence_refs:[human.ref]});
+  const model = {namespace:'web',kind:'requirement',artifact_id:'order__tax--requirement',observed_revision:1};
+  writeFileSync(file('ask-work/records.json'),JSON.stringify([{kind:model.kind,
+    artifact_id:model.artifact_id,revision:1,status:'accepted',title:topic.reason}]));
+  const applied = {topic:{...topic,revision:2,reflection:'recorded'},human,evidence_refs:['requirement:tax']};
+  save({...applied,models:[{...model,observed_revision:2}]},false);
+  save({...applied,models:[model]});
+  const [entry] = run(['resume','{}']).entries;
+  assert.deepEqual(entry.decision_refs,[]);
+  assert.deepEqual(entry.links[0].ref,model);
+  assert.deepEqual(entry.gaps,[]);
 });
