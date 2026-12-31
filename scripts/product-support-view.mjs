@@ -13,8 +13,8 @@ const dispositions = {risk_accepted:'リスク受容',declined:'対応見送り'
 const changes = {scope:'対象範囲',decision:'判断',implementation:'実装',verification:'検証',unknown:'種類不明'};
 const status = {before_joining:'参加前',missing:'記録なし',partial:'一部欠測',observed:'記録あり'};
 const actions = {
-  specialist:['専門家の短期支援と副担当育成','専門判断待ちが続くと、止まった作業の再開が遅れます。資料不足が原因なら先に補い、別の相談先で解決できれば支援の必要性を見直します。'],
-  customer:['顧客との決裁調整','顧客の回答がないと作業を再開できません。依頼内容を点検し、決裁日が決まったら再確認します。この待ちだけでは増員の根拠になりません。'],
+  specialist:['専門家の短期支援と副担当育成','相談が集中すると専門判断の待ち時間が延びるおそれがあります。資料不足が原因なら先に補い、別の相談先で解決できれば支援の必要性を見直します。'],
+  customer:['顧客との決裁調整','回答予定が分からないままでは、顧客の判断を要する作業の見通しが立ちません。依頼内容を点検し、決裁日が決まったら再確認します。この待ちだけでは増員の根拠になりません。'],
   staff:['実装要員の追加','着手可能な作業が複数期にわたって増えています。見送ると積み残しが増えるおそれがあります。一時的な集中なら、優先度の調整で不足を解消できるか確認します。'],
   scope:['増員を見送り、対象を再検討','稼働段階、残りの期間、利用実績を踏まえ、必要な作業を絞る案です。延期が運用や利用者に及ぼす影響を確認し、利用期間が延びる場合は見直します。'],
   loan:['期限付き応援','応援を見送れば、他製品の作業が遅れる可能性があります。支援先で必要な専門性と期間を確認し、元の製品で当番や需要が変われば呼び戻しを検討します。'],
@@ -37,9 +37,13 @@ const causes = s => (s.topics ?? []).filter(t=>t.state==='waiting')
   .map(t=>reasons[t.reason_code]+' '+count(t.waiting_days,'日')).join('・');
 const jobNames = {save:'保存',restore:'復元',ui:'画面',publish:'公開'};
 function blocked(s) {
-  const jobs = [...new Set((s.topics ?? []).flatMap(t=>t.blocks ?? []))];
-  const names = jobs.slice(0,3).map(id=>Object.hasOwn(jobNames,id) ? jobNames[id] : escape(id));
-  return names.length ? names.join('・')+(jobs.length>3 ? ' ほか'+(jobs.length-3)+'件' : '') : '';
+  const topics = (s.topics ?? []).filter(t=>t.blocks?.length);
+  return topics.slice(0,3).map(t=>{
+    const why = t.reason_code==='unknown' ? stages[t.stage]
+      : reasons[t.reason_code]+(t.stage==='waiting' ? '待ち' : '・'+stages[t.stage]);
+    const jobs = t.blocks.slice(0,3).map(id=>Object.hasOwn(jobNames,id) ? jobNames[id] : escape(id));
+    return `<small>${why}　${jobs.join('・')}${t.blocks.length>3?' ほか'+(t.blocks.length-3)+'件':''}</small>`;
+  }).join('') + (topics.length>3 ? '<small>ほかの理由は根拠を参照</small>' : '');
 }
 
 function tracking(current,previous) {
@@ -94,7 +98,7 @@ function details(p,i,withdrawalNotice) {
       ${current.coverage.unregistered.length ? '<p>未登録　'+current.coverage.unregistered.map(escape).join('、')+'</p>' : ''}</details>` : ''}
     ${current.topics?.length ? current.topics.map(t=>`<p>${escape(t.topic_id)} 第${t.revision}版　${stages[t.stage]}
       ${dispositions[t.disposition] ?? ''}
-      ${t.state==='waiting' ? reasons[t.reason_code]+' '+count(t.waiting_days,'日') : ''}
+      ${t.state==='waiting' ? reasons[t.reason_code]+' '+count(t.waiting_days,'日') : t.blocks?.length ? reasons[t.reason_code] : ''}
       ${t.review_on ? (t.review_due?'　点検の時期です　':'　点検日 ')+t.review_on : ''}${t.evidence_ref ? '　根拠 '+escape(t.evidence_ref) : ''}
       ${t.blocks===null ? '<br>停止作業は未確認です。' : t.blocks.length ? '<br>停止作業　'+t.blocks.map(escape).join('、') : ''}</p>`).join('') : current.topics && p.fresh ? '登録された論点はありません。' : '論点を取得できません。'}
     <h3>支援の見直し</h3>
@@ -169,7 +173,7 @@ ${report.products.map((p,i)=>{
     const withdrawalNotice=withdrawals(p,report.as_of);
     return `<article class="row" data-search="${title(p)} ${fields[p.specialty]} ${escape(p.product_id)}" data-actions="${p.actions.join(' ')}">
     <div><h3>${title(p)} <span class="phase">${s.operation ? phases[s.operation.phase] : '一部未確認'}</span></h3><small>${fields[p.specialty]}　${tracking(s,p.series.at(-2))}</small><small>代替の相談先　${roles[p.alternate] ?? '未確認'}</small></div>
-    <dl><dt>回答待ち</dt><dd>${count(s.waiting)}　${causes(s)}<small>停止作業 ${count(s.blocked_work)}　${blocked(s)}</small></dd></dl>
+    <dl><dt>回答待ち</dt><dd>${count(s.waiting)}　${causes(s)}<small>停止作業 ${count(s.blocked_work)}</small>${blocked(s)}</dd></dl>
     <dl><dt>次期の着手可能量と確保工数</dt><dd>${count(p.ready,'人日')} ／ ${count(p.available,'人日')}
       ${p.shortfall > 0 ? '<small>不足 '+count(p.shortfall,'人日')+'</small>' : ''}</dd></dl>
     <div><div class="option">${p.actions.map(a=>actions[a][0]).join('・')}</div>

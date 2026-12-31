@@ -30,10 +30,12 @@ function assessReviews(records,series,plans,asOf) {
 
 function demand(series,plan,asOf) {
   const observations = uniqueRows((plan?.history ?? []).filter(row=>day(row.as_of)<=asOf),row=>row.as_of);
-  const history = new Map();
+  // Waiting and completeness depend on unresolved topics carried from earlier observations.
+  const history = new Map(), corrected = new Set();
   for (const source of series) {
     const row = observations.get(source.as_of);
-    const knownThen = source.recorded_on <= asOf;
+    if (source.recorded_on > asOf) corrected.add(source.scope);
+    const knownThen = !corrected.has(source.scope);
     const valid = Boolean(row && source.status === 'observed' && knownThen && source.scope === row.scope
       && row.source_revision === source.source_revision && row.unit === 'person_days'
       && Number.isSafeInteger(row.period_days) && row.period_days > 0 && amount(row.ready));

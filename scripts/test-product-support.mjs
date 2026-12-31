@@ -145,6 +145,16 @@ test('later reporting dates cannot reuse old customer or specialist queues as cu
   assert.equal(p.series[1].waiting,2);
   assert.deepEqual(p.reviews[0].waiting,[1,null]);
   assert.deepEqual(p.reviews[0].ready,[7,null]);
+  // A correction to earlier carry-over can also affect both ends of a later comparison.
+  rows.pop();
+  const joined='2027-01-01';
+  corrected.periods.unshift(joined);
+  corrected.products[0].joined=joined;
+  const early={...rows[0],as_of:joined,recorded_on:joined,topics:[{topic_id:'carry',revision:1,state:'waiting',blocks:['save']}]};
+  rows.push(early,{...early,recorded_on:'2027-01-29',revision:2,topics:[]});
+  const [changed]=productSupport(productHistory(corrected,{as_of,allow:['orders']}),fixture('plans')).products;
+  assert.equal(changed.reviews[0].comparable,false);
+  assert.deepEqual(changed.reviews[0].waiting,[null,null]);
 });
 
 test('a selected intervention is visible before review without future results or a fictional hold',()=>{
@@ -189,6 +199,17 @@ test('unconfirmed approval, pending reflection or blocked work cannot vanish int
     assert.equal(p.loan,null);
     assert.deepEqual(p.series.at(-1).changes.unobserved,[item.topic_id]);
   }
+});
+
+test('a separate customer wait is not the reason that an internal investigation blocks saving',()=>{
+  const s=fixture('snapshots');
+  s.products[3].snapshots.at(-1).topics=[
+    {topic_id:'check',revision:1,state:'investigating',reason_code:'internal',blocks:['save']},
+    {topic_id:'reply',revision:1,state:'waiting',reason_code:'customer',blocks:[],ready_on:'2027-01-10'}];
+  const report=productSupport(productHistory(s,{as_of,allow:['shipping']}),fixture('plans'));
+  const summary=supportHtml(report).split('</article>')[0].replace(/<[^>]+>/g,'');
+  assert.match(summary,/顧客回答 20日/);
+  assert.match(summary,/停止作業 1件.*社内判断・調査中.*保存/);
 });
 
 test('missing or contradictory evidence cannot turn a stopped deliverable into spare capacity',()=>{
