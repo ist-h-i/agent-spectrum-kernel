@@ -79,8 +79,10 @@ function validate(event) {
   const {topic:t,human} = event;
   requireValue(event.kind === 'topic' && event.id === topicKey(t) && t.at === event.at.slice(0,10)
     && !Object.hasOwn(t,'history') && !Object.hasOwn(event,'topic_id'),'Invalid topic revision');
+  const basis = list(t.refs).filter(r=>!r.model);
+  const targets = new Map(basis.map(r=>[keyOf(r),r.observed_revision]));
+  requireValue(targets.size === basis.length,'Conflicting versions of the same topic target');
   if (t.reflection === 'recorded') {
-    const targets = new Map(list(t.refs).filter(r=>!r.model).map(r=>[keyOf(r),r.observed_revision]));
     // A request may precede its first model. Only an explicit first
     // edition can start that link. Never relax an existing target.
     const initial = !targets.size;

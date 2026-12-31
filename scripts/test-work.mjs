@@ -50,6 +50,7 @@ test('an ordinary change, handoff, human decision and reflection survive distinc
   save({...change,topic:decided},false);
   const human = {by:'owner',outcome:'adopt',ref:'decision:tax'};
   save({...change,topic:decided,human:{...human,outcome:'assent'}},false);
+  save({...change,topic:{...decided,refs:[{...model,observed_revision:2},model]},human},false);
   save({...change,topic:decided,human});
   assert.equal(resume('ui')[0].classification,'pending_reflection');
   assert.deepEqual(resume('ui')[0].human,human);
