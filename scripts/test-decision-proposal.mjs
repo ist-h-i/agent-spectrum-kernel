@@ -259,11 +259,21 @@ test('taking one of two incompatible selections into the source cannot resolve t
   const child={...topic,topic_id:'submit',evidence_refs:['decision:submit'],depends_on:[topic.topic_id],
     scope:rows[1].applies_to[0],decider:owner};
   put(config.topics,[{...topic,refs:[r.target]},{...other,refs:[r.target]},child]);
+  const conflicting={...r,topic_id:other.topic_id,evidence_ref:other.evidence_refs[0],
+    statement:'途中までの日付は保存しない',example:{...r.example,expected:''}};
+  // Another item changed in the same source file. Only one digest was refreshed.
+  rows[1].revision++;
+  put(records,rows);
+  r.source={...r.source,sha256:hash(readFileSync(records))};
+  put(config.decisions,{...doc,records:[r,conflicting]});
+  const before=proposeDecisions(config).entries;
+  assert.deepEqual(before.map(e=>e.decision),['conflict','conflict']);
+  assert.throws(()=>applyDecision(config,before[0].fingerprint,()=>assert.fail('no write')),/再確認/);
+  put(config.decisions,{...doc,records:[r,{...conflicting,kind:'agreement'}]});
+  assert.equal(proposeDecisions(config).entries[0].reflection,'proposed');
   rows[0].title=r.statement;
   rows[0].revision++;
   put(records,rows);
-  const conflicting={...r,topic_id:other.topic_id,evidence_ref:other.evidence_refs[0],
-    statement:'途中までの日付は保存しない',example:{...r.example,expected:''}};
   const dependent={...r,topic_id:child.topic_id,evidence_ref:child.evidence_refs[0],
     scope:child.scope,decider:owner,delegation_ref:undefined,statement:'提出時には日付の完成を確認する',
     target:{...r.target,artifact_id:rows[1].artifact_id,item_id:rows[1].item_id,observed_revision:rows[1].revision},

@@ -112,7 +112,7 @@ export function summarizeDecisions(input) {
   const totals = Object.fromEntries(Object.entries(known).map(([key,value])=>[key,complete ? value : null]));
   const metrics = ['ai_duration_ms','wait_ms','maintenance_cost_micros','additional_ai_cost_micros'];
   return {contract:'ask.decision-outcomes@1.0.0',evidence_kind:'synthetic',as_of,
-    status:complete && (!follow_up || follow_up.status === 'observed') ? 'complete' : 'insufficient_evidence',
+    status:complete && (!Object.hasOwn(input,'follow_up') || follow_up?.status === 'observed') ? 'complete' : 'insufficient_evidence',
     comparison:scope, mismatch, due:due.length, not_due, missing, ...totals,
     observed_count:due.length-missing.length, observed:due.length === missing.length ? null : known, follow_up,
     resources:{human_minutes:null, ...Object.fromEntries(metrics.map(k=>[k,resources[k] == null ? null : count(resources[k])]))},

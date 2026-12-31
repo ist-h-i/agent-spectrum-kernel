@@ -27,13 +27,13 @@ function validateRecord(r) {
   requireValue(['title','note'].includes(r.field),'変更できるのは対象の記述だけです');
 }
 
-// A progress edit does not move the date of selection. Reopening or
-// replacing the evidence starts a new decision, even if the text matches.
+// Progress edits retain the adoption date. A different selection
+// requires reopening the topic, even if the text matches.
 function adoption(topic) {
   if (topic.state !== 'decided') return;
   let selected = topic;
   for (const prior of (topic.history ?? []).toReversed()) {
-    if (prior.state !== 'decided' || !isDeepStrictEqual(prior.evidence_refs,topic.evidence_refs)) break;
+    if (prior.state !== 'decided') break;
     selected = prior;
   }
   return selected;
@@ -142,7 +142,9 @@ export function proposeDecisions({profile,topics,decisions,asOf}) {
     // Never accept a second, independently expanded wording for the patch.
     const entry = assess(data,index,byId.get(r.topic_id),{...r,to:r.statement},delegations);
     entries.push({ record:r, entry });
-    if (entry.decision !== 'decided' && entry.current?.observed_revision !== r.target.observed_revision + 1) continue;
+    // Establish authority and identity before comparing choices. A stale
+    // digest forbids a write but cannot settle a disagreement in its favor.
+    if (!entry.current || ![r.target.observed_revision,r.target.observed_revision + 1].includes(entry.current.observed_revision)) continue;
     const key = JSON.stringify([keyOf(r.target),r.target.observed_revision,r.field,r.scope]);
     const group = groups.get(key) ?? [];
     group.push(entry);

@@ -177,7 +177,9 @@ test('checkpoints recover unknown owners, overdue items, cycles and bad targets 
   const complete = {operation:'completion',completed:'order-tax'};
   assert.deepEqual(ids(get(complete,input)),[]);
   const done = {...order,state:'decided',evidence_refs:['decision:amount@2']};
-  const after = get(complete,put('complete.json',[done,{...draft,resume:undefined,state:'investigating',depends_on:['order-tax']}]));
+  const middle = {...restore,reflection:'recorded',depends_on:['order-tax']};
+  const after = get(complete,put('complete.json',[done,middle,
+    {...draft,resume:undefined,state:'investigating'}, {...draft,topic_id:'design-only'}]));
   assert.deepEqual(ids(after),['draft-input']);
   assert.equal(after.entries[0].classification,'investigate');
 });
@@ -200,6 +202,10 @@ test('competing copies, broken history and invalid state transitions never silen
   assert.deepEqual(result.entries[0].history.map(e => e.state),['new','decided']);
   assert.deepEqual(result.problems.map(p => p.code),['conflict','revision','invalid','invalid','invalid','invalid']);
   assert.doesNotMatch(JSON.stringify(result),/never-emit/);
+  const {revision,state,reason,at,evidence_refs}=restore;
+  const reversed={...restore,revision:3,evidence_refs:['decision:opposite'],reason:'今回は復元しない。',
+    history:[...restore.history,{revision,state,reason,at,evidence_refs}]};
+  assert.equal(get(null,put('reversed.json',reversed)).problems[0].code,'invalid');
   const previous = put('previous.json',order);
   const old = {...order,...order.history[0],history:[]};
   const current = put('current.json',old);
@@ -249,6 +255,7 @@ test('a pending answer is not a new investigation, while an investigation needs 
   const file=put('pending.json',[restore,{...draft,state:'waiting'},{...order,state:'investigating'}]);
   const [answer]=get({operation:'design',layer:'ui'},file).entries;
   assert.equal(answer.classification,'waiting');
+  assert.equal(get({},file).entries.find(e=>e.topic_id===draft.topic_id).classification,'waiting');
   assert.ok(get(checkpoint,file).entries.find(e=>e.topic_id===order.topic_id).flags.includes('unassigned'));
   assert.equal(get(checkpoint,put('empty-blocks.json',{...draft,blocks:[]})).problems[0].code,'invalid');
 });

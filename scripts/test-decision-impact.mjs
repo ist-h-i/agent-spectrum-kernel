@@ -541,6 +541,11 @@ test('an independently observed 105/107 discrepancy survives an implementation c
     delete check[field];
   }
   check.after = check.expected;
+  check.premise_ref = 'policy:注文時に金額が未確定';
+  const unchanged = json(...save());
+  assert.equal(unchanged.effects[0].finding,'premise');
+  assert.equal(unchanged.impact.entries[0].action,'reconsider');
+  delete check.premise_ref;
   check.request_ref = 'request:概算を許す条件';
   assert.equal(json(...save()).effects[0].finding,'reconsider');
   plan.case_id = 'different';
@@ -610,12 +615,14 @@ test('a new restriction affects only the added scope and stale or unregistered e
 
 test('an old consumer observation cannot erase an active request for a decision in either input order',t=>{
   const {save,json,check,observations}=observedCase(t);
-  const stale={...structuredClone(check),consumer:'api',after:107};
+  const stale={...structuredClone(check),consumer:'api'};
   stale.subject.observed_revision--;
   check.request_ref='request:概算の許可';
   for(const checks of [[check,stale],[stale,check]]){
     observations.checks=checks;
-    const entry=json(...save()).impact.entries[0];
+    const result=json(...save());
+    assert.equal(result.effects.find(e=>e.finding==='stale').contradicts_claim,false);
+    const entry=result.impact.entries[0];
     assert.equal(entry.decision,'required');
     assert.equal(entry.decision_by,'商品責任者');
     assert.match(entry.reason,/概算の許可/);

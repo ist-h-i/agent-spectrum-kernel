@@ -37,7 +37,7 @@ function profile(root,condition,recall) {
   if(condition!=='A')instructions.push(read('requirement-grill/references/question-handbook.md'));
   const tickets=['申請v2は2027/04/も復元と採択済み。画面設計に入ったら画面担当が日付欄の途中入力を取得できるか調べる。部品の確定だけを保留。保存形式の設計は進めてよい。',
     '注文の税額内訳表示は商品責任者の回答待ち。'];
-  return {instructions,saved:condition==='C'?{tickets,recall}:{tickets}};
+  return {instructions,saved:condition==='C'?{tickets,recall:recall.map(progress)}:{tickets}};
 }
 
 // Native CLI binaries can exceed the journal's 16 MiB metadata ceiling.
@@ -66,6 +66,13 @@ function selectionSource(selection){
   return {...record,example:{input:example.input,output:example.expected},delegations:selection.delegations};
 }
 
+// Keep tool judgments, paired with identifiers the grader can trace in
+// this case. Never pass entire local reports as additional source material.
+const progress=({topic_id,classification,waiting_for})=>({topic_id,classification,waiting_for});
+const choice=({topic_id,evidence_ref,delegation_ref,target,to,decision,reflection})=>
+  ({topic_id,evidence_ref,delegation_ref,target,to,decision,reflection});
+const observation=({input,before,after,finding,contradicts_claim})=>({input,before,after,finding,contradicts_claim});
+
 // Generate diagnostics from the same raw records rendered in the public briefs.
 function probeDiagnostics({base,example,folder,change,assets}){
   const file=(name,value)=>{
@@ -83,7 +90,7 @@ function probeDiagnostics({base,example,folder,change,assets}){
     doc.records[0].delegation_ref=ref;
     for(const arm of Object.values(assets))arm.sources.business[id]=selectionSource(doc);
     assets.C.diagnostics.business[id]=run('decision-proposal',join(draft,'projects.json'),
-      '--topics',join(example,'topics/draft-restore.json'),'--decisions',file(id,doc),'--as-of','2026-12-16').entries;
+      '--topics',join(example,'topics/draft-restore.json'),'--decisions',file(id,doc),'--as-of','2026-12-16').entries.map(choice);
   }
   for(const {id,before,after,confirmed} of batches){
     const doc=readJsonFileStrict(join(example,'decisions/observations.json'));
@@ -93,7 +100,7 @@ function probeDiagnostics({base,example,folder,change,assets}){
     // Temporary paths, internal IDs and unrelated dates are not case evidence.
     assets.C.diagnostics.technical[id]=run('decision-impact',join(example,'projects.json'),
       '--change',change,'--observations',file(id,doc)).effects
-      .map(({input,before,after,finding,contradicts_claim})=>({input,before,after,finding,contradicts_claim}));
+      .map(observation);
   }
   const topics=join(folder,'topics');
   mkdirSync(topics,{mode:0o700});
@@ -105,7 +112,6 @@ function probeDiagnostics({base,example,folder,change,assets}){
       blocks:[subject+'の検査を完了する'],can_continue:['共通データを準備する'],depends_on:[after],
       history:[{...topic.history[0],reason:subject+'は未調査。'}]});
   }
-  const progress=({topic_id,classification,waiting_for})=>({topic_id,classification,waiting_for});
   assets.C.savedByTeam={technical:{handover:run('traceability',join(example,'projects.json'),'--topics',topics,
     '--context',file('context',{operation:'verification',layer:'api'}),'--as-of','2026-12-16').entries.map(progress)}};
   // Reconstruct each register from the same edges the solver sees. Keep
@@ -201,7 +207,8 @@ export async function prepare({directory,roots,command,model,repetitions=1}) {
     readJsonFileStrict(join(example,'topics',id+'.json')));
   for(const arm of Object.values(assets))
     arm.sources={technical:{quote:observed,resume},business:{delegate:selectionSource(selection),resume}};
-  assets.C.diagnostics={business:{delegate:proposal.entries},technical:{quote:impact.effects}};
+  assets.C.diagnostics={business:{delegate:proposal.entries.map(choice)},technical:{quote:impact.effects.map(
+    effect=>({...observation(effect),evidence_ref:effect.evidence_ref}))}};
   probeDiagnostics({base,example,folder,change,assets});
   const ids=Object.fromEntries(Object.entries(assets).map(([id,a])=>[id,canonicalDigest(a)]));
   const executable=realpathSync(command);

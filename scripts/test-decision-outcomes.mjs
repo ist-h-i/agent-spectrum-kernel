@@ -80,6 +80,7 @@ test('late discoveries and corrections retain their dates and do not inflate fix
 });
 
 test('unavailable, unused, immature and observed zero are distinct', () => {
+  assert.equal(summarizeDecisions({as_of,comparison,expected,actual,follow_up:null}).status,'insufficient_evidence');
   const evaluate = changes => summarizeDecisions({as_of,comparison,expected,actual,follow_up:{...follow_up,events:[],...changes}});
   for (const [changes,state] of [[{through:null},'unavailable'],[{events:null},'unavailable'],[{used:false},'unused'],[{window_days:90},'pending']]) {
     const r = evaluate(changes);

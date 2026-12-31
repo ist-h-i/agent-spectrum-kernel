@@ -31,6 +31,8 @@ export function validateTopic(topic) {
     requireValue(step.revision === (last?.revision ?? 0) + 1 && (!last || last.at <= step.at), 'topic_revision');
     if (last?.state !== step.state) {
       requireValue(terminal(last?.state) === (step.state === 'reopened'), 'topic_reopen');
+    } else if (step.state === 'decided') {
+      requireValue(isDeepStrictEqual(new Set(last.evidence_refs),new Set(step.evidence_refs)), 'topic_reopen');
     }
     last = step;
   }

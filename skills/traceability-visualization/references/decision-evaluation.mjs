@@ -239,7 +239,7 @@ function classify(snapshot,index,check) {
 
   // A proposed change to a binding condition cannot waive a current violation.
   const changed = !isDeepStrictEqual(check.before,check.after);
-  const review = check.request_ref ? 'reconsider' : check.premise_ref && changed ? 'premise' : undefined;
+  const review = check.request_ref ? 'reconsider' : check.premise_ref ? 'premise' : undefined;
   if (!isDeepStrictEqual(check.expected,check.after)) return { finding:'repair', review };
   return { finding:review ?? (changed ? 'corrected' : 'unchanged') };
 }
@@ -260,7 +260,8 @@ export function inspectEffects(snapshot,index,change,doc,entries,gaps) {
     const matches = entries.filter(e => key && keyOf(e.subject) === key);
     const starts = new Set(matches.map(e => keyOf(e.start)));
     const changed = !isDeepStrictEqual(check.before,check.after);
-    const contradicts_claim = changed && finding !== 'corrected' && change.deltas.some(d => starts.has(keyOf(d.subject)) && incidental(d.aspect));
+    const contradicts_claim = changed && !['corrected','stale','unknown'].includes(finding)
+      && change.deltas.some(d => starts.has(keyOf(d.subject)) && incidental(d.aspect));
     const summary = [check.consumer,checks[check.aspect],check.candidate ?? check.subject.artifact_id,
       '入力 ' + JSON.stringify(check.input), '変更前 ' + JSON.stringify(check.before),
       '変更後 ' + JSON.stringify(check.after), '期待 ' + JSON.stringify(check.expected),

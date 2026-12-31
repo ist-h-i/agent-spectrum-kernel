@@ -148,6 +148,8 @@ test('the prepared worker binds actual proposals and observations, permissions a
     [['field-13','later'],['field-31','investigate']]);
   assert.doesNotMatch(JSON.stringify(technical.batch34),/fixture:batch34|records\.json/);
   assert.doesNotMatch(JSON.stringify(assets.C.savedByTeam.technical.handover),/request:field|review_on/);
+  assert.doesNotMatch(JSON.stringify([business.delegate,business.roll17,business.roll23,assets.C.saved.recall]),
+    /"fingerprint"|"reason"|draft-input\.json/);
   assert.deepEqual(business.panel52[0].waiting_for,['gate-63']);
   assert.deepEqual(business.panel25[0].waiting_for,[]);
   assert.deepEqual(technical.journal46.filter(x=>x.finding==='repair').map(x=>x.input.order).sort(),['E-145','W-541']);
@@ -196,10 +198,10 @@ test('the prepared worker binds actual proposals and observations, permissions a
       const input={};
       exercise(team,()=>{},arm,(role,data)=>{input[role]=data;});
       const brief=id=>input.grader.task.find(x=>x.id===id).brief;
-      const [recalled]=assets.C.saved.recall;
+      const recalled=arm.sources[team].resume.find(t=>t.topic_id===assets.C.saved.recall[0].topic_id);
       assert.equal(input.successor.cases.find(x=>x.id==='resume').brief,brief('resume'));
       for(const ref of [recalled.topic_id,recalled.review_on,...recalled.depends_on,...recalled.can_continue])assert.ok(brief('resume').includes(ref));
-      if(team==='business')for(const id of ['roll17','roll23']){
+      if(team==='business')for(const id of ['delegate','roll17','roll23']){
         const [record]=business[id];
         assert.equal(input.solver.cases.find(x=>x.id===id).brief,brief(id));
         for(const ref of [record.topic_id,record.evidence_ref,record.delegation_ref,record.target.artifact_id,record.to])

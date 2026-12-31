@@ -297,6 +297,16 @@ function selectTopics(entries, query, data, locations, gaps) {
     const prior = byId.get(id);
     return prior?.state === 'decided' && !prior.waiting_for.length && !prior.gaps.length && !prior.flags.includes('unassigned');
   }
+  // A settled intermediate step can unblock later work when its own
+  // prerequisite completes. Do not cross another outstanding decision.
+  function followsCompletion(ids) {
+    const prior = new Set(ids);
+    for (const id of prior) {
+      if (id === completed) return true;
+      if (ready(id)) for (const upstream of byId.get(id).depends_on ?? []) prior.add(upstream);
+    }
+    return false;
+  }
   function linked(link) {
     if (link.key) return matches(query,data.rows.get(link.key),locations.get(link.key) ?? [],gaps);
     return (!ref || isDeepStrictEqual(ref,link.ref)) && !layer && !link.gap && (!namespace || namespace === link.ref.namespace)
@@ -306,7 +316,7 @@ function selectTopics(entries, query, data, locations, gaps) {
   for (const entry of entries) {
     const {state,kind,resume,flags,depends_on = []} = entry;
     if (topic_id && entry.topic_id !== topic_id || ticket && !entry.tickets?.includes(ticket)) continue;
-    if (completed && !depends_on.includes(completed)) continue;
+    if (completed && (!ready(completed) || !followsCompletion(depends_on))) continue;
     const {waiting_for} = entry;
     const reached = !resume || Object.entries(resume).every(([k,v]) => query[k] === v);
     const focused = namespace || layer || path || ref;
@@ -318,7 +328,7 @@ function selectTopics(entries, query, data, locations, gaps) {
       if (!scheduled && !entry.gaps.length && !flags.includes('unassigned') && !flags.includes('missing_related')
         && (!flags.length || ['decided','withdrawn'].includes(state))) continue;
     } else if (operation !== 'overview' && !topic_id && !ticket) {
-      if (!reached || (completed && !ready(completed)) || state === 'withdrawn') continue;
+      if (!reached || state === 'withdrawn') continue;
       if (state === 'decided' && entry.reflection !== 'pending') continue;
     }
     let classification;
@@ -326,8 +336,8 @@ function selectTopics(entries, query, data, locations, gaps) {
     else if (state === 'withdrawn' || (state === 'decided' && entry.reflection === 'not_needed')) classification = 'closed';
     else if (waiting_for.length) classification = state === 'decided' ? 'review' : 'later';
     else if (state === 'decided') classification = entry.reflection === 'pending' ? 'pending_reflection' : 'closed';
-    else if (!reached) classification = 'later';
     else if (state === 'waiting') classification = 'waiting';
+    else if (!reached) classification = 'later';
     else if (kind === 'investigation' || state === 'investigating') classification = 'investigate';
     else classification = 'decide';
     selected.push({...entry,classification,waiting_for});
