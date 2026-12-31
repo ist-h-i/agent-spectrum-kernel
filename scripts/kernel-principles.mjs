@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 
 export const KERNEL_PRINCIPLES_ID = "kernel_principles_v1";
-export const KERNEL_PRINCIPLES_SOURCE_DIGEST = "sha256:bac48a15b0010d847860252ba2299c1cc07f11e6de30f86834c6c92fc86c1eba";
+export const KERNEL_PRINCIPLES_SOURCE_DIGEST = "sha256:62a47d65ea5e10206e3432d0cc59c12cb5d3b9e194bcd893fb1060d9d391fd8d";
 // Retain the reviewed 5f36081 source for replay; new sources never inherit a seal.
 const reviewedSourceRevisions = new Map([
   ["sha256:173b0ae1cbb3a92cb434b60c5d233dbd0e2b68b75be9732818d8b53cbb3b5d6c", 1],
@@ -27,7 +27,9 @@ const reviewedSourceRevisions = new Map([
   // The bundled guidance default only affects the excluded reader-facing routing in section 0.
   ["sha256:caa09a7969f0a26d7f1d4d884c6ac26e66304d51dd8f4e433c20b9c94b7ed4ad", 10],
   // Compact profile selection is confined to excluded section 8.
-  [KERNEL_PRINCIPLES_SOURCE_DIGEST, 11],
+  ["sha256:bac48a15b0010d847860252ba2299c1cc07f11e6de30f86834c6c92fc86c1eba", 11],
+  // Section 7.7 is a project-specific procedure. It adds no principles or dependencies.
+  [KERNEL_PRINCIPLES_SOURCE_DIGEST, 12],
 ]);
 const hash = value => `sha256:${createHash("sha256").update(value).digest("hex")}`;
 
@@ -78,7 +80,8 @@ export function renderKernelPrinciples(source) {
   included.push({ section: "0. Task classification", paragraphs: [3], part: "first sentence" });
   return { body, generation: { id: KERNEL_PRINCIPLES_ID, renderer_revision: rendererRevision, source_path: "AGENTS.md",
     source_digest: sourceDigest, generated_digest: hash(body), included,
-    excluded: ["AGENTS preamble", "0:mode router and Skill invocation", "1:machine-readable contract reference", "7:formal proof policy", "7.5:formal state contract reference", ...(rendererRevision >= 3 ? ["7.6:opt-in finding capture procedure"] : []), "8:Skill routing", "10:formal output protocols"],
+    excluded: ["AGENTS preamble", "0:mode router and Skill invocation", "1:machine-readable contract reference", "7:formal proof policy", "7.5:formal state contract reference", ...(rendererRevision >= 3 ? ["7.6:opt-in finding capture procedure"] : []),
+      ...(rendererRevision >= 12 ? ["7.7:project development history"] : []), "8:Skill routing", "10:formal output protocols"],
     dependencies: [], supported_task_classes: ["implementation", "trivial"] } };
 }
 
