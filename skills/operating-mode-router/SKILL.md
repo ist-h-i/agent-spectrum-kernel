@@ -71,14 +71,14 @@ This skill prevents ordinary delivery work from being polluted by adoption, metr
 User-facing route text should explain the work path in these terms. Skill names belong in `Internal route` for review and debugging.
 
 4. Distinguish close signals.
-   - Inspecting the current ASK routing rules or finding gaps in their design is `delivery_quality`. Evaluating an actual past choice is a one-task retrospective. Trends across tasks belong to adoption metrics.
-   - A project report on requirements, ADRs, constraints and their tests is `delivery_quality` even across repositories. Use `skill-router` for traceability. A request to schedule recurring reports also needs `operation_automation`.
+   - Inspecting the current ASK routing rules or finding gaps in their design is `delivery_quality`. Evaluating an actual past choice is a one-task retrospective. ASK usage trends across tasks belong to adoption metrics.
+   - A project report on requirements, ADRs, tests, product complexity, Issue history or contributions by feature is `delivery_quality` even across repositories. Use `skill-router` for traceability. Grouping records by week or month is a one-off query. Scheduling repeated reports also needs `operation_automation`. Reserve adoption metrics for the use of ASK itself.
    - A system walkthrough, architecture model, technical document or design comparison for a concrete project is `delivery_quality`, including on an unadopted project. Route by the requested result through `skill-router`. An explicit ASK rollout remains `adoption_bootstrap`. During rollout, delegate only requested, selected capabilities. An existing diagram alone triggers no workflow.
    - A test strategy meant to decide a project’s promises, responsibilities, work order or release scope is concrete `delivery_quality` design work: use `skill-router`, not adoption reporting or model-effectiveness evaluation.
    - Executable-spec method setup for a concrete project (test writing conventions, specification index, AI context retrieval, or verification selection): classify as `delivery_quality`, then route through `skill-router` to `spec-driven-development`, including for a new project. A method setup request alone does not request rollout of the ASK skill set or an adoption pack. If ASK rollout is also requested, keep that rollout in `adoption_bootstrap` and delegate only the requested method setup after checking its capability.
    - Route planning, running or recovering a bounded practical ASK/Skill/instruction-environment comparison to `skill-effectiveness-evaluation` practical mode, even across multiple cases. Ordinary application tests stay in delivery verification.
    - Route effectiveness of one completed task to the `skill-effectiveness-evaluation` retrospective.
-   - Route adoption or usage trends across completed tasks or periods to `skill-adoption-metrics`. Case count alone does not select this route.
+   - Route ASK adoption or usage trends across completed tasks or periods to `skill-adoption-metrics`. Case count alone does not select this route.
    - Evidence-backed full-layer engineering capability or reusable intelligence maturity question: route to `engineering-capability-evaluation`.
    - First-time rollout of the ASK skill set into a repository: route to `project-adoption-pack-generation`.
    - Weekly/monthly cadence: classify as `operation_automation`, then use report templates or external scheduling outside the skill set.
@@ -130,7 +130,7 @@ Routing Decision:
 - The selected mode delegates to the smallest relevant workflow or external operation path.
 - Normal delivery work remains routed through `skill-router`.
 - Adoption and metrics workflows are opt-in by request or clear task signal.
-- Weekly/monthly reporting is treated as an operation cadence, not as a delivery skill.
+- A reporting cadence belongs to operations. A monthly breakdown of project records remains a delivery query.
 - Risky external or scheduled operations are stopped for explicit approval.
 
 ## Failure modes

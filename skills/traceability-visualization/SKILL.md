@@ -1,6 +1,6 @@
 ---
 name: traceability-visualization
-description: Inspect requirements, requests, ADRs, constraints and tests across projects. Find unresolved choices and compare impacts before a decision. Generate local traceability, dependency and gap reports. 未認識の論点を調べ、選択肢と影響、採用根拠と再検討の範囲を示す。
+description: Inspect requirements, requests, ADRs, constraints and tests across projects. Visualize model data, Issue trends, product complexity and developer contributions by feature, importance and time. Generate local traceability, dependency and gap reports. モデルベースのデータ、Issueの推移、機能別・重要度別の寄与を可視化する。設計相談では未認識の論点を調べ、選択肢と影響、採用根拠と再検討の範囲を示す。
 ---
 
 # Traceability visualization
@@ -10,6 +10,8 @@ description: Inspect requirements, requests, ADRs, constraints and tests across 
 Help a reader identify what governs a change, which checks apply and where evidence is missing.
 
 ## Process
+
+**For a request to show product or department data**, follow [product evidence](references/product-evidence.md) and finish there. Translate the question into a view of authorized records. Use the requested grouping and measures, show their sources and gaps, and check the numbers. Keep this path read-only. Do not infer merit, rank people, recommend action or invoke staffing rules. An explicit design consultation uses the decision workflow below.
 
 When an operation needs additional context, use the [optional context query](references/context-guide.md) to locate sources. Skip it when common instructions and nearby evidence suffice. For a trusted profile use `--context` with compact bulk results for a small, closely related scope or selective retrieval for sparse or uncertain coverage. When the BEM term is unknown or an exact search misses, request `"view":"vocabulary"` with the operation and any known namespace, domain or kind. Show the relevant registered choices to the agent, choose by meaning and submit the chosen entry’s `query` to retrieve evidence. Verify required references across pages and investigate gaps directly. Retain only relevant references in the existing task context.
 
