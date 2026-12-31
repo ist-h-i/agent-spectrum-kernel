@@ -152,9 +152,14 @@ test('later reporting dates cannot reuse old customer or specialist queues as cu
   corrected.products[0].joined=joined;
   const early={...rows[0],as_of:joined,recorded_on:joined,topics:[{topic_id:'carry',revision:1,state:'waiting',blocks:['save']}]};
   rows.push(early,{...early,recorded_on:'2027-01-29',revision:2,topics:[]});
-  const [changed]=productSupport(productHistory(corrected,{as_of,allow:['orders']}),fixture('plans')).products;
-  assert.equal(changed.reviews[0].comparable,false);
-  assert.deepEqual(changed.reviews[0].waiting,[null,null]);
+  for (const scope of ['web','mobile']) {
+    rows.at(-1).scope=scope;
+    const [changed]=productSupport(productHistory(corrected,{as_of,allow:['orders']}),fixture('plans')).products;
+    assert.equal(changed.reviews[0].comparable,false);
+    assert.deepEqual(changed.reviews[0].waiting,[null,null]);
+    assert.deepEqual(changed.reviews[0].ready,[null,null]);
+    assert.equal(changed.reviews[1].comparable,true);
+  }
 });
 
 test('a selected intervention is visible before review without future results or a fictional hold',()=>{
