@@ -126,10 +126,10 @@ test('a staff proposal exposes work trends and net capacity calculations without
   assert.deepEqual(product.demand.map(row=>row.ready),[10,18,24]);
   assert.equal(product.capacity.days,22);
   assert.equal(product.capacity.deductions,6);
-  const html=supportHtml(report);
-  assert.match(html,/22人日 − 6人日 ＝ 16人日/);
-  assert.match(html,/控除済み/);
-  assert.match(html,/着手可能 18人日/);
+  const text=supportHtml(report).replace(/<[^>]+>/g,'');
+  assert.match(text,/22人日 − 6人日 ＝ 16人日/);
+  assert.match(text,/控除済み/);
+  assert.match(text,/着手可能 18人日/);
 });
 
 test('later reporting dates cannot reuse old customer or specialist queues as current support advice',()=>{
@@ -138,6 +138,13 @@ test('later reporting dates cannot reuse old customer or specialist queues as cu
   assert.deepEqual(stale.products[0].reviews.map(r=>r.ready),[[7,8],[8,9]]);
   assert.match(supportHtml(stale),/2027-01-30 の根拠/);
   assert.match(supportHtml(productSupport(history,fixture('plans'))),/同日撤回済み<br>副作用の候補　当番の不足/);
+  const corrected=fixture('snapshots'), rows=corrected.products[0].snapshots;
+  rows.push({...rows[1],revision:2,recorded_on:'2027-01-29',topics:[...rows[1].topics,
+    {topic_id:'late',state:'waiting',revision:1,blocks:[]}]});
+  const [p]=productSupport(productHistory(corrected,{as_of,allow:['orders']}),fixture('plans')).products;
+  assert.equal(p.series[1].waiting,2);
+  assert.deepEqual(p.reviews[0].waiting,[1,null]);
+  assert.deepEqual(p.reviews[0].ready,[7,null]);
 });
 
 test('a selected intervention is visible before review without future results or a fictional hold',()=>{
@@ -220,6 +227,20 @@ test('a withdrawal warning uses the report date even when the latest snapshot is
   assert.doesNotMatch(view(),/同日撤回済み/);
   plans.reviews[1].to=reference.as_of;
   assert.equal(view().match(/同日撤回済み/g).length,2);
+});
+
+test('the last known expiry and blocked work cannot be erased by a gap on the same revision',()=>{
+  const s=fixture('snapshots'), [start,middle,end]=s.products[3].snapshots;
+  const report=()=>productSupport(productHistory(s,{as_of,allow:['shipping']}),fixture('plans')).products[0];
+  const topic={topic_id:'cutover',revision:1,state:'decided',blocks:[]};
+  const decision={topic_id:'cutover',revision:1,decision:'decided',reflection:'reflected',evidence_ref:'choice@1'};
+  middle.topics=[topic]; middle.decisions=[{...decision,effective_until:as_of}];
+  assert.equal(report().loan,null);
+  end.topics=[topic]; end.decisions=[decision];
+  assert.throws(report,/selection revision conflict/);
+  start.topics=[{...topic,blocks:['cutover']}]; start.decisions=[decision];
+  middle.topics=[{...topic,blocks:null}]; middle.decisions=[decision];
+  assert.throws(report,/topic revision conflict/);
 });
 
 test('the same shortfall can warrant revisiting scope, while missing usage cannot prove a case for staffing',()=>{

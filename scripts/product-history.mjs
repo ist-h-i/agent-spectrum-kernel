@@ -88,6 +88,21 @@ function selectionRevision(t) {
   return selected;
 }
 
+// Keep comparison evidence through gaps, without filling a missing measurement.
+function remember(previous,row,topic,decision) {
+  const old = previous.get(row.topic_id);
+  const source = old?.revision === row.revision && topic.blocks == null
+    ? {...topic,blocks:old.source.blocks} : topic;
+  let selection = topic.state === 'decided' ? old?.selection : null;
+  if (topic.state === 'decided' && decision?.decision === 'decided') {
+    const {revision,scope,evidence_ref,disposition,effective_from,effective_until} = decision;
+    const terms = {revision,scope,evidence_ref,disposition,effective_from,effective_until};
+    if (selection?.revision === revision) assert.deepEqual(terms,selection,'selection revision conflict');
+    selection = terms;
+  }
+  previous.set(row.topic_id,{...row,source,selection});
+}
+
 function projectedTopics(snapshot,previous) {
   if (snapshot.topics == null) return {topics:null,waiting:null,blocked_work:null,changes:null};
   const topics = uniqueRows(snapshot.topics,t=>label(t.topic_id));
@@ -143,9 +158,9 @@ function projectedTopics(snapshot,previous) {
   changes.unobserved = [...previous.keys()].filter(id=>{
     const last=previous.get(id);
     return !topics.has(id) && (last.blocks?.length!==0 || !['decided','withdrawn'].includes(last.stage)
-      || last.disposition==='risk_accepted' || last.review_on !== null);
+      || last.disposition==='risk_accepted' || last.review_on !== null || last.selection?.effective_until != null);
   });
-  for (const row of rows) previous.set(row.topic_id,{...row,source:topics.get(row.topic_id)});
+  for (const row of rows) remember(previous,row,topics.get(row.topic_id),decisions.get(row.topic_id));
   const incomplete = changes.unobserved.length > 0;
   return {topics:rows,waiting:incomplete ? null : rows.filter(t=>t.state === 'waiting').length,
     blocked_work:incomplete || rows.some(t=>t.blocks===null) ? null : work.size,changes};

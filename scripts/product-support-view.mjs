@@ -30,11 +30,25 @@ const expected = {reduce_wait:'待ち件数を減らす',reduce_backlog:'滞留�
 const gaps = {observation:'未決事項の状況を確認できません。最新の記録を確認してください。',period:'計画担当に対象期間・単位・版・需要を確認',specialty:'技術担当に専門分野を確認',
   usage:'運用担当に利用の記録を確認',context:'製品責任者に稼働段階・残りの期間・影響先を確認',trend:'計画担当に同じ条件で3期続けて需要が増えたかを確認',
   capacity:'運用担当に稼働工数と当番を確認',alternate:'運用担当に代替要員を確認',recall:'運用担当に応援期限と呼び戻し条件を確認'};
-const count = (n,unit='件')=>n == null ? '未確認' : n+unit;
+const count = (n,unit='件')=>n == null ? '未確認' : `<span class="quantity">${n}${unit}</span>`;
 const coverage = c=>c ? c.total ? c.current+'/'+c.total : '対象なし' : '未計測';
 const title = p => escape(Object.hasOwn(productNames,p.product_id) ? productNames[p.product_id] : p.product_id);
 const causes = s => (s.topics ?? []).filter(t=>t.state==='waiting')
   .map(t=>reasons[t.reason_code]+' '+count(t.waiting_days,'日')).join('・');
+const jobNames = {save:'保存',restore:'復元',ui:'画面',publish:'公開'};
+function blocked(s) {
+  const jobs = [...new Set((s.topics ?? []).flatMap(t=>t.blocks ?? []))];
+  const names = jobs.slice(0,3).map(id=>Object.hasOwn(jobNames,id) ? jobNames[id] : escape(id));
+  return names.length ? names.join('・')+(jobs.length>3 ? ' ほか'+(jobs.length-3)+'件' : '') : '';
+}
+
+function tracking(current,previous) {
+  const c=current.coverage;
+  if (!c?.retained) return '追跡 '+coverage(c)+(previous ? '　前回と比較不可' : '');
+  const split=c.added.total || c.retained.total!==previous.coverage.total;
+  return '追跡 '+coverage(previous.coverage)+' → '+coverage(c)
+    +(split ? '<br>既存 '+coverage(c.retained)+'　新規 '+coverage(c.added) : '');
+}
 
 function capacityDetails(p) {
   const c=p.capacity;
@@ -42,7 +56,7 @@ function capacityDetails(p) {
   const calculation=c.basis==='gross'
     ? count(c.days,'人日')+' − '+count(c.deductions,'人日')+' ＝ '+count(p.available,'人日')
     : count(p.available,'人日')+'（控除済み）';
-  return `<p>次期の確保工数　${calculation}<br>兼務 ${c.shared}人日、当番 ${c.duty}人日、育成 ${c.training}人日、最低体制 ${c.minimum}人日</p>`;
+  return `<p>次期の確保工数　${calculation}<br>兼務 ${count(c.shared,'人日')}、当番 ${count(c.duty,'人日')}、育成 ${count(c.training,'人日')}、最低体制 ${count(c.minimum,'人日')}</p>`;
 }
 
 function withdrawals(p,asOf) {
@@ -65,7 +79,7 @@ function details(p,i,withdrawalNotice) {
     <p>次期 ${count(p.period_days,'日間')}　${fields[p.specialty]}　代替の相談先 ${roles[p.alternate] ?? '未確認'}</p>
     ${p.loan ? `<p>代替体制の根拠 ${escape(p.loan.backup_ref)}<br>応援期限 ${p.loan.return_by}　呼び戻し条件 ${effects[p.loan.recall]}　元の製品への影響 ${effects[p.loan.impact]}</p>` : ''}
     <h3>次期の工数を見積もった根拠</h3>
-    ${p.demand.map(row=>`<p>${row.as_of}　${row.valid ? escape(row.scope)+'・'+row.period_days+'日間　着手可能 '+count(row.ready,'人日') : '比較できる記録がありません'}</p>`).join('')}
+    ${p.demand.map(row=>`<p>${row.as_of}　${row.valid ? escape(row.scope)+'・'+count(row.period_days,'日間')+'　着手可能 '+count(row.ready,'人日') : '比較できる記録がありません'}</p>`).join('')}
     ${capacityDetails(p)}
     <h3>重要業務と待ち状況の推移</h3>
     ${p.series.map(s=>`<p><strong>${s.as_of}</strong>　${status[s.status]}　追跡 ${coverage(s.coverage)}　回答待ち ${count(s.waiting)}　停止作業 ${count(s.blocked_work)}
@@ -99,7 +113,7 @@ main{max-width:88rem;margin:auto;padding:clamp(.8rem,2vw,2rem)}h1,h2,h3,p{margin
 header{display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem 1.2rem;padding-top:.65rem;border-top:4px solid #00665d}
 header h1{order:-1}header p{flex:1 1 19rem}summary{color:#124f80;cursor:pointer;padding:.6rem 0}
 h1{font-size:1.75rem;line-height:1.4}h2{font-size:1.3rem}h3{font-size:1.05rem}
-header strong,header span,time{display:inline-block;max-width:100%}h1,h2,h3,.option{text-wrap:balance}
+header strong,header span,time,.quantity{display:inline-block;max-width:100%}h1,h2,h3,.option{text-wrap:balance}
 .note,small,dt{color:#485e72}.note{font-size:.95rem}header strong,.option{color:#005f58}
 nav,.listhead{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}nav{margin:.8rem 0 1rem}
 label{display:grid;gap:.2rem;max-width:100%;min-width:0}input,select,button{font:inherit;min-width:0;max-width:100%;padding:.5rem .65rem;border-radius:.4rem;border:1px solid #7f91a4;background:white;color:inherit}
@@ -154,8 +168,8 @@ ${report.products.map((p,i)=>{
     const last=p.series.at(-1), s=last.as_of===report.as_of ? last : {};
     const withdrawalNotice=withdrawals(p,report.as_of);
     return `<article class="row" data-search="${title(p)} ${fields[p.specialty]} ${escape(p.product_id)}" data-actions="${p.actions.join(' ')}">
-    <div><h3>${title(p)} <span class="phase">${s.operation ? phases[s.operation.phase] : '一部未確認'}</span></h3><small>${fields[p.specialty]}　追跡 ${coverage(s.coverage)}</small><small>代替の相談先　${roles[p.alternate] ?? '未確認'}</small></div>
-    <dl><dt>回答待ち</dt><dd>${count(s.waiting)}　${causes(s)}<small>停止作業 ${count(s.blocked_work)}</small></dd></dl>
+    <div><h3>${title(p)} <span class="phase">${s.operation ? phases[s.operation.phase] : '一部未確認'}</span></h3><small>${fields[p.specialty]}　${tracking(s,p.series.at(-2))}</small><small>代替の相談先　${roles[p.alternate] ?? '未確認'}</small></div>
+    <dl><dt>回答待ち</dt><dd>${count(s.waiting)}　${causes(s)}<small>停止作業 ${count(s.blocked_work)}　${blocked(s)}</small></dd></dl>
     <dl><dt>次期の着手可能量と確保工数</dt><dd>${count(p.ready,'人日')} ／ ${count(p.available,'人日')}
       ${p.shortfall > 0 ? '<small>不足 '+count(p.shortfall,'人日')+'</small>' : ''}</dd></dl>
     <div><div class="option">${p.actions.map(a=>actions[a][0]).join('・')}</div>

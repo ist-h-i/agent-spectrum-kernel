@@ -18,7 +18,7 @@ function assessReviews(records,series,plans,asOf) {
       action:category(r.action,['staff','loan','customer','specialist','scope']),
       expected:category(r.expected,['reduce_wait','reduce_backlog','free_capacity'])};
     if (r.to > asOf || r.decision == null) return {...selected,recorded_decision:null};
-    const history = demand(series,plans.get(r.to));
+    const history = demand(series,plans.get(r.to),r.to);
     const before=history.get(r.from), after=history.get(r.to);
     const comparable = before?.waiting != null && after?.waiting != null && sameBasis(before,after);
     const recorded_decision=category(r.decision,['continue','adjust','withdraw','hold']);
@@ -28,17 +28,18 @@ function assessReviews(records,series,plans,asOf) {
   }).sort((a,b)=>a.to.localeCompare(b.to));
 }
 
-function demand(series,plan) {
-  const observations = uniqueRows((plan?.history ?? []).filter(row=>day(row.as_of)<=plan.as_of),row=>row.as_of);
+function demand(series,plan,asOf) {
+  const observations = uniqueRows((plan?.history ?? []).filter(row=>day(row.as_of)<=asOf),row=>row.as_of);
   const history = new Map();
   for (const source of series) {
     const row = observations.get(source.as_of);
-    const valid = Boolean(row && source.status === 'observed' && source.recorded_on <= plan.as_of && source.scope === row.scope
+    const knownThen = source.recorded_on <= asOf;
+    const valid = Boolean(row && source.status === 'observed' && knownThen && source.scope === row.scope
       && row.source_revision === source.source_revision && row.unit === 'person_days'
       && Number.isSafeInteger(row.period_days) && row.period_days > 0 && amount(row.ready));
     history.set(source.as_of,{valid,as_of:source.as_of,scope:source.scope ?? null,period_days:valid ? row.period_days : null,
       phase:source.operation?.phase ?? 'unknown',impact:source.operation?.impact ?? 'unknown',usage:source.operation?.usage ?? 'unknown',
-      ready:valid ? row.ready : null,waiting:source.waiting});
+      ready:valid ? row.ready : null,waiting:knownThen ? source.waiting : null});
   }
   return history;
 }
@@ -49,7 +50,7 @@ function evaluate(product,forecasts,records,asOf) {
   const current=product.series.at(-1), gaps=[], actions=[];
   const specialty = category(plan?.specialty ?? 'unknown',['workflow','billing','data','platform','unknown']);
   const alternate = category(plan?.alternate ?? null,['technical','operations','business',null]);
-  const history = demand(product.series,plan);
+  const history = demand(product.series,plan,asOf);
   const reviews = assessReviews(records,product.series,plans,asOf);
   uniqueRows(reviews,r=>r.action+'/'+r.to);
   const complete = uniqueRows(reviews.filter(r=>r.recorded_decision),r=>r.review_ref);
