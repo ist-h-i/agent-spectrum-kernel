@@ -1,0 +1,4 @@
+{
+  "title": "下書きを翌日再開する（架空の例）",
+  "projects": [{ "namespace": "applications", "root": ".", "records": ["records.json"] }]
+}

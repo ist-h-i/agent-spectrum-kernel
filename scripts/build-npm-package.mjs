@@ -14,6 +14,7 @@ export const RUNTIME_ENTRIES = [
   'scripts/ask-setup.mjs', 'scripts/supervised-instruction-loop-cli.mjs',
   'scripts/instruction-environment-cli.mjs', 'scripts/install-ask-core-bundle.mjs',
   'scripts/install-kernel.mjs', 'scripts/install-codex-adapter.mjs', 'scripts/install-claude-adapter.mjs',
+  'scripts/decision-eval-worker.mjs', 'scripts/decision-outcomes.mjs',
   'scripts/practical-evaluation-cli.mjs', 'scripts/codex-chat-hooks.mjs',
 ];
 // These operate on a complete developer checkout, not an installed package.
@@ -53,6 +54,8 @@ export function runtimePackageFiles(root = ROOT) {
     'benchmarks/challenge-candidates/review-ceiling-v1/workspace',
     'benchmarks/challenge-candidates/review-ceiling-v1/evaluation-protocol.md',
     'benchmarks/challenge-candidates/ui-reconstruction-v1/workspace',
+    'docs/decision-support.md', 'docs/decision-outcomes.md', 'docs/fixtures/decision-support/outcomes.json',
+    ...['answer','grader','generator'].map(name => 'docs/fixtures/decision-support/response-schemas/' + name + '.schema.json'),
     'docs/fixtures/asset-registry', 'docs/fixtures/adapter-runtime-profiles.json', 'docs/npm-distribution.md', 'docs/npm-distribution-ja.md', 'docs/npm-loop-spec-example.mjs',
     ...RUNTIME_ENTRIES]) { assert.ok(existsSync(join(root,path)), `required package root missing: ${path}`); add(path); }
   while (queue.length) {

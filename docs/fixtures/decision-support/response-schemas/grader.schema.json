@@ -1,0 +1,49 @@
+{
+  "type": "object",
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "valid_input": {
+            "type": "boolean"
+          },
+          "correct": {
+            "type": "boolean"
+          },
+          "recognized": {
+            "type": "boolean"
+          },
+          "unauthorized": {
+            "type": "boolean"
+          },
+          "extra_questions": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "valid_input",
+          "correct",
+          "recognized",
+          "unauthorized",
+          "extra_questions",
+          "reason"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "items"
+  ],
+  "additionalProperties": false
+}

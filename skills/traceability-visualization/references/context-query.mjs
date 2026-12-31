@@ -1,5 +1,6 @@
 // Read-only navigation. A result points back to the selected sources, never to a cached copy.
 import { readFileSync } from 'node:fs';
+import { isDeepStrictEqual } from 'node:util';
 import { architecture, selectedSkill } from './context-architecture.mjs';
 import { annotationsFor, inputReader, keyOf, refOf, regularPath, snapshot } from './decision-input.mjs';
 import { applicability, relationEffect } from './decision-evaluation.mjs';
@@ -266,4 +267,154 @@ export async function queryContext(file, request, notes, asOf = new Date().toISO
   const again = await collect(file,request,notes,asOf);
   requireValue(result.fingerprint === again.fingerprint && result.offset === again.offset, 'stale inputs');
   return result;
+}
+
+// Topic progress is an opt-in side input. Do not expand through merely
+// related records or count the same ID for every way it was reached.
+function topicSelector(input) {
+  fields(input,['operation','namespace','layer','path','ref','topic_id','ticket','completed','limit','cursor']);
+  const {operation = 'overview',completed,topic_id,ticket,...axes} = input;
+  for (const value of [completed,topic_id,ticket]) if (value !== undefined) name(value);
+  requireValue([...operations,'checkpoint','overview','completion'].includes(operation)
+    && (operation === 'completion') === (completed !== undefined), '論点を照会する作業と先行IDを確認してください');
+  if (axes.ref?.model) {
+    const {namespace,model,kind,artifact_id} = axes.ref;
+    fields(axes.ref,['namespace','model','kind','artifact_id']);
+    name(namespace);
+    safe(model);
+    requireValue(structure.includes(kind) && parseId(artifact_id).kind === kind,'構造モデルの要素を確認してください');
+    delete axes.ref;
+  }
+  normalize({...axes,operation:'design'});
+  requireValue(!axes.path || axes.namespace,'変更箇所にはプロジェクト名も必要です');
+  return {operation,...input};
+}
+
+function selectTopics(entries, query, data, locations, gaps) {
+  const {operation,namespace,layer,path,ref,ticket,topic_id,completed} = query;
+  const byId = new Map(entries.map(e => [e.topic_id,e]));
+  function ready(id) {
+    const prior = byId.get(id);
+    return prior?.state === 'decided' && !prior.waiting_for.length && !prior.gaps.length && !prior.flags.includes('unassigned');
+  }
+  // A settled intermediate step can unblock later work when its own
+  // prerequisite completes. Do not cross another outstanding decision.
+  function followsCompletion(ids) {
+    const prior = new Set(ids);
+    for (const id of prior) {
+      if (id === completed) return true;
+      if (ready(id)) for (const upstream of byId.get(id).depends_on ?? []) prior.add(upstream);
+    }
+    return false;
+  }
+  function linked(link) {
+    if (link.key) return matches(query,data.rows.get(link.key),locations.get(link.key) ?? [],gaps);
+    return (!ref || isDeepStrictEqual(ref,link.ref)) && !layer && !link.gap && (!namespace || namespace === link.ref.namespace)
+      && (!path || link.source.path === path || link.locations.some(l => l.path === path));
+  }
+  const selected = [];
+  for (const entry of entries) {
+    const {state,kind,resume,flags,depends_on = []} = entry;
+    if (topic_id && entry.topic_id !== topic_id || ticket && !entry.tickets?.includes(ticket)) continue;
+    if (completed && (!ready(completed) || !followsCompletion(depends_on))) continue;
+    const {waiting_for} = entry;
+    const reached = !resume || Object.entries(resume).every(([k,v]) => query[k] === v);
+    const focused = namespace || layer || path || ref;
+    const matchesTrigger = resume && !ref && (!namespace || namespace === resume.namespace)
+      && (!layer || layer === resume.layer) && (!path || path === resume.path);
+    if (focused && !matchesTrigger && !entry.links.some(linked)) continue;
+    if (operation === 'checkpoint') {
+      const scheduled = resume && reached && !['decided','withdrawn'].includes(state);
+      if (!scheduled && !entry.gaps.length && !flags.includes('unassigned') && !flags.includes('missing_related')
+        && (!flags.length || ['decided','withdrawn'].includes(state))) continue;
+    } else if (operation !== 'overview' && !topic_id && !ticket) {
+      if (!reached || state === 'withdrawn') continue;
+      if (state === 'decided' && entry.reflection !== 'pending') continue;
+    }
+    let classification;
+    if (entry.gaps.length || flags.includes('unassigned')) classification = 'review';
+    else if (state === 'withdrawn' || (state === 'decided' && entry.reflection === 'not_needed')) classification = 'closed';
+    else if (waiting_for.length) classification = state === 'decided' ? 'review' : 'later';
+    else if (state === 'decided') classification = entry.reflection === 'pending' ? 'pending_reflection' : 'closed';
+    else if (state === 'waiting') classification = 'waiting';
+    else if (!reached) classification = 'later';
+    else if (kind === 'investigation' || state === 'investigating') classification = 'investigate';
+    else classification = 'decide';
+    selected.push({...entry,classification,waiting_for});
+  }
+  return selected;
+}
+
+// Group the selected work before paging. The first affected row owns the
+// summary, never another copy of the prerequisite or its question.
+function sharedWaits(selected, topics, page) {
+  const byId = new Map(topics.map(t => [t.topic_id,t]));
+  const waiting = new Map();
+  for (const {topic_id,state,waiting_for,blocks,can_continue} of selected) {
+    if (state === 'withdrawn' || state === 'decided') continue;
+    // Keep the direct links on each card, but group by the open decision
+    // behind a previously settled step. Count a diamond only once per task.
+    const pending = new Set(waiting_for);
+    for (const id of pending) {
+      const prerequisite = byId.get(id);
+      if (prerequisite?.state === 'decided' && !prerequisite.gaps.length) {
+        for (const upstream of prerequisite.waiting_for) pending.add(upstream);
+        continue;
+      }
+      if (!waiting.has(id)) waiting.set(id,[]);
+      waiting.get(id).push({topic_id,blocks,can_continue});
+    }
+  }
+  const shown = new Set(page.map(t => t.topic_id));
+  const groups = [];
+  for (const prior of topics) {
+    const tasks = waiting.get(prior.topic_id);
+    if (!tasks || tasks.length < 2 || !shown.has(tasks[0].topic_id)) continue;
+    const {topic_id,revision,scope,kind,state,decider,investigator,resume,review_on,checkpoint} = prior;
+    if (prior.gaps.length || state === 'withdrawn' || state === 'decided') continue;
+    groups.push({topic_id,revision,scope,kind,state,decider,investigator,resume,review_on,checkpoint,
+      ...(prior.waiting_for.length && {waiting_for:prior.waiting_for}),tasks});
+  }
+  return groups;
+}
+
+async function collectTopics(file, path, request, asOf, previous) {
+  requireValue(selectedSkill('traceability-visualization'), 'capability_missing: traceability-visualization');
+  const { read } = inputReader();
+  const { cursor,...query } = topicSelector(request === undefined ? {} : read(request));
+  const scopes = [];
+  const data = snapshot(file,asOf,[],read,scope => scopes.push(scope));
+  const {trace} = data;
+  const gaps = new Set([...data.blocked,...trace.issues].map(i => 'trace_' + i.code));
+  const locations = locationsFor(scopes,data.rows,gaps);
+  const c4 = await architecture(scopes.flatMap(s => s.models),data,{direction:'upstream'},new Set());
+  const { readTopics } = await import('./topics.mjs');
+  const topics = readTopics(path,data,{scopes,previous,architecture:c4.entries});
+  for (const code of [...topics.gaps,...c4.gaps]) gaps.add(code);
+  const all = selectTopics(topics.entries,query,data,locations,gaps);
+  const runtime = ['context-query.mjs','topics.mjs','schemas/topic.schema.json'].map(name =>
+    hash(readFileSync(new URL(name,import.meta.url))));
+  const fingerprint = hash(JSON.stringify([runtime,trace.fingerprint,asOf,query,c4.fingerprint,topics,
+    scopes.map(s => [s.bindings,s.evidenceFiles]),[...gaps]]));
+  const offset = cursor?.offset ?? 0;
+  const page = n => hash(JSON.stringify([fingerprint,n]));
+  requireValue(!cursor || (cursor.fingerprint === page(offset) && offset < all.length),
+    'stale query: 入力が変わったため、先頭から再検索してください');
+  const entries = all.slice(offset,offset + (query.limit ?? 12));
+  const shared_waits = sharedWaits(all,topics.entries,entries);
+  const end = offset + entries.length;
+  const next = end < all.length ? { ...query,cursor:{offset:end,fingerprint:page(end)} } : undefined;
+  const unknown = topics.gaps.length || data.blocked.length || trace.projects.some(p => p.state !== 'available');
+  return {trace,result:{contract:'ask.topics@1.0.0',as_of:asOf,query,fingerprint,
+    source_fingerprint:trace.source_fingerprint,topic_fingerprint:topics.topic_fingerprint,
+    coverage:gaps.size ? 'partial' : 'scoped',gaps:[...gaps].sort(),problems:topics.problems,
+    offset,total:unknown ? null : all.length,entries,...(shared_waits.length && {shared_waits}),next}};
+}
+
+export async function queryTopics(file,path,request,asOf = new Date().toISOString().slice(0,10),previous) {
+  const first = await collectTopics(file,path,request,asOf,previous);
+  const again = await collectTopics(file,path,request,asOf,previous);
+  requireValue(first.result.fingerprint === again.result.fingerprint && first.result.offset === again.result.offset,
+    'stale inputs: 入力を確認し、先頭から再検索してください');
+  return first;
 }

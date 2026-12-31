@@ -1,0 +1,12 @@
+[
+  {
+    "artifact_id": "application__draft--specification", "kind": "specification",
+    "item_id": "restore", "revision": 1, "status": "accepted", "authority": "申請業務の責任者",
+    "title": "下書きの入力を復元する", "applies_to": ["申請の下書き"]
+  },
+  {
+    "artifact_id": "application__submission--specification", "kind": "specification",
+    "item_id": "date", "revision": 3, "status": "accepted", "authority": "申請業務の責任者",
+    "title": "提出時は年月日を必須とする", "applies_to": ["申請の提出"]
+  }
+]

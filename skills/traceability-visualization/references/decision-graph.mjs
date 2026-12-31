@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import { annotationsFor, exact, keyOf, refOf, validate } from './decision-input.mjs';
-import { applicability, propose, relationEffect } from './decision-evaluation.mjs';
+import { applicability, inspectEffects, propose, relationEffect } from './decision-evaluation.mjs';
 import { fields, list, name, requireValue } from './sources.mjs';
 
 const unique = xs => [...new Set(xs)];
@@ -110,7 +110,7 @@ function candidate(start, step, evaluating = false) {
     gaps:unique(gaps) };
 }
 
-export function explain(snapshot, { change, ref, notes, query_fingerprint }, before) {
+export function explain(snapshot, { change, ref, notes, observations, query_fingerprint }, before) {
   const { trace, rows, blocked } = snapshot;
   if (change) {
     validate('change', change);
@@ -148,14 +148,18 @@ export function explain(snapshot, { change, ref, notes, query_fingerprint }, bef
       entries.set(JSON.stringify(entry), entry);
     }
   }
+  const effects = change && inspectEffects(snapshot,index,change,observations,[...entries.values()],unknown);
+  // Independent observations may make two previously distinct impacts identical.
+  // Only collapse the final identical rows. The declared deltas stay in change.
+  const assessed = effects ? new Map([...entries.values()].map(e => [JSON.stringify(e),e])) : entries;
   const impact = {
     contract:'ask.decision-impact@0.2.0', case_id:change?.case_id ?? 'explain',
     as_of:trace.as_of, source_fingerprint:trace.source_fingerprint,
     coverage:unknown.size || [...entries.values()].some(e => e.gaps.length) ? 'partial' : 'scoped',
-    entries:[...entries.values()], gaps:[...unknown],
+    entries:[...assessed.values()], gaps:[...unknown],
   };
   validate('impact', impact);
-  return { query_fingerprint, change, impact, annotations, active, trace,
+  return { query_fingerprint, change, impact, ...(effects && { effects }), annotations, active, trace,
     ...(historical.size ? { historical:[...historical.values()] } : {}) };
 }
 

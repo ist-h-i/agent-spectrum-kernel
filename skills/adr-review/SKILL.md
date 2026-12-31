@@ -29,6 +29,8 @@ A decision:
 
 When revisiting a decision, check which upstream property and other contracts survive. Retain the old rationale, alternatives and conditions that would reopen the choice. Use `traceability-visualization` only if selected and useful. Otherwise inspect the relevant sources directly.
 
+For a settled topic, cite its ID, adopted revision, evidence and delegated scope. Compare the existing ADR with the proposed choice, effective date, exceptions, counterexample and affected checks. Keep a sufficient ADR with a reason. Preserve rejected alternatives and history. Route changed business promises and observable outcomes to their Requirement and Spec. Before writing, verify adoption, separate permission to edit and the current source revision. Hold only the overlapping conflict.
+
 1. Read existing ADRs, architecture docs, and `docs/ai/architecture-decision-memory.md` when it exists. Treat architecture memory as pre-ADR or supporting context; ADRs remain canonical when present.
 
 2. Identify the decision.

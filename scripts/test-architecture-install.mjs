@@ -209,6 +209,20 @@ test('an implicit refresh preserves pre-model selections, explicit pack expansio
     ], {cwd:example,encoding:'utf8'});
     assert.equal(context.status,0,context.stderr);
     assert.ok(JSON.parse(context.stdout).entries.some(e => e.classification === 'required' && e.ref.namespace === 'web'));
+    const resumed = spawnSync(process.execPath, [
+      resolve(trace,'traceability.mjs'),resolve(trace,'example/projects.json'),
+      '--topics',resolve(trace,'example/topics'),'--context',resolve(trace,'example/topic-design.json'),
+      '--as-of','2026-12-16',
+    ],{cwd:example,encoding:'utf8'});
+    assert.equal(resumed.status,0,resumed.stderr);
+    assert.deepEqual(JSON.parse(resumed.stdout).entries.map(e=>[e.topic_id,e.classification]),[['draft-input','investigate']]);
+    const observed = spawnSync(process.execPath, [
+      resolve(trace,'decision-impact.mjs'), resolve(trace,'example/projects.json'),
+      '--change',resolve(trace,'example/decisions/change-business.json'),
+      '--observations',resolve(trace,'example/decisions/observations.json'),
+    ],{cwd:example,encoding:'utf8'});
+    assert.equal(observed.status,0,observed.stderr);
+    assert.equal(JSON.parse(observed.stdout).effects[0].finding,'repair');
     const decision = spawnSync(process.execPath, [
       resolve(trace, 'decision-impact.mjs'), resolve(trace, 'example/projects.json'),
       '--explain', resolve(trace, 'example/decisions/ref.json'), '--as-of', '2026-12-16',

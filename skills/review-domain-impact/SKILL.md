@@ -44,6 +44,14 @@ Domain input sources:
 
 Treat missing, template, stale, or contradicted inputs as evidence limitations. Do not infer confirmed business truth from placeholders.
 
+Compare the same input before and after the change independently of its declared category. Follow consumers through defaults, zero and empty values, exceptions, data loss and authorization. Check observed outcomes against the current acceptance example.
+
+For a calculation, compare results across versions and reconcile what the user sees with the authoritative result for the same transaction within each version. A discrepancy can persist across versions, and two matching values can change together. If observations are missing, specify both comparisons in the investigation and identify who can run them. Leave the affected judgment unverified.
+
+A demonstrated violation stops the affected change for repair even if tests pass or a rule change is pending. Keep the counterexample in this review. Separately, cite the request or changed premise and refer that decision to its authorized owner. For a new scope, confirm the applicable rule and who can decide it before treating a difference as a violation. Record an unregistered decision as a candidate.
+
+With `traceability-visualization` selected, its `decision-impact.mjs --observations` input in `decision-guide.md` accepts these comparisons. Otherwise record the same evidence directly. Preserve topic ID, revision, evidence references, checked consumers including unchanged cases, and missing or stale observations. Limit conclusions to inspected cases.
+
 Where an architecture view identifies affected actors or owners, follow its references to the current Spec and applicable domain rules. Check the behavior in the diff and its consumers. Structural ownership alone cannot decide a business promise or waive a risk gate.
 
 When a scenario animation is supplied or requested, compare its source acceptance revision, test expectations and observed execution, using `spec-driven-development/references/scenario-visual-review.md` only when that optional capability is selected. Read the underlying tests and mock boundaries. Keep unasserted values, changed inputs and unobserved behavior visible; replay success is not human approval or proof of application-wide behavior. The visual aid does not add or waive review gates.

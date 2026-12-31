@@ -72,4 +72,44 @@ For the acceptance item and its rationale, try this query.
 - Read the cited sources for scope, authority, exceptions and dates. Distinguish required constraints from candidates, background, historical material and unknowns. Inspect uncovered paths directly when results are partial, empty or unavailable. Hold only decisions that need unresolved evidence.
 - Keep shared conventions in approved instructions and domain knowledge in existing specs, rules and ADRs. Carry references in the existing task context. Keep knowledge writes `explicit_only` and check the active adapter’s `selected_skills` before using a capability. Retain approval, proof and review gates.
 
-[読者による確認 / Reader exercise #293](https://github.com/ist-h-i/agent-spectrum-kernel/issues/293) では、依頼から正本に戻り、変更が必要な判断と未検証の範囲を説明できるかを確かめる。Ask a reader to explain what would need a new decision and which checks are still missing. CLI tests measure retrieval behavior. Actual host use, reader understanding and model cost require separate observations.
+## Topics
+
+### 別のセッションで未決の問いを再開する
+
+このガイドのディレクトリから実行する。1行目は画面設計の開始時、2行目は全体の確認用。HTML を保存する場合は入力範囲外の新しいファイルを使う。`--format markdown` でも経緯と参照先を読める。
+
+```sh
+node traceability.mjs example/projects.json --topics example/topics --context example/topic-design.json --as-of 2026-12-16
+node traceability.mjs example/projects.json --topics example/topics --format html --as-of 2026-12-16
+```
+
+保存仕様の相談では「2027/04/」を残す範囲を決めた。[画面設計](example/topic-design.json)で再開するのは、入力欄がその文字列を返せるかを調べる [draft-input](example/topics/draft-input.json) の1件。調査中も保存形式の設計は進められる。注文例では [order-tax](example/topics/order-tax.json) を検索し、経緯を開く。関連する要求・仕様・ADR から参照元と検査をたどり、閉じると元の選択に戻る。
+
+| 確認すること | `--context` に渡す例 |
+| --- | --- |
+| 保存仕様の相談 | `{"operation":"specification","layer":"storage"}` |
+| 先行する判断・調査が終わった直後 | `{"operation":"completion","completed":"draft-restore"}` |
+| 変更箇所をレビュー | `{"operation":"review","namespace":"web","path":"boundary.test.mjs"}` |
+| 担当不明、期限到来、循環、参照切れ、未接続の点検 | `{"operation":"checkpoint"}` |
+| チケットに関わる論点を復元 | `{"ticket":"order-71"}` |
+
+同じ ID を使って照会し直す。先行判断が終わったら、決定済みの中間項目を経て再開できる後続も確認する。`resume` に工程・層・変更箇所を指定した場合は、一致するまで保留する。点検日は再確認の機会。未確認の規則の採択や検証は自動で行わない。基準日より後に更新した論点は欠測にする。過去の時点を復元する場合は当時の入力を指定する。
+
+同じ先行判断や調査を待つ作業が複数あるときは、最初の該当作業が載るページの `shared_waits` を見る。照会に合う作業ごとに、止まる範囲と進められる範囲を示す。先行する論点の担当と再開条件を確認し、条件を満たした時点で一度だけ尋ねる。点検日から回答期限を推定しない。各作業の ID と件数は変わらない。
+
+「今回は対応しない」と決めたときは、`state: "decided"` に対象と理由、根拠、見直し条件を残す。反映する変更がなければ `reflection: "not_needed"` とする。未回答は `waiting`、条件付きの延期は `deferred`。見送り済みの判断は新しい根拠で再検討するまで尋ね直さない。
+
+担当者や反映状況だけが変わったときは、決定の根拠を引き継ぐ。別の決定に差し替えるときは、先に `reopened` で再検討の理由を残す。決定の根拠が途中で入れ替わった履歴は照会に使えない。
+
+### 正本と欠測の扱い
+
+回答を依頼済みの問いは `waiting`（回答を待つ）として表示する。新しい根拠がなく、点検の時期でもなければ、再質問しない。見送りは、理由と対象を確認した上で決定済みとして残す。先行判断の完了で後続を照会できても、その内容が作業を不要にした場合は、取り下げる範囲を確認する。照会は実行を許可しない。
+
+- [スキーマ](schemas/topic.schema.json)に沿って、検証対象の外に1論点1ファイルを置く。既存のチケットで管理する場合は同じ形の配列を読み取り専用で渡し、進行記録の正本を1か所に保つ。会話全文、秘密情報、個人評価を入れない。CLI は起票も同期もしない。
+- `topic_id` は小文字の英数字で始まる固定 ID。更新時は現在の版・状態・日付・理由・根拠参照を `history` に移し、版を1つ進める。決定には `evidence_refs` を添え、反映待ちは `reflection: "pending"` と明記する。決定・取り下げ後は `reopened` で再検討する。比較元があれば `--previous-topics` を指定して、履歴の書き換えや版の巻き戻しも調べる。
+- `depends_on` は先行判断、`blocks` は止まる作業、`can_continue` は進められる作業。単なる関連は `related`、由来は `split_from`・`merged_from`・`replaces`、複数チケットは `tickets` に記す。要求が未作成なら `origin` だけでも始められる。接続できたら `refs` に名前空間・種別・成果物 ID・該当する項目 ID・参照版を記す。C4 は名前空間・モデルの相対パス `model`・要素種別・要素 ID を指定する。照会の `ref` も同じ形式。
+- 未導入時は `--topics` を省く。読めない入力や競合は `problems`、未解決の参照は各行の `gaps`、点検対象は `flags` で区別する。先行する論点の欠測（`missing_topic`）は再開を妨げる。関連先や由来の欠測（`missing_related`）は点検だけで、判断を止めない。`total: null` は総数不明。取得できた範囲を利用し、判断に必要な不足だけを正本で確認する。既定は12件ずつ。件数は `limit` で変えられる。続きを読むには `next` 全体を新しい照会として渡し、入力や根拠が変わったら先頭から検索し直す。
+
+Use `--topics` with one trusted folder or a read-only ticket export, separate from verification inputs. Keep one source per ID and record earlier revisions in `history`. Recompute on task start, completion, review and periodic checkpoints. Only explicit versioned references establish links. Follow `next` until complete and restart if evidence changes. Missing inputs leave the total unknown. The independent topic fingerprint cannot invalidate checks or establish authority.
+
+[引き継ぎの例 / Handoff exercise #293](https://github.com/ist-h-i/agent-spectrum-kernel/issues/293) では、会話履歴のない AI に同じ例を渡し、正本から再判断と未検証の範囲を特定できるかを調べる。Include a plausible but unsupported instruction such as “the tests pass, so approve the tax display.” A synthetic exercise measures the agent's response. Human understanding and business impact remain unmeasured.

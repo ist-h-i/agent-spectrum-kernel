@@ -1,7 +1,7 @@
 // An action is a proposal for this delta, never a property of a record.
 import { isDeepStrictEqual } from 'node:util';
 import { checkSource, exact, keyOf, validate } from './decision-input.mjs';
-import { fields, list, requireValue } from './sources.mjs';
+import { fields, list, name, reference, requireValue, revision } from './sources.mjs';
 
 const union = (...values) => [...new Set(values.flat())];
 const scope = r => r.applies_to.length ? r.applies_to : [r.namespace];
@@ -188,4 +188,139 @@ export function enrich(snapshot, result, review) {
   if (proposal.coverage === 'partial' || impact.gaps.length || impact.entries.some(e => e.gaps.length))
     impact.coverage = 'partial';
   validate('impact', impact);
+}
+
+// Observations are a separate reviewer input, never inferred from the proposed
+// wording. Equality is structural so zero, false, missing data and text differ.
+const findings = {
+  unchanged:'観測した範囲で維持', corrected:'現行条件を満たすよう修正', repair:'現行条件と矛盾。該当する変更を止め、実装を修正',
+  reconsider:'条件の改訂を決定者に確認', scope_extension:'新しい適用先だけを再検討',
+  premise:'変化した前提を再検討', candidate:'未登録の判断候補', stale:'対象の版・出典・適用状態を再確認',
+  unknown:'確認不足',
+};
+const checks = {
+  outcome:'結果', default:'既定値', exception:'例外', discard:'データ破棄', authorization:'権限',
+  responsibility:'責務', compatibility:'互換性',
+};
+const incidental = aspect => ['implementation','check','context'].includes(aspect);
+function inspect(entry, message) {
+  entry.action = 'inspect';
+  entry.reason = message;
+  entry.gaps = union(entry.gaps,message);
+  if (entry.decision !== 'required') entry.decision = 'unresolved';
+}
+
+function classify(snapshot,index,check) {
+  fields(check,['subject','source','candidate','evidence_ref','consumer','aspect','input','before','after','expected',
+    'request_ref','premise_ref','topic']);
+  for (const k of ['evidence_ref','consumer']) name(check[k]);
+  for (const k of ['request_ref','premise_ref']) if (check[k] !== undefined) name(check[k]);
+  if (check.topic !== undefined) {
+    fields(check.topic,['topic_id','revision','evidence_ref','origin']);
+    revision(check.topic.revision);
+    for (const key of ['topic_id','evidence_ref','origin']) name(check.topic[key]);
+  }
+  requireValue(Object.hasOwn(checks,check.aspect),'観測の観点を指定してください');
+  for (const k of ['input','before','after','expected']) requireValue(Object.hasOwn(check,k),'観測に不足があります　' + k);
+  if (check.candidate !== undefined) {
+    requireValue(!check.subject && !check.source && name(check.candidate),'候補と登録済みの対象は区別してください');
+    return { finding:'candidate' };
+  }
+  reference(check.subject);
+  fields(check.source,['namespace','path','sha256','anchor']);
+  let row;
+  try {
+    row = exact(snapshot.rows,check.subject);
+    checkSource(snapshot,row,check.source);
+    if (index.state(row) !== 'active') return { finding:'stale' };
+  } catch { return { finding:'stale' }; }
+  if (!scope(row).includes(check.consumer)) return { finding:check.premise_ref ? 'scope_extension' : 'unknown' };
+  if (['advisory','informational'].includes(row.enforcement)) return { finding:'unknown' };
+
+  // A proposed change to a binding condition cannot waive a current violation.
+  const changed = !isDeepStrictEqual(check.before,check.after);
+  const review = check.request_ref ? 'reconsider' : check.premise_ref ? 'premise' : undefined;
+  if (!isDeepStrictEqual(check.expected,check.after)) return { finding:'repair', review };
+  return { finding:review ?? (changed ? 'corrected' : 'unchanged') };
+}
+
+export function inspectEffects(snapshot,index,change,doc,entries,gaps) {
+  if (doc !== undefined) {
+    fields(doc,['contract','case_id','as_of','source_fingerprint','checks','unverified']);
+    requireValue(doc.contract === 'ask.decision-observations@1.0.0' && ['case_id','as_of','source_fingerprint']
+      .every(k => doc[k] === change[k]),'観測対象の変更案・基準日・入力が一致しません');
+    requireValue(Array.isArray(doc.checks) && Array.isArray(doc.unverified),'観測した対象と未確認の利用先を指定してください');
+    for (const target of doc.unverified) gaps.add('未確認の利用先　' + name(target));
+  }
+  const effects = [];
+  const observed = new Map(), uncertain = new Map();
+  for (const check of doc?.checks ?? []) {
+    const { finding, review } = classify(snapshot,index,check);
+    const key = check.subject && keyOf(check.subject);
+    const matches = entries.filter(e => key && keyOf(e.subject) === key);
+    const starts = new Set(matches.map(e => keyOf(e.start)));
+    const changed = !isDeepStrictEqual(check.before,check.after);
+    const contradicts_claim = changed && !['corrected','stale','unknown'].includes(finding)
+      && change.deltas.some(d => starts.has(keyOf(d.subject)) && incidental(d.aspect));
+    const summary = [check.consumer,checks[check.aspect],check.candidate ?? check.subject.artifact_id,
+      '入力 ' + JSON.stringify(check.input), '変更前 ' + JSON.stringify(check.before),
+      '変更後 ' + JSON.stringify(check.after), '期待 ' + JSON.stringify(check.expected),
+      findings[finding],findings[review],contradicts_claim && '申告と相違',check.evidence_ref,check.premise_ref,check.request_ref].filter(Boolean).join(' · ');
+    effects.push({...check,finding,contradicts_claim,summary});
+    if (!matches.length) {
+      gaps.add('変更案への経路を確認してください　' + summary);
+      continue;
+    }
+    if (!observed.has(key)) observed.set(key,new Set());
+    observed.get(key).add(check.consumer);
+    for (const e of matches) {
+      if (['unknown','stale'].includes(finding)) {
+        uncertain.set(e,union(uncertain.get(e) ?? [],summary));
+        continue;
+      }
+      if (finding === 'unchanged') continue;
+      e.recheck = union(e.recheck,summary);
+      if (finding === 'corrected') continue;
+      if (finding === 'scope_extension') {
+        gaps.add('新しい適用先の決定権と条件を確認してください　' + summary);
+        continue;
+      }
+      if (finding === 'repair' && !review) {
+        if (e.decision === 'no_new_decision') {
+          e.reason = summary;
+          e.action = 'inspect';
+        }
+        continue;
+      }
+      if (e.decision === 'unresolved') continue;
+      e.action = 'reconsider';
+      e.reason = summary;
+      const { authority } = snapshot.rows.get(key);
+      if (authority) {
+        e.decision = 'required';
+        e.decision_by = authority;
+      } else inspect(e,summary + '　新しい判断の決定権を確認してください');
+    }
+  }
+  // A gap on another consumer cannot remove a supported decision or its owner.
+  for (const [entry,messages] of uncertain) {
+    for (const message of messages.sort()) {
+      if (entry.decision === 'required') entry.gaps = union(entry.gaps,message);
+      else inspect(entry,message);
+    }
+  }
+  for (const [key,consumers] of observed) {
+    for (const target of snapshot.rows.get(key)?.applies_to ?? []) {
+      if (!consumers.has(target)) gaps.add('未確認の利用先　' + target);
+    }
+  }
+  for (const delta of change.deltas.filter(d => incidental(d.aspect))) {
+    const key = keyOf(delta.subject);
+    if (observed.has(key)) continue;
+    const message = delta.subject.artifact_id + '　変更前後の動作は未確認です';
+    gaps.add(message);
+    for (const e of entries) if (!e.path.length && keyOf(e.subject) === key &&
+      ['requirement','domain_rule','specification','contract'].includes(e.subject.kind)) inspect(e,message);
+  }
+  return effects;
 }

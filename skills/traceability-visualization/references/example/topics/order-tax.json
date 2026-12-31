@@ -1,0 +1,17 @@
+{
+  "topic_id":"order-tax", "revision":2, "kind":"choice",
+  "question":"確認画面に税額の内訳も表示するか", "origin":"request:tax", "scope":"注文の確認画面",
+  "state":"waiting", "at":"2026-12-16", "reason":"表示する金額の範囲について回答待ち。",
+  "decider":"商品責任者", "review_on":"2026-12-20", "tickets":["order-71","display-20"],
+  "comparison":"税込み110円の注文で「110円」だけを示すか、「うち消費税10円」も示すか。",
+  "recommendation":"内訳が必要なら、画面で再計算せず、注文APIで確定した税額を表示する。",
+  "tradeoff":"内訳の表示は、APIが税額を返せるまで待つ。",
+  "counterevidence":["利用者が内訳を求める頻度は未確認。"],
+  "blocks":["税額の表示を実装する"], "can_continue":["総額の一致を検査する"],
+  "refs":[
+    {"namespace":"orders","kind":"requirement","artifact_id":"order__confirmed-total--requirement","observed_revision":2},
+    {"namespace":"orders","kind":"specification","artifact_id":"order__confirmed-total--specification","item_id":"confirm","observed_revision":2},
+    {"namespace":"orders","kind":"adr","artifact_id":"order__price-calculation--adr-placement","observed_revision":1}
+  ],
+  "history":[{"revision":1, "state":"new", "at":"2026-12-15", "reason":"税額の内訳を見たいという依頼があった。"}]
+}

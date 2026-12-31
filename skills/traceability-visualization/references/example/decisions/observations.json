@@ -1,0 +1,14 @@
+{
+  "contract": "ask.decision-observations@1.0.0",
+  "case_id": "business", "as_of": "2026-12-16",
+  "source_fingerprint": "0f323b227643586f49d97f08d27057eb031cbb422f70e846e91a30801c5cc85f",
+  "checks": [{
+    "subject": {"namespace": "orders", "kind": "requirement", "artifact_id": "order__confirmed-total--requirement", "observed_revision": 2},
+    "source": {"namespace": "orders", "path": "records.json", "anchor": "表示額と注文確定額が一致する",
+      "sha256": "b43cc8f21054afb9ef518af26586a481b0af2eca48cc308e90d6dd0057eee23d"},
+    "evidence_ref": "fixture:order-107/web-display", "consumer": "web", "aspect": "outcome",
+    "input": {"order": "example-1", "confirmed": 107},
+    "before": 107, "after": 105, "expected": 107
+  }],
+  "unverified": ["api", "integration"]
+}

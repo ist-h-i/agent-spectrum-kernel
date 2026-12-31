@@ -7,6 +7,7 @@ In your project, start with a problem like “When a save fails I lose my draft.
 | When you want to… | Start with | Look for | To go further |
 | --- | --- | --- | --- |
 | [Decide what to build](../skills/grill-design/references/prototype.md) | Quotes are slow. Should we cache prices? | Where the time goes and who decides how fresh a price must be | Prototype deduplication and batching on the same inputs. Compare only. Leave product code unchanged. |
+| [Resume an open decision](decision-support.md) | Restore a draft tomorrow, including a partly entered date. | The agreed scope, the remaining investigation and when to resume | Check which question reappears at UI design and compare actual results with the agreed examples. |
 | [Implement a feature](#2-new-feature) | Let me save a draft and pick up where I left off. | Expected behavior, a patch and evidence that resuming works | Show the save and restore scenarios first. Preserve the existing storage format. |
 | [Investigate a bug](#3-bug-with-unknown-root-cause) | Clicking twice creates duplicate orders. Fix it. | Reproduction, cause and behavior before and after the fix | Separate retries from double clicks. Cover both with regression tests. |
 | [Check quality](../skills/test-first-verification/references/engineering-checks.md) | Review this change for double booking of the last seat. | Any conflicting sequence found, coverage and remaining risks | Search the state space for counterexamples. Replay the sequence against the implementation and report the two results separately. |
@@ -285,7 +286,7 @@ risk-gate if migration/security/external effects appear
 
 Expected behavior:
 
-- Walk the decision tree.
+- State the requested stopping point. Follow only branches that can change this decision. After each reply, stop with a confirmation example or carry unresolved work to its owner and checkpoint.
 - Ask one gating question at a time.
 - Answer from repo/docs where possible.
 - Produce decision summary, non-goals, acceptance criteria, and failure modes.

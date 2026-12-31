@@ -137,6 +137,11 @@ test("executable-spec setup has selected capability and references in delivery a
     for (const file of ["confirmed-quote.mjs", "confirmed-quote.test.mjs", "quote-reissue.mjs", "quote-reissue.test.mjs"]) {
       assert.ok(plan.projectedManagedAssets.some(({ path }) => path === `${surface}/skills/${strategy.primary}/references/examples/quote-reissue/${file}`));
     }
+    if (selected.includes("requirement-grill")) {
+      assert.ok(plan.projectedManagedAssets.some(({ path }) =>
+        path === `${surface}/skills/requirement-grill/references/question-handbook.md`),
+      `${surface} ${profileName}: include the decision examples with the selected skill`);
+    }
     if (profileName === "daily") {
       assert.equal(plan.routingFixtures.find(({ id }) => id === "daily_adoption_capability_missing")?.outcome, "capability_missing");
       assert.ok(!selected.includes("project-adoption-pack-generation"));

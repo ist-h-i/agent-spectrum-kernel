@@ -22,6 +22,12 @@ Prevent the agent and user from inventing a parallel design language that confli
 
 ## Process
 
+Keep the requested stopping point explicit. Read adopted sources for scope, revision, effective dates, exceptions, decision authority and review conditions before asking. Treat recollections as leads and trace AI-derived notes and tests to their common origin. Check the five evidence statuses separately from authority. Investigate factual gaps. Ask the decision owner only when current records cannot resolve an outcome that matters now. Show the contrasting results first, then the recommendation and greatest downside. For incompatible constraints state what would have to change and give a feasible alternative.
+
+After each reply, stop with an example if the requested choice is settled. Hold adoption pending evidence of authority or scope. Silence or assent alone warrants neither adoption nor a new question. After about two stalled exchanges, change the evidence, example or respondent, or defer with the affected scope, next check, owner and trigger in the existing handoff. Preserve approval and proof.
+
+In prose, structured fields and handoff, retain the decision's status and authorized owner when someone else investigates, records or drafts the specification. Name that work and its assignee separately. Stop work that violates an applicable constraint even if independent checks continue. Use `requirement-grill`'s `references/question-handbook.md` when selected.
+
 For a contested design constraint, trace the original requirement and current decision. Separate the desired outcome from the chosen method. If `traceability-visualization` is selected and useful, its `--context` query with operation `design` can trace a specific responsibility upstream to the governing decision. Otherwise inspect the relevant sources directly. Verify scope, exceptions and authority in the original.
 
 1. Inspect written context.

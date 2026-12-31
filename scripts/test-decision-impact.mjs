@@ -495,3 +495,148 @@ test('compare sourced interpretations of a single method across bases without gr
   put('decisions/change-design.json',delta);
   assert.equal(run(...args,...options).status,2);
 });
+
+function observedCase(t) {
+  const f = fixture(t);
+  const observations = f.get('decisions/observations.json');
+  const plan = f.get('decisions/change-business.json');
+  plan.deltas[0].aspect = 'implementation';
+  function save() {
+    f.put('plan.json',plan);
+    f.put('observations.json',observations);
+    return ['--change','plan.json','--observations','observations.json'];
+  }
+  return { ...f, observations, check:observations.checks[0], plan, save };
+}
+
+test('an independently observed 105/107 discrepancy survives an implementation claim and its absence stays unknown', t => {
+  const { save, json, ok, plan, check, run } = observedCase(t);
+  const args = save();
+  const noProof = json(...args.slice(0,2));
+  assert.equal(noProof.impact.entries[0].decision,'unresolved');
+  const result = json(...args);
+  assert.equal(result.effects[0].finding,'repair');
+  assert.equal(result.effects[0].contradicts_claim,true);
+  assert.equal(result.impact.entries[0].decision,'no_new_decision');
+  assert.equal(result.impact.entries[0].action,'inspect');
+  assert.match(result.impact.gaps.join(),/integration/);
+  const md = ok(...args,'--format','markdown');
+  for (const word of ['105','107','web','修正','fixture:order-107/web-display']) assert.ok(md.includes(word));
+  plan.deltas[0].description = '文言だけを変更する';
+  for (const [field,ref,reason] of [
+    ['request_ref','request:変更後は概算を許したい','条件の改訂'],
+    ['premise_ref','policy:注文時に金額が未確定','変化した前提'],
+  ]) {
+    check[field] = ref;
+    const changed = json(...save());
+    assert.equal(changed.effects[0].finding,'repair');
+    const entry = changed.impact.entries[0];
+    assert.equal(entry.action,'reconsider');
+    assert.equal(entry.decision_by,'商品責任者');
+    assert.notEqual(changed.query_fingerprint,result.query_fingerprint);
+    for (const format of ['markdown','html']) {
+      const report = ok(...args,'--format',format);
+      for (const word of ['実装を修正',reason,ref,check.evidence_ref,'商品責任者']) assert.ok(report.includes(word),word);
+    }
+    delete check[field];
+  }
+  check.after = check.expected;
+  check.premise_ref = 'policy:注文時に金額が未確定';
+  const unchanged = json(...save());
+  assert.equal(unchanged.effects[0].finding,'premise');
+  assert.equal(unchanged.impact.entries[0].action,'reconsider');
+  delete check.premise_ref;
+  check.request_ref = 'request:概算を許す条件';
+  assert.equal(json(...save()).effects[0].finding,'reconsider');
+  plan.case_id = 'different';
+  assert.equal(run(...save()).status,2);
+});
+
+test('a real zero-value regression passes the sample tests and is routed to repair, a helper alone stays clear', t => {
+  const { dir, save, json, check, observations, plan, get } = observedCase(t);
+  const cwd = join(dir,'web');
+  function probe() {
+    const p = spawnSync(process.execPath,['--input-type=module','-e',
+      "import {display} from './order.mjs'; console.log(JSON.stringify(display({total:0})));"],{cwd,encoding:'utf8',env:{}});
+    assert.equal(p.status,0,p.stderr);
+    return JSON.parse(p.stdout);
+  }
+  check.input = { total:0 };
+  check.before = probe();
+  check.expected = 0;
+  function result(source) {
+    writeFileSync(join(cwd,'order.mjs'),source);
+    const old = spawnSync(process.execPath,['--test','boundary.test.mjs'],{cwd,encoding:'utf8',env:{}});
+    assert.equal(old.status,0,old.stdout);
+    check.after = probe();
+    observations.source_fingerprint = plan.source_fingerprint = build(get('projects.json'),dir,{asOf:date}).source_fingerprint;
+    return json(...save());
+  }
+  const zero = result("export const display = r => r.total || '—';");
+  assert.equal(zero.effects[0].after,'—');
+  assert.equal(zero.effects[0].finding,'repair');
+  assert.equal(zero.impact.entries[0].decision,'no_new_decision');
+  const helper = result('const read = r => r.total; export const display = r => read(r);');
+  assert.equal(helper.effects[0].finding,'unchanged');
+  assert.equal(helper.effects[0].consumer,'web');
+  assert.equal(helper.impact.entries[0].action,'keep');
+});
+
+test('a new restriction affects only the added scope and stale or unregistered evidence cannot change the original decision', t => {
+  const { save, json, check, observations, plan, get, put, locator, dir } = observedCase(t);
+  const records = get('shared/records.json');
+  const row = records.find(r => r.kind === 'requirement');
+  row.applies_to.push('personal');
+  row.title = '個人端末で入力を保持する';
+  row.owner = '別担当';
+  put('shared/records.json',records);
+  observations.source_fingerprint = plan.source_fingerprint = build(get('projects.json'),dir,{asOf:date}).source_fingerprint;
+  Object.assign(check,{source:locator('orders','records.json',row.title),consumer:'personal',aspect:'discard',
+    input:'下書き',before:'保持',expected:'保持',after:'保持'});
+  observations.checks.push({...check,consumer:'shared',after:'削除',premise_ref:'policy:shared-no-storage'});
+  const result = json(...save());
+  assert.deepEqual(result.effects.map(e=>e.finding),['unchanged','scope_extension']);
+  assert.equal(result.effects[1].consumer,'shared');
+  assert.doesNotMatch(result.effects[1].summary,/実装を修正/);
+  assert.equal(result.impact.entries[0].decision_by,undefined);
+  assert.equal(result.impact.entries[0].action,'keep');
+  assert.equal(result.impact.entries[0].decision,'no_new_decision');
+  assert.match(result.impact.gaps.join(),/shared/);
+  assert.ok(result.active.some(id=>id.includes(ids.requirement)));
+  check.subject.observed_revision--;
+  const stale = json(...save());
+  assert.equal(stale.effects[0].finding,'stale');
+  assert.equal(stale.impact.entries[0].decision,'unresolved');
+  delete check.subject;
+  delete check.source;
+  check.candidate = '保存の対象外となる端末';
+  assert.equal(json(...save()).effects[0].finding,'candidate');
+});
+
+test('an old consumer observation cannot erase an active request for a decision in either input order',t=>{
+  const {save,json,check,observations}=observedCase(t);
+  const stale={...structuredClone(check),consumer:'api'};
+  stale.subject.observed_revision--;
+  check.request_ref='request:概算の許可';
+  for(const checks of [[check,stale],[stale,check]]){
+    observations.checks=checks;
+    const result=json(...save());
+    assert.equal(result.effects.find(e=>e.finding==='stale').contradicts_claim,false);
+    const entry=result.impact.entries[0];
+    assert.equal(entry.decision,'required');
+    assert.equal(entry.decision_by,'商品責任者');
+    assert.match(entry.reason,/概算の許可/);
+    assert.match(entry.gaps.join(),/api/);
+  }
+});
+
+test('observations can coalesce identical impacts while keeping separate proposed changes',t=>{
+  const {save,json,check,plan,ok}=observedCase(t);
+  check.request_ref='request:概算';
+  const delta=plan.deltas[0];
+  plan.deltas=[{...delta,aspect:'rule',description:'概算を許す条件'},{...delta,aspect:'boundary',description:'計算責任を画面側へ'}];
+  const result=json(...save());
+  assert.equal(result.change.deltas.length,2);
+  assert.ok(result.impact.entries.some(e=>e.decision_by==='商品責任者'));
+  for(const format of ['markdown','html'])assert.match(ok(...save(),'--format',format),/request:概算/);
+});

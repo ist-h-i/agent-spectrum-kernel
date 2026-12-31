@@ -1,0 +1,20 @@
+{
+  "contract": "ask.decision-records@1.0.0",
+  "delegations": [{
+    "ref": "mandate:draft@1", "issuer": "申請業務の責任者", "decider": "業務担当",
+    "scope": "申請の下書き", "from": "2026-12-01", "until": "2027-01-01",
+    "target": {"namespace": "applications", "kind": "specification", "artifact_id": "application__draft--specification", "item_id": "restore", "observed_revision": 1}
+  }],
+  "records": [{
+    "topic_id": "draft-restore", "revision": 2, "evidence_ref": "decision:draft@2",
+    "origin": "recommendation:draft@1", "proposer": "AI",
+    "kind": "selection", "concern": "behavior", "decider": "業務担当", "delegation_ref": "mandate:draft@1",
+    "scope": "申請の下書き", "effective_from": "2026-12-16",
+    "statement": "下書きの入力を復元する。入力途中の日付もそのまま戻す", "example": {"input": "2027/04/", "expected": "2027/04/"},
+    "exceptions": ["保存禁止項目"], "revisit": "共用端末にも適用するとき",
+    "target": {"namespace": "applications", "kind": "specification", "artifact_id": "application__draft--specification", "item_id": "restore", "observed_revision": 1},
+    "source": {"namespace": "applications", "path": "records.json", "anchor": "下書きの入力を復元する",
+      "sha256": "d37dce05c8a22cffefc65eadee0f7d4ee01157427186ab9ab9fd6edd570c2803"},
+    "field": "title", "from": "下書きの入力を復元する"
+  }]
+}

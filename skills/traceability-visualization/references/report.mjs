@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { topicView } from './topic-view.mjs';
 
 const kinds = {
   user_order: '依頼', requirement: '要求', specification: '仕様', adr: '設計判断',
@@ -58,11 +59,12 @@ function present(report) {
 const asset = filename => readFileSync(new URL(filename, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const digest = text => createHash('sha256').update(text).digest('base64');
 
-export function html(input, decisions) {
+export function html(input, decisions, result) {
   const report = present(input);
-  const css = asset('report.css') + (decisions ? asset('decision-view.css') : '');
-  const js = asset('report.js') + (decisions ? asset('decision-view.js') : '');
-  const data = JSON.stringify({ report, checks, caveat, decisions }).replace(/</gu, '\\u003c');
+  const topics = result && topicView(result);
+  const css = asset('report.css') + (decisions ? asset('decision-view.css') : '') + (topics ? asset('topic-view.css') : '');
+  const js = asset('report.js') + (decisions ? asset('decision-view.js') : '') + (topics ? asset('topic-view.js') : '');
+  const data = JSON.stringify({ report, checks, caveat, decisions, topics }).replace(/</gu, '\\u003c');
   return `<!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${digest(js)}'; style-src 'sha256-${digest(css)}'; base-uri 'none'; form-action 'none'">
@@ -72,7 +74,7 @@ export function html(input, decisions) {
 <details id="scope"><summary id="as-of"></summary></details>
 <aside id="issues" hidden></aside>
 <noscript>このレポートを操作するにはブラウザーのJavaScriptを有効にしてください。テキスト版にはMarkdown形式を利用できます。</noscript>
-<section id="search" aria-label="記録の検索">
+${topics ? '<section id="topics" aria-label="判断と調査"></section>\n' : ''}<section id="search" aria-label="記録の検索">
 <div id="filters">
 <label>検索<input type="search" id="query" placeholder="ID・表題・担当・検査名"></label>
 <label>種別<select id="kind"></select></label>
@@ -107,7 +109,7 @@ const md = value => String(value).replace(/[\r\n]+/gu, ' ').replaceAll('&', '&am
   .replaceAll('<', '&lt;').replaceAll('>', '&gt;').replace(/[\\`*_\[\]|~]/gu, '\\$&');
 const row = values => '| ' + values.map(md).join(' | ') + ' |';
 
-export function markdown(input) {
+export function markdown(input, result) {
   const report = present(input);
   const { records, targets } = report;
   const name = r => r.namespace + ' / ' + r.id + ' · ' + r.version;
@@ -116,8 +118,22 @@ export function markdown(input) {
     ...report.projects.map(p => '- ' + md(p.namespace) + ' · ' + (p.state === 'available' ? '取得済み' : '取得不可')
       + (p.fingerprint ? ' · ' + md(p.fingerprint) : '')),
     '', 'レポートの識別値 ' + md(report.fingerprint), '', '## 収集時の要確認事項（' + report.issues.length + '件）', '',
-    ...report.issues.map(i => '- ' + md([i.namespace, i.code, i.message].filter(Boolean).join(' · '))),
-    '', '## マトリックス', '', caveat, '', '「—」は対象外です。', '', row(cols), row(cols.map(() => '---'))];
+    ...report.issues.map(i => '- ' + md([i.namespace, i.code, i.message].filter(Boolean).join(' · ')))];
+  if (result) {
+    const topics = topicView(result);
+    lines.push('', '## 判断と調査', '', md(topics.scope), '', topics.caveat, '', '論点の識別値 ' + topics.identity,
+      '', ...topics.warnings.map(w => '- ' + md(w)));
+    if (topics.next) lines.push('', '次のページを取得する照会（--context 用）', '', '    ' + topics.next);
+    for (const group of topics.shared) {
+      lines.push('', '### ' + md(group.title), '', md(group.meta), '', ...group.work.map(pair => '- ' + md(pair.join('　'))));
+    }
+    for (const t of topics.items) {
+      lines.push('', '### ' + t.action + '　' + md(t.question), '', md(t.meta), '',
+        ...t.flags.map(f => '- ' + md(f)), ...[...t.summary,...t.details].map(pair => '- ' + md(pair.join('　'))),
+        ...t.history.map(h => '- ' + md(h)), ...t.links.map(l => '- 関連記録　' + md(l.title)));
+    }
+  }
+  lines.push('', '## マトリックス', '', caveat, '', '「—」は対象外です。', '', row(cols), row(cols.map(() => '---')));
   for (const r of records) lines.push(row([name(r), r.title, r.kind, r.status, r.priority, r.gaps.length + '件',
     ...(report.impact ? [r.impacted ? '該当' : '—'] : []), ...r.matrix.map(s => s ? label(checks, s) : '—')]));
   for (const r of records) {

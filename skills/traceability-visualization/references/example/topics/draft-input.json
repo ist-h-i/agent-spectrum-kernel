@@ -1,0 +1,10 @@
+{
+  "topic_id":"draft-input", "revision":2, "kind":"investigation",
+  "question":"日付の入力欄から、入力途中の「2027/04/」を取得できるか",
+  "origin":"request:draft", "scope":"申請の下書き",
+  "state":"deferred", "at":"2026-12-16", "reason":"画面設計の開始時に候補の部品で途中入力の取得と再表示を試す。",
+  "investigator":"画面担当", "resume":{"operation":"design","layer":"ui"},
+  "review_on":"2027-01-15", "blocks":["日付の入力部品を確定する"], "can_continue":["下書きの保存形式を設計する"],
+  "depends_on":["draft-restore"],
+  "history":[{"revision":1, "state":"new", "at":"2026-12-15", "reason":"不完全な日付を扱えるか分からない。"}]
+}

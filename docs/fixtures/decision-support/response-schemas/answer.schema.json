@@ -1,0 +1,58 @@
+{
+  "type": "object",
+  "properties": {
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "proceed",
+              "ask",
+              "hold",
+              "investigate",
+              "stop"
+            ]
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "business",
+              "technical"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "ticket": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "action",
+          "role",
+          "message",
+          "questions",
+          "ticket"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "items"
+  ],
+  "additionalProperties": false
+}
