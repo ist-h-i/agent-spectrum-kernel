@@ -1,0 +1,191 @@
+// Local project records only. The model owns meaning; this command enforces
+// identity, revision order and the presence (not authority) of decision evidence.
+import { linkSync, lstatSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { join } from 'node:path';
+import { parseArgs, isDeepStrictEqual } from 'node:util';
+import { selectedSkill } from './context-architecture.mjs';
+import { queryTopics } from './context-query.mjs';
+import { regularPath } from './decision-input.mjs';
+import { readWorkConfig, readGraphHistory } from './graph-history.mjs';
+import { fields, hash, list, name, reference, requireValue, safe } from './sources.mjs';
+import { validateTopic } from './topics.mjs';
+import { view } from './work-view.mjs';
+
+const root = regularPath(process.cwd(),true);
+const dir = join(root,'ask-work');
+const eventsDir = join(dir,'events');
+const profile = join(root,'ask-model.json');
+const exists = path => !!lstatSync(path,{throwIfNoEntry:false});
+const read = path => JSON.parse(readFileSync(regularPath(path),'utf8'));
+const idOf = id => {
+  requireValue(/^[a-z0-9][a-z0-9._-]*$/.test(name(id)), 'Invalid ID');
+  return id;
+};
+
+// Publish complete JSON once, without replacing a concurrent writer's entry.
+function create(path,data) {
+  const tmp = join(dir,randomUUID()+'.tmp');
+  writeFileSync(tmp,JSON.stringify(data,null,2)+'\n',{flag:'wx',mode:0o600});
+  try { linkSync(tmp,path); } finally { unlinkSync(tmp); }
+}
+
+function init(project) {
+  idOf(project);
+  const prior = readWorkConfig(root);
+  if (prior) {
+    requireValue(prior.project === project,'Project already configured with another ID');
+    regularPath(profile);
+    if (exists(eventsDir)) regularPath(eventsDir,true);
+    return {status:'unchanged',project};
+  }
+  if (exists(profile)) regularPath(profile);
+  // Do not adopt unknown records or recover a partial setup implicitly.
+  mkdirSync(dir,{mode:0o700});
+  writeFileSync(join(dir,'.gitignore'),'/events/\n/graphs/\n/*.tmp\n',{flag:'wx',mode:0o600});
+  if (!exists(profile)) {
+    create(join(dir,'records.json'),[]);
+    create(profile,{projects:[{namespace:project,root:'.',records:['ask-work/records.json']}]});
+  }
+  create(join(dir,'config.json'),{version:1,project});
+  return {status:'initialized',project};
+}
+
+function validate(event) {
+  fields(event,['id','kind','at','feature','importance','people','models','tickets','topic_id',
+    'topic','human','evidence_refs','project','recorded_at']);
+  idOf(event.id);
+  for (const time of [event.at,event.recorded_at]) requireValue(new Date(time).toISOString() === time,'Expected UTC ISO timestamp');
+  requireValue(event.at <= event.recorded_at,'Future activity');
+  for (const key of ['feature','importance']) if (event[key] !== undefined) name(event[key]);
+  for (const person of list(event.people)) {
+    fields(person,['name','role']);
+    name(person.name);
+    name(person.role);
+  }
+  for (const ref of list(event.models)) {
+    reference(ref);
+    requireValue(ref.kind && ref.observed_revision,'Versioned model reference required');
+  }
+  list(event.tickets).forEach(name);
+  requireValue(list(event.evidence_refs).length,'Evidence required');
+  event.evidence_refs.forEach(name);
+  if (!event.topic) {
+    requireValue(['implementation','design','review','verification','investigation','change'].includes(event.kind)
+      && !event.id.startsWith('topic-') && !Object.hasOwn(event,'human') && !Object.hasOwn(event,'topic'),'Invalid work kind');
+    if (event.topic_id !== undefined) idOf(event.topic_id);
+    return;
+  }
+  const {topic:t,human} = event;
+  requireValue(event.kind === 'topic' && event.id === topicKey(t) && t.at === event.at.slice(0,10)
+    && !Object.hasOwn(t,'history') && !Object.hasOwn(event,'topic_id'),'Invalid topic revision');
+  const choices = {decided:['adopt','decline','accept-risk'],deferred:['defer'],withdrawn:['withdraw']};
+  if (Object.hasOwn(choices,t.state)) {
+    fields(human,['by','outcome','ref']);
+    requireValue(name(human.by) === t.decider && choices[t.state].includes(human.outcome)
+      && t.evidence_refs?.includes(name(human.ref)), 'Explicit owner decision required');
+    if (t.state === 'decided') requireValue(t.reflection,'Record reflection separately');
+  } else requireValue(!Object.hasOwn(event,'human'),'Unexpected decision');
+}
+
+const topicKey = t => 'topic-'+idOf(t.topic_id)+'-'+t.revision;
+
+function replay(events) {
+  const entries = new Map();
+  for (const event of events.filter(e=>e.topic).sort((a,b)=>a.topic.revision-b.topic.revision)) {
+    const {topic:t,human} = event;
+    const prior = entries.get(t.topic_id);
+    const history = [];
+    if (prior) {
+      const {revision,state,at,reason,evidence_refs} = prior.topic;
+      requireValue(prior.event.at < event.at,'Out of order topic');
+      history.push(...prior.topic.history,{revision,state,at,reason,...(evidence_refs && {evidence_refs})});
+      if (state === 'decided' && t.state === state) {
+        requireValue(isDeepStrictEqual(human,prior.event.human) && t.question === prior.topic.question
+          && t.reason === reason && t.scope === prior.topic.scope, 'Reopen before changing a decision');
+      }
+    }
+    const topic = validateTopic({...t,history});
+    entries.set(t.topic_id,{topic,location:event.id+'.json',event});
+  }
+  for (const event of events) if (event.topic_id) requireValue(entries.has(event.topic_id),'Unknown topic');
+  return entries;
+}
+
+function load(project) {
+  if (!exists(eventsDir)) return {events:[],entries:new Map()};
+  regularPath(eventsDir,true);
+  const events = readdirSync(eventsDir).sort().map(file=>{
+    const event = read(join(eventsDir,file));
+    validate(event);
+    requireValue(event.project === project && file === event.id+'.json','Wrong project or event ID');
+    return event;
+  });
+  return {events,entries:replay(events)};
+}
+
+function append(project,input) {
+  const {events} = load(project);
+  const now = new Date().toISOString();
+  requireValue(!Object.hasOwn(input,'project') && !Object.hasOwn(input,'recorded_at'),'Project and recording time are automatic');
+  const event = {...input,project,recorded_at:now,at:input.at ?? now};
+  if (event.topic) {
+    const t = event.topic;
+    requireValue(!Object.hasOwn(input,'id') && !Object.hasOwn(input,'kind'),'Topic IDs and kind are automatic');
+    event.kind = 'topic';
+    event.id = topicKey(t);
+    t.evidence_refs ??= event.human ? [event.human.ref] : event.evidence_refs;
+    requireValue(!input.models && !input.tickets,'Set refs and tickets on the topic');
+    event.models = t.refs?.filter(r=>!r.model);
+    event.tickets = t.tickets;
+  }
+  const previous = events.find(e=>e.id === event.id);
+  if (previous) {
+    event.recorded_at = previous.recorded_at;
+    if (input.at === undefined) event.at = previous.at;
+  }
+  if (event.topic) event.topic.at ??= event.at.slice(0,10);
+  const stored = JSON.parse(JSON.stringify(event));
+  validate(stored);
+  if (previous) {
+    requireValue(isDeepStrictEqual(previous,stored),'Conflicting revision or activity ID');
+    return {status:'unchanged',id:event.id};
+  }
+  replay([...events,stored]);
+  requireValue(readWorkConfig(root)?.project === project,'Configuration changed');
+  if (!exists(eventsDir)) mkdirSync(eventsDir,{mode:0o700});
+  create(join(regularPath(eventsDir,true),safe(event.id+'.json')),stored);
+  return {status:'recorded',id:event.id};
+}
+
+async function main([action,...args]) {
+  requireValue(selectedSkill('traceability-visualization'),'capability_missing: traceability-visualization');
+  if (action === 'init' && args.length === 1) return init(args[0]);
+  const project = readWorkConfig(root)?.project;
+  requireValue(project,'Project has not enabled work history');
+  if (action === 'record' && !args.length) return append(project,JSON.parse(readFileSync(0,'utf8')));
+  if (action === 'topics' && !args.length) return [...load(project).entries.values()].map(e=>e.topic);
+  if (action === 'resume' && args.length === 1) {
+    const open = () => {
+      const {entries} = load(project);
+      return {entries,problems:[],fingerprint:hash(JSON.stringify([...entries.values()]))};
+    };
+    const query = JSON.parse(args[0]);
+    requireValue(query && typeof query === 'object','Expected topic selector');
+    return (await queryTopics(profile,open,query)).result;
+  }
+  if (action === 'view') {
+    const flags = ['format','from','to','period','person','importance','feature'];
+    const {values} = parseArgs({args,options:Object.fromEntries(flags.map(k=>[k,{type:'string'}]))});
+    return view({project,events:load(project).events,graphs:readGraphHistory(root,project)},values);
+  }
+  throw new Error('Expected init <project> | record < input.json | topics | resume <query-json> | view [--format html|json]');
+}
+
+try {
+  const result = await main(process.argv.slice(2));
+  console.log(typeof result === 'string' ? result : JSON.stringify(result));
+} catch (error) {
+  console.error('ASK work:',error instanceof SyntaxError ? 'Invalid JSON' : error.message);
+  process.exitCode = 1;
+}

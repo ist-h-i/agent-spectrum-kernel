@@ -173,6 +173,10 @@ Do not require session state for trivial edits, one-shot answers, or simple loca
 
 When `.agent-spectrum-kernel/findings/config.json` exists in the current project, follow [finding intake](docs/finding-intake.md) for meaningful task discoveries, user corrections and AI review findings. Prepare and capture the JSON as part of the work; do not ask the user to write it. Preserve source identity, uncertainty and later corrections. Before handoff or completion, check capture receipts and report unresolved storage failures. Collection never approves or applies a rule. Without enabled intake, do not create a store or scan conversation history automatically.
 
+## 7.7 Project development history
+
+When the project has approved `ask-work/config.json` and selected `traceability-visualization`, follow that skill’s `references/work.md` without a separate request. Resume relevant topics at task start. During ordinary writable development, maintain affected model sources and record meaningful work, pending questions before a wait, and subsequent decisions and follow-through. Preserve human authority. Keep inquiries and independent reviews read-only. Never publish these records implicitly.
+
 ## 8. Skill routing
 
 Choose by the requested outcome, constraints and repository evidence. No special phrasing is needed. `skills/operating-mode-router/SKILL.md` resolves mode ambiguity. `skills/skill-router/SKILL.md` owns delivery selection.

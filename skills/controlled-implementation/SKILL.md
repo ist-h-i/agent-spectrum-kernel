@@ -29,6 +29,8 @@ For user interfaces use the active adapter's selected `ui-ux-design` decisions, 
 
 Check that the proposed edit is authorized for the current target. Carry the reproduction and applicable proof by reference. If a local repair changes a public promise, pause the affected edit, revisit that decision and update proof before proceeding. Preserve independent checks.
 
+For an approved `ask-work/config.json` with `traceability-visualization` selected, follow its `references/work.md` from the start. Resume matching issues, maintain model sources, save material work and open questions before a handoff or wait, then record the owner's choice and its application separately. Do not require a reminder from the user.
+
 Before adding an unrequested mechanism, test suite or experiment, identify the outcome at risk without it. Check whether an existing path already protects that outcome. Drop speculative additions from the plan when they serve no current obligation or decision. Revisit this choice if the scope grows. Keep required checks and route an actual review request through the existing review workflow.
 
 1. Read `docs/lifecycle-artifact-contract.md` and start the Implementation Contract before editing. When the implementation will feed a completion, merge, or release claim, use `docs/lifecycle-traceability-contract.md` to retain current upstream revisions and assign stable change refs; trivial/localized changes remain exempt.

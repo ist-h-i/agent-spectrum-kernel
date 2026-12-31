@@ -381,7 +381,7 @@ function sharedWaits(selected, topics, page) {
 async function collectTopics(file, path, request, asOf, previous) {
   requireValue(selectedSkill('traceability-visualization'), 'capability_missing: traceability-visualization');
   const { read } = inputReader();
-  const { cursor,...query } = topicSelector(request === undefined ? {} : read(request));
+  const { cursor,...query } = topicSelector(typeof request === 'string' ? read(request) : request ?? {});
   const scopes = [];
   const data = snapshot(file,asOf,[],read,scope => scopes.push(scope));
   const {trace} = data;

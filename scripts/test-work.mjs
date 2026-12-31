@@ -1,0 +1,83 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+
+const refs = resolve(import.meta.dirname, '../skills/traceability-visualization/references');
+function project(t) {
+  const root = mkdtempSync(join(tmpdir(), 'ask-work-'));
+  t.after(() => rmSync(root, { recursive:true, force:true }));
+  const file = path => join(root,path);
+  function run(args, data, success = true) {
+    const r = spawnSync(process.execPath, [join(refs, 'work.mjs'), ...args], {
+      cwd:root, encoding:'utf8', input:JSON.stringify(data)
+    });
+    if (!success) return assert.equal(r.status, 1, r.stdout);
+    assert.equal(r.status, 0, r.stderr);
+    return JSON.parse(r.stdout);
+  }
+  return { file, run, save:(data, success) => run(['record'],data,success) };
+}
+
+test('an ordinary change, handoff, human decision and reflection survive distinct sessions', t => {
+  const {file,run,save} = project(t);
+  const item = {kind:'requirement', artifact_id:'order__summary--requirement', revision:1,
+    status:'proposed', title:'Show tax separately'};
+  const model = {namespace:'web', kind:item.kind, artifact_id:item.artifact_id, observed_revision:1};
+  const activity = {id:'order-27',kind:'implementation',feature:'checkout',models:[model],
+    people:[{name:'A',role:'implementation'}],tickets:['github:org/app#27'],evidence_refs:['commit:abc']};
+  save(activity,false);
+  assert.equal(existsSync(file('ask-work')),false);
+  run(['init','web']);
+  writeFileSync(file('ask-work/records.json'),JSON.stringify([item]));
+  run(['init','web']);
+  assert.equal(save(activity).status,'recorded');
+  assert.equal(save(activity).status,'unchanged');
+  save({...activity,feature:'unrelated'},false);
+  const topic = {topic_id:'tax',revision:1,kind:'choice',question:'Show tax?',origin:'request:27',
+    state:'waiting',reason:'Policy unclear',scope:'checkout',decider:'owner',refs:[model],
+    resume:{operation:'design',layer:'ui'},blocks:['display'],can_continue:['summary']};
+  const change = {feature:'checkout',importance:'high',topic,evidence_refs:['request:27']};
+  save(change);
+  const resume = layer => run(['resume',JSON.stringify({operation:'design',layer})]).entries;
+  assert.equal(resume('api').length,0);
+  const [entry] = resume('ui');
+  assert.equal(entry.classification,'waiting');
+  assert.equal(entry.links[0].gap,undefined);
+  const decided = {...topic,revision:2,state:'decided',reason:'Display tax',reflection:'pending'};
+  save({...change,topic:decided},false);
+  const human = {by:'owner',outcome:'adopt',ref:'decision:tax'};
+  save({...change,topic:decided,human:{...human,outcome:'assent'}},false);
+  save({...change,topic:decided,human});
+  assert.equal(resume('ui')[0].classification,'pending_reflection');
+  save({...change,topic:{...decided,revision:3,reflection:'recorded'},human,
+    evidence_refs:['spec:tax-2']});
+  assert.equal(resume('ui').length,0);
+  const reopened = {...topic,state:'reopened',reason:'Region changed',revision:4};
+  save({...change,topic:reopened});
+  assert.deepEqual(resume('ui')[0].history.map(h=>h.state),['waiting','decided','decided']);
+  assert.equal(JSON.parse(readFileSync(file('ask-work/records.json')))[0].status,'proposed');
+  assert.deepEqual(run(['topics'])[0].history,resume('ui')[0].history);
+  const before = readdirSync(file('ask-work/events'));
+  assert.equal(run(['view','--feature','checkout']).events.length,5);
+  assert.deepEqual(readdirSync(file('ask-work/events')),before);
+});
+
+test('keep the existing profile, reject unexpected fields and redirects', t => {
+  const {file,run,save} = project(t);
+  const profile = '{"projects":[{"namespace":"demo","root":"."}]}';
+  writeFileSync(file('ask-model.json'),profile);
+  run(['init','demo']);
+  assert.equal(readFileSync(file('ask-model.json'),'utf8'),profile);
+  run(['init','other'],undefined,false);
+  const row = {kind:'verification',id:'check',evidence_refs:['suite:checkout']};
+  save({...row,transcript:'private'},false);
+  save({...row,id:'../outside'},false);
+  save(row);
+  if (process.platform !== 'win32') {
+    symlinkSync(file('ask-model.json'),file('ask-work/events/redirect.json'));
+    run(['view'],undefined,false);
+  }
+});

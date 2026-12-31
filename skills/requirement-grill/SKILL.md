@@ -35,6 +35,8 @@ Before each follow-up, identify what is being decided and by whom. If settled, r
 
 Keep the decision, its status and its owner consistent across prose, structured fields and handoff. Check each added condition against this case's adopted source. Examples describe possibilities. Restoring a partial value alone says nothing about retention time. Leave immaterial unknowns open without asking. A request for options ends with the comparison. Only the authorized person can choose, defer, decline or accept risk.
 
+With approved project history and `traceability-visualization` selected, use its `references/work.md` to resume existing topics. During writable development, persist a material unresolved question before waiting, and record an authorized answer against the same ID. Leave read-only consultations unchanged.
+
 A confirmed violation stops the affected action. Independent checks may continue. Investigate factual requests. Keep the assignee of permitted work separate from the decision owner. Carry necessary open items in the existing ticket or handoff with their reference, owner (or owner search), resume trigger, due date or checkpoint and blocked scope. Preserve implementation approval and verification independently.
 
 For an ASK-managed request or requirement, check the underlying responsibility before assigning a semantic ID under `docs/lifecycle-artifact-contract.md`. Keep the request and its accepted requirement distinct, even when they share a subject.

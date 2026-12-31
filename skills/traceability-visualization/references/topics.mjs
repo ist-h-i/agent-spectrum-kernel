@@ -145,7 +145,9 @@ export function readTopics(path, snapshot, {previous,scopes = [],architecture} =
       protectedPaths.add(resolve(root,file));
     }
   }
-  const current = load(path,protectedPaths);
+  // A work history supplies validated current revisions in memory. Reopen
+  // it on each consistency pass just like a ticket export.
+  const current = typeof path === 'function' ? path() : load(path,protectedPaths);
   const baseline = previous === undefined ? undefined : load(previous,protectedPaths);
   if (baseline) comparePrevious(current,baseline);
   const {problems} = current;
