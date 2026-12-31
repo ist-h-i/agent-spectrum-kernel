@@ -145,13 +145,15 @@ export function readTopics(path, snapshot, {previous,scopes = [],architecture} =
       protectedPaths.add(resolve(root,file));
     }
   }
-  const current = load(path,protectedPaths);
+  // A work history supplies validated current revisions in memory. Reopen
+  // it on each consistency pass just like a ticket export.
+  const current = typeof path === 'function' ? path() : load(path,protectedPaths);
   const baseline = previous === undefined ? undefined : load(previous,protectedPaths);
   if (baseline) comparePrevious(current,baseline);
   const {problems} = current;
   const entries = [];
   for (const id of [...current.entries.keys()].sort()) {
-    const {topic,location} = current.entries.get(id);
+    const {topic,location,event} = current.entries.get(id);
     const links = (topic.refs ?? []).map(ref => resolveLink(ref,snapshot,architecture));
     const gaps = new Set(links.map(l => l.gap).filter(Boolean));
     const flags = [];
@@ -173,7 +175,8 @@ export function readTopics(path, snapshot, {previous,scopes = [],architecture} =
       if (topic.review_on && topic.review_on <= snapshot.trace.as_of) flags.push('due');
       if (topic.checkpoint) flags.push('checkpoint');
     }
-    entries.push({...topic,source:location,links,gaps:[...gaps],flags});
+    entries.push({...topic,source:location,links,gaps:[...gaps],flags,
+      ...(event?.human && {human:event.human,decision_refs:event.topic.refs ?? []})});
   }
   const waitingFor = prerequisites(entries,e => !e.gaps.length);
   for (const entry of entries) entry.waiting_for = waitingFor(entry);

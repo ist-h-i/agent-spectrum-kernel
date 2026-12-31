@@ -77,7 +77,8 @@ import './test-general-outcome-guidance.mjs';
 
 // Reconstruct the exact previous source, including the original paragraph break.
 const traceRule = " For material decisions, trace the relevant promise through its owner and implementation to the checks actually run. Inspect primary sources and withhold claims affected by gaps. A map is optional.";
-const revision10 = Buffer.from(source.toString().replace(/^Without `skill-router`, .*\n\n/mu, ""));
+const revision11 = Buffer.from(source.toString().replace(/## 7\.7 Project development history\n[\s\S]*?(?=## 8\. Skill routing\n)/u, ""));
+const revision10 = Buffer.from(revision11.toString().replace(/^Without `skill-router`, .*\n\n/mu, ""));
 const revision9 = Buffer.from(revision10.toString().replace(
   " Use the bundled UI and Japanese guidance by default. Consult personal skills only when requested or required by the project.", ""));
 const revision8 = Buffer.from(revision9.toString()
@@ -94,7 +95,7 @@ const revision7 = Buffer.from(revision8.toString()
   .replace("For ASK skills, even on direct calls,", "Even for direct calls,"));
 
 test("reader-facing routing and reporting remain excluded while reviewed sources retain their identities", () => {
-  const renders = [revision6, revision7, revision8, revision9, revision10, source].map(renderKernelPrinciples);
+  const renders = [revision6, revision7, revision8, revision9, revision10, revision11].map(renderKernelPrinciples);
   assert.deepEqual(renders.map(entry => entry.generation.renderer_revision), [6, 7, 8, 9, 10, 11]);
   assert.equal(new Set(renders.map(entry => entry.generation.source_digest)).size, renders.length);
   for (const current of renders.slice(1)) {
@@ -102,6 +103,16 @@ test("reader-facing routing and reporting remain excluded while reviewed sources
     assert.deepEqual(current.generation.included, renders[0].generation.included);
     assert.deepEqual(current.generation.excluded, renders[0].generation.excluded);
   }
+});
+
+test("project history is local to selected workflows and never enters the principles condition", () => {
+  const previous = renderKernelPrinciples(revision11);
+  const current = renderKernelPrinciples(source);
+  assert.equal(current.generation.renderer_revision, 12);
+  assert.equal(current.body, previous.body);
+  assert.deepEqual(current.generation.included, previous.generation.included);
+  assert.ok(current.generation.excluded.includes("7.7:project development history"));
+  assert.throws(() => renderKernelPrinciples(Buffer.from(source.toString().replace("ask-work/config.json", "other.json"))), /canonical source changed/u);
 });
 
 test("source tracing is a dependency-free principle and keeps revision 5 replayable", () => {

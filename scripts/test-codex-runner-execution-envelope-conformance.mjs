@@ -320,6 +320,7 @@ case "$ASK_FAKE_GRAPH_STEP" in
   failed) rm graph-src/total.js; exit 9 ;;
   state) printf '{}' > .agent-spectrum-kernel/codex-install-state.json ;;
   projection) printf ' ' >> .agents/skills/traceability-visualization/references/traceability.mjs ;;
+  history) printf '{"project":"other","version":1}' > ask-work/config.json ;;
   scope) printf '{"projects":[]}' > ask-model.json ;;
 esac
 cp "$ASK_FAKE_RESULT_PATH" "$output"
@@ -460,6 +461,15 @@ int main(int argc, char **argv) {
   assert.equal(terms.entries[0].query.subject, "summary");
   assert.equal(explore(terms.entries[0].query).entries[0].locations[0].path, "graph-src/total.js");
   assert.equal(runGraphStep("").model_graph?.status, "unchanged");
+  const work = resolve(target,"ask-work");
+  const promptCopy = resolve(fixtureRoot,"history-prompt");
+  assertPass("initialize project history",runNode([resolve(dirname(traceCLI),"work.mjs"),"init","demo"],{cwd:target}));
+  assert.equal(runGraphStep("",{env:{ASK_FAKE_STDIN_PATH:promptCopy}}).model_graph?.status,"unchanged");
+  assert.match(readFileSync(promptCopy,"utf8"),/references\/work\.md/u);
+  assert.equal(readdirSync(resolve(work,"graphs")).length,1);
+  assert.equal(runGraphStep("history").model_graph?.status,"unavailable");
+  assert.equal(readdirSync(resolve(work,"graphs")).length,1);
+  rmSync(work,{recursive:true});
   assert.equal(runGraphStep("failed", { exit: 1 }).model_graph, undefined);
   const previousState = readFileSync(graphState);
   const originalCLI = readFileSync(traceCLI);

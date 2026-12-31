@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -13,7 +13,7 @@ const code = '// @ask-implements ' + JSON.stringify({...ref,symbol:'display'})+'
 const check = '// @trace ' + JSON.stringify(ref)+'\ntest("private selector", () => {});';
 const config = {projects:[{namespace:'web',root:'.',records:['rules'],inputs:['src'],tests:['tests']}]};
 function fixture(t) {
-  const root = mkdtempSync(join(tmpdir(),'ask-graph-'));
+  const root = realpathSync(mkdtempSync(join(tmpdir(),'ask-graph-')));
   t.after(()=>rmSync(root,{recursive:true,force:true}));
   const path = file => join(root,file);
   const put = (file,body) => writeFileSync(path(file),typeof body==='string' ? body : JSON.stringify(body));
@@ -197,4 +197,51 @@ test('evidence tracks the exact file including BOM and malformed updates separat
     assert.equal(graph.source_fingerprint,source_fingerprint);
     assert.equal(graph.evidence[0].path,'run.json');
   }
+});
+
+test('opted-in graph history records changes and reversals once, never during checks', async t => {
+  const {root,path,put,read,ok,sync} = fixture(t);
+  sync();
+  assert.ok(!existsSync(path('ask-work')));
+  mkdirSync(path('ask-work'));
+  put('ask-work/config.json',{version:1,project:'orders'});
+  ok('--check-graph');
+  assert.ok(!existsSync(path('ask-work/graphs')));
+  sync();
+  sync();
+  put('rules/tax.json',{kind:'requirement',artifact_id:'order__tax--requirement',status:'proposed',revision:1,
+    constraint_refs:[ref]});
+  sync();
+  rmSync(path('rules/tax.json'));
+  sync();
+  const {readGraphHistory} = await import('../skills/traceability-visualization/references/graph-history.mjs');
+  const history = readGraphHistory(root,'orders');
+  assert.deepEqual(history.map(s=>[s.models.length,s.dependencies.length]),[[1,0],[2,1],[1,0]]);
+  assert.equal(history[0].source_digest,history[2].source_digest);
+  assert.equal(history[1].dependencies[0].to.observed_revision,1);
+  assert.deepEqual(history[2].gaps,JSON.parse(read()).gaps);
+  assert.doesNotMatch(JSON.stringify(history),/private|src\/cart|cart.test/);
+  assert.throws(()=>readGraphHistory(root,'other'));
+  const last = history.at(-1);
+  put('ask-work/graphs/'+Date.parse(last.recorded_at)+'-'+last.source_digest+'.json',{...last,models:[]});
+  assert.throws(()=>readGraphHistory(root,'orders'));
+});
+
+test('refresh preserves concurrent edits and refuses changed opt-in or redirected history', async t => {
+  const {root,path,put,read,run,sync} = fixture(t);
+  const {prepareDevelopmentGraph} = await import('../skills/traceability-visualization/references/development-graph.mjs');
+  const before = await prepareDevelopmentGraph(root);
+  mkdirSync(path('ask-work'));
+  put('ask-work/config.json',{version:1,project:'orders'});
+  await assert.rejects(before());
+  put('ask-work/config.json',{version:1,project:'orders',external:true});
+  assert.notEqual(run('--sync-graph').status,0);
+  rmSync(path('ask-work/config.json'));
+  sync();
+  const original = read();
+  put('ask-work/config.json',{version:1,project:'orders'});
+  put('rules/rule.json',{...rule,revision:2});
+  symlinkSync(path('rules'),path('ask-work/graphs'),'dir');
+  assert.notEqual(run('--sync-graph').status,0);
+  assert.equal(read(),original);
 });
