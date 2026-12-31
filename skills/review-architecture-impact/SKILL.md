@@ -72,6 +72,7 @@ Review architecture impact from repository evidence, not preference. A finding n
    - insufficient architecture evidence.
 
 3. Check boundary areas without duplicating the full boundary rule set.
+   - Compare keeping the existing boundary with the proposed one on a concrete change. Identify consumers that gain isolation and those forced to migrate or maintain an extra interface. A compatibility adapter can protect a live client. A speculative extension point that leaks one implementation into every client can make the next change harder. Trace the actual dependency before recommending either.
    - Identify whether ownership, dependency direction, external I/O, DTO/error trust boundary, async lifetime, feature public API, usecase/repository/port/adapter/mapper, ID boundary, or guard rollout is affected.
    - If yes, check the finding against `application-boundary-architecture` or route that detailed review there.
    - If no, state why boundary mechanics were not needed.

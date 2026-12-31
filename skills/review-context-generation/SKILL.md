@@ -65,7 +65,8 @@ Use the shared context fields and claim vocabulary in the project-root `docs/cla
 3. Draft candidate context.
    - product / project identity,
    - project hero or product promise,
-   - primary users / personas,
+   - primary users / personas, operators and decision owners whose needs could change the recommendation,
+   - relevant operating evidence (for example shared devices, production usage or planned retirement), its scope and what would change the recommendation,
    - human and system / AI consumers,
    - critical workflows,
    - output quality standards,

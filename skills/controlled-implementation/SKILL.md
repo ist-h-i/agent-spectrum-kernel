@@ -29,6 +29,8 @@ For user interfaces use the active adapter's selected `ui-ux-design` decisions, 
 
 Check that the proposed edit is authorized for the current target. Carry the reproduction and applicable proof by reference. If a local repair changes a public promise, pause the affected edit, revisit that decision and update proof before proceeding. Preserve independent checks.
 
+Before adding an unrequested mechanism, test suite or experiment, identify the outcome at risk without it. Check whether an existing path already protects that outcome. Drop speculative additions from the plan when they serve no current obligation or decision. Revisit this choice if the scope grows. Keep required checks and route an actual review request through the existing review workflow.
+
 1. Read `docs/lifecycle-artifact-contract.md` and start the Implementation Contract before editing. When the implementation will feed a completion, merge, or release claim, use `docs/lifecycle-traceability-contract.md` to retain current upstream revisions and assign stable change refs; trivial/localized changes remain exempt.
 
 Read `docs/ai/implementation-context.md` when it exists. Check `context_status` before using it:

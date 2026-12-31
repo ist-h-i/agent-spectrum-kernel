@@ -11,7 +11,7 @@ Produce exactly one evidence-backed baseline review result for the concrete targ
 
 ## Use when
 
-- Any PR, diff, commit, patch, design artifact, or generated code is evaluated.
+- A proposed plan or experiment, PR, diff, commit, patch, design artifact, or generated code is evaluated.
 - The target may affect logic, local design, state/error boundaries, types/contracts, compatibility, observability, concurrency, performance signals, tests, maintainability, or scope.
 
 ## Do not use when
@@ -60,6 +60,15 @@ For a specialist-only request, scope this single baseline to the requested surfa
    - Readability, duplication, local complexity, and maintainability.
    - Scope creep, unrelated cleanup, and unauthorized expansion.
    - For generated work: invented APIs, stale assumptions, unsupported claims, and broad unverified rewrites.
+
+   When scope or evidence is in question, test the proposal or result against the original request. Follow only differences that could change the recommendation.
+
+   - Who bears the consequence? Use applicable evidence from users, operators and decision owners. For example, a shared terminal may expose a saved draft to the next user. State which condition would change the advice. An imagined persona or unknown usage cannot establish a requirement or justify removal.
+   - What fails if the addition is omitted? Compare the existing path and a smaller alternative. Flag missing safeguards, avoidable upkeep or a constraint that rules out a valid future change. Cite the affected behavior and what a reduction would lose. Size alone proves none of these.
+   - Did an assumption become policy? Agreement to restore a partial date does not specify overnight retention. Trace a deadline in code or tests to the applicable decision. Preserve it if adopted. Otherwise identify the extra commitment and leave the choice with its owner.
+   - Which decision could another trial change? For optional work, compare the actions after plausible outcomes, including inconclusive evidence. If the action stays the same, recommend stopping and state what remains unknown. Keep required evidence, counterexamples and approvals. Only an authorized person can accept residual risk.
+
+   Where deferral is viable, explain the consequence of waiting and what would warrant another look. Use existing findings and evidence fields. Do not require a separate checklist, new records or a finding for every review.
 
 4. Route specialized signals without deciding them.
    - domain meaning -> review-domain-impact;
