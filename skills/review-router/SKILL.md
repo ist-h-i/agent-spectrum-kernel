@@ -11,7 +11,7 @@ Require one ordinary semantic review result for every evaluative review request,
 
 ## Use when
 
-- Reviewing a PR, diff, commit, patch, design artifact, or generated code.
+- Reviewing a proposed plan or experiment, PR, diff, commit, patch, design artifact, or generated code.
 - A review request may need logic, design, compatibility, evidence, domain, architecture, output, adversarial, code-health, risk, ADR, release, or final-decision judgment.
 
 ## Do not use when
@@ -43,6 +43,7 @@ If a proposed change conflicts with a decision or check, trace both revisions, i
    - If the target is absent, the baseline result is insufficient evidence.
 
 2. Inspect the smallest applicable evidence set.
+   - For a plan, use the proposal (including one in the conversation), intended outcome and current constraints. Review what the work would change. Future execution results are required only for claims that depend on them. Planning alone does not request a review or add a gate.
    - target and changed files;
    - diff or changed artifact;
    - affected contracts and compatibility surface;

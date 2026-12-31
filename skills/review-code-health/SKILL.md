@@ -59,6 +59,8 @@ Security boundary: this skill can identify evidence-backed vulnerability and sec
    - Use file paths, line numbers, snippets, repeated patterns, review comments, CI output, or repository conventions as evidence.
    - Do not report vague concerns without an observed pattern and impact.
    - Do not treat every small style preference as debt.
+   - Before proposing retirement of code, scripts or workflows, trace actual entry points, indirect users and any rollout or recovery obligation. Show the upkeep or failure they cause and how the retained path meets the obligation. Unchecked use remains unknown.
+   - For suspected duplicate tests, compare the fault, boundary and assertion. Two checks of the same helper may miss a broken caller. Keep a consumer check that detects a distinct failure, even with identical inputs. If a test rejects an equally valid implementation, identify the promised outcome to protect instead. Check the cost of losing coverage as well as the cost of maintenance.
 
 5. Classify action and scope.
    - Use the shared review severity vocabulary: `blocker`, `major`, `minor`, or `nit`.
