@@ -46,6 +46,16 @@ test('wait periods exclude holds; drift persists across nine observations withou
   assert.equal(rows.at(-1).coverage.current,0);
   assert.equal(rows.at(-1).coverage.stale[0].since,dates[0]);
   assert.equal(rows.reduce((n,r)=>n+r.coverage.new_stale.length,0),1);
+  data[1].model = null;
+  const gap = history(data,dates);
+  assert.equal(gap[1].coverage,null);
+  assert.deepEqual(gap[2].coverage.new_stale,[]);
+  assert.equal(gap[2].coverage.retained,null);
+  data[0].topics[0] = {...topic,blocks:null};
+  const partial = history(data,dates)[0];
+  assert.equal(partial.status,'partial');
+  assert.equal(partial.blocked_work,null);
+  assert.equal(partial.waiting,2);
 });
 
 test('decision, reflection, approval gaps and explicit reopenings keep separate states', () => {
@@ -76,6 +86,13 @@ test('topic and proposal examples carry versioned evidence but no source text or
   assert.equal(observed.topics[0].stage,'pending_reflection');
   assert.equal(observed.topics[0].evidence_ref,source.evidence_refs[0]);
   assert.doesNotMatch(JSON.stringify(observed),/decider|statement|proposer|question/);
+  source.history.push({revision:source.revision,state:source.state,at:source.at,evidence_refs:source.evidence_refs});
+  source.revision++;
+  assert.equal(history([row])[0].topics[0].decision_revision,2);
+  row.decisions[0].evidence_ref='another@1';
+  const unmatched = history([row])[0].topics[0];
+  assert.equal(unmatched.stage,'unconfirmed');
+  assert.equal(unmatched.evidence_ref,null);
   source.at = '2027-02-01';
   assert.throws(()=>history([row]),/future/);
 });

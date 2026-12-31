@@ -36,7 +36,7 @@ function operation(source = {}) {
   };
 }
 
-function coverage(snapshot, prior) {
+function coverage(snapshot, prior, lastStale) {
   if (snapshot.activities == null || snapshot.model == null) return null;
   const activities = ids(snapshot.activities);
   const links = uniqueRows(snapshot.model);
@@ -50,7 +50,7 @@ function coverage(snapshot, prior) {
     else if (!['active','accepted'].includes(link.status ?? 'active')) unknown.push(id);
     else if (link.evidence_ref == null || link.check_ref == null || link.observed_revision == null) unknown.push(id);
     else if (positive(link.observed_revision) !== snapshot.source_revision) {
-      const old = prior?.coverage?.stale.find(item=>item.id === id && item.observed_revision === link.observed_revision);
+      const old = lastStale?.find(item=>item.id === id && item.observed_revision === link.observed_revision);
       stale.push({id, observed_revision:link.observed_revision, since:old?.since ?? snapshot.as_of});
     } else {
       current.set(id,{id,evidence_ref:label(link.evidence_ref),check_ref:label(link.check_ref)});
@@ -77,11 +77,25 @@ function wait(topic,date) {
   return duration;
 }
 
+// As in decision-proposal, a progress edit does not replace a selection.
+function selectionRevision(t) {
+  let selected = t.revision;
+  if (t.state === 'decided') for (const e of (t.history ?? []).toReversed()) {
+    if (e.state !== 'decided') break;
+    assert.equal(e.revision,selected-1,'decision history gap');
+    selected = e.revision;
+  }
+  return selected;
+}
+
 function projectedTopics(snapshot,previous) {
   if (snapshot.topics == null) return {topics:null,waiting:null,blocked_work:null,changes:null};
   const topics = uniqueRows(snapshot.topics,t=>label(t.topic_id));
   const decisions = uniqueRows(snapshot.decisions ?? [],d=>label(d.topic_id));
-  for (const [id,d] of decisions) assert.equal(topics.get(id)?.revision,positive(d.revision),'decision revision mismatch');
+  for (const [id,d] of decisions) {
+    assert.ok(topics.has(id),'missing topic');
+    assert.equal(selectionRevision(topics.get(id)),positive(d.revision),'decision revision mismatch');
+  }
   const changes = {opened:[],continued:[],resolved:[],reopened:[]};
   const rows = [], work = new Set();
   for (const [topic_id,t] of topics) {
@@ -92,17 +106,20 @@ function projectedTopics(snapshot,previous) {
     const waiting_days = wait(t,snapshot.as_of);
     const held = t.state === 'waiting' && t.holds?.some(h=>h.from <= snapshot.as_of && snapshot.as_of < h.until);
     const state = held ? 'deferred' : category(t.state,['new','deferred','investigating','waiting','decided','withdrawn','reopened']);
+    const matched = d?.decision === 'decided' && d.evidence_ref && state === 'decided' &&
+      (t.scope == null || t.scope === d.scope) &&
+      (t.evidence_refs === undefined || (Array.isArray(t.evidence_refs) && t.evidence_refs.includes(d.evidence_ref)));
     let stage = state;
-    if (d?.implementation === 'implemented' && (d.decision !== 'decided' || state !== 'decided' || !d.evidence_ref)) {
+    if (d?.implementation === 'implemented' && !matched) {
       stage = 'approval_unknown';
-    } else if (state === 'decided' && (!d || d.decision !== 'decided' || !d.evidence_ref)) stage = 'unconfirmed';
+    } else if (state === 'decided' && !matched) stage = 'unconfirmed';
     else if (state === 'decided' && !['reflected','not_required'].includes(d.reflection)) stage = 'pending_reflection';
     const open = !['decided','withdrawn'].includes(state) || ['approval_unknown','unconfirmed'].includes(stage);
     const disposition = state === 'decided' && !open ?
       category(d.disposition ?? null,['adopted','declined','risk_accepted',null]) : null;
     const review_on = t.review_on ? day(t.review_on) : null;
-    const blocks = ids(t.blocks ?? []);
-    for (const job of blocks) work.add(job);
+    const blocks = t.blocks == null ? (t.blocks === undefined && !open ? [] : null) : ids(t.blocks);
+    for (const job of blocks ?? []) work.add(job);
     if (open) {
       const reopened = (old && !old.open) || (state === 'reopened' && old?.state !== 'reopened');
       changes[reopened ? 'reopened' : old ? 'continued' : 'opened'].push(topic_id);
@@ -111,18 +128,18 @@ function projectedTopics(snapshot,previous) {
       since:old?.stage === stage ? old.since : snapshot.as_of,
       reason_code:category(t.reason_code ?? 'unknown',['customer','specialist','internal','unknown']),
       review_on,review_due:review_on !== null && review_on <= snapshot.as_of,
-      evidence_ref:d?.evidence_ref ? label(d.evidence_ref) : null,
+      decision_revision:matched ? d.revision : null,evidence_ref:matched ? label(d.evidence_ref) : null,
       implementation:category(d?.implementation ?? 'unknown',['implemented','not_implemented','linked','unknown']),
       verification:category(d?.verification ?? 'unknown',['passed','failed','unknown','stale','skipped','not_run','unverified','missing'])});
   }
   changes.unobserved = [...previous.keys()].filter(id=>{
     const last=previous.get(id);
-    return !topics.has(id) && (last.blocks.length>0 || !['decided','withdrawn'].includes(last.stage) || last.disposition==='risk_accepted');
+    return !topics.has(id) && (last.blocks?.length!==0 || !['decided','withdrawn'].includes(last.stage) || last.disposition==='risk_accepted');
   });
   for (const row of rows) previous.set(row.topic_id,row);
   const incomplete = changes.unobserved.length > 0;
   return {topics:rows,waiting:incomplete ? null : rows.filter(t=>t.state === 'waiting').length,
-    blocked_work:incomplete ? null : work.size,changes};
+    blocked_work:incomplete || rows.some(t=>t.blocks===null) ? null : work.size,changes};
 }
 
 function seriesFor(product,periods,asOf) {
@@ -136,7 +153,7 @@ function seriesFor(product,periods,asOf) {
     byDate.get(date).push(entry);
   }
   // Missing snapshots or absent IDs do not settle the last known open item.
-  const series = [], known = new Map();
+  const series = [], known = new Map(), lastStale = new Map();
   for (const date of periods) {
     const versions = byDate.get(date) ?? [];
     if (!versions.length) {
@@ -150,11 +167,12 @@ function seriesFor(product,periods,asOf) {
     const source_revision = positive(snapshot.source_revision);
     const prior = series.at(-1)?.scope === scope ? series.at(-1) : null;
     const change = snapshot.change;
-    const model = coverage(snapshot,prior);
+    const model = coverage(snapshot,prior,lastStale.get(scope));
+    if (model) lastStale.set(scope,model.stale);
     if (!known.has(scope)) known.set(scope,new Map());
     const issues = projectedTopics(snapshot,known.get(scope));
     series.push({as_of:date, recorded_on:snapshot.recorded_on, revision:snapshot.revision, scope, source_revision,
-      status:!model || !issues.topics || issues.changes.unobserved.length ? 'partial' : 'observed',
+      status:!model || issues.blocked_work === null ? 'partial' : 'observed',
       operation:operation(snapshot.operation),activities:snapshot.activities == null ? null : ids(snapshot.activities),coverage:model,...issues,
       change:change ? {ref:label(change.ref),role:category(change.role,['business','technical','operations']),
         kind:category(change.kind ?? 'unknown',['scope','decision','implementation','verification','unknown']),
