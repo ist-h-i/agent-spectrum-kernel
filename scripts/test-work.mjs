@@ -122,6 +122,8 @@ test('a choice can precede the first model without retroactively changing its ba
   writeFileSync(file('ask-work/records.json'),JSON.stringify([{kind:model.kind,
     artifact_id:model.artifact_id,revision:1,status:'accepted',title:topic.reason}]));
   const applied = {topic:{...topic,revision:2,reflection:'recorded'},human,evidence_refs:['requirement:tax']};
+  save(applied,false);
+  save({...applied,models:[]},false);
   save({...applied,models:[{...model,observed_revision:2}]},false);
   save({...applied,models:[model]});
   const [entry] = run(['resume','{}']).entries;

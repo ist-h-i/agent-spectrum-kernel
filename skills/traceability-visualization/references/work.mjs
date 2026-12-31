@@ -84,6 +84,7 @@ function validate(event) {
     // A request may precede its first model. Only an explicit first
     // edition can start that link. Never relax an existing target.
     const initial = !targets.size;
+    requireValue(list(event.models).length || t.refs?.some(r=>r.model),'A recorded reflection needs a model link');
     const seen = new Set();
     for (const ref of list(event.models)) {
       const key = keyOf(ref);
