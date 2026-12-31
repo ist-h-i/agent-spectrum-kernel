@@ -1,0 +1,16 @@
+{
+  "type": "object",
+  "properties": {
+    "speaker": {
+      "type": "string"
+    },
+    "machine": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "speaker",
+    "machine"
+  ],
+  "additionalProperties": false
+}

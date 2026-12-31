@@ -27,6 +27,16 @@ This is decision support. It may recommend a decision, but unresolved value, pri
 
 ## Process
 
+For a consultation, state in one sentence what will finish it. Infer whether the user needs a policy, an observable specification, a design choice or implementation preparation. Do not ask them to pick a mode. At each layer distinguish decisions needed now, settled decisions, facts to investigate, provisional choices within delegation, and deferred work. Ask once per common rule, isolate exceptions and respect local prohibitions, impact and reversibility. Use the [question handbook](references/question-handbook.md) for examples.
+
+Check the source, decision authority, scope, revision and review trigger separately from the five claim statuses in `docs/claim-evidence-status-contract.md`. Verify the utterance separately from its content. Distinguish recall, AI inference, assent and an explicit choice on an example under applicable delegation. Trace derivative tests, notes and summaries back to the shared proposal. Neither seniority nor repetition establishes authority or understanding.
+
+Before each follow-up, identify what is being decided and by whom. If settled, return a confirming example and stop. Hold adoption while authority or applicability is unconfirmed. Assent alone needs no follow-up question. Ask only when the owner can make a consequential choice now. Put alternative results first, then the recommendation, largest downside and who decides. For conflicting requests show the condition for feasibility and an alternative. After about two exchanges without progress, change evidence, example or respondent, or defer. Never turn silence into consent.
+
+Keep the decision, its status and its owner consistent across prose, structured fields and handoff. Check each added condition against this case's adopted source. Examples describe possibilities. Restoring a partial value alone says nothing about retention time. Leave immaterial unknowns open without asking. A request for options ends with the comparison. Only the authorized person can choose, defer, decline or accept risk.
+
+A confirmed violation stops the affected action. Independent checks may continue. Investigate factual requests. Keep the assignee of permitted work separate from the decision owner. Carry necessary open items in the existing ticket or handoff with their reference, owner (or owner search), resume trigger, due date or checkpoint and blocked scope. Preserve implementation approval and verification independently.
+
 For an ASK-managed request or requirement, check the underlying responsibility before assigning a semantic ID under `docs/lifecycle-artifact-contract.md`. Keep the request and its accepted requirement distinct, even when they share a subject.
 
 When a design change raises a business question, compare the affected outcome with the original promise. Use the evidence already collected by review or design. If necessary and selected, use `traceability-visualization` to check the source. Otherwise read it directly. Return only the unresolved outcome to its decision owner, leaving technical choices with the design route.

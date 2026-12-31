@@ -31,6 +31,8 @@ Package confirmed work for execution, even if the recipient is another agent. Re
 
 Carry material change paths into the existing scope, upstream refs, rechecks and pending decisions. Keep unrelated work independent. Use `traceability-visualization` only if selected and useful. Otherwise inspect the relevant sources directly.
 
+For each affected topic, carry its ID, adopted revision, decision evidence, scope and exact Requirement, Spec or ADR change by reference. Distinguish selection, reflection in the source, implementation and executed verification. When reflection is pending, identify the target without asking the same question again. Preserve open branches and reasons for withdrawals. Keep the complete unresolved inventory and resume stops on the affected plan. Validate independent work in a separate plan against current inputs.
+
 1. Read `docs/lifecycle-artifact-contract.md` and verify inputs. When task-level traceability is required for the current claim, use `docs/lifecycle-traceability-contract.md` and assign stable task IDs; do not require them for trivial or unrelated claims.
    - Requirement Contract from `requirement-grill` or equivalent approved spec.
    - Relevant repo facts and project overlay.

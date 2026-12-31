@@ -9,6 +9,7 @@ const read = (path) => JSON.parse(readFileSync(path, 'utf8'));
 const usage = [
   'node traceability.mjs --sync-graph | --check-graph  (project root with ask-model.json)',
   'node traceability.mjs profile.json --context query.json [--annotations notes.json] [--as-of YYYY-MM-DD]',
+  'node traceability.mjs profile.json --topics path [--previous-topics path] [--context query.json] [--as-of YYYY-MM-DD] [--format json|html|markdown]',
   'node traceability.mjs (profile.json | --adrs docs/adr)',
   '  [--as-of YYYY-MM-DD] [--format json|html|markdown] [--changed namespace:path ...]',
   '  [--additions proposals.json] [--spec-index namespace] [--check saved.json] [--fail-on-required]',
@@ -51,7 +52,7 @@ async function main() {
   const { positionals, values } = parseArgs({ allowPositionals:true, options: {
     'sync-graph':flag, 'check-graph':flag, 'if-snapshot':opt,
     context:opt, annotations:opt, additions:opt, adrs:opt, 'as-of':opt, format:opt, changed:{ ...opt, multiple:true }, 'spec-index':opt,
-    check:opt, 'fail-on-required':flag, help:flag,
+    check:opt, 'fail-on-required':flag, help:flag, topics:opt, 'previous-topics':opt,
   } });
   const expected = values['if-snapshot'];
   if (expected !== undefined) requireValue(values['sync-graph'] && expected,usage);
@@ -64,6 +65,16 @@ async function main() {
     return console.log(JSON.stringify(await refresh({check:values['check-graph']})));
   }
   requireValue(positionals.length === (values.adrs === undefined ? 1 : 0), usage);
+  if (values.topics !== undefined) {
+    const format = values.format ?? 'json';
+    requireValue(values.topics && ['json','html','markdown'].includes(format)
+      && Object.keys(values).every(k => ['topics','previous-topics','context','as-of','format'].includes(k)),usage);
+    const { queryTopics } = await import('./context-query.mjs');
+    const { trace,result } = await queryTopics(positionals[0],values.topics,values.context,values['as-of'],values['previous-topics']);
+    return console.log(format === 'html' ? html(trace,undefined,result)
+      : format === 'markdown' ? markdown(trace,result) : JSON.stringify(result));
+  }
+  requireValue(values['previous-topics'] === undefined,usage);
   if (values.context !== undefined) {
     requireValue(positionals.length && Object.keys(values).every(k => ['context','annotations','as-of'].includes(k)), usage);
     const { queryContext } = await import('./context-query.mjs');

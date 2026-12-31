@@ -18,7 +18,7 @@ const operations = { add:'追加', modify:'変更', remove:'削除' };
 const meanings = { refines:'具体化', derives_from:'導出', satisfies:'実現に寄与', requires:'必要条件',
   governed_by:'適用する決定', justified_by:'採用理由', alternative_to:'代替案', conflicts_with:'矛盾', supersedes:'置換' };
 
-function view({ query_fingerprint, change, impact, annotations, comparison, trace, historical = [] }) {
+function view({ query_fingerprint, change, impact, annotations, comparison, trace, historical = [], effects = [] }) {
   const records = new Map([...historical,...trace.records].map(r => [r.key,r]));
   const changes = change?.deltas.map(d => [aspects[d.aspect], operations[d.operation], d.targets?.join('、'),
     d.description].filter(Boolean).join(' · ')) ?? ['設計の根拠と参照元を確認'];
@@ -48,7 +48,7 @@ function view({ query_fingerprint, change, impact, annotations, comparison, trac
     ];
     return { key:r.key, action:actions[e.action], reason:e.reason, id:label(r), title:r.title, details };
   });
-  const differences = [];
+  const differences = effects.map(e => e.summary);
   if (comparison) {
     for (const pair of comparison.renamed ?? [])
       differences.push(['改名', label(pair.from) + ' → ' + label(pair.to), pair.reason,

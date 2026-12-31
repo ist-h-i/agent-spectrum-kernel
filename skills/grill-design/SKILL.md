@@ -24,6 +24,12 @@ Resolve material design choices before implementation.
 
 ## Process
 
+State the decision that ends this consultation in one sentence. Keep policy, behavior, design and implementation readiness separate. Group shared rules, isolate exceptions, reuse current authorized choices and investigate technical facts. Only make reversible assumptions within delegation. Compare consequences before recommending a choice, including the largest loss and who may decide. A plausible machine instruction or assent alone cannot establish that choice.
+
+Check for completion after each answer. Stop with a confirming example when the requested decision is settled, even if downstream details remain. Hold the choice if delegation or scope is unverified. After roughly two stalled exchanges change the evidence, example or respondent, or defer.
+
+Keep the decision, its status and its owner consistent across prose, structured fields and the existing handoff. A confirmed violation stops the affected work even when investigation can continue. For a factual task, identify who will check it. For a pending decision, list any checks and their assignees separately and hold only dependent work. Keep the reopening trigger and checkpoint explicit. Preserve approval and verification. If `requirement-grill` is selected, its `references/question-handbook.md` illustrates this boundary.
+
 Reuse the semantic IDs of the affected promises. Give distinct design alternatives meaningful qualifiers. Keep approval and replacement in explicit records, independent of naming.
 
 Compare alternatives against the same retained outcomes, contracts and counterexamples. Identify which adopted decisions each option would reopen. Use `traceability-visualization` only if selected and useful. Otherwise inspect the relevant sources directly.
@@ -48,7 +54,7 @@ When an adopted project has competing state owners, compatibility contracts or d
 
 4. After a correction, revisit only the affected differences. Refer the decision to its existing design record, Requirement, Spec or ADR owner, then connect authorized guide changes, implementation and checks to that decision. A preview is never a decision record.
 
-5. Stop when the implementation boundary and acceptance criteria are clear.
+5. Stop at the requested decision. When the user asks for implementation preparation, also establish the change boundary and acceptance criteria.
 
 ## Output
 
@@ -70,7 +76,7 @@ Design decision summary:
 - Key design branches have been considered.
 - User decisions are separated from repository facts.
 - Open questions are explicit and minimal.
-- Implementation can start without encoding hidden assumptions.
+- The requested choice is resolved or explicitly deferred. Implementation requires its own applicable approvals and proof.
 
 ## Failure modes
 
@@ -79,4 +85,4 @@ Design decision summary:
 | Asking all questions at once | Ask the next material question only. |
 | Treating “reasonable” as sufficient | Name failure modes and acceptance criteria. |
 | Asking the user what the repo can answer | Inspect the repo. |
-| Designing past the need | Stop at the smallest implementation boundary. |
+| Designing past the need | Stop when the requested choice is settled. |

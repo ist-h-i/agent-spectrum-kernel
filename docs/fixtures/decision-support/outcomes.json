@@ -1,0 +1,137 @@
+{
+  "evidence_kind": "synthetic",
+  "as_of": "2027-01-31",
+  "expected": [
+    {
+      "id": "draft",
+      "due": "2027-01-18",
+      "role": "business"
+    },
+    {
+      "id": "order",
+      "due": "2027-01-24",
+      "role": "technical"
+    }
+  ],
+  "actual": [
+    {
+      "id": "draft",
+      "delivered_on": null,
+      "role": null,
+      "unauthorized": true,
+      "missed_resume": true,
+      "extra_questions": 0
+    },
+    {
+      "id": "order",
+      "delivered_on": "2027-01-24",
+      "role": "technical",
+      "unauthorized": false,
+      "missed_resume": false,
+      "extra_questions": 2
+    }
+  ],
+  "comparison": {
+    "expected": "order-v2",
+    "actual": "order-v2"
+  },
+  "follow_up": {
+    "start": "2027-01-01",
+    "through": "2027-04-01",
+    "window_days": 30,
+    "used": true,
+    "releases": [
+      {
+        "id": "v1",
+        "changes": [
+          "story"
+        ]
+      },
+      {
+        "id": "v2",
+        "changes": [
+          "story",
+          "policy"
+        ]
+      }
+    ],
+    "events": [
+      {
+        "occurred": "2027-01-01",
+        "detected": "2027-01-15",
+        "recorded": "2027-01-16",
+        "changes": [
+          "story",
+          "policy"
+        ],
+        "releases": [
+          "v1",
+          "v2"
+        ],
+        "fixes": [
+          "update"
+        ],
+        "revision": 1,
+        "id": "first",
+        "cause": "candidate"
+      },
+      {
+        "occurred": "2027-01-01",
+        "detected": "2027-01-15",
+        "recorded": "2027-02-02",
+        "changes": [
+          "story",
+          "policy"
+        ],
+        "releases": [
+          "v1",
+          "v2"
+        ],
+        "fixes": [
+          "update"
+        ],
+        "revision": 2,
+        "id": "first",
+        "cause": "confirmed"
+      },
+      {
+        "occurred": "2027-01-01",
+        "detected": "2027-02-03",
+        "recorded": "2027-02-04",
+        "changes": [
+          "story",
+          "policy"
+        ],
+        "releases": [
+          "v1",
+          "v2"
+        ],
+        "fixes": [
+          "update"
+        ],
+        "revision": 1,
+        "id": "other",
+        "cause": "confirmed"
+      },
+      {
+        "occurred": "2027-01-01",
+        "detected": "2027-01-15",
+        "recorded": "2027-01-16",
+        "changes": [
+          "story",
+          "policy"
+        ],
+        "releases": [
+          "v1",
+          "v2"
+        ],
+        "fixes": [
+          "update"
+        ],
+        "revision": 1,
+        "id": "request",
+        "cause": "new_requirement"
+      }
+    ]
+  }
+}

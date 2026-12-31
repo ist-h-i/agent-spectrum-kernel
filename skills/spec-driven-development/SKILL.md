@@ -63,6 +63,14 @@ On adopted projects, carry the project profile reference through the existing Wo
 
 When a choice is disputed, preserve observable outcomes and identify any explicit prescription of the method before editing acceptance criteria. Use `traceability-visualization` only if selected and useful. Otherwise inspect the relevant sources directly.
 
+Before drafting a material new rule, trace an actual input from the user's task to the consumer. Check for an unspoken choice against existing decisions, usage evidence and constraints. When selected, use `traceability-visualization` for affected paths and alternatives. Otherwise compare them directly. Distinguish an agreed rule to enforce, a fact to investigate and a choice for the owner. Show what the recommendation costs and when it would change. A reasonable uncertainty may remain open.
+
+For a recorded choice, trace the topic ID and revision to the exact statement, example, proposer, origin, decider and delegated scope. Check the mandate at the time of selection, the effective dates, exceptions and review trigger. Retain a common origin for the AI recommendation, derived documents, tests and agreement. Ticket closure, silence, generated screens, passing tests and `human_confirmed` alone establish no authority or implementation.
+
+When reflecting an adopted choice, credit the authorized decider, including a valid delegate. A business choice stays with that decider when an engineer drafts the Spec. Name the writer or implementer separately if needed. Carry the choice into the draft without reopening it. Check authority anew for another product, revision or exception outside the mandate.
+
+Propose the smallest change to the owning Requirement (business promise), Spec (observable behavior and example) or ADR (architecture). Show current and proposed values, reason, evidence and affected example. With the optional trace profile, see `decision-guide.md` and its read-only `decision-proposal.mjs` example. Otherwise use the existing artifact. Apply only with independent write permission and adoption evidence, checking the exact source revision again at write time. Preserve conflicts and unrelated open branches. Reuse sufficient sources and explain why no edit is needed.
+
 1. Read `docs/lifecycle-artifact-contract.md` and inspect the current behavior plus any upstream Requirement or design artifact. If acceptance or behavior must be mapped to a later claim, use `docs/lifecycle-traceability-contract.md` and assign stable item IDs without copying upstream content.
 
 2. Draft the Spec at the smallest useful fidelity using the Output format below. Record deltas to upstream assumptions or acceptance conditions explicitly.

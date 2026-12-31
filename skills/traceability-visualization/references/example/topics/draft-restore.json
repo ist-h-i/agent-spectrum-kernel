@@ -1,0 +1,8 @@
+{
+  "topic_id":"draft-restore", "revision":2, "kind":"choice",
+  "question":"入力途中の「2027/04/」も下書きから復元するか",
+  "origin":"request:draft", "scope":"申請の下書き", "proposal_origin":"recommendation:draft@1",
+  "state":"decided", "at":"2026-12-16", "reason":"入力をやり直さずに済むよう、途中まで復元する。",
+  "decider":"業務担当", "evidence_refs":["decision:draft@2"], "reflection":"pending",
+  "history":[{"revision":1, "state":"new", "at":"2026-12-15", "reason":"下書きの保存範囲を決めたい。"}]
+}

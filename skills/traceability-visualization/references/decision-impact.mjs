@@ -6,19 +6,20 @@ import { html, markdown } from './decision-report.mjs';
 import { hash, requireValue } from './sources.mjs';
 
 const usage = 'node decision-impact.mjs profile.json (--change change.json ... | --explain ref.json)'
-  + ' [--annotations notes.json] [--as-of YYYY-MM-DD] [--changed namespace:path ...]'
+  + ' [--observations effects.json ...] [--annotations notes.json] [--as-of YYYY-MM-DD] [--changed namespace:path ...]'
   + ' [--before base-profile.json [--before-annotations base-notes.json] [--renames pairs.json]] [--evaluation review.json ...] [--format json|markdown|html]';
 
 function main() {
   const opt = { type:'string' };
   const { values:v, positionals } = parseArgs({ allowPositionals:true, options:{
     change:{ ...opt, multiple:true }, explain:opt, annotations:opt, 'as-of':opt, changed:{ ...opt, multiple:true },
-    before:opt, renames:opt, 'before-annotations':opt, evaluation:{ ...opt, multiple:true }, format:opt, help:{ type:'boolean' },
+    observations:{ ...opt, multiple:true }, before:opt, renames:opt, 'before-annotations':opt, evaluation:{ ...opt, multiple:true }, format:opt, help:{ type:'boolean' },
   } });
   if (v.help) return console.log(usage);
   const format = v.format ?? 'json';
   requireValue(positionals.length === 1 && (v.change !== undefined) !== (v.explain !== undefined)
     && ['markdown','json','html'].includes(format), usage);
+  requireValue(!v.observations || v.change, '動作の観測には変更案が必要です');
   requireValue(!v.evaluation || v.change, '評価案には変更案が必要です');
   requireValue(v['before-annotations'] === undefined || v.before !== undefined, '変更前のプロファイルが必要です');
   requireValue(v.renames === undefined || v.before !== undefined, '改名の比較には変更前のプロファイルが必要です');
@@ -34,9 +35,16 @@ function main() {
     const before = v.before === undefined ? undefined : snapshot(v.before, asOf, v.changed, read);
     const renames = v.renames === undefined ? [] : read(v.renames);
     const previousNotes = v['before-annotations'] === undefined ? undefined : validate('annotations', read(v['before-annotations']));
+    const observations = new Map();
+    for (const file of v.observations ?? []) {
+      const doc = read(file);
+      const id = doc?.case_id;
+      requireValue(id && !observations.has(id) && changes.some(c => c.case_id === id),'動作の観測対象が不明または重複しています');
+      observations.set(id,doc);
+    }
     const fingerprint = identify(data, [v.change,v.explain,v.annotations,asOf,v.changed,v.before,
       v['before-annotations'],before?.trace.fingerprint,before?.blocked]);
-    const inputs = changes.map(change => ({ change, ref, notes,
+    const inputs = changes.map(change => ({ change, ref, notes, observations:observations.get(change?.case_id),
       query_fingerprint:hash(JSON.stringify([fingerprint, change?.case_id])) }));
     const evaluation = new Map();
     for (const file of v.evaluation ?? []) {
