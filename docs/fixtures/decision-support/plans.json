@@ -1,0 +1,137 @@
+{
+  "contract": "ask.product-plans@1.0.0",
+  "evidence_kind": "synthetic",
+  "plans": [
+    {
+      "product_id": "orders",
+      "as_of": "2027-01-30",
+      "specialty": "workflow",
+      "alternate": "technical",
+      "history": [
+        {"as_of":"2027-01-10","scope":"web","source_revision":2,"period_days":10,"unit":"person_days","ready":7},
+        {"as_of":"2027-01-20","scope":"web","source_revision":2,"period_days":10,"unit":"person_days","ready":8},
+        {"as_of":"2027-01-30","scope":"web","source_revision":2,"period_days":10,"unit":"person_days","ready":9}
+      ],
+      "capacity": {"basis":"net","days":12,"shared":2,"duty":1,"training":1,"minimum":2,"unit":"person_days","period_days":10}
+    },
+    {
+      "product_id": "settlement",
+      "as_of": "2027-01-30",
+      "specialty": "billing",
+      "alternate": null,
+      "history": [
+        {"as_of":"2027-01-10","scope":"web","source_revision":2,"period_days":10,"unit":"person_days","ready":7},
+        {"as_of":"2027-01-20","scope":"web","source_revision":2,"period_days":10,"unit":"person_days","ready":6},
+        {"as_of":"2027-01-30","scope":"web","source_revision":2,"period_days":10,"unit":"person_days","ready":5}
+      ],
+      "capacity": {"basis":"net","days":10,"shared":2,"duty":1,"training":1,"minimum":2,"unit":"person_days","period_days":10}
+    },
+    {
+      "product_id": "catalog",
+      "as_of": "2027-01-30",
+      "specialty": "data",
+      "alternate": "operations",
+      "history": [
+        {"as_of":"2027-01-10","scope":"web","source_revision":2,"period_days":10,"unit":"person_days","ready":10},
+        {"as_of":"2027-01-20","scope":"web","source_revision":2,"period_days":10,"unit":"person_days","ready":18},
+        {"as_of":"2027-01-30","scope":"web","source_revision":2,"period_days":10,"unit":"person_days","ready":24}
+      ],
+      "capacity": {"basis":"gross","days":22,"shared":2,"duty":1,"training":1,"minimum":2,"unit":"person_days","period_days":10}
+    },
+    {
+      "product_id": "shipping",
+      "as_of": "2027-01-30",
+      "specialty": "platform",
+      "alternate": "technical",
+      "history": [
+        {"as_of":"2027-01-10","scope":"web","source_revision":2,"period_days":10,"unit":"person_days","ready":3},
+        {"as_of":"2027-01-20","scope":"web","source_revision":2,"period_days":10,"unit":"person_days","ready":5},
+        {"as_of":"2027-01-30","scope":"web","source_revision":2,"period_days":10,"unit":"person_days","ready":4}
+      ],
+      "capacity": {"basis":"net","days":12,"shared":2,"duty":1,"training":1,"minimum":2,"unit":"person_days","period_days":10},
+      "return_by": "2027-02-09",
+      "backup_ref": "duty-shipping@2",
+      "recall": "duty_gap",
+      "impact": "review_delay"
+    },
+    {
+      "product_id": "orders",
+      "as_of": "2027-01-20",
+      "specialty": "workflow",
+      "alternate": "technical",
+      "history": [
+        {"as_of":"2027-01-10","scope":"web","source_revision":2,"period_days":10,"unit":"person_days","ready":7},
+        {"as_of":"2027-01-20","scope":"web","source_revision":2,"period_days":10,"unit":"person_days","ready":8}
+      ],
+      "capacity": {"basis":"net","days":12,"shared":2,"duty":1,"training":1,"minimum":2,"unit":"person_days","period_days":10}
+    },
+    {
+      "product_id": "settlement",
+      "as_of": "2027-01-20",
+      "specialty": "billing",
+      "alternate": null,
+      "history": [
+        {"as_of":"2027-01-10","scope":"web","source_revision":2,"period_days":10,"unit":"person_days","ready":7},
+        {"as_of":"2027-01-20","scope":"web","source_revision":2,"period_days":10,"unit":"person_days","ready":6}
+      ],
+      "capacity": {"basis":"net","days":10,"shared":2,"duty":1,"training":1,"minimum":2,"unit":"person_days","period_days":10}
+    },
+    {
+      "product_id": "catalog",
+      "as_of": "2027-01-20",
+      "specialty": "data",
+      "alternate": "operations",
+      "history": [
+        {"as_of":"2027-01-10","scope":"web","source_revision":2,"period_days":10,"unit":"person_days","ready":10},
+        {"as_of":"2027-01-20","scope":"web","source_revision":2,"period_days":10,"unit":"person_days","ready":18}
+      ],
+      "capacity": {"basis":"gross","days":22,"shared":2,"duty":1,"training":1,"minimum":2,"unit":"person_days","period_days":10}
+    }
+  ],
+  "reviews": [
+    {
+      "product_id": "orders",
+      "from": "2027-01-10",
+      "to": "2027-01-20",
+      "action": "specialist",
+      "expected": "reduce_wait",
+      "decision": "adjust",
+      "effect": "review_delay",
+      "selection_ref": "choice-orders@1",
+      "review_ref": "review-orders@1"
+    },
+    {
+      "product_id": "orders",
+      "from": "2027-01-20",
+      "to": "2027-01-30",
+      "action": "specialist",
+      "expected": "reduce_wait",
+      "decision": "withdraw",
+      "effect": "duty_gap",
+      "selection_ref": "choice-orders@2",
+      "review_ref": "review-orders@2"
+    },
+    {
+      "product_id": "settlement",
+      "to": "2027-01-20",
+      "action": "customer",
+      "expected": "reduce_wait",
+      "decision": "continue",
+      "effect": "none_observed",
+      "from": "2027-01-10",
+      "selection_ref": "choice-settlement@1",
+      "review_ref": "review-settlement@1"
+    },
+    {
+      "product_id": "catalog",
+      "action": "scope",
+      "expected": "reduce_backlog",
+      "decision": "hold",
+      "effect": "unknown",
+      "selection_ref": "choice-catalog@1",
+      "review_ref": "review-catalog@1",
+      "from": "2027-01-10",
+      "to": "2027-01-20"
+    }
+  ]
+}
