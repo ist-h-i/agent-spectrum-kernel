@@ -53,9 +53,9 @@ function assess(data, index, topic, r, delegations) {
   const result = { ...r, reason, decision:'waiting', reflection:'held',
     implementation:'unknown', implementation_refs:[], verification:'unknown', checks:row?.checks ?? [], withdrawals:[], gaps:[] };
   const hold = message => { result.gaps.push(message); return result; };
-  // The exact update makes a link to its own prior revision stale. Keep unrelated
-  // gaps blocking, including another stale reference on this same topic.
-  const advanced = row?.revision === r.target.observed_revision + 1 && row[r.field] === r.to && r.from !== r.to;
+  // Inspect both competing selections on the same original revision, even
+  // when the next version already contains one of them. Other stale links block.
+  const advanced = row?.revision === r.target.observed_revision + 1;
   const blocked = topic?.gaps.some(gap => gap !== 'stale_ref' || !advanced ||
     topic.links.some(link => link.gap === gap && !isDeepStrictEqual(link.ref,r.target)));
   if (!topic || topic.kind === 'investigation' || topic.selected?.revision !== r.revision || blocked ||
@@ -69,11 +69,11 @@ function assess(data, index, topic, r, delegations) {
   }
   if (index.state(row) !== 'active' || !isDeepStrictEqual(row.applies_to,[r.scope]) ||
     !authorized(row,topic,r,delegations)) return hold('現行の正本と選択時の決定権・委任範囲を確認してください');
+  if (row.source.path !== r.source.path || row.namespace !== r.source.namespace) return hold('対象の正本が異なります');
   result.current = refOf(row);
   result.current_value = row[r.field];
-  if (row.source.path !== r.source.path || row.namespace !== r.source.namespace) return hold('対象の正本が異なります');
   // A new revision with the selected value proves current coverage, not who changed it.
-  if (advanced) {
+  if (advanced && row[r.field] === r.to && r.from !== r.to) {
     result.decision = 'decided';
     result.reflection = 'reflected';
     return result;
@@ -142,8 +142,8 @@ export function proposeDecisions({profile,topics,decisions,asOf}) {
     // Never accept a second, independently expanded wording for the patch.
     const entry = assess(data,index,byId.get(r.topic_id),{...r,to:r.statement},delegations);
     entries.push({ record:r, entry });
-    if (entry.decision !== 'decided') continue;
-    const key = JSON.stringify([keyOf(r.target),r.field,r.scope]);
+    if (entry.decision !== 'decided' && entry.current?.observed_revision !== r.target.observed_revision + 1) continue;
+    const key = JSON.stringify([keyOf(r.target),r.target.observed_revision,r.field,r.scope]);
     const group = groups.get(key) ?? [];
     group.push(entry);
     groups.set(key,group);

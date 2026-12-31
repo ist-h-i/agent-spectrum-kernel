@@ -163,7 +163,8 @@ export function readTopics(path, snapshot, {previous,scopes = [],architecture} =
     if (topic.depends_on?.some(missing)) gaps.add('missing_topic');
     if (['related','split_from','merged_from','replaces'].some(key => topic[key]?.some(missing))) flags.push('missing_related');
     if (!links.length) flags.push('unlinked');
-    if (topic.state !== 'withdrawn' && !(topic.kind === 'investigation' ? topic.investigator : topic.decider)) {
+    if (topic.state !== 'withdrawn' && (!(topic.kind === 'investigation' ? topic.investigator : topic.decider) ||
+      (topic.state === 'investigating' && !topic.investigator))) {
       flags.push('unassigned');
     }
     if (!terminal(topic.state)) {

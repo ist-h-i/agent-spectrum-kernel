@@ -146,6 +146,8 @@ test('the prepared worker binds actual proposals and observations, permissions a
   assert.ok(technical.batch51.some(x=>x.finding==='repair'&&!x.contradicts_claim));
   assert.deepEqual(assets.C.savedByTeam.technical.handover.map(x=>[x.topic_id,x.classification]).sort(),
     [['field-13','later'],['field-31','investigate']]);
+  assert.doesNotMatch(JSON.stringify(technical.batch34),/fixture:batch34|records\.json/);
+  assert.doesNotMatch(JSON.stringify(assets.C.savedByTeam.technical.handover),/request:field|review_on/);
   assert.deepEqual(business.panel52[0].waiting_for,['gate-63']);
   assert.deepEqual(business.panel25[0].waiting_for,[]);
   assert.deepEqual(technical.journal46.filter(x=>x.finding==='repair').map(x=>x.input.order).sort(),['E-145','W-541']);

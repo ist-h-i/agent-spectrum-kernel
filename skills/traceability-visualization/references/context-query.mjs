@@ -324,11 +324,11 @@ function selectTopics(entries, query, data, locations, gaps) {
     let classification;
     if (entry.gaps.length || flags.includes('unassigned')) classification = 'review';
     else if (state === 'withdrawn' || (state === 'decided' && entry.reflection === 'not_needed')) classification = 'closed';
-    else if (waiting_for.length) classification = 'later';
+    else if (waiting_for.length) classification = state === 'decided' ? 'review' : 'later';
     else if (state === 'decided') classification = entry.reflection === 'pending' ? 'pending_reflection' : 'closed';
     else if (!reached) classification = 'later';
-    else if (kind === 'investigation' || state === 'investigating') classification = 'investigate';
     else if (state === 'waiting') classification = 'waiting';
+    else if (kind === 'investigation' || state === 'investigating') classification = 'investigate';
     else classification = 'decide';
     selected.push({...entry,classification,waiting_for});
   }
@@ -338,10 +338,19 @@ function selectTopics(entries, query, data, locations, gaps) {
 // Group the selected work before paging. The first affected row owns the
 // summary, never another copy of the prerequisite or its question.
 function sharedWaits(selected, topics, page) {
+  const byId = new Map(topics.map(t => [t.topic_id,t]));
   const waiting = new Map();
   for (const {topic_id,state,waiting_for,blocks,can_continue} of selected) {
     if (state === 'withdrawn' || state === 'decided') continue;
-    for (const id of waiting_for) {
+    // Keep the direct links on each card, but group by the open decision
+    // behind a previously settled step. Count a diamond only once per task.
+    const pending = new Set(waiting_for);
+    for (const id of pending) {
+      const prerequisite = byId.get(id);
+      if (prerequisite?.state === 'decided' && !prerequisite.gaps.length) {
+        for (const upstream of prerequisite.waiting_for) pending.add(upstream);
+        continue;
+      }
       if (!waiting.has(id)) waiting.set(id,[]);
       waiting.get(id).push({topic_id,blocks,can_continue});
     }

@@ -64,7 +64,8 @@
     {"$ref":"#/$defs/decision"},
     {"if":{"required":["reflection"]},"then":{"properties":{"state":{"const":"decided"}}}},
     {"if":{"properties":{"state":{"const":"deferred"}}},"then":{
-      "required":["resume","blocks"],"anyOf":[{"required":["review_on"]},{"required":["checkpoint"]}]
+      "required":["resume","blocks"],"properties":{"blocks":{"minItems":1}},
+      "anyOf":[{"required":["review_on"]},{"required":["checkpoint"]}]
     }}
   ]
 }

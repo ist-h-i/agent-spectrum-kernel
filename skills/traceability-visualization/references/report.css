@@ -118,6 +118,8 @@ article small, article p { margin-top: .4rem }
   tbody th { min-width: 12rem }
 }
 @media (max-width: 610px) {
+  #record dl { grid-template-columns: minmax(0,1fr) }
+  #record dt { margin-top: .6rem }
   .period-fields { grid-template-columns: 1fr }
   #filters label:first-child, #filters button { grid-column: span 2 }
   #filters button { order: 1; text-align: center }

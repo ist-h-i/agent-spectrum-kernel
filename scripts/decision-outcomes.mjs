@@ -71,6 +71,7 @@ function followUp(source, asOf) {
   const totals = Object.fromEntries(causes.map(c =>
     [c, status === 'observed' ? known.filter(e => e.cause === c).length : null]));
   return {status,start,window_days,through:through == null ? null : through > asOf ? asOf : through,
+    releases:releases.map(({id,changes})=>({id,changes})),
     ...totals, fixes:status === 'observed' ? new Set(known.flatMap(e=>e.fixes)).size : null, events:known, corrections};
 }
 
@@ -103,9 +104,11 @@ export function summarizeDecisions(input) {
     known.extra_questions = count(known.extra_questions + count(row.extra_questions));
   }
   const follow_up = input.follow_up == null ? null : followUp(input.follow_up,as_of);
-  const scope = comparison == null ? null : {expected:label(comparison.expected),actual:label(comparison.actual)};
-  const mismatch = scope !== null && scope.expected !== scope.actual;
-  const complete = due.length > 0 && !missing.length && !mismatch;
+  const scope = comparison == null ? null : {
+    expected:comparison.expected == null ? null : label(comparison.expected),
+    actual:comparison.actual == null ? null : label(comparison.actual)};
+  const mismatch = scope?.expected && scope.actual ? scope.expected !== scope.actual : null;
+  const complete = due.length > 0 && !missing.length && mismatch === false;
   const totals = Object.fromEntries(Object.entries(known).map(([key,value])=>[key,complete ? value : null]));
   const metrics = ['ai_duration_ms','wait_ms','maintenance_cost_micros','additional_ai_cost_micros'];
   return {contract:'ask.decision-outcomes@1.0.0',evidence_kind:'synthetic',as_of,

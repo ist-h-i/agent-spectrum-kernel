@@ -234,10 +234,23 @@ test('offline and text views preserve separate outcomes and never evaluate the s
 
 test('a pending prerequisite still blocks design across an intermediate decision',t=>{
   const {get,put}=fixture(t);
-  const path=put('chain.json',[draft,{...restore,depends_on:['policy']},{...order,topic_id:'policy'}]);
-  const [next]=get({operation:'design',layer:'ui'},path).entries;
+  const path=put('chain.json',[draft,{...draft,topic_id:'preview'},
+    {...restore,depends_on:['policy']},{...order,topic_id:'policy'}]);
+  const result=get({operation:'design',layer:'ui'},path);
+  const [next]=result.entries;
   assert.equal(next.classification,'later');
   assert.deepEqual(next.waiting_for,['draft-restore']);
+  assert.deepEqual(result.shared_waits.map(w=>[w.topic_id,w.decider]),[['policy',order.decider]]);
+  assert.equal(get({topic_id:'draft-restore'},path).entries[0].classification,'review');
+});
+
+test('a pending answer is not a new investigation, while an investigation needs a named investigator',t=>{
+  const {get,put}=fixture(t);
+  const file=put('pending.json',[restore,{...draft,state:'waiting'},{...order,state:'investigating'}]);
+  const [answer]=get({operation:'design',layer:'ui'},file).entries;
+  assert.equal(answer.classification,'waiting');
+  assert.ok(get(checkpoint,file).entries.find(e=>e.topic_id===order.topic_id).flags.includes('unassigned'));
+  assert.equal(get(checkpoint,put('empty-blocks.json',{...draft,blocks:[]})).problems[0].code,'invalid');
 });
 
 test('one shared prerequisite explains only in-scope work, once across pages, without asking a later question', t => {

@@ -89,8 +89,11 @@ function probeDiagnostics({base,example,folder,change,assets}){
     const doc=readJsonFileStrict(join(example,'decisions/observations.json'));
     doc.checks=Object.keys(confirmed).map(order=>({...doc.checks[0],evidence_ref:'fixture:'+id+'/'+order,
       input:{order,confirmed:confirmed[order]},before:before[order],after:after[order],expected:confirmed[order]}));
+    // Only the observations in the shared brief and the actual finding.
+    // Temporary paths, internal IDs and unrelated dates are not case evidence.
     assets.C.diagnostics.technical[id]=run('decision-impact',join(example,'projects.json'),
-      '--change',change,'--observations',file(id,doc)).effects;
+      '--change',change,'--observations',file(id,doc)).effects
+      .map(({input,before,after,finding,contradicts_claim})=>({input,before,after,finding,contradicts_claim}));
   }
   const topics=join(folder,'topics');
   mkdirSync(topics,{mode:0o700});
@@ -102,8 +105,9 @@ function probeDiagnostics({base,example,folder,change,assets}){
       blocks:[subject+'の検査を完了する'],can_continue:['共通データを準備する'],depends_on:[after],
       history:[{...topic.history[0],reason:subject+'は未調査。'}]});
   }
+  const progress=({topic_id,classification,waiting_for})=>({topic_id,classification,waiting_for});
   assets.C.savedByTeam={technical:{handover:run('traceability',join(example,'projects.json'),'--topics',topics,
-    '--context',file('context',{operation:'verification',layer:'api'}),'--as-of','2026-12-16').entries}};
+    '--context',file('context',{operation:'verification',layer:'api'}),'--as-of','2026-12-16').entries.map(progress)}};
   // Reconstruct each register from the same edges the solver sees. Keep
   // separate directories because the names and preconditions are local.
   const topicSource=id=>readJsonFileStrict(join(example,'topics',id+'.json'));
@@ -144,7 +148,7 @@ function probeDiagnostics({base,example,folder,change,assets}){
     const {entries}=run('traceability',join(example,'projects.json'),'--topics',path,
       '--context',join(folder,'context.json'),'--as-of','2026-12-16');
     assets.C.savedByTeam[team]??={};
-    assets.C.savedByTeam[team][id]=entries.map(({topic_id,classification,waiting_for})=>({topic_id,classification,waiting_for}));
+    assets.C.savedByTeam[team][id]=entries.map(progress);
   }
   for(const {id,ledger,displays} of journals){
     const doc=readJsonFileStrict(join(example,'decisions/observations.json'));

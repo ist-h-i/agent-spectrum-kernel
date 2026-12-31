@@ -1,7 +1,7 @@
 // One rendering model keeps the keyboard view and the text export in sync.
 const actions = {decide:'今決める',waiting:'回答を待つ',investigate:'技術側で調べる',later:'後で決める',
   pending_reflection:'決定済みで反映待ち',closed:'終了',review:'要確認'};
-const states = {new:'新規',deferred:'保留',investigating:'調査中',waiting:'判断待ち',
+const states = {new:'新規',deferred:'保留',investigating:'調査中',waiting:'回答待ち',
   decided:'決定',withdrawn:'取り下げ',reopened:'再検討'};
 const kinds = {choice:'選択',investigation:'事実調査',conflict:'制約の矛盾'};
 const stages = {overview:'一覧',understand:'調査',specification:'仕様',design:'設計',implementation:'実装',

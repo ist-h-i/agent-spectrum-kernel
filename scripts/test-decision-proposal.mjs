@@ -248,3 +248,32 @@ test('only the chosen wording reaches a proposed change and a decision to keep t
   const [entry]=proposeDecisions(config).entries;
   assert.deepEqual([entry.decision,entry.reflection,entry.reason],['decided','not_required',topic.reason]);
 });
+
+test('taking one of two incompatible selections into the source cannot resolve their conflict or release a write',async t=>{
+  const {config,get,put,records}=draft(t);
+  const {proposeDecisions,applyDecision}=await import('../skills/traceability-visualization/references/decision-proposal.mjs');
+  const {hash}=await import('../skills/traceability-visualization/references/sources.mjs');
+  const topic=get(config.topics), doc=get(config.decisions), [r]=doc.records, rows=get(records);
+  const other={...topic,topic_id:'no-restore',evidence_refs:['decision:no-restore']};
+  const owner=rows[1].authority;
+  const child={...topic,topic_id:'submit',evidence_refs:['decision:submit'],depends_on:[topic.topic_id],
+    scope:rows[1].applies_to[0],decider:owner};
+  put(config.topics,[{...topic,refs:[r.target]},{...other,refs:[r.target]},child]);
+  rows[0].title=r.statement;
+  rows[0].revision++;
+  put(records,rows);
+  const conflicting={...r,topic_id:other.topic_id,evidence_ref:other.evidence_refs[0],
+    statement:'途中までの日付は保存しない',example:{...r.example,expected:''}};
+  const dependent={...r,topic_id:child.topic_id,evidence_ref:child.evidence_refs[0],
+    scope:child.scope,decider:owner,delegation_ref:undefined,statement:'提出時には日付の完成を確認する',
+    target:{...r.target,artifact_id:rows[1].artifact_id,item_id:rows[1].item_id,observed_revision:rows[1].revision},
+    from:rows[1].title,source:{...r.source,anchor:rows[1].title,sha256:hash(readFileSync(records))}};
+  put(config.decisions,{...doc,records:[r,conflicting,dependent]});
+  const {entries}=proposeDecisions(config);
+  assert.deepEqual(entries.map(e=>e.decision),['conflict','conflict','waiting']);
+  assert.throws(()=>applyDecision(config,entries[2].fingerprint,()=>assert.fail('no write')),/再確認/);
+  conflicting.effective_until='2026-12-18';
+  config.asOf='2026-12-18';
+  put(config.decisions,{...doc,records:[r,conflicting,dependent]});
+  assert.deepEqual(proposeDecisions(config).entries.map(e=>e.reflection),['reflected','held','proposed']);
+});

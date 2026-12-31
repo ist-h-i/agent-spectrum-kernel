@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { summarizeDecisions } from './decision-outcomes.mjs';
 
 const as_of = '2027-01-31';
+const comparison = {expected:'week-1',actual:'week-1'};
 const expected = [
   {id:'draft', due:'2027-01-15', role:'business'},
   {id:'order', due:as_of, role:'technical'},
@@ -14,7 +15,7 @@ const actual = [
 ];
 
 test('predeclared denominator counts a silent decision and the correct role at deadline', () => {
-  const report = summarizeDecisions({as_of,expected,actual});
+  const report = summarizeDecisions({as_of,comparison,expected,actual});
   assert.equal(report.status,'complete');
   assert.equal(report.due,2);
   assert.equal(report.on_time,1);
@@ -25,16 +26,22 @@ test('predeclared denominator counts a silent decision and the correct role at d
   assert.equal(report.resources.human_minutes,null);
   assert.equal(report.resources.additional_ai_cost_micros,null);
   const wrong = [{...actual[0]}, {...actual[1], role:'business'}];
-  assert.equal(summarizeDecisions({as_of,expected,actual:wrong}).on_time,0);
+  assert.equal(summarizeDecisions({as_of,comparison,expected,actual:wrong}).on_time,0);
 });
 
 test('no slots, mismatched conditions, duplicates, incomplete and unsampled slots fail closed', () => {
-  const evaluate = changes => summarizeDecisions({as_of,expected,actual,...changes});
+  const evaluate = changes => summarizeDecisions({as_of,comparison,expected,actual,...changes});
   for (const sample of [[],[actual[0]],[{...actual[0], extra_questions:null}, actual[1]]]) {
     const r = evaluate({actual:sample});
     assert.equal(r.status,'insufficient_evidence');
     assert.ok(r.missing.length);
     assert.equal(r.extra_questions,null);
+  }
+  for (const scope of [undefined,{expected:'week-1'}]) {
+    const report=evaluate({comparison:scope});
+    assert.equal(report.status,'insufficient_evidence');
+    assert.equal(report.on_time,null);
+    assert.equal(report.observed.on_time,1);
   }
   assert.equal(evaluate({as_of:'2026-12-31',actual:[]}).status,'insufficient_evidence');
   assert.equal(evaluate({comparison:{expected:'week-1',actual:'week-2'}}).status,'insufficient_evidence');
@@ -58,7 +65,7 @@ const follow_up = {
 };
 
 test('late discoveries and corrections retain their dates and do not inflate fix counts', () => {
-  const evaluate = date => summarizeDecisions({as_of:date,expected:expected.slice(0,2),actual,follow_up}).follow_up;
+  const evaluate = date => summarizeDecisions({as_of:date,comparison,expected:expected.slice(0,2),actual,follow_up}).follow_up;
   const early = evaluate('2027-01-31'), late = evaluate('2027-04-01');
   assert.equal(early.confirmed,0);
   assert.equal(early.candidate,1);
@@ -68,12 +75,12 @@ test('late discoveries and corrections retain their dates and do not inflate fix
   assert.equal(late.fixes,1);
   assert.deepEqual(late.corrections.map(e=>e.id),['first']);
   assert.deepEqual(evaluate('2027-01-31'),early);
-  assert.throws(()=>summarizeDecisions({as_of,expected,actual,follow_up:{...follow_up,
+  assert.throws(()=>summarizeDecisions({as_of,comparison,expected,actual,follow_up:{...follow_up,
     events:[{...base,id:'lost',releases:['v3'],cause:'unknown'}]}}),/unknown release/);
 });
 
 test('unavailable, unused, immature and observed zero are distinct', () => {
-  const evaluate = changes => summarizeDecisions({as_of,expected,actual,follow_up:{...follow_up,events:[],...changes}});
+  const evaluate = changes => summarizeDecisions({as_of,comparison,expected,actual,follow_up:{...follow_up,events:[],...changes}});
   for (const [changes,state] of [[{through:null},'unavailable'],[{events:null},'unavailable'],[{used:false},'unused'],[{window_days:90},'pending']]) {
     const r = evaluate(changes);
     assert.equal(r.status,'insufficient_evidence');
@@ -81,5 +88,6 @@ test('unavailable, unused, immature and observed zero are distinct', () => {
     assert.equal(r.follow_up.confirmed,null);
   }
   assert.equal(evaluate({}).follow_up.confirmed,0);
+  assert.deepEqual(evaluate({}).follow_up.releases,follow_up.releases);
   assert.equal(evaluate({}).status,'complete');
 });
