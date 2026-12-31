@@ -6,7 +6,7 @@ import { parseArgs } from 'node:util';
 import { readJsonFileStrict } from './content-addressed-store.mjs';
 import { day, label as identifier, uniqueRows } from './decision-outcomes.mjs';
 
-function label(value) {
+export function label(value) {
   identifier(value);
   // A topic or evidence ID may carry a numeric revision, never an email address.
   assert.ok(/^[\w.:~-]+(?:@[0-9]+)?$/.test(value),'expected an opaque reference');

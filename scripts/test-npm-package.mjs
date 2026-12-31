@@ -48,6 +48,8 @@ test('actual npm archive: linked CLI, Gitless persistent workspace and adoption'
       'scripts/decision-eval-worker.mjs', 'scripts/decision-eval.mjs', 'scripts/decision-eval-cases.mjs', 'scripts/decision-outcomes.mjs',
       ...['answer','grader','generator'].map(name=>'docs/fixtures/decision-support/response-schemas/'+name+'.schema.json'),
       'scripts/product-history.mjs', 'docs/fixtures/decision-support/snapshots.json',
+      'scripts/product-support.mjs', 'scripts/product-support-view.mjs', 'docs/fixtures/decision-support/plans.json',
+      'docs/decision-cycle-evaluation.md', 'docs/product-support.md',
       'docs/decision-support.md', 'docs/decision-outcomes.md', 'docs/fixtures/decision-support/outcomes.json',
       'skills/requirement-grill/references/question-handbook.md',
       'skills/traceability-visualization/references/topics.mjs', 'skills/traceability-visualization/references/schemas/topic.schema.json',
