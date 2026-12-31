@@ -52,8 +52,17 @@ test('an ordinary change, handoff, human decision and reflection survive distinc
   save({...change,topic:decided,human:{...human,outcome:'assent'}},false);
   save({...change,topic:decided,human});
   assert.equal(resume('ui')[0].classification,'pending_reflection');
-  save({...change,topic:{...decided,revision:3,reflection:'recorded'},human,
-    evidence_refs:['spec:tax-2']});
+  assert.deepEqual(resume('ui')[0].human,human);
+  const applied = {...model,observed_revision:2};
+  const reflected = {...change,topic:{...decided,revision:3,reflection:'recorded'},human,
+    evidence_refs:['spec:tax-2'],models:[applied]};
+  save({...reflected,topic:{...reflected.topic,refs:[applied]}},false);
+  save({...reflected,models:[{...applied,artifact_id:'order__other--requirement'}]},false);
+  writeFileSync(file('ask-work/records.json'),JSON.stringify([{...item,revision:2}]));
+  save(reflected);
+  const closed = run(['resume','{}']).entries[0];
+  assert.deepEqual(closed.decision_refs,[model]);
+  assert.deepEqual(closed.refs,[applied]);
   assert.equal(resume('ui').length,0);
   const reopened = {...topic,state:'reopened',reason:'Region changed',revision:4};
   save({...change,topic:reopened});
@@ -80,4 +89,21 @@ test('keep the existing profile, reject unexpected fields and redirects', t => {
     symlinkSync(file('ask-model.json'),file('ask-work/events/redirect.json'));
     run(['view'],undefined,false);
   }
+});
+
+test('factual completion unblocks work without turning a human choice into a fact', t => {
+  const {run,save} = project(t);
+  run(['init','web']);
+  const topic = {topic_id:'status',kind:'investigation',investigator:'AI',revision:1,state:'investigating',
+    question:'API returns tax?',reason:'Inspect response',scope:'checkout',origin:'order:27'};
+  save({topic,evidence_refs:['order:27']});
+  const choice = {...topic,kind:'choice',state:'new',topic_id:'display',question:'Display tax?',depends_on:['status']};
+  save({topic:choice,evidence_refs:['order:27']});
+  const fact = {...topic,state:'decided',reflection:'not_needed',revision:2,reason:'API returns tax'};
+  save({topic:{...fact,topic_id:'display'},evidence_refs:['response:27']},false);
+  save({topic:fact,evidence_refs:['response:27']});
+  assert.deepEqual(run(['resume','{"operation":"completion","completed":"status"}']).entries.map(t=>t.topic_id),['display']);
+  const human = {by:'owner',outcome:'decline',ref:'decision:27'};
+  save({topic:{...choice,revision:2,state:'decided',decider:'owner',reflection:'not_needed'},human,evidence_refs:[human.ref]});
+  assert.deepEqual(run(['resume','{"topic_id":"display"}']).entries[0].human,human);
 });

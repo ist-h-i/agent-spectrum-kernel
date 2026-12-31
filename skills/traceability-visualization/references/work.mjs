@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { parseArgs, isDeepStrictEqual } from 'node:util';
 import { selectedSkill } from './context-architecture.mjs';
 import { queryTopics } from './context-query.mjs';
-import { regularPath } from './decision-input.mjs';
+import { keyOf, regularPath } from './decision-input.mjs';
 import { readWorkConfig, readGraphHistory } from './graph-history.mjs';
 import { fields, hash, list, name, reference, requireValue, safe } from './sources.mjs';
 import { validateTopic } from './topics.mjs';
@@ -79,6 +79,23 @@ function validate(event) {
   const {topic:t,human} = event;
   requireValue(event.kind === 'topic' && event.id === topicKey(t) && t.at === event.at.slice(0,10)
     && !Object.hasOwn(t,'history') && !Object.hasOwn(event,'topic_id'),'Invalid topic revision');
+  if (t.reflection === 'recorded') {
+    const targets = new Map(list(t.refs).filter(r=>!r.model).map(r=>[keyOf(r),r.observed_revision]));
+    for (const ref of list(event.models)) {
+      requireValue(ref.observed_revision >= targets.get(keyOf(ref)),'Reflection must reference the original target');
+      targets.delete(keyOf(ref));
+    }
+    requireValue(!targets.size && event.evidence_refs.some(r=>!t.evidence_refs?.includes(r)),
+      'Record the applied sources and separate evidence');
+  } else {
+    requireValue(isDeepStrictEqual(event.models,t.refs?.filter(r=>!r.model)),'Mismatched topic references');
+  }
+  if (t.kind === 'investigation') {
+    requireValue(!Object.hasOwn(event,'human') && !Object.hasOwn(t,'decider'),'Keep factual checks separate from choices');
+    if (t.state === 'decided') requireValue(t.investigator && t.reflection === 'not_needed',
+      'Record the investigator and evidence without adopting a choice');
+    return;
+  }
   const choices = {decided:['adopt','decline','accept-risk'],deferred:['defer'],withdrawn:['withdraw']};
   if (Object.hasOwn(choices,t.state)) {
     fields(human,['by','outcome','ref']);
@@ -90,6 +107,10 @@ function validate(event) {
 
 const topicKey = t => 'topic-'+idOf(t.topic_id)+'-'+t.revision;
 
+// Keep the decision basis intact. Only navigation follows the resulting
+// revision after reflection. An exported decision still cites the original.
+function decisionBasis({at,revision,reflection,...basis}) { return basis; }
+
 function replay(events) {
   const entries = new Map();
   for (const event of events.filter(e=>e.topic).sort((a,b)=>a.topic.revision-b.topic.revision)) {
@@ -98,11 +119,14 @@ function replay(events) {
     const history = [];
     if (prior) {
       const {revision,state,at,reason,evidence_refs} = prior.topic;
+      requireValue(t.kind === prior.topic.kind,'A different kind of question needs a separate topic');
       requireValue(prior.event.at < event.at,'Out of order topic');
       history.push(...prior.topic.history,{revision,state,at,reason,...(evidence_refs && {evidence_refs})});
       if (state === 'decided' && t.state === state) {
-        requireValue(isDeepStrictEqual(human,prior.event.human) && t.question === prior.topic.question
-          && t.reason === reason && t.scope === prior.topic.scope, 'Reopen before changing a decision');
+        requireValue(isDeepStrictEqual(human,prior.event.human)
+          && isDeepStrictEqual(decisionBasis(t),decisionBasis(prior.event.topic))
+          && prior.topic.reflection === 'pending' && t.reflection === 'recorded',
+          'Reopen before changing a decision');
       }
     }
     const topic = validateTopic({...t,history});
@@ -135,8 +159,8 @@ function append(project,input) {
     event.kind = 'topic';
     event.id = topicKey(t);
     t.evidence_refs ??= event.human ? [event.human.ref] : event.evidence_refs;
-    requireValue(!input.models && !input.tickets,'Set refs and tickets on the topic');
-    event.models = t.refs?.filter(r=>!r.model);
+    requireValue(!input.tickets && (t.reflection === 'recorded' || !input.models),'Set refs and tickets on the topic');
+    event.models ??= t.refs?.filter(r=>!r.model);
     event.tickets = t.tickets;
   }
   const previous = events.find(e=>e.id === event.id);
@@ -168,6 +192,13 @@ async function main([action,...args]) {
   if (action === 'resume' && args.length === 1) {
     const open = () => {
       const {entries} = load(project);
+      for (const row of entries.values()) {
+        const {topic,event} = row;
+        if (topic.reflection === 'recorded' && event.models?.length) {
+          const current = new Map(event.models.map(r=>[keyOf(r),r]));
+          row.topic = {...topic,refs:topic.refs.map(r=>r.model ? r : current.get(keyOf(r)))};
+        }
+      }
       return {entries,problems:[],fingerprint:hash(JSON.stringify([...entries.values()]))};
     };
     const query = JSON.parse(args[0]);
