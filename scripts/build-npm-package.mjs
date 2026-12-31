@@ -14,7 +14,7 @@ export const RUNTIME_ENTRIES = [
   'scripts/ask-setup.mjs', 'scripts/supervised-instruction-loop-cli.mjs',
   'scripts/instruction-environment-cli.mjs', 'scripts/install-ask-core-bundle.mjs',
   'scripts/install-kernel.mjs', 'scripts/install-codex-adapter.mjs', 'scripts/install-claude-adapter.mjs',
-  'scripts/decision-eval-worker.mjs', 'scripts/decision-outcomes.mjs',
+  'scripts/decision-eval-worker.mjs', 'scripts/decision-outcomes.mjs', 'scripts/product-history.mjs',
   'scripts/practical-evaluation-cli.mjs', 'scripts/codex-chat-hooks.mjs',
 ];
 // These operate on a complete developer checkout, not an installed package.

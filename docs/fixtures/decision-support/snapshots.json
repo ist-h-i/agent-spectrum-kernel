@@ -1,0 +1,148 @@
+{
+  "contract":"ask.product-snapshots@1.0.0", "evidence_kind":"synthetic",
+  "periods":["2027-01-10","2027-01-20","2027-01-30"],
+  "products":[
+  {"product_id":"orders", "joined":"2027-01-10", "snapshots":[
+    {"as_of":"2027-01-10","recorded_on":"2027-01-10","revision":1,"scope":"web","source_revision":2,
+      "operation":{"phase":"live","usage":"observed","impact":"both","remaining_days":150,"usage_ref":"usage-orders@1"},
+      "activities":["draft","validate","quote","approve","cancel","fulfill","invoice","return","refund","archive"],
+      "model":[
+        {"id":"draft","observed_revision":2,"evidence_ref":"spec-draft","check_ref":"test-draft"},
+        {"id":"validate","observed_revision":2,"evidence_ref":"spec-validate","check_ref":"test-validate"},
+        {"id":"quote","observed_revision":2,"evidence_ref":"spec-quote","check_ref":"test-quote"},
+        {"id":"approve","observed_revision":2,"evidence_ref":"spec-approve","check_ref":"test-approve"},
+        {"id":"cancel","observed_revision":2,"evidence_ref":"spec-cancel","check_ref":"test-cancel"},
+        {"id":"fulfill","observed_revision":2,"evidence_ref":"spec-fulfill","check_ref":"test-fulfill"},
+        {"id":"invoice","observed_revision":2,"evidence_ref":"spec-invoice","check_ref":"test-invoice"},
+        {"id":"return","observed_revision":2,"evidence_ref":"spec-return","check_ref":"test-return"}
+      ],
+      "topics":[{"topic_id":"draft","revision":1,"state":"waiting","blocks":["save","restore","ui"],"ready_on":"2027-01-02","holds":[{"from":"2027-01-03","until":"2027-01-06"}],"reason_code":"specialist","review_on":"2027-02-01"},{"topic_id":"draft-input","revision":2,"state":"deferred","blocks":[],"review_on":"2027-02-05"}],
+      "decisions":[], "change":{"ref":"pr-33","kind":"implementation","role":"business","handoff":"found"}},
+    {"as_of":"2027-01-20","recorded_on":"2027-01-20","revision":1,"scope":"web","source_revision":2,
+      "operation":{"phase":"live","usage":"observed","impact":"both","remaining_days":140,"usage_ref":"usage-orders@2"},
+      "activities":["draft","validate","quote","approve","cancel","fulfill","invoice","return","refund","archive"],
+      "model":[
+        {"id":"draft","observed_revision":2,"evidence_ref":"spec-draft","check_ref":"test-draft"},
+        {"id":"validate","observed_revision":2,"evidence_ref":"spec-validate","check_ref":"test-validate"},
+        {"id":"quote","observed_revision":2,"evidence_ref":"spec-quote","check_ref":"test-quote"},
+        {"id":"approve","observed_revision":2,"evidence_ref":"spec-approve","check_ref":"test-approve"},
+        {"id":"cancel","observed_revision":2,"evidence_ref":"spec-cancel","check_ref":"test-cancel"},
+        {"id":"fulfill","observed_revision":2,"evidence_ref":"spec-fulfill","check_ref":"test-fulfill"},
+        {"id":"invoice","observed_revision":2,"evidence_ref":"spec-invoice","check_ref":"test-invoice"},
+        {"id":"return","observed_revision":2,"evidence_ref":"spec-return","check_ref":"test-return"},
+        {"id":"refund","observed_revision":2,"evidence_ref":"spec-refund","check_ref":"test-refund"}
+      ],
+      "topics":[{"topic_id":"draft","revision":1,"state":"waiting","blocks":["save","restore","ui"],"ready_on":"2027-01-02","holds":[{"from":"2027-01-03","until":"2027-01-06"}],"reason_code":"specialist","review_on":"2027-02-01"},{"topic_id":"draft-input","revision":2,"state":"deferred","blocks":[],"review_on":"2027-02-05"}],
+      "decisions":[], "change":{"ref":"pr-34","kind":"verification","role":"technical","handoff":"found"}},
+    {"as_of":"2027-01-30","recorded_on":"2027-01-30","revision":1,"scope":"web","source_revision":2,
+      "operation":{"phase":"live","usage":"observed","impact":"both","remaining_days":130,"usage_ref":"usage-orders@3"},
+      "activities":["draft","validate","quote","approve","cancel","fulfill","invoice","return","refund","archive","history","audit"],
+      "model":[
+        {"id":"draft","observed_revision":2,"evidence_ref":"spec-draft","check_ref":"test-draft"},
+        {"id":"validate","observed_revision":2,"evidence_ref":"spec-validate","check_ref":"test-validate"},
+        {"id":"quote","observed_revision":2,"evidence_ref":"spec-quote","check_ref":"test-quote"},
+        {"id":"approve","observed_revision":2,"evidence_ref":"spec-approve","check_ref":"test-approve"},
+        {"id":"cancel","observed_revision":2,"evidence_ref":"spec-cancel","check_ref":"test-cancel"},
+        {"id":"fulfill","observed_revision":2,"evidence_ref":"spec-fulfill","check_ref":"test-fulfill"},
+        {"id":"invoice","observed_revision":2,"evidence_ref":"spec-invoice","check_ref":"test-invoice"},
+        {"id":"return","observed_revision":2,"evidence_ref":"spec-return","check_ref":"test-return"},
+        {"id":"refund","observed_revision":2,"evidence_ref":"spec-refund","check_ref":"test-refund"}
+      ],
+      "topics":[{"topic_id":"draft","revision":1,"state":"waiting","blocks":["save","restore","ui"],"ready_on":"2027-01-02","holds":[{"from":"2027-01-03","until":"2027-01-06"}],"reason_code":"specialist","review_on":"2027-02-01"},{"topic_id":"draft-input","revision":2,"state":"deferred","blocks":[],"review_on":"2027-02-05"}],
+      "decisions":[], "change":{"ref":"pr-35","kind":"scope","role":"operations","handoff":"found"}}
+  ]},
+  {"product_id":"settlement", "joined":"2027-01-10", "snapshots":[
+    {"as_of":"2027-01-10","recorded_on":"2027-01-10","revision":1,"scope":"web","source_revision":2,
+      "operation":{"phase":"pilot","usage":"unknown","impact":"customers","remaining_days":45},
+      "activities":["draft","validate"],
+      "model":[
+        {"id":"draft","observed_revision":1,"evidence_ref":"spec-draft","check_ref":"test-draft"},
+        {"id":"validate","observed_revision":2,"evidence_ref":"spec-validate","check_ref":"test-validate"}
+      ],
+      "topics":[{"topic_id":"approve","revision":1,"state":"waiting","blocks":["publish"],"ready_on":"2027-01-02","holds":[],"reason_code":"customer","review_on":"2027-02-01"}],
+      "decisions":[], "change":{"ref":"pr-43","kind":"implementation","role":"business","handoff":"unknown"}},
+    {"as_of":"2027-01-20","recorded_on":"2027-01-20","revision":1,"scope":"web","source_revision":2,
+      "operation":{"phase":"pilot","usage":"unknown","impact":"customers","remaining_days":35},
+      "activities":["draft","validate"],
+      "model":[
+        {"id":"draft","observed_revision":1,"evidence_ref":"spec-draft","check_ref":"test-draft"},
+        {"id":"validate","observed_revision":2,"evidence_ref":"spec-validate","check_ref":"test-validate"}
+      ],
+      "topics":[{"topic_id":"approve","revision":1,"state":"waiting","blocks":["publish"],"ready_on":"2027-01-02","holds":[],"reason_code":"customer","review_on":"2027-02-01"}],
+      "decisions":[], "change":{"ref":"pr-44","kind":"verification","role":"technical","handoff":"unknown"}},
+    {"as_of":"2027-01-30","recorded_on":"2027-01-30","revision":1,"scope":"web","source_revision":2,
+      "operation":{"phase":"pilot","usage":"unknown","impact":"customers","remaining_days":25},
+      "activities":["draft","validate"],
+      "model":[
+        {"id":"draft","observed_revision":1,"evidence_ref":"spec-draft","check_ref":"test-draft"},
+        {"id":"validate","observed_revision":2,"evidence_ref":"spec-validate","check_ref":"test-validate"}
+      ],
+      "topics":[{"topic_id":"approve","revision":1,"state":"waiting","blocks":["publish"],"ready_on":"2027-01-02","holds":[],"reason_code":"customer","review_on":"2027-02-01"}],
+      "decisions":[], "change":{"ref":"pr-45","kind":"decision","role":"operations","handoff":"unknown"}}
+  ]},
+  {"product_id":"catalog", "joined":"2027-01-10", "snapshots":[
+    {"as_of":"2027-01-10","recorded_on":"2027-01-10","revision":1,"scope":"web","source_revision":2,
+      "operation":{"phase":"live","usage":"observed","impact":"customers","remaining_days":180,"usage_ref":"usage-catalog@1"},
+      "activities":["draft","validate"],
+      "model":[
+        {"id":"draft","observed_revision":2,"evidence_ref":"spec-draft","check_ref":"test-draft"},
+        {"id":"validate","observed_revision":2,"evidence_ref":"spec-validate","check_ref":"test-validate"}
+      ],
+      "topics":[],
+      "decisions":[], "change":{"ref":"pr-53","kind":"implementation","role":"business","handoff":"found"}},
+    {"as_of":"2027-01-20","recorded_on":"2027-01-20","revision":1,"scope":"web","source_revision":2,
+      "operation":{"phase":"live","usage":"observed","impact":"customers","remaining_days":170,"usage_ref":"usage-catalog@2"},
+      "activities":["draft","validate"],
+      "model":[
+        {"id":"draft","observed_revision":2,"evidence_ref":"spec-draft","check_ref":"test-draft"},
+        {"id":"validate","observed_revision":2,"evidence_ref":"spec-validate","check_ref":"test-validate"}
+      ],
+      "topics":[],
+      "decisions":[], "change":{"ref":"pr-54","kind":"verification","role":"technical","handoff":"found"}},
+    {"as_of":"2027-01-30","recorded_on":"2027-01-30","revision":1,"scope":"web","source_revision":2,
+      "operation":{"phase":"live","usage":"observed","impact":"customers","remaining_days":160,"usage_ref":"usage-catalog@3"},
+      "activities":["draft","validate"],
+      "model":[
+        {"id":"draft","observed_revision":2,"evidence_ref":"spec-draft","check_ref":"test-draft"},
+        {"id":"validate","observed_revision":2,"evidence_ref":"spec-validate","check_ref":"test-validate"}
+      ],
+      "topics":[
+        {"topic_id":"import","revision":2,"state":"decided","review_on":"2027-02-05"},
+        {"topic_id":"alerts","revision":2,"state":"decided"}
+      ],
+      "decisions":[
+        {"topic_id":"import","revision":2,"decision":"decided","disposition":"risk_accepted","reflection":"not_required","evidence_ref":"decision:import@2"},
+        {"topic_id":"alerts","revision":2,"decision":"decided","disposition":"declined","reflection":"not_required","evidence_ref":"decision:alerts@2"}
+      ], "change":{"ref":"pr-55","kind":"decision","role":"operations","handoff":"found"}}
+  ]},
+  {"product_id":"shipping", "joined":"2027-01-10", "snapshots":[
+    {"as_of":"2027-01-10","recorded_on":"2027-01-10","revision":1,"scope":"web","source_revision":2,
+      "operation":{"phase":"retiring","usage":"observed","impact":"operations","remaining_days":40,"usage_ref":"usage-shipping@1"},
+      "activities":["draft","validate"],
+      "model":[
+        {"id":"draft","observed_revision":2,"evidence_ref":"spec-draft","check_ref":"test-draft"},
+        {"id":"validate","observed_revision":2,"evidence_ref":"spec-validate","check_ref":"test-validate"}
+      ],
+      "topics":[],
+      "decisions":[], "change":{"ref":"pr-63","kind":"implementation","role":"business","handoff":"found"}},
+    {"as_of":"2027-01-20","recorded_on":"2027-01-20","revision":1,"scope":"web","source_revision":2,
+      "operation":{"phase":"retiring","usage":"observed","impact":"operations","remaining_days":30,"usage_ref":"usage-shipping@2"},
+      "activities":["draft","validate"],
+      "model":[
+        {"id":"draft","observed_revision":2,"evidence_ref":"spec-draft","check_ref":"test-draft"},
+        {"id":"validate","observed_revision":2,"evidence_ref":"spec-validate","check_ref":"test-validate"}
+      ],
+      "topics":[],
+      "decisions":[], "change":{"ref":"pr-64","kind":"verification","role":"technical","handoff":"found"}},
+    {"as_of":"2027-01-30","recorded_on":"2027-01-30","revision":1,"scope":"web","source_revision":2,
+      "operation":{"phase":"retiring","usage":"observed","impact":"operations","remaining_days":20,"usage_ref":"usage-shipping@3"},
+      "activities":["draft","validate"],
+      "model":[
+        {"id":"draft","observed_revision":2,"evidence_ref":"spec-draft","check_ref":"test-draft"},
+        {"id":"validate","observed_revision":2,"evidence_ref":"spec-validate","check_ref":"test-validate"}
+      ],
+      "topics":[],
+      "decisions":[], "change":{"ref":"pr-65","kind":"decision","role":"operations","handoff":"found"}}
+  ]}
+  ]
+}

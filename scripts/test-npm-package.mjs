@@ -47,6 +47,7 @@ test('actual npm archive: linked CLI, Gitless persistent workspace and adoption'
       'skills/architecture-modeling/references/views.mjs', 'skills/engineering-documentation-generation/references/diagram-selection.md',
       'scripts/decision-eval-worker.mjs', 'scripts/decision-eval.mjs', 'scripts/decision-eval-cases.mjs', 'scripts/decision-outcomes.mjs',
       ...['answer','grader','generator'].map(name=>'docs/fixtures/decision-support/response-schemas/'+name+'.schema.json'),
+      'scripts/product-history.mjs', 'docs/fixtures/decision-support/snapshots.json',
       'docs/decision-support.md', 'docs/decision-outcomes.md', 'docs/fixtures/decision-support/outcomes.json',
       'skills/requirement-grill/references/question-handbook.md',
       'skills/traceability-visualization/references/topics.mjs', 'skills/traceability-visualization/references/schemas/topic.schema.json',
