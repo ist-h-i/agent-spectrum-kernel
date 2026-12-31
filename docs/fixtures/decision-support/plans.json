@@ -50,6 +50,7 @@
       ],
       "capacity": {"basis":"net","days":12,"shared":2,"duty":1,"training":1,"minimum":2,"unit":"person_days","period_days":10},
       "return_by": "2027-02-09",
+      "backup_ref": "duty-shipping@2",
       "recall": "duty_gap",
       "impact": "review_delay"
     },

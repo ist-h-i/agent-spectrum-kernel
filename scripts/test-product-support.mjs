@@ -38,7 +38,7 @@ test('different causes require different interventions; two reassessments retain
 });
 
 test('incomplete or incomparable observations block staffing, loan and causal conclusions',()=>{
-  for (const adjust of [p=>p.capacity.duty=null,p=>p.history.at(-1).ready=null,p=>p.alternate=null,
+  for (const adjust of [p=>p.capacity.duty=null,p=>p.history.at(-1).ready=null,p=>p.alternate=null,p=>delete p.backup_ref,
     p=>p.history.at(-1).source_revision++,p=>p.history.at(-1).unit='hours',p=>p.recall=null,p=>p.return_by='2027-01-29']) {
     const plans=fixture('plans');
     adjust(plans.plans[3]);
@@ -52,7 +52,8 @@ test('incomplete or incomparable observations block staffing, loan and causal co
   plans.plans[1].capacity.days=0;
   plans.plans[2].history[0].ready=26;
   const [orders,settlement,catalog]=example(plans);
-  assert.equal(orders.reviews[0].comparable,false);
+  assert.equal(orders.reviews[0].comparable,true);
+  assert.equal(orders.reviews[1].comparable,false);
   assert.equal(orders.reviews[0].recorded_decision,'adjust');
   assert.equal(settlement.actions.includes('staff'),false);
   assert.equal(catalog.actions.includes('staff'),false);
@@ -134,8 +135,22 @@ test('a staff proposal exposes work trends and net capacity calculations without
 test('later reporting dates cannot reuse old customer or specialist queues as current support advice',()=>{
   const stale=productSupport(productHistory(input,{as_of:'2027-04-01',allow}),fixture('plans'));
   assert.ok(stale.products.every(p=>!p.fresh&&p.actions.join()==='hold'));
+  assert.deepEqual(stale.products[0].reviews.map(r=>r.ready),[[7,8],[8,9]]);
   assert.match(supportHtml(stale),/2027-01-30 の根拠/);
-  assert.match(supportHtml(productSupport(history,fixture('plans'))),/同日撤回済み　当番の不足/);
+  assert.match(supportHtml(productSupport(history,fixture('plans'))),/同日撤回済み<br>副作用の候補　当番の不足/);
+});
+
+test('a selected intervention is visible before review without future results or a fictional hold',()=>{
+  const plans=fixture('plans');
+  const earlier=productHistory(input,{as_of:'2027-01-20',allow:['orders']});
+  const early=productSupport(earlier,plans);
+  assert.match(supportHtml(early),/choice-orders@2/);
+  assert.doesNotMatch(JSON.stringify(early),/review-orders@2|withdraw|duty_gap/);
+  for (const key of ['effect','decision','review_ref']) delete plans.reviews[1][key];
+  const report=productSupport(history,plans);
+  assert.equal(report.products[0].reviews[1].recorded_decision,null);
+  assert.deepEqual(report.products[0].paused,[]);
+  assert.match(supportHtml(report),/見直し結果は未記録/);
 });
 
 test('withdrawals remain visible even when an interval is incomparable or a plan is missing',()=>{
@@ -167,6 +182,33 @@ test('unconfirmed approval, pending reflection or blocked work cannot vanish int
     assert.equal(p.loan,null);
     assert.deepEqual(p.series.at(-1).changes.unobserved,[item.topic_id]);
   }
+});
+
+test('missing or contradictory evidence cannot turn a stopped deliverable into spare capacity',()=>{
+  const data=fixture('snapshots'),[,before,now]=data.products[3].snapshots;
+  const current=()=>productSupport(productHistory(data,{as_of,allow:['shipping']}),fixture('plans')).products[0];
+  const topic={topic_id:'shipping-rule',revision:1,state:'waiting',blocks:['ship']};
+  before.topics=[topic];
+  now.topics=[{...topic,state:'withdrawn',blocks:[]}];
+  assert.throws(current,/revision conflict/);
+  now.topics=[{topic_id:topic.topic_id,revision:2,state:'decided'}];
+  const decision={topic_id:topic.topic_id,revision:2,decision:'decided',reflection:'reflected',implementation:'implemented',
+    disposition:'adopted',evidence_ref:'approval-1'};
+  now.decisions=[decision];
+  assert.equal(current().series.at(-1).blocked_work,null);
+  assert.equal(current().loan,null);
+  now.topics[0].blocks=[];
+  for (const limits of [{effective_until:as_of},{effective_from:'2027-02-01'}]) {
+    now.decisions=[{...decision,...limits}];
+    const p=current();
+    assert.equal(p.series.at(-1).topics[0].stage,'approval_unknown');
+    assert.equal(p.loan,null);
+  }
+  before.topics=[{...now.topics[0],review_on:as_of}];
+  before.decisions=[decision];
+  now.topics=[]; now.decisions=[];
+  assert.deepEqual(current().series.at(-1).changes.unobserved,[topic.topic_id]);
+  assert.equal(current().loan,null);
 });
 
 test('a withdrawal warning uses the report date even when the latest snapshot is older',()=>{

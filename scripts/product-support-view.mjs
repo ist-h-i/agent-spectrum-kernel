@@ -47,9 +47,9 @@ function capacityDetails(p) {
 
 function withdrawals(p,asOf) {
   return p.paused.map(action=>{
-    const r=p.reviews.findLast(entry=>entry.action===action);
-    const state=r.recorded_decision==='withdraw' ? '撤回済み' : '保留中';
-    return `<small class="notice">${actionLabels[action]}は${r.to===asOf?'同日':r.to+'に'}${state}　${r.effect==='unknown'?'副作用は未確認':effects[r.effect]}</small>`;
+    const r=p.reviews.findLast(entry=>entry.action===action && entry.recorded_decision);
+    const state=r.recorded_decision==='withdraw' ? '撤回済み' : '保留';
+    return `<small class="notice">${actionLabels[action]}は${r.to===asOf?'同日':r.to+'に'}${state}<br>副作用の候補　${effects[r.effect]}</small>`;
   }).join('');
 }
 
@@ -59,11 +59,11 @@ function details(p,i,withdrawalNotice) {
     <button class="close" autofocus>一覧へ戻る</button>
     <h2 id="name-${i}">${title(p)}の支援判断</h2>
     ${withdrawalNotice}
-    ${operation ? `<p>${current.as_of}　${phases[operation.phase]}　残り ${count(operation.remaining_days,'日')}<br>${usage[operation.usage]}${operation.usage_ref?'（'+escape(operation.usage_ref)+'）':''}　影響先　${impacts[operation.impact]}</p>` : ''}
+    ${operation ? `<p>${current.as_of}　${phases[operation.phase]}　計画の残り ${count(operation.remaining_days,'日')}<br>${usage[operation.usage]}${operation.usage_ref?'（'+escape(operation.usage_ref)+'）':''}　影響先　${impacts[operation.impact]}</p>` : ''}
     ${p.actions.map(a=>`<h3>${actions[a][0]}</h3><p>${actions[a][1]}</p>`).join('')}
     ${p.gaps.map(g=>`<p class="notice">${gaps[g]}</p>`).join('')}
     <p>次期 ${count(p.period_days,'日間')}　${fields[p.specialty]}　代替の相談先 ${roles[p.alternate] ?? '未確認'}</p>
-    ${p.loan ? `<p>応援期限 ${p.loan.return_by}　呼び戻し条件 ${effects[p.loan.recall]}　元の製品への影響 ${effects[p.loan.impact]}</p>` : ''}
+    ${p.loan ? `<p>代替体制の根拠 ${escape(p.loan.backup_ref)}<br>応援期限 ${p.loan.return_by}　呼び戻し条件 ${effects[p.loan.recall]}　元の製品への影響 ${effects[p.loan.impact]}</p>` : ''}
     <h3>次期の工数を見積もった根拠</h3>
     ${p.demand.map(row=>`<p>${row.as_of}　${row.valid ? escape(row.scope)+'・'+row.period_days+'日間　着手可能 '+count(row.ready,'人日') : '比較できる記録がありません'}</p>`).join('')}
     ${capacityDetails(p)}
@@ -84,7 +84,9 @@ function details(p,i,withdrawalNotice) {
       ${t.review_on ? (t.review_due?'　点検の時期です　':'　点検日 ')+t.review_on : ''}${t.evidence_ref ? '　根拠 '+escape(t.evidence_ref) : ''}
       ${t.blocks===null ? '<br>停止作業は未確認です。' : t.blocks.length ? '<br>停止作業　'+t.blocks.map(escape).join('、') : ''}</p>`).join('') : current.topics && p.fresh ? '登録された論点はありません。' : '論点を取得できません。'}
     <h3>支援の見直し</h3>
-    ${p.reviews.length ? p.reviews.map(r=>`<p>${r.from} 〜 ${r.to}　<strong>記録された判断　${decisions[r.recorded_decision]}</strong><br>
+    ${p.reviews.length ? p.reviews.map(r=>r.recorded_decision===null
+      ? `<p>${r.from}から　${actions[r.action][0]}で${expected[r.expected]}<br>採択 ${escape(r.selection_ref)}　見直し予定日 ${r.to}<br>見直し結果は未記録です。</p>`
+      : `<p>${r.from} 〜 ${r.to}　<strong>記録された判断　${decisions[r.recorded_decision]}</strong><br>
       ${actions[r.action][0]}で${expected[r.expected]}<br>
       ${r.comparable ? '回答待ち '+r.waiting.map(n=>count(n)).join(' → ')+'　着手可能 '+r.ready.map(n=>count(n,'人日')).join(' → ') : '期間や前提がそろわず比較できません。'}<br>
       副作用の候補　${effects[r.effect]}<br>採択 ${escape(r.selection_ref)}　見直し ${escape(r.review_ref)}</p>`).join('') : '見直しの記録はありません。'}

@@ -107,8 +107,8 @@
         {"id":"validate","observed_revision":2,"evidence_ref":"spec-validate","check_ref":"test-validate"}
       ],
       "topics":[
-        {"topic_id":"import","revision":2,"state":"decided","review_on":"2027-02-05"},
-        {"topic_id":"alerts","revision":2,"state":"decided"}
+        {"topic_id":"import","revision":2,"state":"decided","blocks":[],"review_on":"2027-02-05"},
+        {"topic_id":"alerts","revision":2,"state":"decided","blocks":[]}
       ],
       "decisions":[
         {"topic_id":"import","revision":2,"decision":"decided","disposition":"risk_accepted","reflection":"not_required","evidence_ref":"decision:import@2"},

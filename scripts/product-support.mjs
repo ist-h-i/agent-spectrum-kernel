@@ -10,40 +10,50 @@ const effects = ['duty_gap','review_delay','none_observed','unknown'];
 const sameBasis = (a,b) => a.valid && b.valid && a.period_days === b.period_days && a.scope === b.scope
   && ['phase','usage','impact'].every(k=>a[k] !== 'unknown' && a[k] === b[k]);
 
-function assessReviews(reviews,history,asOf) {
-  const recorded = uniqueRows(reviews.filter(r=>day(r.to)<=asOf),r=>label(r.review_ref));
-  return [...recorded.values()].sort((a,b)=>a.to.localeCompare(b.to)).map(r=>{
-    assert.ok(day(r.from) < r.to,'review period must advance');
+function assessReviews(records,series,plans,asOf) {
+  return records.filter(r=>day(r.from)<=asOf).map(r=>{
+    assert.ok(r.from < day(r.to),'review period must advance');
     assert.ok(r.selection_ref,'a review requires a selection reference');
+    const selected = {from:r.from,to:r.to,selection_ref:label(r.selection_ref),
+      action:category(r.action,['staff','loan','customer','specialist','scope']),
+      expected:category(r.expected,['reduce_wait','reduce_backlog','free_capacity'])};
+    if (r.to > asOf || r.decision == null) return {...selected,recorded_decision:null};
+    const history = demand(series,plans.get(r.to));
     const before=history.get(r.from), after=history.get(r.to);
     const comparable = before?.waiting != null && after?.waiting != null && sameBasis(before,after);
     const recorded_decision=category(r.decision,['continue','adjust','withdraw','hold']);
-    return {from:r.from,to:r.to,comparable,recorded_decision,selection_ref:label(r.selection_ref),review_ref:r.review_ref,
-      action:category(r.action,['staff','loan','customer','specialist','scope']),
-      expected:category(r.expected,['reduce_wait','reduce_backlog','free_capacity']),
+    return {...selected,comparable,recorded_decision,review_ref:label(r.review_ref),
       waiting:[before?.waiting ?? null,after?.waiting ?? null],ready:[before?.ready ?? null,after?.ready ?? null],
-      effect:category(r.effect,effects)};
-  });
+      effect:category(r.effect ?? 'unknown',effects)};
+  }).sort((a,b)=>a.to.localeCompare(b.to));
 }
 
-function evaluate(product,plan,records,asOf) {
-  const current=product.series.at(-1), gaps=[], actions=[];
-  const specialty = category(plan?.specialty ?? 'unknown',['workflow','billing','data','platform','unknown']);
-  const alternate = category(plan?.alternate ?? null,['technical','operations','business',null]);
-  const observations = uniqueRows((plan?.history ?? []).filter(row=>day(row.as_of)<=asOf),row=>row.as_of);
+function demand(series,plan) {
+  const observations = uniqueRows((plan?.history ?? []).filter(row=>day(row.as_of)<=plan.as_of),row=>row.as_of);
   const history = new Map();
-  for (const source of product.series) {
+  for (const source of series) {
     const row = observations.get(source.as_of);
-    const valid = Boolean(row && source.status === 'observed' && source.scope === row.scope
+    const valid = Boolean(row && source.status === 'observed' && source.recorded_on <= plan.as_of && source.scope === row.scope
       && row.source_revision === source.source_revision && row.unit === 'person_days'
       && Number.isSafeInteger(row.period_days) && row.period_days > 0 && amount(row.ready));
     history.set(source.as_of,{valid,as_of:source.as_of,scope:source.scope ?? null,period_days:valid ? row.period_days : null,
       phase:source.operation?.phase ?? 'unknown',impact:source.operation?.impact ?? 'unknown',usage:source.operation?.usage ?? 'unknown',
       ready:valid ? row.ready : null,waiting:source.waiting});
   }
-  const reviews = assessReviews(records,history,asOf);
+  return history;
+}
+
+function evaluate(product,forecasts,records,asOf) {
+  const plans = uniqueRows(forecasts.filter(p=>day(p.as_of)<=asOf),p=>p.as_of);
+  const plan = plans.get(asOf);
+  const current=product.series.at(-1), gaps=[], actions=[];
+  const specialty = category(plan?.specialty ?? 'unknown',['workflow','billing','data','platform','unknown']);
+  const alternate = category(plan?.alternate ?? null,['technical','operations','business',null]);
+  const history = demand(product.series,plan);
+  const reviews = assessReviews(records,product.series,plans,asOf);
   uniqueRows(reviews,r=>r.action+'/'+r.to);
-  const latestReviews = new Map(reviews.map(r=>[r.action,r.recorded_decision]));
+  const complete = uniqueRows(reviews.filter(r=>r.recorded_decision),r=>r.review_ref);
+  const latestReviews = new Map([...complete.values()].map(r=>[r.action,r.recorded_decision]));
   const paused = [...latestReviews.keys()].filter(a=>['withdraw','hold'].includes(latestReviews.get(a)));
   const latest = history.get(current.as_of);
   const cap = plan?.capacity;
@@ -79,13 +89,13 @@ function evaluate(product,plan,records,asOf) {
   if (available !== null && available > latest.ready && !paused.includes('loan')
     && current.waiting === 0 && current.blocked_work === 0
     && current.topics.every(t=>['decided','withdrawn'].includes(t.stage) && !t.review_due)) {
-    if (!alternate) gaps.push('alternate');
+    if (!alternate || !plan.backup_ref) gaps.push('alternate');
     const lastDay = Date.parse(asOf) + Math.min(latest.period_days,context.remaining_days ?? 0) * 86400000;
     if (!plan.return_by || day(plan.return_by) <= asOf || Date.parse(plan.return_by) > lastDay
       || !['duty_gap','demand_increase'].includes(plan.recall) || !effects.includes(plan.impact)
       || plan.impact === 'unknown') gaps.push('recall');
     if (!gaps.length) {
-      loan = {return_by:plan.return_by,recall:plan.recall,impact:plan.impact};
+      loan = {return_by:plan.return_by,recall:plan.recall,impact:plan.impact,backup_ref:label(plan.backup_ref)};
       actions.push('loan');
     }
   }
@@ -101,13 +111,12 @@ export function productSupport(history,input) {
   assert.equal(history.contract,'ask.product-history@1.0.0');
   assert.equal(input.contract,'ask.product-plans@1.0.0');
   assert.ok(history.evidence_kind === 'synthetic' && input.evidence_kind === 'synthetic','synthetic only');
-  const visible = new Set(history.products.map(p=>p.product_id));
-  const plans = uniqueRows(input.plans.filter(p=>visible.has(p.product_id) && day(p.as_of) === history.as_of),p=>p.product_id);
   // Replacing a forecast must not clear a prior withdrawal or hold.
+  const plans = Map.groupBy(input.plans,p=>p.product_id);
   const reviews = Map.groupBy(input.reviews,r=>r.product_id);
   return {contract:'ask.product-support@1.0.0',as_of:history.as_of,evidence_kind:'synthetic',
     rollout_authorized:false,products:history.products.map(p=>
-      evaluate(p,plans.get(p.product_id),reviews.get(p.product_id) ?? [],history.as_of))};
+      evaluate(p,plans.get(p.product_id) ?? [],reviews.get(p.product_id) ?? [],history.as_of))};
 }
 
 if (import.meta.main) {

@@ -24,7 +24,7 @@ const positive = value => {
 const ids = rows => [...uniqueRows(rows,label).keys()];
 const days = (from,until) => (Date.parse(until)-Date.parse(from))/86400000;
 
-function operation(source = {}) {
+function operation(source) {
   const remaining_days = source.remaining_days ?? null;
   assert.ok(remaining_days === null || (Number.isSafeInteger(remaining_days) && remaining_days >= 0),'invalid remaining days');
   const usage_ref = source.usage_ref ? label(source.usage_ref) : null;
@@ -102,11 +102,19 @@ function projectedTopics(snapshot,previous) {
     const old = previous.get(topic_id), d = decisions.get(topic_id);
     const revision = positive(t.revision);
     assert.ok(!old || old.revision <= revision,'topic revision rollback');
+    if (old?.revision === revision) {
+      // Compare the recorded state, before applying today's hold interval.
+      const prior = old.source;
+      assert.deepEqual({...t,blocks:null},{...prior,blocks:null},'topic revision conflict');
+      if (t.blocks != null && prior.blocks != null) assert.deepEqual(t.blocks,prior.blocks,'topic revision conflict');
+    }
     if (t.at != null) assert.ok(day(t.at) <= snapshot.as_of,'future topic');
     const waiting_days = wait(t,snapshot.as_of);
     const held = t.state === 'waiting' && t.holds?.some(h=>h.from <= snapshot.as_of && snapshot.as_of < h.until);
     const state = held ? 'deferred' : category(t.state,['new','deferred','investigating','waiting','decided','withdrawn','reopened']);
     const matched = d?.decision === 'decided' && d.evidence_ref && state === 'decided' &&
+      (d.effective_from == null || day(d.effective_from) <= snapshot.as_of) &&
+      (d.effective_until == null || snapshot.as_of < day(d.effective_until)) &&
       (t.scope == null || t.scope === d.scope) &&
       (t.evidence_refs === undefined || (Array.isArray(t.evidence_refs) && t.evidence_refs.includes(d.evidence_ref)));
     let stage = state;
@@ -118,7 +126,7 @@ function projectedTopics(snapshot,previous) {
     const disposition = state === 'decided' && !open ?
       category(d.disposition ?? null,['adopted','declined','risk_accepted',null]) : null;
     const review_on = t.review_on ? day(t.review_on) : null;
-    const blocks = t.blocks == null ? (t.blocks === undefined && !open ? [] : null) : ids(t.blocks);
+    const blocks = t.blocks == null ? null : ids(t.blocks);
     for (const job of blocks ?? []) work.add(job);
     if (open) {
       const reopened = (old && !old.open) || (state === 'reopened' && old?.state !== 'reopened');
@@ -134,9 +142,10 @@ function projectedTopics(snapshot,previous) {
   }
   changes.unobserved = [...previous.keys()].filter(id=>{
     const last=previous.get(id);
-    return !topics.has(id) && (last.blocks?.length!==0 || !['decided','withdrawn'].includes(last.stage) || last.disposition==='risk_accepted');
+    return !topics.has(id) && (last.blocks?.length!==0 || !['decided','withdrawn'].includes(last.stage)
+      || last.disposition==='risk_accepted' || last.review_on !== null);
   });
-  for (const row of rows) previous.set(row.topic_id,row);
+  for (const row of rows) previous.set(row.topic_id,{...row,source:topics.get(row.topic_id)});
   const incomplete = changes.unobserved.length > 0;
   return {topics:rows,waiting:incomplete ? null : rows.filter(t=>t.state === 'waiting').length,
     blocked_work:incomplete || rows.some(t=>t.blocks===null) ? null : work.size,changes};
@@ -173,7 +182,7 @@ function seriesFor(product,periods,asOf) {
     const issues = projectedTopics(snapshot,known.get(scope));
     series.push({as_of:date, recorded_on:snapshot.recorded_on, revision:snapshot.revision, scope, source_revision,
       status:!model || issues.blocked_work === null ? 'partial' : 'observed',
-      operation:operation(snapshot.operation),activities:snapshot.activities == null ? null : ids(snapshot.activities),coverage:model,...issues,
+      operation:operation(snapshot.operation ?? {}),activities:snapshot.activities == null ? null : ids(snapshot.activities),coverage:model,...issues,
       change:change ? {ref:label(change.ref),role:category(change.role,['business','technical','operations']),
         kind:category(change.kind ?? 'unknown',['scope','decision','implementation','verification','unknown']),
         handoff:category(change.handoff,['found','missed','unknown'])} : null});
