@@ -124,14 +124,18 @@ test('the Wiki map follows the recorded revision and keeps private activity fiel
   const config = JSON.parse(readFileSync(profile));
   config.projects[0].inputs=['draft.md','api.js'];
   writeFileSync(profile,JSON.stringify(config));
-  writeFileSync(file('draft.md'),'Use North by default, South for fallback.');
+  writeFileSync(file('draft.md'),'Use North by default, South for fallback.\nDefault: North');
   writeFileSync(file('.ask/README.md'),['>**照合** `North` `South`',
     '> **Primary** `order__summary--requirement`',
     '> [Draft](../draft.md#L1) `Use {} by default`',
-    '> [Code](../api.js#L1) `provider={}`',
-    '>[!WARNING]', '> **照合** [History](https://github.com/org/app/issues/27)'].join('\n'));
-  for (const [host,status] of [['north',null],['south','different'],['north-east','unknown'],['north',null],['south','different']]) {
-    writeFileSync(file('api.js'),`provider=${host}`);
+    '> [Guide](../draft.md#L2) `Default: {}`',
+    '   > [Code](../api.js#L1) `provider={}`',
+    ' >[!WARNING]', '>', '  > **照合** [History](https://github.com/org/app/issues/27)'].join('\n'));
+  for (const [source,status] of [
+    ['provider=north',null],['provider=south','different'],['provider=north-east','unknown'],
+    ['fallback_provider=north\nprovider=south','unknown'],['provider=north',null],['provider=south','different']
+  ]) {
+    writeFileSync(file('api.js'),source);
     const warnings = run(['wiki']).warnings;
     const current=map();
     assert.equal(current.traversable,false);

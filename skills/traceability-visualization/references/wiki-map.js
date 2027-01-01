@@ -187,8 +187,9 @@ function go(next,remember=true,focus) {
 }
 const update=delta=>go({...state,...delta},false);
 function enter(view,id,scope,extra) {
-  const keep=state.alert!=null && currentNotice && scope.some(i=>includes(currentNotice,i));
-  const selected=keep ? positionOf(currentNotice,warnings(scope)) : {};
+  const current=currentNotice?.item;
+  const keep=state.alert!=null && current && scope.some(i=>includes(current,i));
+  const selected=keep ? positionOf(current,warnings(scope)) : {};
   go({view,id,...selected,...extra});
 }
 const pick=(id,extra)=>enter('node',id,[id],extra);
@@ -670,11 +671,14 @@ function checkSummary(scope) {
 }
 // Positions in the URL are local to a view. Carry the actual warning
 // across a change of scope, then find it among the visible entries.
+function visibleNotices(list,emphasis) {
+  if (emphasis==='versions') return list.filter(versionAlert);
+  return list.some(actionable) ? list.filter(actionable) : list;
+}
 function positionOf(a,list,emphasis=state.emphasis) {
   if (!actionable(a)) emphasis='versions';
   else if (emphasis==='checks') emphasis='warnings';
-  const visible=list.filter(emphasis==='versions'?versionAlert:actionable);
-  return {emphasis,alert:visible.indexOf(a)};
+  return {emphasis,alert:visibleNotices(list,emphasis).indexOf(a)};
 }
 function notice(parent,a) {
   const {category,evidence,targets}=a;
@@ -705,9 +709,8 @@ function notice(parent,a) {
   }
   if (!targets.length) add(parent,'small','対象モデルとの対応は未確認です。');
 }
-function attention(list,scope) {
-  const local=list;
-  if (state.emphasis==='versions') list=list.filter(versionAlert);
+function attention(local,scope) {
+  const list=visibleNotices(local,state.emphasis);
   if (!list.length) {
     add(side,'h3','該当する警告の記録なし');
     add(side,'p','記録した範囲の表示です。すべての文書・Issueを照合したとは限りません。');
@@ -715,15 +718,14 @@ function attention(list,scope) {
     else checkSummary(scope);
     return;
   }
-  const secondary=list.filter(a=>!actionable(a));
-  if (secondary.length && secondary.length!==list.length && state.emphasis!=='versions') {
-    list=list.filter(actionable);
+  if (list.length<local.length && state.emphasis!=='versions') {
+    const secondary=local.filter(a=>!actionable(a));
     button($('footer'),'版不明・適用外 '+secondary.length,()=>alertDialog(secondary,local),'link','info');
   }
   const i=Math.min(state.alert||0,list.length-1);
   pager($('pager'),i,list.length,alert=>update({alert}));
   const current=list[i];
-  currentNotice=current;
+  currentNotice={item:current,local};
   if (actionable(current)) {
     const preview=button($('quick'),null,()=>notice(dialog('警告の詳細'),current),'marked');
     preview.setAttribute('aria-haspopup','dialog');
@@ -737,7 +739,7 @@ function attention(list,scope) {
   for (const label of unique(list.map(alertLabel))) {
     const subset=list.filter(a=>alertLabel(a)===label);
     if (subset.length<list.length) toggle(row,label+' '+subset.length,alertLabel(current)===label,()=>{
-      update({alert:list.indexOf(subset[0])});
+      if (!subset.includes(current)) update({alert:list.indexOf(subset[0])});
       focusNotice();
     });
   }
@@ -902,7 +904,10 @@ function locate() {
 function options() {
   const body=dialog('表示の調整');
   for (const [k,v] of Object.entries({'':'通常','checks':'テストの対応と抜け',versions:'版の違いと不明点',warnings:'確認ポイント'})) {
-    toggle(body,v,state.emphasis===k,()=>update({emphasis:k,alert:0,flow:undefined}));
+    toggle(body,v,state.emphasis===k,()=>{
+      const index=currentNotice ? visibleNotices(currentNotice.local,k).indexOf(currentNotice.item) : 0;
+      update({emphasis:k,alert:Math.max(0,index),flow:undefined});
+    });
   }
   toggle(body,'実装を隠す',state.hide,()=>update({hide:!state.hide,filter:'',flow:undefined}));
   button(body,'記録された機能から探す',()=>featureMenu(features),'entry','flow');

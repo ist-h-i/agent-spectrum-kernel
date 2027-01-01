@@ -78,7 +78,8 @@ export function guideEntries(markdown,supplement,{wiki,nodes,names,ticket,gaps,b
     const [prefix,suffix,extra] = pattern.split('{}');
     if (!prefix || suffix==null || extra!=null || !ref.line || ref.endLine) return;
     const parts = source(inputs,ref.path)[ref.line-1]?.split(prefix);
-    if (parts?.length!==2) return;
+    // A nearby fallback_provider is not the original provider.
+    if (parts?.length!==2 || (/^[\w$]/u.test(prefix) && /[\w$.-]$/u.test(parts[0]))) return;
     const tail=parts[1];
     if (!values.length) {
       const number=/^\d+(?:\.\d+)*/u.exec(tail)?.[0];
@@ -119,7 +120,7 @@ export function guideEntries(markdown,supplement,{wiki,nodes,names,ticket,gaps,b
   }
   function read(text,path) {
     let fence, table, warning;
-    const rows=text.split(/\r?\n/u);
+    const rows=text.split(/\r?\n/u).map(line=>line.replace(/^ {1,3}(?=>)/u,''));
     for (let i=0;i<rows.length;i++) {
       const line=rows[i];
       const marker = /^ {0,3}(`{3,}|~{3,})/u.exec(line)?.[1];
@@ -136,6 +137,7 @@ export function guideEntries(markdown,supplement,{wiki,nodes,names,ticket,gaps,b
       if (manual.test(line)) { warning=true; continue; }
       if (warning && line.startsWith('>')) {
         if (warning===true) {
+          if (!line.slice(1).trim()) continue;
           warning=point(line,at);
           alerts.push(warning);
         } else if (question.test(line)) {
