@@ -2,7 +2,7 @@ const $ = id => document.getElementById(id);
 const data = JSON.parse($('data').textContent);
 const {project,asOf,repo,commit,nodes,edges,gaps,regions,features,scenarios,alerts,timeline,before} = data;
 const kinds = {model:'モデル',wiki:'Wiki',issue:'Issue',pr:'PR',topic:'内部論点',impl:'実装・定義',test:'テスト'};
-const categories = {conflict:'資料の差',failed:'失敗',version:'版違い',pending:'判断・反映待ち',withdrawn:'見送り・撤回',unknown:'版不明',history:'現行の適用外'};
+const categories = {conflict:'資料の差',failed:'テスト失敗',version:'版違い',pending:'判断・反映待ち',withdrawn:'見送り・撤回',unknown:'版不明',history:'現行の適用外'};
 const all = nodes.map((_,i)=>i), models = all.filter(i=>nodes[i].ref);
 const links = nodes.map(()=>[]);
 for (const edge of edges) {
@@ -20,6 +20,12 @@ const area = id=>regions.findIndex(r=>r.models.includes(id));
 const includes = (a,id)=>a.targets.includes(id) || a.evidence.some(s=>s.id===id);
 const warnings = ids=>alerts.filter(a=>ids.some(i=>includes(a,i)));
 const actionable = a=>a.category!=='unknown' && a.category!=='history';
+const versionAlert = a=>['version','unknown','history'].includes(a.category);
+const alertLabel = a=>a.comparison==='unknown'?'要再確認':a.comparison==='different'?'値の差':categories[a.category];
+function alertTitle(a) {
+  const prefix=alertLabel(a)+' · ';
+  return a.title.startsWith(prefix)?a.title.slice(prefix.length):a.title;
+}
 const byKind = (list,k)=>list.filter(i=>nodes[i].kind===k);
 const relatedTo = ids=>unique(ids.flatMap(id=>links[id].map(l=>l.id)));
 const checked = i=>links[i].some(l=>l.edge.check && !l.edge.stop);
@@ -60,6 +66,29 @@ function button(parent,label,fn,cls,symbol) {
   if (label) add(b,'span',label);
   b.onclick=fn;
   return b;
+}
+function flag(parent,a,label=alertLabel(a)) {
+  const badge=add(parent,'small',null,'flag');
+  if (actionable(a)) {
+    badge.classList.add('warning');
+    icon(badge,'warn');
+  }
+  badge.append(label);
+}
+function mark(tile,ids) {
+  let list=warnings(ids);
+  if (state.emphasis==='versions') list=list.filter(versionAlert);
+  if (state.emphasis==='checks' && nodes[ids[0]]?.ref) list=list.filter(a=>a.category==='failed');
+  if (!list.length) return false;
+  const major=list.filter(actionable);
+  if (major.length) {
+    tile.classList.add('marked');
+    list=major;
+  }
+  const labels=unique(list.map(alertLabel));
+  const label=labels.length===1?labels[0]:major.length?'警告':'参考';
+  flag(tile,list[0],label+' '+list.length+'件');
+  return true;
 }
 function buttonTo(parent,id,sub,cls='entry') {
   const n=nodes[id], b=button(parent,null,()=>pick(id),cls);
@@ -352,8 +381,6 @@ function network(cards,scope) {
   }
   for (const item of visible) {
     const {ids,label,open,index}=item;
-    const attention=warnings(ids), severe=attention.filter(actionable);
-    const tone=severe.length?' amber':'';
     if (label) {
       const b=button(board,null,open,'tile paint'+index%8);
       b.dataset.node=item.key;
@@ -375,16 +402,12 @@ function network(cards,scope) {
       item.el=buttonTo(board,ids[0],item.outside?'範囲外 · '+regions[area(ids[0])].name:n.subject+' · '+n.state,
         item.outside?'tile external':'tile');
     }
-    const missing=ids.filter(i=>!checked(i)).length;
-    const unverified=ids.filter(noResult).length;
-    const count=attention.length;
+    const marked=mark(item.el,ids);
     if (state.emphasis==='checks') {
+      const missing=ids.filter(i=>!checked(i)).length;
+      const unverified=ids.filter(noResult).length;
       add(item.el,'small','対応なし '+missing+' · 結果未確認 '+unverified,'proof');
-    } else if (count) {
-      const first=attention[0];
-      add(item.el,'small',categories[first.category]+' '+attention.filter(a=>a.category===first.category).length,'flag'+tone);
-      if (severe.length) item.el.classList.add('marked');
-    } else if (label) {
+    } else if (label && !marked) {
       const cross=connections.filter(e=>ids.includes(e.a)!==ids.includes(e.b));
       add(item.el,'small',cross.length?'境界をまたぐ参照 '+cross.length:'外部の参照記録なし','proof');
     }
@@ -474,6 +497,7 @@ function neighborhood(root) {
   const graph=add(map,'div',null,'fan');
   const left=add(graph,'div',null,'lane left'), center=add(graph,'div',null,'lane center'), right=add(graph,'div',null,'lane right');
   const base=buttonTo(center,root,nodes[root].state,'tile origin');
+  mark(base,[root]);
   base.onclick=()=>nodeDetails(root);
   const pairs=[];
   function laneOf(p) {
@@ -626,12 +650,13 @@ function flowView(flows) {
 function checkSummary(scope) {
   $('contextTitle').textContent='テストの対応';
   const rows=[['現行版の対応なし',scope.filter(i=>!checked(i))],['結果未確認を含む',scope.filter(noResult)],
-    ['失敗を含む',scope.filter(i=>links[i].some(l=>l.edge.check==='failed' && !l.edge.stop))]];
-  for (const [label,ids] of rows) {
+    ['失敗を含む',scope.filter(i=>links[i].some(l=>l.edge.check==='failed' && !l.edge.stop)),true]];
+  for (const [label,ids,failed] of rows) {
+    const warn=failed && ids.length;
     const b=button(side,label,()=>{
       const body=dialog(label);
       for (const i of ids) buttonTo(body,i,nodes[i].gaps.join(' · '));
-    },'stat','test');
+    },warn?'stat marked':'stat',warn?'warn':'test');
     add(b,'strong',ids.length);
     b.disabled=!ids.length;
   }
@@ -639,9 +664,9 @@ function checkSummary(scope) {
   if (scope.length===1) for (const {id,edge} of links[scope[0]]) if (edge.check) buttonTo(side,id,edge.why);
 }
 function notice(parent,a) {
-  const {title,category,evidence,targets}=a;
-  add(parent,'small',categories[category],['unknown','history'].includes(category)?'flag':'flag amber');
-  add(parent,'h3',title.replace(categories[category]+' · ',''));
+  const {category,evidence,targets}=a;
+  flag(parent,a);
+  add(parent,'h3',alertTitle(a));
   const compare=add(parent,'div',null,'compare');
   for (const ref of evidence.slice(0,2)) {
     const item=add(compare,'div');
@@ -654,7 +679,8 @@ function notice(parent,a) {
     for (const ref of evidence.slice(2)) source(extra,ref,ref.label);
     if (a.path) source(extra,a);
   }
-  if (category==='conflict') add(parent,'p',a.question || '資料の時点と適用範囲を確認してください。この比較から採用方針は決まりません。');
+  if (category==='conflict') add(parent,'p',a.question || (a.comparison==='unknown'?'資料の差を判断できません。原典を確認してください。':
+    '資料の時点と適用範囲を確認してください。この比較から採用方針は決まりません。'));
   if (['version','unknown'].includes(category)) add(parent,'small','版の一致を確認できないため、この記録から現在の対応はたどれません。');
   if (category==='history') add(parent,'small','経緯の参照用。現行の判断には含めていません。');
   if (category==='withdrawn') add(parent,'small','見送り・撤回済み。現在の方針には使いません。');
@@ -667,7 +693,7 @@ function notice(parent,a) {
   if (!targets.length) add(parent,'small','対象モデルとの対応は未確認です。');
 }
 function attention(list,scope) {
-  if (state.emphasis==='versions') list=list.filter(a=>['version','unknown','history'].includes(a.category));
+  if (state.emphasis==='versions') list=list.filter(versionAlert);
   if (!list.length) {
     add(side,'h3','該当する警告の記録なし');
     add(side,'p','記録した範囲の表示です。すべての文書・Issueを照合したとは限りません。');
@@ -683,31 +709,44 @@ function attention(list,scope) {
   const i=Math.min(state.alert||0,list.length-1);
   pager($('pager'),i,list.length,alert=>update({alert}));
   const current=list[i];
-  if (current.category==='conflict') {
-    const preview=button($('quick'),current.title,()=>notice(dialog('確認ポイント'),current),'warning','warn');
-    add(preview,'small',current.evidence.slice(0,2).map(s=>s.label).join('　/　'));
+  if (actionable(current)) {
+    const preview=button($('quick'),null,()=>notice(dialog('警告の詳細'),current),'marked');
+    preview.setAttribute('aria-haspopup','dialog');
+    const cap=add(preview,'span',null,'cap');
+    flag(cap,current);
+    add(cap,'strong',alertTitle(current));
+    icon(preview,'next');
+    if (current.evidence.length) add(preview,'small',current.evidence.slice(0,2).map(s=>s.label).join('　/　'));
   }
   const row=add(side,'div',null,'tabs');
-  for (const key of order) {
-    const subset=list.filter(a=>a.category===key);
-    if (subset.length && subset.length<list.length) toggle(row,categories[key]+' '+subset.length,current.category===key,()=>update({alert:list.indexOf(subset[0])}));
+  for (const label of unique(list.map(alertLabel))) {
+    const subset=list.filter(a=>alertLabel(a)===label);
+    if (subset.length<list.length) toggle(row,label+' '+subset.length,alertLabel(current)===label,()=>{
+      update({alert:list.indexOf(subset[0])});
+      focusNotice();
+    });
   }
   if (!row.childElementCount) row.remove();
   notice(side,current);
-  if (list.length>1) button(side,'確認ポイントを選ぶ　'+list.length,()=>alertDialog(list),'link','warn');
+  if (list.length>1) button(side,'確認ポイントを選ぶ　'+list.length,()=>alertDialog(list),'link','next');
+}
+function focusNotice() {
+  $('contextTitle').focus({preventScroll:true});
+  $('contextTitle').scrollIntoView({block:'start'});
 }
 function alertDialog(list=alerts) {
-  const body=dialog('確認ポイント　'+list.length+'件');
+  const body=dialog((list.every(actionable)?'警告一覧':'確認ポイント')+'　'+list.length+'件');
   add(body,'p','記録した資料の差、版、判断の状態を表示します。全資料の自動監査は行いません。');
   for (const a of list) {
-    const b=button(body,categories[a.category]+'　'+a.title,()=>{
-      $('dialog').close();
+    const b=button(body,null,()=>{
       const emphasis=actionable(a)?'warnings':'versions';
-      const subset=alerts.filter(x=>emphasis==='warnings'?actionable(x):['version','unknown','history'].includes(x.category));
+      const subset=alerts.filter(emphasis==='warnings'?actionable:versionAlert);
       go({view:'all',alert:subset.indexOf(a),emphasis});
-      $('contextTitle').scrollIntoView({block:'start'});
-    },'entry','warn');
-    add(b,'small',a.targets.map(i=>nodes[i].alias || nodes[i].subject || caption(i)).join(' · '));
+      focusNotice();
+    },'entry');
+    flag(b,a);
+    add(b,'strong',alertTitle(a));
+    add(b,'small',a.targets.map(i=>nodes[i].ref?regions[area(i)].name+' / '+nodes[i].subject:caption(i)).join(' · ') || '対象モデルとの対応は未確認');
   }
 }
 function changes() {
@@ -822,7 +861,10 @@ function render() {
   else overview();
   crumbs();
   const major=alerts.filter(actionable);
-  if (major.length) button($('actions'),'要確認 '+major.length,()=>alertDialog(major),'warning','warn');
+  if (major.length) {
+    const label=state.view==='all' && !['checks','versions'].includes(state.emphasis)?'警告一覧':'全体の警告';
+    button($('actions'),label+' '+major.length+'件',()=>alertDialog(major),'warning','warn').setAttribute('aria-haspopup','dialog');
+  }
   if (state.hide || state.emphasis || state.view!=='all') button($('footer'),'全体に戻る',reset,'link','layers');
   if (before && state.view!=='changes') button($('footer'),'版の比較へ',()=>go({view:'changes'}),'link','clock');
   if (timeline && state.view!=='trend') button($('footer'),'推移へ',()=>go({view:'trend'}),'link','clock');

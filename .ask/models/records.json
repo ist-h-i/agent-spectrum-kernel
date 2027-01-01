@@ -1516,8 +1516,8 @@
   {
     "kind": "specification",
     "artifact_id": "development__impact-map--specification",
-    "revision": 2,
-    "title": "全体から領域・仕様・根拠をたどり、版違いと方針の食い違いを区別する",
+    "revision": 3,
+    "title": "全体から根拠をたどり、変更の前後で原典の差、照合できない箇所、版違いを見分ける",
     "status": "active",
     "applies_to": [
       "agent-spectrum-kernel"

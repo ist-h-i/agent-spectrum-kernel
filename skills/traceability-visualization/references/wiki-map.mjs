@@ -7,7 +7,7 @@ import { parseId, requireValue } from './sources.mjs';
 
 // Keep the report portable. Use only an explicitly supplied, pinned source,
 // never a remote URL from the checkout or a guess based on the project name.
-export function wikiMap(index, data, markdown, options) {
+export function wikiMap(index, data, markdown, options, scopes) {
   const {roots,rows} = data;
   const {state} = graph(data);
   const {focus,source,related,guide,emphasis,scenario,timeline,before} = options;
@@ -86,7 +86,17 @@ export function wikiMap(index, data, markdown, options) {
       if (target != null) link(id,target,'モデル注記',{stop:true});
     }
   }
-  const {areas,alerts,lines,scenarios} = guideEntries(markdown,guide,{wiki:index.wiki,nodes,names,ticket,gaps,bindings,checks:testFiles});
+  const inputs = new Set();
+  for (const {project,sources} of scopes) for (const [role,path] of sources) {
+    if (role==='inputs' || role==='tests') inputs.add(pathFor(project.namespace,path));
+  }
+  const {areas,alerts,lines,scenarios} = guideEntries(markdown,guide,
+    {wiki:index.wiki,nodes,names,ticket,gaps,bindings,checks:testFiles,inputs});
+  if (options.format==='json') {
+    const warnings = alerts.map(({targets,evidence,...alert})=>({...alert,models:targets.map(id=>nodes[id].ref),
+      evidence:evidence.map(({id,...ref})=>ref)}));
+    return {...index,warnings};
+  }
   const regions = new Map();
   function alert(category,title,targets,evidence=[],at={}) {
     alerts.push({category,title,targets,evidence,...at});

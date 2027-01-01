@@ -220,7 +220,7 @@ function wikiIndex(project, options) {
   const guide = join(dir,'README.md');
   const wiki = exists(guide) ? '.ask/README.md' : null;
   if (wiki) regularPath(guide);
-  const {data,locations,gaps} = projectRecords(profile);
+  const {data,scopes,locations,gaps} = projectRecords(profile);
   const {rows,trace} = data;
   const {events,entries} = load(project);
   const backlinks = new Map();
@@ -244,7 +244,6 @@ function wikiIndex(project, options) {
     work_ids:[...backlinks.get(row.key) ?? []]
   }));
   const index = {project,wiki,as_of:trace.as_of,gaps:[...gaps].sort(),models,work};
-  if (options.format !== 'html') return index;
   const {compare,period,from,to,emphasis} = options;
   requireValue(!options.scenario || (options.focus && !options['hide-implementation'] && !compare && !period),
     'A scenario needs a focused model with visible implementation');
@@ -280,7 +279,7 @@ function wikiIndex(project, options) {
   }
   if (options.guide) options.guide = readFileSync(0,'utf8');
   return import('./wiki-map.mjs').then(({wikiMap}) =>
-    wikiMap(index, data, wiki ? readFileSync(guide,'utf8') : '', options));
+    wikiMap(index, data, wiki ? readFileSync(guide,'utf8') : '', options, scopes));
 }
 
 async function main([action,...args]) {

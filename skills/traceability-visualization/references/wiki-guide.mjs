@@ -21,7 +21,7 @@ export function destination(url,implementation=false) {
   return {path,line,endLine};
 }
 
-export function guideEntries(markdown,supplement,{wiki,nodes,names,ticket,gaps,bindings,checks}) {
+export function guideEntries(markdown,supplement,{wiki,nodes,names,ticket,gaps,bindings,checks,inputs}) {
   const lines = [], areas = new Map(), alerts = [], scenarios = [], sources = new Map();
   function resolve(key) {
     const [name,rev,...extra] = key.split('@');
@@ -31,16 +31,21 @@ export function guideEntries(markdown,supplement,{wiki,nodes,names,ticket,gaps,b
     const [id] = ids;
     if (!rev || String(nodes[id].ref.observed_revision)===rev) return id;
   }
-  // Open only files already selected by a matching implementation or test
-  // binding. An inline destination on its own grants no file access.
-  function matches(files,step) {
-    if (!files?.has(step.path)) return false;
-    if (!step.line) return !step.code;
-    if (!sources.has(step.path)) {
-      const file=regularPath(step.path);
-      sources.set(step.path,readFileSync(file,'utf8').split(/\r?\n/u));
+  // A Wiki link alone never grants access to a file.
+  function source(files,path) {
+    if (!files?.has(path)) return [];
+    if (!sources.has(path)) {
+      try {
+        sources.set(path,readFileSync(regularPath(path),'utf8').split(/\r?\n/u));
+      } catch {
+        sources.set(path,[]);
+      }
     }
-    const rows=sources.get(step.path), end=step.endLine || step.line;
+    return sources.get(path);
+  }
+  function matches(files,step) {
+    if (!step.line) return !step.code && files?.has(step.path);
+    const rows=source(files,step.path), end=step.endLine || step.line;
     return Boolean(rows[step.line-1]?.trim() && rows[end-1]?.trim() && (!step.code || rows[step.line-1].includes(step.code)));
   }
   function evidence(text,implementation=false) {
@@ -59,20 +64,76 @@ export function guideEntries(markdown,supplement,{wiki,nodes,names,ticket,gaps,b
     if (implementation && text.slice(end).trim()) return [];
     return refs;
   }
+  function point(line,at) {
+    const title = /^>\s*\*\*(.+?)\*\*/u.exec(line)?.[1] || 'Wikiの要確認箇所';
+    const targets = codes(line.replace(inline,'')).map(resolve).filter(id=>id!=null);
+    return {category:'conflict',title,targets:[...new Set(targets)],evidence:evidence(line),...at};
+  }
+  // Match a single, literal slot in the cited line. Only labels already
+  // written in the Wiki can leave the reader, never captured source text.
+  function observe(ref,pattern,values) {
+    const [prefix,suffix,extra] = pattern.split('{}');
+    if (!prefix || suffix==null || extra!=null || !ref.line || ref.endLine) return;
+    const parts = source(inputs,ref.path)[ref.line-1]?.split(prefix);
+    if (parts?.length!==2) return;
+    const tail=parts[1];
+    if (!values.length) {
+      const number=/^\d+(?:\.\d+)*/u.exec(tail)?.[0];
+      return number && suffix && tail.startsWith(suffix,number.length) ? number : undefined;
+    }
+    const found = values.filter(v=>tail.slice(0,v.length).toLowerCase()===v.toLowerCase() &&
+      (suffix ? tail.startsWith(suffix,v.length) : !/^[\p{L}\p{N}_]/u.test(tail.slice(v.length))));
+    if (found.length===1) return found[0];
+  }
+  function compare(header,block,at) {
+    const values=codes(header);
+    const [line='',...rows]=block;
+    const alert=point(line,at);
+    const seen=new Set(), locations=new Set(), examples=[];
+    let unknown=!at.path || !/^>\s*\*\*.+?\*\*/u.test(line) ||
+      codes(line.replace(inline,'')).some(key=>resolve(key)==null || nodes[resolve(key)].inactive) ||
+      !(header.trim()==='> **照合** 数値' || (values.length>=2 && /^> \*\*照合\*\*(?:\s+`[^`]+`)+\s*$/u.test(header)));
+    for (const row of rows) {
+      if (row.startsWith('> **確認事項** ')) {
+        alert.question=row.slice('> **確認事項** '.length).trim();
+        continue;
+      }
+      const [match]=row.matchAll(inline);
+      const ref=match && destination(match[2],true);
+      if (!ref || !match[3] || row.slice(1).trim()!==match[0]) { unknown=true; continue; }
+      const value=at.path && observe(ref,match[3],values);
+      locations.add(ref.path+'#'+ref.line);
+      const detail=!value?' · 値を確認できません':values.length?' · '+value:'';
+      const source={...ref,label:match[1]+detail};
+      // Show both sides in the two visible slots, even after a partial fix.
+      if (!value) { unknown=true; examples.unshift(source); }
+      else if (seen.has(value)) alert.evidence.push(source);
+      else { seen.add(value); examples.push(source); }
+    }
+    if (locations.size<2) unknown=true;
+    if (unknown || seen.size!==1) alerts.push({...alert,evidence:[...examples,...alert.evidence],
+      comparison:unknown?'unknown':'different'});
+  }
   function read(text,path) {
     let fence, table, warning;
-    for (const [i,line] of text.split(/\r?\n/u).entries()) {
+    const rows=text.split(/\r?\n/u);
+    for (let i=0;i<rows.length;i++) {
+      const line=rows[i];
       const marker = /^ {0,3}(`{3,}|~{3,})/u.exec(line)?.[1];
       if (fence) { if (marker?.startsWith(fence)) fence=undefined; continue; }
       if (marker) { fence=marker; table=warning=undefined; continue; }
       const at = path ? {path,line:i+1} : {};
+      if (line.startsWith('> **照合**')) {
+        const block=[];
+        while (rows[i+1]?.startsWith('>') && !/^> (?:\*\*照合\*\*|\[!WARNING\])/iu.test(rows[i+1])) block.push(rows[++i]);
+        compare(line,block,at);
+        table=warning=undefined;
+        continue;
+      }
       if (/^>\s*\[!WARNING\]\s*$/iu.test(line)) { warning=true; continue; }
       if (warning && line.startsWith('>')) {
         if (warning===true) {
-          const title = /^\s*>\s*\*\*(.+?)\*\*/u.exec(line)?.[1] || 'Wikiの要確認箇所';
-          const refs = evidence(line);
-          const targets = codes(line.replace(inline,'')).map(resolve).filter(id=>id!=null);
-          warning={category:'conflict',title,targets:[...new Set(targets)],evidence:refs,...at};
+          warning=point(line,at);
           alerts.push(warning);
         } else if (line.startsWith('> **確認事項** ')) {
           warning.question=line.slice('> **確認事項** '.length).trim();
