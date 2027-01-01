@@ -179,14 +179,14 @@ function crumbs() {
   trail.lastChild.setAttribute('aria-current','location');
   $('back').disabled=!historyStack.length && view==='all';
 }
-function find(q) {
+function find(q,exactOnly=false) {
   const term=normalize(q);
   const fields=nodes.map(n=>[n.alias,n.url,n.ref?.artifact_id,n.ref?.item_id,n.title,n.path,n.source,
     n.line && n.path+':'+n.line,n.selector,n.ref&&identity(n.ref),n.heading,n.subject].filter(Boolean).map(normalize));
   let ids=all.filter(i=>fields[i].includes(term));
   let fs=features.map((_,i)=>i).filter(i=>normalize(features[i].name)===term);
   let rs=regions.map((_,i)=>i).filter(i=>normalize(regions[i].name)===term);
-  if (!ids.length && !fs.length && !rs.length && !/^#\d+$/u.test(term)) {
+  if (!exactOnly && !ids.length && !fs.length && !rs.length && !/^#\d+$/u.test(term)) {
     ids=all.filter(i=>fields[i].some(v=>v.includes(term)));
     fs=features.map((_,i)=>i).filter(i=>normalize(features[i].name).includes(term));
     rs=regions.map((_,i)=>i).filter(i=>normalize(regions[i].name).includes(term));
@@ -894,11 +894,11 @@ function restore() {
 }
 function selection() {
   if (!data.focus) return;
-  const {ids,rs,fs,count}=find(data.focus);
-  if (timeline && !count) {
-    const names=unique(timeline.events.map(e=>e.feature).filter(n=>n && normalize(n)===normalize(data.focus)));
-    if (names.length===1) return {ids:[],feature:names[0]};
-  }
+  // A former feature still owns its name even if it has no current models.
+  const names=timeline?unique(timeline.events.map(e=>e.feature).filter(n=>n && normalize(n)===normalize(data.focus))):[];
+  const {ids,rs,fs,count:current}=find(data.focus,names.length>0);
+  if (names.length===1 && !current) return {ids:[],feature:names[0]};
+  const count=current+names.filter(name=>!fs.some(i=>features[i].name===name)).length;
   const id=ids[0], feature=features[fs[0]];
   const items=count!==1?[]:regions[rs[0]]?.models || feature?.models ||
     (nodes[id].ref?[id]:unique(links[id].filter(l=>nodes[l.id].ref && !l.edge.stop).map(l=>l.id)));

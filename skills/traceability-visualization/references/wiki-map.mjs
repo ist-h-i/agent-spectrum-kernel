@@ -144,11 +144,11 @@ export function wikiMap(index, data, markdown, options) {
         continue;
       }
       const id = model.get(keyOf(ref));
-      const withdrawn = w.topic?.state==='withdrawn' || w.outcome==='decline';
-      if (!withdrawn) register(files,w.path,id);
-      if (w.feature && !withdrawn && !nodes[id].inactive) register(features,w.feature,id);
+      const stopped = stops.has(w.path);
+      if (!stopped) register(files,w.path,id);
+      if (w.feature && !stopped && !nodes[id].inactive) register(features,w.feature,id);
       for (const t of tickets) link(t,id,(disputed?'要確認 · ':'')+'同じ記録 · '+(w.feature || w.id),
-        {record:w.path,shared:true,stop:stops.has(w.path)});
+        {record:w.path,shared:true,stop:stopped});
     }
   }
 

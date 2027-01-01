@@ -115,7 +115,7 @@ test('the Wiki map follows the recorded revision and keeps private activity fiel
   // A conflict is evidence for comparison, never another path through the ticket.
   writeFileSync(file('.ask/README.md'),['> [!WARNING]',
     '> **Provider** `order__summary--requirement` [Draft](../draft.md#L7) [Code](../api.js#L4) [History](https://github.com/org/app/issues/27)',
-    '> Private Actor','```','> [!WARNING]','> **Not a finding**','```'].join('\n'));
+    '> Private Actor','```','> [!WARNING]','> **Not a finding**','```','[Orders](history/order.json)'].join('\n'));
   const warning = map();
   assert.equal(warning.traversable,false);
   assert.deepEqual(warning.alerts.map(a=>[a.title,a.evidence[0].path,a.evidence[1].line]),[['Provider','draft.md',4]]);

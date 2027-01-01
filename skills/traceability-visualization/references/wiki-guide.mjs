@@ -4,7 +4,7 @@ import { regularPath } from './decision-input.mjs';
 
 // The same small Markdown vocabulary works in the Wiki and in a one-off
 // supplement on stdin. It can label a view but never add a model relationship.
-const inline = /\[([^\]]+)\]\(([^)\s]+)\)(?:\s*`([^`]+)`)?/gu;
+const inline = /\[([^[\]]+)\]\(([^()\s]+)\)(?:\s*`([^`]+)`)?/gu;
 const codes = line => [...line.matchAll(/`([^`]+)`/gu)].map(m=>m[1]);
 
 export function destination(url,implementation=false) {
@@ -45,14 +45,18 @@ export function guideEntries(markdown,supplement,{wiki,nodes,names,ticket,gaps,b
   }
   function evidence(text,implementation=false) {
     const refs = [];
-    for (const [,label,url,code] of text.matchAll(inline)) {
+    let end = 0;
+    for (const match of text.matchAll(inline)) {
+      const [raw,label,url,code] = match;
+      // One complete link per step. Never bridge a broken or missing step.
+      if (implementation && (!label.trim() || text.slice(end,match.index).trim()!==(end?'→':''))) return [];
+      end=match.index+raw.length;
       const id = ticket(url);
       const ref = id==null ? destination(url,implementation) : {id,url:nodes[id].url};
       if (ref) refs.push({label,...ref,...(implementation && code ? {code} : {})});
       else if (implementation) refs.push({label}); // An unresolvable step prevents publishing a shorter route.
     }
-    // Refuse a partial route when an intermediate link could not be parsed.
-    if (implementation && /[^\s→]/u.test(text.replace(inline,''))) refs.push({label:'処理の参照形式を確認'});
+    if (implementation && text.slice(end).trim()) return [];
     return refs;
   }
   function read(text,path) {
