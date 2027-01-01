@@ -25,8 +25,15 @@ function source(parent,path,line,url,title) {
 }
 const identity = n => n.ref && [n.ref.namespace,n.ref.artifact_id,n.ref.item_id].filter(Boolean).join(' / ');
 const detail = n => [n.version,n.state,n.heading,n.selector,n.target].filter(Boolean).join(' · ');
-const caption = n => n.kind==='impl' && nodes.some(x=>x!==n && x.title===n.title)
-  ? n.path.split('/').slice(-2).join('/') : n.title;
+function caption(n) {
+  if (n.kind!=='impl') return n.title;
+  const peers = nodes.filter(x=>x!==n && x.kind==='impl' && x.title===n.title);
+  if (!peers.length) return n.title;
+  const parts = n.path.split('/');
+  let name = parts.pop();
+  while (parts.length && peers.some(x=>x.path===name || x.path.endsWith('/'+name))) name = parts.pop()+'/'+name;
+  return n.path.endsWith('/'+n.title) || n.path===n.title ? name : name+' · '+n.title;
+}
 const lane = id => ({model:'models',test:'proof',impl:'proof'})[nodes[id].kind] || 'context';
 const normal = s => s.normalize('NFKC').trim().toLowerCase();
 function search(value) {
@@ -165,7 +172,7 @@ function show(next,remember=true) {
   const count = '確認先 '+paths.size+'件'+(outside?'（図の外 '+outside+'件）':'');
   $('total').textContent = count+' ↓';
   const n = nodes[root];
-  $('message').textContent = (next.sample?'全体から仕様の一例を表示中。':'')+'起点　'+n.title+'　·　'+count;
+  $('message').textContent = (next.sample?'全体から仕様の一例を表示中。':'')+'起点　'+caption(n)+'　·　'+count;
   const summary = $('summary');
   summary.replaceChildren();
   append(summary,'b','起点　'+n.label);
