@@ -26,17 +26,7 @@ Create or update reusable review context so repeated PR reviews do not rediscove
 
 ## Default path
 
-Prefer:
-
-```text
-docs/ai/review-context.md
-```
-
-If the project prefers hidden agent files, use:
-
-```text
-.agent/review-context.md
-```
+Use `.ask/config/review-context.md` if present. In the ASK source repository always write project context there, keeping the distribution template in `docs/ai/` unchanged. In adopting projects keep an existing project-owned `docs/ai/review-context.md` in place. If neither file exists, use the project’s chosen location, defaulting to `.ask/config/review-context.md` for projects with shared ASK history and `docs/ai/review-context.md` otherwise. Maintain one copy.
 
 If the context belongs in permanent project rules, reference or update:
 
