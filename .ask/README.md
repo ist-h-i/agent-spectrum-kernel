@@ -46,8 +46,8 @@ ASK は、開発を依頼する人の意図を、エージェントが実装・�
 
 | モデル | 条件 | 処理の流れ | テスト |
 |---|---|---|---|
-| `development__impact-map--specification / impact-map@2` | 同じ版 | [参照した版を照合](../skills/traceability-visualization/references/work.mjs#L232) `row.revision === ref.observed_revision` → [現在の記録に含める](../skills/traceability-visualization/references/work.mjs#L235) `backlinks.get(row.key).add(id)` → [同じ記録のIssueを表示](../skills/traceability-visualization/references/wiki-map.mjs#L152) `shared:true` | [Issueとモデルの対応あり](../scripts/test-work.mjs#L114) |
-| `development__impact-map--specification / impact-map@2` | 版違い | [参照した版を照合](../skills/traceability-visualization/references/work.mjs#L232) `row.revision === ref.observed_revision` → [旧版の記録を区別](../skills/traceability-visualization/references/wiki-map.mjs#L135) `match !== 'same_revision'` → [現行版への接続を止める](../skills/traceability-visualization/references/wiki-map.mjs#L143) `continue` | [Wikiからの参照だけ残る](../scripts/test-work.mjs#L125) |
+| `development__impact-map--specification / impact-map@2` | 同じ版 | [参照した版を照合](../skills/traceability-visualization/references/work.mjs#L232) `row.revision === ref.observed_revision` → [現在の記録に含める](../skills/traceability-visualization/references/work.mjs#L235) `backlinks.get(row.key).add(id)` → [同じ記録のIssueを表示](../skills/traceability-visualization/references/wiki-map.mjs#L151) `shared:true` | [Issueとモデルの対応あり](../scripts/test-work.mjs#L114) |
+| `development__impact-map--specification / impact-map@2` | 版違い | [参照した版を照合](../skills/traceability-visualization/references/work.mjs#L232) `row.revision === ref.observed_revision` → [旧版の記録を区別](../skills/traceability-visualization/references/wiki-map.mjs#L136) `match !== 'same_revision'` → [現行版への接続を止める](../skills/traceability-visualization/references/wiki-map.mjs#L144) `continue` | [Wikiからの参照だけ残る](../scripts/test-work.mjs#L125) |
 
 ## いま分かっている範囲
 

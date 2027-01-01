@@ -104,7 +104,7 @@ export function wikiMap(index, data, markdown, options) {
     link(a,b,why,{stop:!current || edge.via==='supersedes',via:edge.via});
     if (!current && edge.via!=='supersedes') alert(mismatch?'version':'unknown',why,[a,b]);
   }
-  const features = new Map();
+  const features = new Map(), stops = new Map();
   for (const w of index.work) {
     const tickets = new Set();
     for (const value of w.tickets ?? []) {
@@ -116,8 +116,9 @@ export function wikiMap(index, data, markdown, options) {
       const {topic_id,kind,state,reflection} = w.topic;
       const history = state==='withdrawn' || w.outcome==='decline';
       const pending = state!=='decided' || reflection==='pending';
-      const status = history?'取り下げ・見送り':reflection==='pending'?'反映待ち':
-        state==='decided' && kind==='investigation'?'調査済み（採否は別）':state;
+      const status = history?'取り下げ・見送り':reflection==='pending'?'反映待ち':state!=='decided'?'判断・調査待ち':
+        kind==='investigation'?'調査済み（採否は別）':w.outcome==='accept-risk'?'リスク受容':'決定済み';
+      if (state!=='decided' || kind==='investigation' || w.outcome!=='adopt' || reflection!=='recorded') stops.set(w.path,status);
       const id = add(['topic',w.path],{kind:'topic',label:'内部論点',
         title:topic_id,state:status,path:w.path,gaps:[]});
       tickets.add(id);
@@ -146,11 +147,10 @@ export function wikiMap(index, data, markdown, options) {
       const withdrawn = w.topic?.state==='withdrawn' || w.outcome==='decline';
       if (!withdrawn) register(files,w.path,id);
       if (w.feature && !withdrawn && !nodes[id].inactive) register(features,w.feature,id);
-      const stop = w.topic && (w.topic.state!=='decided' || w.topic.kind==='investigation' ||
-        w.outcome!=='adopt' || w.topic.reflection!=='recorded');
       for (const t of tickets) link(t,id,(disputed.has(t)?'要確認 · ':'')+'同じ記録 · '+(w.feature || w.id),
-        {record:w.path,shared:true,stop:stop || disputed.has(t)});
+        {record:w.path,shared:true,stop:stops.has(w.path) || disputed.has(t)});
     }
+    if (!stops.has(w.path) && [...tickets].some(t=>disputed.has(t))) stops.set(w.path,'資料の差');
   }
 
   // Index only explicit identifiers and inline destinations in the guide.
@@ -186,7 +186,8 @@ export function wikiMap(index, data, markdown, options) {
   }
   for (const row of timeline?.events ?? []) {
     const {models,tickets} = row;
-    row.targets = [...new Set([...models.map(ref=>model.get(keyOf(ref))).filter((id,i)=>!row.historical && id!=null && !nodes[id].inactive &&
+    row.stopped ??= stops.get(row.path);
+    row.targets = [...new Set([...models.map(ref=>model.get(keyOf(ref))).filter((id,i)=>!row.stopped && id!=null && !nodes[id].inactive &&
       nodes[id].ref.observed_revision===models[i].observed_revision),...(tickets ?? []).map(ticket).filter(id=>id!=null)])];
     delete row.tickets;
   }

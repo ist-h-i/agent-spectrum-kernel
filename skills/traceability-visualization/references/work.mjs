@@ -264,7 +264,7 @@ function wikiIndex(project, options) {
     options.timeline = {period,from,to,events:result.events.map(e=>({
       at:e.at,feature:e.feature,path:'.ask/'+store(e)+'/'+e.id+'.json',
       models:list(e.models),tickets:e.tickets,
-      historical:e.topic && (entries.get(e.topic.topic_id).event.id!==e.id || e.topic.state==='withdrawn' || e.human?.outcome==='decline')
+      stopped:e.topic && entries.get(e.topic.topic_id).event.id!==e.id ? '過去の論点' : undefined
     }))};
   }
   if (options.guide) options.guide = readFileSync(0,'utf8');

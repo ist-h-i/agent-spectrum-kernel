@@ -799,7 +799,7 @@ function trend() {
     add(side,'small',selected);
     for (const row of rows) {
       source(side,row);
-      if (row.historical) add(side,'small','過去の論点です。現行モデルへの対応はたどりません。','caution');
+      if (row.stopped) add(side,'small',row.stopped+'。この記録から現行モデルへの対応はたどりません。','caution');
       for (const ref of row.models) add(side,'small',ref.artifact_id+' · '+version(ref));
       for (const id of row.targets) buttonTo(side,id);
     }
