@@ -2,22 +2,30 @@
 
 npmパッケージは、ASKのCLI・標準スキル・自己改善の実行処理を配布します。
 `npm install` はパッケージを追加します。この時点では、AIへの指示やスキルは利用先に配置されません。
-この手順の対象は `@hiroshi.inoue/agent-spectrum-kernel@2.2.0`、ライセンスは[MIT](../LICENSE)です。
+この手順の対象は `@hiroshi.inoue/agent-spectrum-kernel@3.0.0`、ライセンスは[MIT](../LICENSE)です。
 パッケージ版と、manifestの資産版、過去のpersonal-v1公開タグは区別します。
 
 **1.x から更新する場合**は、モデルの ID と参照を一緒に変更し、C4 モデルを新しい形式に移行してください。[移行手順](https://github.com/ist-h-i/agent-spectrum-kernel/blob/v2.0.0/docs/npm-release-2.0.0.md#upgrade-from-1x)を確認してから、既存のプロジェクトに適用してください。
+
+## 2.x からの更新
+
+以前のワークスペースを残し、更新前にプロジェクトの設定をバックアップしてください。設定は自動で移行されません。ファイルを移すときは書き込みを止め、移行先に別の内容があれば先に差分を確認してください。
+
+- **モデルグラフ**　`ask-model.json` を `.ask/models/profile.json` に移し、各プロジェクトの `root` を新しい場所からの相対パスに直します。例えば `.` は `../..` になります。設定や生成先を参照するスクリプトも更新します。新しい生成先は `.ask/cache/model-graph.json` です。アダプターの更新後、`--sync-graph` と `--check-graph` で[グラフを再生成して確認します](../skills/traceability-visualization/references/development-graph.md#更新を確認する)。
+- **開発履歴**　[開発履歴の共有](../skills/traceability-visualization/references/work.md)はプロジェクトの承認を得てから有効にします。コミットする前に記録の内容を確認し、`.ask/local/` と `.ask/cache/` は Git の管理対象から外します。
+- **Codex の個人計測**　ASK 3 は `.agent-spectrum-kernel/codex-metrics.json` を読みません。計測を続ける人はアダプターの更新後に[個人設定](codex-metrics-collector.md)を行います。チャットでは `npx --no-install ask chat-metrics enable --target .` を実行し、`status` とフックの信頼設定を確認します。管理ランナーだけで計測する場合は、Git が無視し、追跡していない `.ask/local/codex-metrics.json` に自分の設定を移します。
 
 ## 導入と保存先
 
 Node.js 24.x を用意し、利用先のプロジェクトのルートで次の2行を実行します。ワークスペースはプロジェクトの外に作ります。下の例では、プロジェクトと同じ親ディレクトリに新しいフォルダを作ります。導入元と導入先が入れ子になっていると適用できません。
 
 ```sh
-npm install @hiroshi.inoue/agent-spectrum-kernel@2.2.0
+npm install @hiroshi.inoue/agent-spectrum-kernel@3.0.0
 npx --no-install ask init --workspace ../my-ask
 ```
 
 ASK本体を変更して配布物を試す場合は、開発用チェックアウトで `npm pack` を実行し、生成した `.tgz` を別プロジェクトにインストールできます。
-[設計・検証・改善の実行例](engineering-experiments-ja.md)は、npm 2.2.0 で試せます。
+[設計・検証・改善の実行例](engineering-experiments-ja.md)は、npm 3.0.0 で試せます。
 
 作成されるフォルダには、実行コードと標準資産の `source/`、候補・評価・版管理のための
 `state/`、版と保存先を記録した `.ask-workspace.json` が入ります。GitやGitHubアカウントは不要です。

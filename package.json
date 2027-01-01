@@ -1,6 +1,6 @@
 {
   "name": "@hiroshi.inoue/agent-spectrum-kernel",
-  "version": "2.2.0",
+  "version": "3.0.0",
   "description": "Build and evaluate skill sets for Codex and Claude Code. Trace project decisions from specifications to code and tests.",
   "type": "module",
   "license": "MIT",

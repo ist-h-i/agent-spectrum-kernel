@@ -37,10 +37,12 @@ Agent Spectrum Kernel（ASK）は、Codex や Claude Code で使うスキルを�
 - **知識の蓄積やチームでの改善**（指摘の再利用、スキルの比較評価など）には `organizational`
 - **用途を限定する場合**は、[Codex](adapters/codex/README.md) または [Claude Code](adapters/claude-code/README.md) の用途別構成や個別指定
 
+**2.x から更新する場合**は、モデルグラフと Codex の個人計測の設定場所が変わります。利用中の機能の[設定を移行してください](docs/npm-distribution-ja.md#2x-からの更新)。
+
 Node.js 24.x を用意し、利用先のプロジェクトのルートで次の2行を実行します。ワークスペースには **プロジェクトの外にある新しい保存先** を指定してください。
 
 ```sh
-npm install @hiroshi.inoue/agent-spectrum-kernel@2.2.0
+npm install @hiroshi.inoue/agent-spectrum-kernel@3.0.0
 npx --no-install ask init --workspace ../my-ask
 ```
 

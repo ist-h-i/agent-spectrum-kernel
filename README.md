@@ -35,10 +35,12 @@ Choose the skills that suit your project. For a long-running project, you can co
 
 Choose **daily** for everyday design, development, investigation, documentation, review and verification. Choose **organizational** to also retain lessons across tasks, evaluate skills or improve team workflows. For a narrower setup or an explicit selection, see the [Codex](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/adapters/codex/README.md) and [Claude Code](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/adapters/claude-code/README.md) options.
 
+**Upgrading from 2.x?** If you use the project model graph or local Codex metrics, [migrate your settings](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/docs/npm-distribution.md#upgrade-from-2x). ASK 3 reads both from new paths.
+
 With Node.js 24.x, run these commands from the root of your project. Use a new workspace **outside** the project.
 
 ```sh
-npm install @hiroshi.inoue/agent-spectrum-kernel@2.2.0
+npm install @hiroshi.inoue/agent-spectrum-kernel@3.0.0
 npx --no-install ask init --workspace ../my-ask
 ```
 
