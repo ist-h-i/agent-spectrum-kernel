@@ -189,8 +189,9 @@ function show(next,remember=true) {
     button.id = 'n'+id;
     button.title = [item.title,identity(item) || item.path].filter(Boolean).join('\n');
     append(button,'small',(id===root?'起点 · ':'')+item.label+(item.kind==='wiki'?' · L'+item.line:''));
-    const unique = item.alias && !nodes.some(other=>other!==item && other.alias===item.alias);
-    append(button,'b',unique ? item.alias:caption(item));
+    const owner = item.alias && item.title.split(' ')[0];
+    const ticket = owner && (owner===repo ? item.alias : item.alias+' · '+owner);
+    append(button,'b',ticket || caption(item));
     button.setAttribute('aria-label',[id===root?'起点':paths.has(id)?'確認先':'範囲外',item.label,item.title,
       identity(item) || item.path,item.line].filter(Boolean).join(' '));
     button.onclick = ()=>pick(id,true);
