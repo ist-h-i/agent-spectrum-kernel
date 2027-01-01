@@ -8,6 +8,7 @@ const inline = /\[([^[\]]+)\]\(([^()\s]+)\)(?:\s*`([^`]+)`)?/gu;
 const codes = line => [...line.matchAll(/`([^`]+)`/gu)].map(m=>m[1]);
 const manual = /^>\s*\[!WARNING\]\s*$/iu;
 const comparison = /^>\s*\*\*照合\*\*/u;
+const question = /^>\s*\*\*確認事項\*\*\s*/u;
 
 export function destination(url,implementation=false) {
   if (/^(?:[a-z]+:|[/#])|[\\?%]/iu.test(url)) return;
@@ -88,16 +89,16 @@ export function guideEntries(markdown,supplement,{wiki,nodes,names,ticket,gaps,b
     if (found.length===1) return found[0];
   }
   function compare(header,block,at) {
-    const values=codes(header);
+    const kind=header.replace(comparison,'').trim(), values=codes(kind);
     const [line='',...rows]=block;
     const alert=point(line,at);
     const seen=new Set(), locations=new Set(), examples=[];
-    let unknown=!at.path || !/^>\s*\*\*.+?\*\*/u.test(line) ||
+    let unknown=!at.path || !/^>\s*\*\*.+?\*\*/u.test(line) || alert.evidence.some(ref=>ref.id!=null) ||
       codes(line.replace(inline,'')).map(resolve).some(id=>id==null || nodes[id].inactive) ||
-      !(header.trim()==='> **照合** 数値' || (values.length>=2 && /^> \*\*照合\*\*(?:\s+`[^`]+`)+\s*$/u.test(header)));
+      !(kind==='数値' || /^`[^`]+`(?:\s+`[^`]+`)+$/u.test(kind));
     for (const row of rows) {
-      if (row.startsWith('> **確認事項** ')) {
-        alert.question=row.slice('> **確認事項** '.length).trim();
+      if (question.test(row)) {
+        alert.question=row.replace(question,'').trim();
         continue;
       }
       const [match]=row.matchAll(inline);
@@ -125,7 +126,7 @@ export function guideEntries(markdown,supplement,{wiki,nodes,names,ticket,gaps,b
       if (fence) { if (marker?.startsWith(fence)) fence=undefined; continue; }
       if (marker) { fence=marker; table=warning=undefined; continue; }
       const at = path ? {path,line:i+1} : {};
-      if (comparison.test(line)) {
+      if (warning!==true && comparison.test(line)) {
         const block=[];
         while (rows[i+1]?.startsWith('>') && !manual.test(rows[i+1]) && !comparison.test(rows[i+1])) block.push(rows[++i]);
         compare(line,block,at);
@@ -137,8 +138,8 @@ export function guideEntries(markdown,supplement,{wiki,nodes,names,ticket,gaps,b
         if (warning===true) {
           warning=point(line,at);
           alerts.push(warning);
-        } else if (line.startsWith('> **確認事項** ')) {
-          warning.question=line.slice('> **確認事項** '.length).trim();
+        } else if (question.test(line)) {
+          warning.question=line.replace(question,'').trim();
         }
         continue;
       }

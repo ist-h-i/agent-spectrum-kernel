@@ -125,17 +125,17 @@ test('the Wiki map follows the recorded revision and keeps private activity fiel
   config.projects[0].inputs=['draft.md','api.js'];
   writeFileSync(profile,JSON.stringify(config));
   writeFileSync(file('draft.md'),'Use North by default, South for fallback.');
-  writeFileSync(file('.ask/README.md'),['> **照合** `North` `South`',
+  writeFileSync(file('.ask/README.md'),['>**照合** `North` `South`',
     '> **Primary** `order__summary--requirement`',
     '> [Draft](../draft.md#L1) `Use {} by default`',
     '> [Code](../api.js#L1) `provider={}`',
-    '>[!WARNING]', '> **Scope** [History](https://github.com/org/app/issues/27)'].join('\n'));
+    '>[!WARNING]', '> **照合** [History](https://github.com/org/app/issues/27)'].join('\n'));
   for (const [host,status] of [['north',null],['south','different'],['north-east','unknown'],['north',null],['south','different']]) {
     writeFileSync(file('api.js'),`provider=${host}`);
     const warnings = run(['wiki']).warnings;
     const current=map();
     assert.equal(current.traversable,false);
-    assert.deepEqual(warnings.map(w=>w.comparison || w.title),status?[status,'Scope']:['Scope']);
+    assert.deepEqual(warnings.map(w=>w.comparison || w.title),status?[status,'照合']:['照合']);
     assert.deepEqual(current.alerts.map(w=>w.comparison || w.title),warnings.map(w=>w.comparison || w.title));
   }
   writeFileSync(file('.ask/README.md'),'# Orders\n`order__summary--requirement` [#27](https://github.com/org/app/issues/27)');

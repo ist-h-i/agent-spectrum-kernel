@@ -160,7 +160,7 @@ function dialog(title) {
 // existing IDs or controls; it never contains HTML, paths or external URLs.
 const historyStack=[], recent=[], map=$('map'), side=$('inspector'), tools=$('controls');
 const settings=()=>({related:state.related,hide:state.hide,emphasis:state.emphasis});
-let state={}, redraw=()=>{};
+let state={}, currentNotice, redraw=()=>{};
 const reset=()=>go({view:'all',related:false,hide:false,emphasis:''});
 function go(next,remember=true,focus) {
   if ($('dialog').open) $('dialog').close();
@@ -186,14 +186,19 @@ function go(next,remember=true,focus) {
   }
 }
 const update=delta=>go({...state,...delta},false);
-const pick=(id,extra={})=>go({view:'node',id,...extra});
+function enter(view,id,scope,extra) {
+  const keep=state.alert!=null && currentNotice && scope.some(i=>includes(currentNotice,i));
+  const selected=keep ? positionOf(currentNotice,warnings(scope)) : {};
+  go({view,id,...selected,...extra});
+}
+const pick=(id,extra)=>enter('node',id,[id],extra);
 function back() {
   const last=historyStack.pop();
   if (last) go(last.state,false,last);
   else reset();
 }
-function region(i) { go({view:'area',id:i}); }
-function group(i) { go({view:'feature',id:i}); }
+function region(i) { enter('area',i,regions[i].models); }
+function group(i) { enter('feature',i,features[i].models); }
 function crumbs() {
   const trail=$('trail');
   trail.replaceChildren();
@@ -697,7 +702,6 @@ function notice(parent,a) {
     const n=nodes[id];
     const b=buttonTo(parent,id,n.ref?n.domain+' / '+n.subject:n.state,'entry compact');
     if (state.view==='node' && state.id===id) b.onclick=()=>nodeDetails(id);
-    else b.onclick=()=>pick(id,positionOf(a,warnings([id])));
   }
   if (!targets.length) add(parent,'small','対象モデルとの対応は未確認です。');
 }
@@ -719,6 +723,7 @@ function attention(list,scope) {
   const i=Math.min(state.alert||0,list.length-1);
   pager($('pager'),i,list.length,alert=>update({alert}));
   const current=list[i];
+  currentNotice=current;
   if (actionable(current)) {
     const preview=button($('quick'),null,()=>notice(dialog('警告の詳細'),current),'marked');
     preview.setAttribute('aria-haspopup','dialog');
@@ -861,6 +866,7 @@ function trend() {
 }
 
 function render() {
+  currentNotice=undefined;
   for (const id of ['map','actions','quick','controls','pager','inspector','ribbon','footer']) $(id).replaceChildren();
   redraw=()=>{};
   document.body.dataset.view=state.view;
