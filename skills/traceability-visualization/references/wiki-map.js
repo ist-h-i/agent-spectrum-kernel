@@ -663,6 +663,14 @@ function checkSummary(scope) {
   add(side,'small','モデル単位。テストごとの結果は重複します。対応がない場合、検査が必要かも原典で確認してください。');
   if (scope.length===1) for (const {id,edge} of links[scope[0]]) if (edge.check) buttonTo(side,id,edge.why);
 }
+// Positions in the URL are local to a view. Carry the actual warning
+// across a change of scope, then find it among the visible entries.
+function positionOf(a,list,emphasis=state.emphasis) {
+  if (!actionable(a)) emphasis='versions';
+  else if (emphasis==='checks') emphasis='warnings';
+  const visible=list.filter(emphasis==='versions'?versionAlert:actionable);
+  return {emphasis,alert:visible.indexOf(a)};
+}
 function notice(parent,a) {
   const {category,evidence,targets}=a;
   flag(parent,a);
@@ -689,10 +697,12 @@ function notice(parent,a) {
     const n=nodes[id];
     const b=buttonTo(parent,id,n.ref?n.domain+' / '+n.subject:n.state,'entry compact');
     if (state.view==='node' && state.id===id) b.onclick=()=>nodeDetails(id);
+    else b.onclick=()=>pick(id,positionOf(a,warnings([id])));
   }
   if (!targets.length) add(parent,'small','対象モデルとの対応は未確認です。');
 }
 function attention(list,scope) {
+  const local=list;
   if (state.emphasis==='versions') list=list.filter(versionAlert);
   if (!list.length) {
     add(side,'h3','該当する警告の記録なし');
@@ -704,7 +714,7 @@ function attention(list,scope) {
   const secondary=list.filter(a=>!actionable(a));
   if (secondary.length && secondary.length!==list.length && state.emphasis!=='versions') {
     list=list.filter(actionable);
-    button($('footer'),'版不明・適用外 '+secondary.length,()=>alertDialog(secondary),'link','info');
+    button($('footer'),'版不明・適用外 '+secondary.length,()=>alertDialog(secondary,local),'link','info');
   }
   const i=Math.min(state.alert||0,list.length-1);
   pager($('pager'),i,list.length,alert=>update({alert}));
@@ -728,20 +738,19 @@ function attention(list,scope) {
   }
   if (!row.childElementCount) row.remove();
   notice(side,current);
-  if (list.length>1) button(side,'確認ポイントを選ぶ　'+list.length,()=>alertDialog(list),'link','next');
+  if (list.length>1) button(side,'確認ポイントを選ぶ　'+list.length,()=>alertDialog(list,local),'link','next');
 }
 function focusNotice() {
   $('contextTitle').focus({preventScroll:true});
   $('contextTitle').scrollIntoView({block:'start'});
 }
-function alertDialog(list=alerts) {
+function alertDialog(list,local) {
   const body=dialog((list.every(actionable)?'警告一覧':'確認ポイント')+'　'+list.length+'件');
   add(body,'p','記録した資料の差、版、判断の状態を表示します。全資料の自動監査は行いません。');
   for (const a of list) {
     const b=button(body,null,()=>{
-      const emphasis=actionable(a)?'warnings':'versions';
-      const subset=alerts.filter(emphasis==='warnings'?actionable:versionAlert);
-      go({view:'all',alert:subset.indexOf(a),emphasis});
+      if (local) update(positionOf(a,local));
+      else go({view:'all',...positionOf(a,alerts,'warnings')});
       focusNotice();
     },'entry');
     flag(b,a);

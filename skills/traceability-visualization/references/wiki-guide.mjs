@@ -6,6 +6,8 @@ import { regularPath } from './decision-input.mjs';
 // supplement on stdin. It can label a view but never add a model relationship.
 const inline = /\[([^[\]]+)\]\(([^()\s]+)\)(?:\s*`([^`]+)`)?/gu;
 const codes = line => [...line.matchAll(/`([^`]+)`/gu)].map(m=>m[1]);
+const manual = /^>\s*\[!WARNING\]\s*$/iu;
+const comparison = /^>\s*\*\*照合\*\*/u;
 
 export function destination(url,implementation=false) {
   if (/^(?:[a-z]+:|[/#])|[\\?%]/iu.test(url)) return;
@@ -82,7 +84,7 @@ export function guideEntries(markdown,supplement,{wiki,nodes,names,ticket,gaps,b
       return number && suffix && tail.startsWith(suffix,number.length) ? number : undefined;
     }
     const found = values.filter(v=>tail.slice(0,v.length).toLowerCase()===v.toLowerCase() &&
-      (suffix ? tail.startsWith(suffix,v.length) : !/^[\p{L}\p{N}_]/u.test(tail.slice(v.length))));
+      (suffix ? tail.startsWith(suffix,v.length) : !tail.slice(v.length).trim()));
     if (found.length===1) return found[0];
   }
   function compare(header,block,at) {
@@ -91,7 +93,7 @@ export function guideEntries(markdown,supplement,{wiki,nodes,names,ticket,gaps,b
     const alert=point(line,at);
     const seen=new Set(), locations=new Set(), examples=[];
     let unknown=!at.path || !/^>\s*\*\*.+?\*\*/u.test(line) ||
-      codes(line.replace(inline,'')).some(key=>resolve(key)==null || nodes[resolve(key)].inactive) ||
+      codes(line.replace(inline,'')).map(resolve).some(id=>id==null || nodes[id].inactive) ||
       !(header.trim()==='> **照合** 数値' || (values.length>=2 && /^> \*\*照合\*\*(?:\s+`[^`]+`)+\s*$/u.test(header)));
     for (const row of rows) {
       if (row.startsWith('> **確認事項** ')) {
@@ -104,11 +106,11 @@ export function guideEntries(markdown,supplement,{wiki,nodes,names,ticket,gaps,b
       const value=at.path && observe(ref,match[3],values);
       locations.add(ref.path+'#'+ref.line);
       const detail=!value?' · 値を確認できません':values.length?' · '+value:'';
-      const source={...ref,label:match[1]+detail};
+      const entry={...ref,label:match[1]+detail};
       // Show both sides in the two visible slots, even after a partial fix.
-      if (!value) { unknown=true; examples.unshift(source); }
-      else if (seen.has(value)) alert.evidence.push(source);
-      else { seen.add(value); examples.push(source); }
+      if (!value) { unknown=true; examples.unshift(entry); }
+      else if (seen.has(value)) alert.evidence.push(entry);
+      else { seen.add(value); examples.push(entry); }
     }
     if (locations.size<2) unknown=true;
     if (unknown || seen.size!==1) alerts.push({...alert,evidence:[...examples,...alert.evidence],
@@ -123,14 +125,14 @@ export function guideEntries(markdown,supplement,{wiki,nodes,names,ticket,gaps,b
       if (fence) { if (marker?.startsWith(fence)) fence=undefined; continue; }
       if (marker) { fence=marker; table=warning=undefined; continue; }
       const at = path ? {path,line:i+1} : {};
-      if (line.startsWith('> **照合**')) {
+      if (comparison.test(line)) {
         const block=[];
-        while (rows[i+1]?.startsWith('>') && !/^> (?:\*\*照合\*\*|\[!WARNING\])/iu.test(rows[i+1])) block.push(rows[++i]);
+        while (rows[i+1]?.startsWith('>') && !manual.test(rows[i+1]) && !comparison.test(rows[i+1])) block.push(rows[++i]);
         compare(line,block,at);
         table=warning=undefined;
         continue;
       }
-      if (/^>\s*\[!WARNING\]\s*$/iu.test(line)) { warning=true; continue; }
+      if (manual.test(line)) { warning=true; continue; }
       if (warning && line.startsWith('>')) {
         if (warning===true) {
           warning=point(line,at);

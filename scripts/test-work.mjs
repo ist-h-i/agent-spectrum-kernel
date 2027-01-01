@@ -126,14 +126,17 @@ test('the Wiki map follows the recorded revision and keeps private activity fiel
   writeFileSync(profile,JSON.stringify(config));
   writeFileSync(file('draft.md'),'Use North by default, South for fallback.');
   writeFileSync(file('.ask/README.md'),['> **照合** `North` `South`',
-    '> **Provider** `order__summary--requirement`',
+    '> **Primary** `order__summary--requirement`',
     '> [Draft](../draft.md#L1) `Use {} by default`',
-    '> [Code](../api.js#L1) `https://api.{}.example`'].join('\n'));
-  for (const [host,status] of [['north',undefined],['south','different'],['other','unknown'],['north',undefined],['south','different']]) {
-    writeFileSync(file('api.js'),`const url = "https://api.${host}.example";`);
+    '> [Code](../api.js#L1) `provider={}`',
+    '>[!WARNING]', '> **Scope** [History](https://github.com/org/app/issues/27)'].join('\n'));
+  for (const [host,status] of [['north',null],['south','different'],['north-east','unknown'],['north',null],['south','different']]) {
+    writeFileSync(file('api.js'),`provider=${host}`);
     const warnings = run(['wiki']).warnings;
-    assert.deepEqual(warnings.map(w=>w.comparison),status?[status]:[]);
-    assert.deepEqual(map().alerts.map(w=>w.comparison),warnings.map(w=>w.comparison));
+    const current=map();
+    assert.equal(current.traversable,false);
+    assert.deepEqual(warnings.map(w=>w.comparison || w.title),status?[status,'Scope']:['Scope']);
+    assert.deepEqual(current.alerts.map(w=>w.comparison || w.title),warnings.map(w=>w.comparison || w.title));
   }
   writeFileSync(file('.ask/README.md'),'# Orders\n`order__summary--requirement` [#27](https://github.com/org/app/issues/27)');
   write(2);
