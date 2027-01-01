@@ -27,6 +27,7 @@ test('Counts each record once and reconstructs waiting from earlier changes, not
   assert.throws(() => query({to:'2027-02-29'}));
 });
 
+// @trace {"kind":"specification","artifact_id":"development__history--specification","item_id":"history","observed_revision":1,"check_kind":"integration"}
 test('Keeps activity at the recorded importance, excluding unrelated names and whole-project counts', () => {
   const report = query({feature:'注文',person:'Ada',importance:'高',to:'2026-12-01',period:'day'});
   assert.deepEqual(report.contributions.map(c => [c.period,c.name,c.role,c.ids]),[['2026-12-01','Ada','実装',['b']]]);

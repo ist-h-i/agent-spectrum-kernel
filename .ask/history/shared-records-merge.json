@@ -1,0 +1,46 @@
+{
+  "id": "shared-records-merge",
+  "kind": "change",
+  "feature": "モデルと開発履歴の共有",
+  "at": "2027-01-01T01:57:13.000Z",
+  "tickets": [
+    "https://github.com/ist-h-i/agent-spectrum-kernel/pull/604"
+  ],
+  "people": [
+    {
+      "name": "依頼者",
+      "role": "共有方針の承認"
+    }
+  ],
+  "evidence_refs": [
+    "git:b1af2c7f3851e18d2bb43067be0e2c5e02ecd0cc",
+    "git:05bee5fea3da7131a408c2eab2c096ff5be271bb",
+    "依頼者が承認した共有範囲を main に統合。実装担当者や個人の作業量を示す記録ではない。",
+    ".ask/history/shared-project-records.json"
+  ],
+  "models": [
+    {
+      "namespace": "agent-spectrum-kernel",
+      "kind": "specification",
+      "artifact_id": "development__graph--specification",
+      "observed_revision": 1,
+      "item_id": "graph"
+    },
+    {
+      "namespace": "agent-spectrum-kernel",
+      "kind": "specification",
+      "artifact_id": "development__topics--specification",
+      "observed_revision": 1,
+      "item_id": "topics"
+    },
+    {
+      "namespace": "agent-spectrum-kernel",
+      "kind": "specification",
+      "artifact_id": "codex__metrics--specification",
+      "observed_revision": 1,
+      "item_id": "metrics"
+    }
+  ],
+  "project": "agent-spectrum-kernel",
+  "recorded_at": "2027-01-01T03:44:58.997Z"
+}

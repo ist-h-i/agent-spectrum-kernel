@@ -1,0 +1,42 @@
+{
+  "id": "daily-evidence",
+  "kind": "implementation",
+  "feature": "開発履歴の可視化",
+  "tickets": [
+    "https://github.com/ist-h-i/agent-spectrum-kernel/issues/605"
+  ],
+  "models": [
+    {
+      "namespace": "agent-spectrum-kernel",
+      "kind": "specification",
+      "artifact_id": "development__topics--specification",
+      "observed_revision": 1,
+      "item_id": "topics"
+    },
+    {
+      "namespace": "agent-spectrum-kernel",
+      "kind": "specification",
+      "artifact_id": "development__graph--specification",
+      "observed_revision": 1,
+      "item_id": "graph"
+    },
+    {
+      "namespace": "agent-spectrum-kernel",
+      "kind": "specification",
+      "artifact_id": "development__history--specification",
+      "observed_revision": 1,
+      "item_id": "history"
+    }
+  ],
+  "evidence_refs": [
+    ".ask/models/profile.json",
+    "traceability.mjs --check-graph で対応を確認。テストの合否は別途確認。",
+    "skills/review-ai-quality/SKILL.md",
+    "skills/controlled-implementation/SKILL.md",
+    "skills/traceability-visualization/references/work.md",
+    "node --test scripts/test-{codex-chat-metrics,development-graph,work-view,work}.mjs (24 passed)"
+  ],
+  "project": "agent-spectrum-kernel",
+  "recorded_at": "2027-01-01T03:44:59.069Z",
+  "at": "2027-01-01T03:44:59.069Z"
+}

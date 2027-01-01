@@ -51,6 +51,7 @@ function hook(event, managed = false) {
   assert.equal(result.stdout.trim(), "{}");
 }
 
+// @trace {"kind":"specification","artifact_id":"codex__metrics--specification","item_id":"metrics","observed_revision":1,"check_kind":"integration"}
 test("installed hook groups tool attempts and Stop by turn, with only controlled activity and no success claim", () => {
   hook(tool(1, `npm test -- ${secret}`));
   hook(tool(2, secret, "apply_patch"));

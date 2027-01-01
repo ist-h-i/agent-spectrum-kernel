@@ -21,6 +21,7 @@ function project(t) {
   return { file, run, save:(data, success) => run(['record'],data,success) };
 }
 
+// @trace {"kind":"specification","artifact_id":"development__topics--specification","item_id":"topics","observed_revision":1,"check_kind":"integration"}
 test('an ordinary change, handoff, human decision and reflection survive distinct sessions', t => {
   const {file,run,save} = project(t);
   const item = {kind:'requirement', artifact_id:'order__summary--requirement', revision:1,

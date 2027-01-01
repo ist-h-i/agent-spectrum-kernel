@@ -2,26 +2,34 @@
 
 ASK's npm distribution contains the CLI, standard instruction assets and the
 shared improvement runtime. It does not run an installer during `npm install`.
-The package covered here is `@hiroshi.inoue/agent-spectrum-kernel@2.2.0`, licensed
+The package covered here is `@hiroshi.inoue/agent-spectrum-kernel@3.0.0`, licensed
 under [MIT](../LICENSE).
 The package version is not the `manifest.json` asset version or the historical
 `personal-v1.0.0` milestone.
 
 **Upgrading from 1.x?** ASK now requires semantic IDs for model records and a new C4 schema. [Check the migration steps](https://github.com/ist-h-i/agent-spectrum-kernel/blob/v2.0.0/docs/npm-release-2.0.0.md#upgrade-from-1x) before updating an existing project.
 
+## Upgrade from 2.x
+
+Keep your previous workspace and back up the project settings before updating. Installation does not migrate them. Pause writes and resolve any conflicting files before moving data.
+
+- **Project model graph.** Move `ask-model.json` to `.ask/models/profile.json`. Adjust each project’s `root` relative to the new directory (`.` becomes `../..`). Update scripts that read the profile or the generated graph, now at `.ask/cache/model-graph.json`. After refreshing the adapter, [rebuild and check the graph](../skills/traceability-visualization/references/development-graph.md#english) with `--sync-graph` and `--check-graph`.
+- **Project history.** Enable [shared history](../skills/traceability-visualization/references/work.md) only with project approval. Review records before committing them. Keep `.ask/local/` and `.ask/cache/` out of Git.
+- **Codex metrics.** ASK 3 ignores `.agent-spectrum-kernel/codex-metrics.json`. Each user who wants to continue collection must [set up local metrics](codex-metrics-collector.md) after updating the adapter. For chat, run `npx --no-install ask chat-metrics enable --target .` and check `status` and hook trust. For runner-only collection, move your personal settings to the ignored, untracked `.ask/local/codex-metrics.json`.
+
 ## Install and create a persistent workspace
 
 With Node.js 24.x, run these commands from the root of your application. Choose a new workspace outside it, such as the sibling directory below. Setup rejects overlapping source and target trees.
 
 ```sh
-npm install @hiroshi.inoue/agent-spectrum-kernel@2.2.0
+npm install @hiroshi.inoue/agent-spectrum-kernel@3.0.0
 npx --no-install ask init --workspace ../my-ask
 ```
 
 To test a modified checkout locally, run `npm pack` there first. In a separate project, install the archive and initialize a new workspace.
 
 ```sh
-npm install /absolute/path/hiroshi.inoue-agent-spectrum-kernel-2.2.0.tgz
+npm install /absolute/path/hiroshi.inoue-agent-spectrum-kernel-3.0.0.tgz
 npx --no-install ask init --workspace ../my-ask
 ```
 

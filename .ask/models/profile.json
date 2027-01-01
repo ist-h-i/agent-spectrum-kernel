@@ -64,6 +64,12 @@
             "item_id": "history"
           }
         }
+      ],
+      "tests": [
+        "scripts/test-codex-chat-metrics.mjs",
+        "scripts/test-development-graph.mjs",
+        "scripts/test-work-view.mjs",
+        "scripts/test-work.mjs"
       ]
     }
   ]

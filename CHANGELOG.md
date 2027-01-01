@@ -1,5 +1,12 @@
 # Changelog
 
+## npm 3.0.0 — 2027-01-01
+
+- **Breaking change** — [Migrate the project model and personal Codex metrics settings](docs/npm-distribution.md#upgrade-from-2x). Graph commands now use `.ask/models/profile.json`. The collector ignores the previous opt-in file.
+- Keep approved project history in Git under `.ask/`. Resume open questions and distinguish a human decision from its implementation and verification.
+- Trace work by feature, contributor and period. Check the sources and gaps behind each count before comparing products or considering support options.
+- Review plans for unnecessary work and commitments that need approval. Carry unresolved findings and missing evidence into the next review.
+
 ## npm 2.2.0 — 2026-12-30
 
 - Compare layout options and inspect rendered screens in the working product. Recheck affected states after repairs, including enlarged text where relevant.

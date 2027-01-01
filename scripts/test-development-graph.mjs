@@ -38,6 +38,7 @@ function fixture(t) {
   return {root,path,put,output,read,run,ok,query,sync:()=>ok('--sync-graph')};
 }
 
+// @trace {"kind":"specification","artifact_id":"development__graph--specification","item_id":"graph","observed_revision":1,"check_kind":"integration"}
 test('development graph follows additions, edits and removals, independently of the saved projection', t => {
   const {path,put,output,read,ok,run,query,sync} = fixture(t);
   assert.notEqual(run('--check-graph').status,0);
