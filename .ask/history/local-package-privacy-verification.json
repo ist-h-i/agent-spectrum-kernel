@@ -1,0 +1,30 @@
+{
+  "id": "local-package-privacy-verification",
+  "kind": "verification",
+  "feature": "ローカル記録の配布除外",
+  "models": [
+    {
+      "namespace": "agent-spectrum-kernel",
+      "kind": "specification",
+      "artifact_id": "codex__metrics--specification",
+      "observed_revision": 1,
+      "item_id": "metrics"
+    },
+    {
+      "namespace": "agent-spectrum-kernel",
+      "kind": "specification",
+      "artifact_id": "development__topics--specification",
+      "observed_revision": 1,
+      "item_id": "topics"
+    }
+  ],
+  "evidence_refs": [
+    "Node 24.19.0 / node --test scripts/test-npm-package.mjs / 2件合格",
+    "設定の有無で配布対象1694ファイルの内容が一致。公開なし。",
+    "scripts/build-npm-package.mjs:sha256:58c5e04ca55d3fe202e11086ce1506832d97d36231d85db46e0f5881c024a65d",
+    "scripts/test-npm-package.mjs:sha256:cea071249c5a9430c30e86d0dcbb5104b1449d8b0b9de81195a669384c4f9214"
+  ],
+  "project": "agent-spectrum-kernel",
+  "recorded_at": "2027-01-01T00:30:50.239Z",
+  "at": "2027-01-01T00:30:50.239Z"
+}

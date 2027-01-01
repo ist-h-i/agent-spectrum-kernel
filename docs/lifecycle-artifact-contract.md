@@ -235,7 +235,7 @@ For structural changes, use the existing implementation-decision and actual-boun
 
 Reference the selected Compact Proof or Formal Verification Contract alongside the executed evidence. Keep new debt and prevention candidates local. Use a selected `improvement-ledger` only for explicitly authorized knowledge promotion. Rule or check conversion needs its own scope.
 
-When the project has adopted a trusted root `ask-model.json` and selected `traceability-visualization`, follow that skill's development graph procedure. Maintain affected model references, tests and code together within scope. Refresh once after successful verification of ordinary writable work. Let the managed runner do it when it owns refresh. Skip graph writes on review, read-only, stopped, failed and scoped risk runs.
+When the project has adopted a trusted root `.ask/models/profile.json` and selected `traceability-visualization`, follow that skill's development graph procedure. Maintain affected model references, tests and code together within scope. Refresh once after successful verification of ordinary writable work. Let the managed runner do it when it owns refresh. Skip graph writes on review, read-only, stopped, failed and scoped risk runs.
 
 ## Missing and compact paths
 

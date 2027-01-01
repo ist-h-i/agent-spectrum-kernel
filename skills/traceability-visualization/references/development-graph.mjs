@@ -1,6 +1,7 @@
 // A replaceable projection of local sources. Queries always reopen the sources.
 import { linkSync, lstatSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
-import { join, posix } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { dirname, join, posix } from 'node:path';
 import { architecture, inspector, selectedSkill } from './context-architecture.mjs';
 import { locationsFor } from './context-query.mjs';
 import { graph } from './decision-graph.mjs';
@@ -9,13 +10,22 @@ import { refOf, regularPath, snapshot } from './decision-input.mjs';
 import { hash, list, requireValue, safe } from './sources.mjs';
 
 const contract = 'ask.development-graph@1.0.0';
+const cacheDir = '.ask/cache';
 const stateDir = '.agent-spectrum-kernel';
 const encode = doc => JSON.stringify(doc, null, 2) + '\n';
 
+// The profile lives two levels under the workspace. Only this fixed prefix
+// may walk up, and the remaining subproject path must stay inside it.
+function workspaceRoot(root) {
+  if (root === '../..') return '.';
+  requireValue(typeof root === 'string' && root.startsWith('../../'),'Expected a workspace-relative project');
+  return safe(root.slice(6));
+}
+
 function local(path,base) {
-  requireValue(!safe(path).split('/').some(p => p.toLowerCase() === stateDir), 'Model output cannot be an input');
-  if (base) requireValue(!/^ask-work(?:$|\/(?:graphs|events)(?:\/|$))/iu.test(posix.join(base,path)),
-    'History cannot be a model input');
+  const full = posix.join(workspaceRoot(base),safe(path));
+  requireValue(!full.split('/').some(p => p.toLowerCase() === stateDir)
+    && !/^\.ask(?:$|\/(?!models(?:\/|$)))/iu.test(full), 'Model output cannot be an input');
 }
 
 // Automatic work is confined to one workspace. Interactive queries can still
@@ -24,9 +34,9 @@ function readScope(file, work) {
   const bytes = readFileSync(regularPath(file));
   const profile = JSON.parse(bytes.toString('utf8'));
   for (const p of list(profile.projects)) {
-    if (p.root !== '.') local(p.root);
+    workspaceRoot(p.root);
     for (const role of ['adrs','records','indexes','models','tests','inputs','evidence'])
-      for (const path of list(p[role])) local(path,work && p.root);
+      for (const path of list(p[role])) local(path,p.root);
   }
   return {profile,digest:hash(bytes),work};
 }
@@ -82,7 +92,7 @@ async function project(file, scope, day, inspect) {
 
   const models = scopes.flatMap(s => s.models);
   for (const {model,namespace} of models) for (const s of model.scopes) {
-    const base = scope.work && scope.profile.projects.find(p=>p.namespace===namespace).root;
+    const base = scope.profile.projects.find(p=>p.namespace===namespace).root;
     for (const path of s.include) local(path,base);
     for (const file of s.snapshot?.files ?? []) local(file.path,base);
   }
@@ -123,7 +133,7 @@ async function project(file, scope, day, inspect) {
 }
 
 function previous(root) {
-  const dir = join(root,stateDir);
+  const dir = join(root,cacheDir);
   if (!lstatSync(dir,{throwIfNoEntry:false})) return;
   const path = join(regularPath(dir,true),'model-graph.json');
   if (!lstatSync(path,{throwIfNoEntry:false})) return;
@@ -135,8 +145,22 @@ function previous(root) {
 }
 
 function publish(root,before,bytes,work,result) {
-  const dir = join(root,stateDir);
+  const dir = join(root,cacheDir);
   if (!lstatSync(dir,{throwIfNoEntry:false})) mkdirSync(dir);
+  const ignore = join(regularPath(dir,true),'.gitignore');
+  // A profile can be installed independently of work init. Never publish
+  // the cache into a tracked or visible path, even in a nested project.
+  for (let parent = root; ; parent = dirname(parent)) {
+    if (lstatSync(join(parent,'.git'),{throwIfNoEntry:false})) {
+      const ignored = () => spawnSync('git',['check-ignore','-q','--',cacheDir+'/model-graph.json'],{cwd:root}).status === 0;
+      if (!ignored()) {
+        if (!lstatSync(ignore,{throwIfNoEntry:false})) writeFileSync(ignore,'*\n',{flag:'wx'});
+        requireValue(ignored(),'Review Git tracking and ignore rules for .ask/cache/');
+      }
+      break;
+    }
+    if (parent === dirname(parent)) break;
+  }
   const dest = join(regularPath(dir,true),'model-graph.json');
   const lock = dest + '.lock';
   writeFileSync(lock,bytes,{flag:'wx',mode:0o600});
@@ -190,7 +214,7 @@ export async function prepareDevelopmentGraph(directory,expected) {
   const stateBytes = installation();
   const installed = stateBytes && hash(stateBytes);
   requireValue(selectedSkill('traceability-visualization',installed),'capability_missing: traceability-visualization');
-  const file = join(root,'ask-model.json');
+  const file = join(root,'.ask/models/profile.json');
   const before = previous(root);
   let state, work, workError;
   try { work = workConfigSnapshot(root); }

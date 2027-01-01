@@ -1,0 +1,37 @@
+{
+  "id": "shared-project-records",
+  "kind": "implementation",
+  "feature": "モデルと開発履歴の共有",
+  "models": [
+    {
+      "namespace": "agent-spectrum-kernel",
+      "kind": "specification",
+      "artifact_id": "development__graph--specification",
+      "observed_revision": 1,
+      "item_id": "graph"
+    },
+    {
+      "namespace": "agent-spectrum-kernel",
+      "kind": "specification",
+      "artifact_id": "development__topics--specification",
+      "observed_revision": 1,
+      "item_id": "topics"
+    },
+    {
+      "namespace": "agent-spectrum-kernel",
+      "kind": "specification",
+      "artifact_id": "codex__metrics--specification",
+      "observed_revision": 1,
+      "item_id": "metrics"
+    }
+  ],
+  "evidence_refs": [
+    "プロジェクトの共有記録を .ask に集約し、再生成できるグラフと個人設定をGitの対象から除外。",
+    "skills/traceability-visualization/references/work.md",
+    "scripts/codex-metrics-collector.mjs",
+    "scripts/test-work.mjs"
+  ],
+  "project": "agent-spectrum-kernel",
+  "recorded_at": "2027-01-01T01:21:32.860Z",
+  "at": "2027-01-01T01:21:32.860Z"
+}

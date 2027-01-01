@@ -1,0 +1,70 @@
+{
+  "projects": [
+    {
+      "namespace": "agent-spectrum-kernel",
+      "root": "../..",
+      "records": [
+        ".ask/models/records.json"
+      ],
+      "inputs": [
+        "scripts/ask-setup-apply.mjs",
+        "scripts/codex-metrics-collector.mjs",
+        "skills/traceability-visualization/references/development-graph.mjs",
+        "skills/traceability-visualization/references/work-view.mjs",
+        "skills/traceability-visualization/references/work.mjs"
+      ],
+      "bindings": [
+        {
+          "path": "scripts/ask-setup-apply.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "adoption__plan--specification",
+            "observed_revision": 1,
+            "item_id": "plan"
+          }
+        },
+        {
+          "path": "scripts/codex-metrics-collector.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "codex__metrics--specification",
+            "observed_revision": 1,
+            "item_id": "metrics"
+          }
+        },
+        {
+          "path": "skills/traceability-visualization/references/work.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "development__topics--specification",
+            "observed_revision": 1,
+            "item_id": "topics"
+          }
+        },
+        {
+          "path": "skills/traceability-visualization/references/development-graph.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "development__graph--specification",
+            "observed_revision": 1,
+            "item_id": "graph"
+          }
+        },
+        {
+          "path": "skills/traceability-visualization/references/work-view.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "development__history--specification",
+            "observed_revision": 1,
+            "item_id": "history"
+          }
+        }
+      ]
+    }
+  ]
+}

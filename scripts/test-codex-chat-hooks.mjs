@@ -15,7 +15,7 @@ test('project hooks are explicit, work outside the root and leave unrelated hook
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const cwd = join(root, 'src');
   const hooks = join(root, '.codex', 'hooks.json');
-  const config = join(root, '.agent-spectrum-kernel', 'codex-metrics.json');
+  const config = join(root, '.ask', 'local', 'codex-metrics.json');
   const collector = join(root, 'scripts', 'codex-metrics-collector.mjs');
   const run = (action, ok = true) => {
     const child = spawnSync(process.execPath, [cli, 'chat-metrics', action, '--target', root], { encoding: 'utf8' });
@@ -32,6 +32,7 @@ test('project hooks are explicit, work outside the root and leave unrelated hook
   assert.equal(run('status').configured, false);
   assert.ok(!existsSync(config) && !existsSync(hooks));
   mkdirSync(dirname(hooks));
+  mkdirSync(dirname(config), { recursive: true });
   const custom = { description: 'local', hooks: { Stop: [{ hooks: [{ type: 'command', command: 'echo {}' }] }] } };
   writeFileSync(hooks, JSON.stringify(custom));
   if (process.getuid?.() > 0) {
@@ -47,6 +48,7 @@ test('project hooks are explicit, work outside the root and leave unrelated hook
     }
   }
   assert.equal(run('enable').configured, true);
+  execFileSync('git', ['check-ignore', '-q', '--', '.ask/local/codex-metrics.json'], { cwd: root });
   const installed = readFileSync(hooks, 'utf8');
   assert.equal(run('enable').configured, true);
   assert.equal(readFileSync(hooks, 'utf8'), installed);
@@ -70,6 +72,13 @@ test('project hooks are explicit, work outside the root and leave unrelated hook
     assert.deepEqual(fire(''), {});
   }
   assert.equal(inspect(), 2);
+  // A tracked setting must never give other checkouts a personal opt-in.
+  const local = '.ask/local/codex-metrics.json';
+  execFileSync('git', ['add', '-f', '--', local], { cwd: root });
+  assert.equal(run('status').configured, false);
+  run('enable', false);
+  execFileSync('git', ['rm', '--cached', '-q', '--', local], { cwd: root });
+  assert.equal(run('status').configured, true);
   assert.equal(run('disable').configured, false);
   assert.deepEqual(read(hooks), custom);
   assert.equal(read(config).enabled, true);

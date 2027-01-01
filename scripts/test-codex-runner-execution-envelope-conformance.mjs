@@ -320,8 +320,8 @@ case "$ASK_FAKE_GRAPH_STEP" in
   failed) rm graph-src/total.js; exit 9 ;;
   state) printf '{}' > .agent-spectrum-kernel/codex-install-state.json ;;
   projection) printf ' ' >> .agents/skills/traceability-visualization/references/traceability.mjs ;;
-  history) printf '{"project":"other","version":1}' > ask-work/config.json ;;
-  scope) printf '{"projects":[]}' > ask-model.json ;;
+  history) printf '{"project":"other","version":1}' > .ask/config/project.json ;;
+  scope) printf '{"projects":[]}' > .ask/models/profile.json ;;
 esac
 cp "$ASK_FAKE_RESULT_PATH" "$output"
 `,
@@ -420,12 +420,13 @@ int main(int argc, char **argv) {
 
   // Only the fake implementation changes project files. The runner must build
   // from its result without asking the provider to invoke a graph command.
-  const graphPath = resolve(target, ".agent-spectrum-kernel/model-graph.json");
-  const graphProfile = resolve(target, "ask-model.json");
+  const graphPath = resolve(target, ".ask/cache/model-graph.json");
+  const graphProfile = resolve(target, ".ask/models/profile.json");
   const graphState = resolve(target, ".agent-spectrum-kernel/codex-install-state.json");
-  const stageProfile = JSON.stringify({ projects: [{ namespace: "demo", root: ".", inputs: ["graph-src"], records: ["graph-rules"] }] });
+  const stageProfile = JSON.stringify({ projects: [{ namespace: "demo", root: "../..", inputs: ["graph-src"], records: ["graph-rules"] }] });
   mkdirSync(resolve(target, "graph-src"));
   mkdirSync(resolve(target, "graph-rules"));
+  mkdirSync(dirname(graphProfile),{recursive:true});
   writeFileSync(graphProfile, stageProfile);
   function runGraphStep(step, { prompt = "skill-implement.md", dry = false, exit = 0, status = "completed", args = [], env = {} } = {}) {
     const fixture = modeCases.find(entry => entry.prompt === prompt);
@@ -461,15 +462,16 @@ int main(int argc, char **argv) {
   assert.equal(terms.entries[0].query.subject, "summary");
   assert.equal(explore(terms.entries[0].query).entries[0].locations[0].path, "graph-src/total.js");
   assert.equal(runGraphStep("").model_graph?.status, "unchanged");
-  const work = resolve(target,"ask-work");
+  const work = resolve(target,".ask");
   const promptCopy = resolve(fixtureRoot,"history-prompt");
   assertPass("initialize project history",runNode([resolve(dirname(traceCLI),"work.mjs"),"init","demo"],{cwd:target}));
   assert.equal(runGraphStep("",{env:{ASK_FAKE_STDIN_PATH:promptCopy}}).model_graph?.status,"unchanged");
   assert.match(readFileSync(promptCopy,"utf8"),/references\/work\.md/u);
-  assert.equal(readdirSync(resolve(work,"graphs")).length,1);
+  assert.equal(readdirSync(resolve(work,"metrics")).length,1);
   assert.equal(runGraphStep("history").model_graph?.status,"unavailable");
-  assert.equal(readdirSync(resolve(work,"graphs")).length,1);
-  rmSync(work,{recursive:true});
+  assert.equal(readdirSync(resolve(work,"metrics")).length,1);
+  rmSync(resolve(work,"config"),{recursive:true});
+  rmSync(resolve(work,"metrics"),{recursive:true});
   assert.equal(runGraphStep("failed", { exit: 1 }).model_graph, undefined);
   const previousState = readFileSync(graphState);
   const originalCLI = readFileSync(traceCLI);
@@ -492,7 +494,7 @@ esac
 import { dirname, join } from "node:path";
 if (process.argv[1]?.endsWith("/traceability.mjs")) {
   switch (process.env.ASK_FAKE_GRAPH_STEP) {
-    case "startup": writeFileSync("ask-model.json", '${stageProfile.replace("demo","other")}'); break;
+    case "startup": writeFileSync(".ask/models/profile.json", '${stageProfile.replace("demo","other")}'); break;
     case "installing": writeFileSync(".agent-spectrum-kernel/codex-install-state.json.in-progress.json","{}"); break;
     case "replaced": appendFileSync(process.argv[1], " "); break;
     case "schema": appendFileSync("schemas/architecture-model.schema.json", " "); break;
@@ -532,8 +534,8 @@ if (process.argv[1]?.endsWith("/traceability.mjs")) {
   assert.equal(edited.model_graph?.status, "unavailable");
   assert.match(edited.warnings.join(" "), /--check-graph/u);
   assert.equal(readFileSync(graphPath, "utf8"), "project edits");
-  rmSync(graphProfile);
-  rmSync(graphPath);
+  // Retire the whole generated graph fixture before creating the Git risk fixture.
+  rmSync(work, { recursive: true });
 
   const validNonBlockingFinding = findingMarkdown();
   const validBlockingFinding = findingMarkdown({
@@ -1594,12 +1596,13 @@ cp "$ASK_FAKE_RESULT_PATH" "$output"
 
   const withoutTrace = dailySkills.split(",").filter(id => id !== "traceability-visualization").join(",");
   assertPass("daily without traceability", runNode([codexInstaller, "--target", dailyTarget, "--profile", "daily", "--skills", withoutTrace]));
-  writeFileSync(resolve(dailyTarget, "ask-model.json"), stageProfile);
+  mkdirSync(resolve(dailyTarget,".ask/models"),{recursive:true});
+  writeFileSync(resolve(dailyTarget, ".ask/models/profile.json"), stageProfile);
   const noTrace = runNode([dailyRunner, "--target", dailyTarget, "--prompt", "skill-implement.md",
     "--codex-bin", dailyFakeCodex, "--json"], { cwd: dailyTarget, env: { ASK_FAKE_RESULT_PATH: dailyResultPath } });
   assertPass("unselected model support", noTrace);
   assert.equal(JSON.parse(noTrace.stdout).model_graph, undefined);
-  assert.equal(existsSync(resolve(dailyTarget, ".agent-spectrum-kernel/model-graph.json")), false);
+  assert.equal(existsSync(resolve(dailyTarget, ".ask/cache/model-graph.json")), false);
 
   console.log("Codex runner Execution Envelope conformance tests passed");
 } finally {

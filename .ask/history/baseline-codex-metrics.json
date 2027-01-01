@@ -1,0 +1,31 @@
+{
+  "id": "baseline-codex-metrics",
+  "kind": "investigation",
+  "feature": "対話の計測",
+  "models": [
+    {
+      "namespace": "agent-spectrum-kernel",
+      "kind": "requirement",
+      "artifact_id": "codex__metrics--requirement",
+      "observed_revision": 1
+    },
+    {
+      "namespace": "agent-spectrum-kernel",
+      "kind": "specification",
+      "artifact_id": "codex__metrics--specification",
+      "observed_revision": 1,
+      "item_id": "metrics"
+    }
+  ],
+  "tickets": [],
+  "evidence_refs": [
+    "初期分析（静的照合）",
+    "git:8674ca941959209cef0e96133b26e7b10dc7c24c",
+    "docs/codex-metrics-collector.md",
+    "scripts/codex-metrics-collector.mjs",
+    "scripts/test-codex-chat-metrics.mjs"
+  ],
+  "project": "agent-spectrum-kernel",
+  "recorded_at": "2027-01-01T00:27:29.018Z",
+  "at": "2027-01-01T00:27:29.018Z"
+}

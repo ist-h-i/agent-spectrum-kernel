@@ -1,6 +1,7 @@
 #!/usr/bin/env node
+import { spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
@@ -10,7 +11,7 @@ import { recordMetricsEvent } from "./ai-metrics-record.mjs";
 import { resolveObservabilityPath } from "./observability-paths.mjs";
 
 const RUNTIME = dirname(fileURLToPath(import.meta.url));
-const CONFIG = ".agent-spectrum-kernel/codex-metrics.json";
+const CONFIG = ".ask/local/codex-metrics.json";
 const INSTALL_STATE = ".agent-spectrum-kernel/codex-install-state.json";
 const CHAT_COLLECTOR = "collector:codex-chat-metrics:1.0.0";
 const MAX_HOOK_BYTES = 1024 * 1024;
@@ -39,6 +40,18 @@ export function createCodexMetricsBoundary() {
 function enabled(root) {
   const path = resolve(root, CONFIG);
   if (!existsSync(path)) return false;
+  const stat = lstatSync(path);
+  if (!stat.isFile() || stat.nlink !== 1 || realpathSync(path) !== resolve(realpathSync(root), CONFIG)) return false;
+  // Only a Git root has private Git storage. A nested directory would
+  // otherwise fall back to writing events into its parent's working tree.
+  const here = realpathSync(root);
+  for (let dir = here; ; dir = dirname(dir)) {
+    if (lstatSync(resolve(dir, ".git"), { throwIfNoEntry: false })) {
+      if (dir !== here || spawnSync("git", ["check-ignore", "-q", "--", CONFIG], { cwd: root }).status !== 0) return false;
+      break;
+    }
+    if (dir === dirname(dir)) break;
+  }
   const config = JSON.parse(readFileSync(path, "utf8"));
   if (!object(config) || Object.keys(config).some(key => !["schema_version", "enabled"].includes(key))
     || config.schema_version !== "1.0.0" || typeof config.enabled !== "boolean") throw new Error("invalid config");

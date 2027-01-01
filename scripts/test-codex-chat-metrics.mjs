@@ -16,7 +16,7 @@ const scripts = dirname(fileURLToPath(import.meta.url));
 const reportErrors = report => validateJsonSchema(report, { schemaPath: resolve(scripts, "../schemas/adoption-report.schema.json") });
 const root = mkdtempSync(resolve(tmpdir(), "codex chat fixture-"));
 const cwd = resolve(root, "nested");
-const config = resolve(root, ".agent-spectrum-kernel/codex-metrics.json");
+const config = resolve(root, ".ask/local/codex-metrics.json");
 const store = resolveObservabilityPath(root, CODEX_METRICS_STORE);
 const health = resolveObservabilityPath(root, "ask-runtime/metrics/codex-health.json");
 const collector = resolve(root, "scripts/codex-metrics-collector.mjs");
@@ -32,6 +32,7 @@ before(() => {
     assert.equal(result.status, 0, result.stderr);
   }
   mkdirSync(cwd);
+  mkdirSync(dirname(config), { recursive: true });
 });
 beforeEach(() => {
   rmSync(dirname(store), { recursive: true, force: true });

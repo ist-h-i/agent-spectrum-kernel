@@ -270,13 +270,14 @@ test('vocabulary lists selected current C4 terms and invalidates a page after a 
 });
 
 test('automatic graphs reject C4 scopes containing the generated graph', async t => {
-  const {root,model}=fixture(t,draft=>draft.scopes[1].include.push('.agent-spectrum-kernel'));
+  const {root,model}=fixture(t,draft=>draft.scopes[1].include.push('.ask/cache'));
   const {prepareDevelopmentGraph}=await import('../skills/traceability-visualization/references/development-graph.mjs');
   writeFileSync(join(root,'model.json'),JSON.stringify(model));
-  writeFileSync(join(root,'ask-model.json'),JSON.stringify({
-    projects:[{namespace:'tickets',root:'.',inputs:['src'],models:['model.json']}],
+  mkdirSync(join(root,'.ask/models'),{recursive:true});
+  writeFileSync(join(root,'.ask/models/profile.json'),JSON.stringify({
+    projects:[{namespace:'tickets',root:'../..',inputs:['src'],models:['model.json']}],
   }));
   const refresh=await prepareDevelopmentGraph(root);
   await assert.rejects(refresh,/output cannot be an input/);
-  assert.throws(()=>readFileSync(join(root,'.agent-spectrum-kernel/model-graph.json')),/ENOENT/);
+  assert.throws(()=>readFileSync(join(root,'.ask/cache/model-graph.json')),/ENOENT/);
 });

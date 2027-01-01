@@ -1,0 +1,162 @@
+[
+  {
+    "kind": "requirement",
+    "artifact_id": "adoption__plan--requirement",
+    "revision": 1,
+    "title": "プロジェクトへの導入",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "note": "参照元 docs/npm-distribution.md。原典の意味を確認するための索引。"
+  },
+  {
+    "kind": "specification",
+    "artifact_id": "adoption__plan--specification",
+    "revision": 1,
+    "title": "承認した計画の対象が変わったら適用を止める",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "lifetime": "implementation",
+    "upstream_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "requirement",
+        "artifact_id": "adoption__plan--requirement",
+        "observed_revision": 1
+      }
+    ],
+    "note": "参照元 docs/npm-distribution.md。検査候補 scripts/test-ask-setup-apply-integration.mjs。実行結果は別に確認する。",
+    "item_id": "plan"
+  },
+  {
+    "kind": "requirement",
+    "artifact_id": "codex__metrics--requirement",
+    "revision": 1,
+    "title": "対話の計測",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "note": "参照元 docs/codex-metrics-collector.md。原典の意味を確認するための索引。"
+  },
+  {
+    "kind": "specification",
+    "artifact_id": "codex__metrics--specification",
+    "revision": 1,
+    "title": "会話本文を保存せず、同じターンの通知を重複計上しない",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "lifetime": "implementation",
+    "upstream_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "requirement",
+        "artifact_id": "codex__metrics--requirement",
+        "observed_revision": 1
+      }
+    ],
+    "note": "参照元 docs/codex-metrics-collector.md。検査候補 scripts/test-codex-chat-metrics.mjs。実行結果は別に確認する。",
+    "item_id": "metrics"
+  },
+  {
+    "kind": "requirement",
+    "artifact_id": "development__topics--requirement",
+    "revision": 1,
+    "title": "未決事項の引き継ぎ",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "note": "参照元 skills/traceability-visualization/references/work.md。原典の意味を確認するための索引。"
+  },
+  {
+    "kind": "specification",
+    "artifact_id": "development__topics--specification",
+    "revision": 1,
+    "title": "人の判断と反映先の版を分け、別セッションで関連論点を再開する",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "lifetime": "implementation",
+    "upstream_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "requirement",
+        "artifact_id": "development__topics--requirement",
+        "observed_revision": 1
+      }
+    ],
+    "note": "参照元 skills/traceability-visualization/references/work.md。検査候補 scripts/test-work.mjs。実行結果は別に確認する。",
+    "item_id": "topics"
+  },
+  {
+    "kind": "requirement",
+    "artifact_id": "development__graph--requirement",
+    "revision": 1,
+    "title": "モデルの更新",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "note": "参照元 skills/traceability-visualization/references/development-graph.md。原典の意味を確認するための索引。"
+  },
+  {
+    "kind": "specification",
+    "artifact_id": "development__graph--specification",
+    "revision": 1,
+    "title": "入力と対応関係からグラフを投影し、差分と未確認箇所を残す",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "lifetime": "implementation",
+    "upstream_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "requirement",
+        "artifact_id": "development__graph--requirement",
+        "observed_revision": 1
+      }
+    ],
+    "note": "参照元 skills/traceability-visualization/references/development-graph.md。検査候補 scripts/test-development-graph.mjs。実行結果は別に確認する。",
+    "item_id": "graph"
+  },
+  {
+    "kind": "requirement",
+    "artifact_id": "development__history--requirement",
+    "revision": 1,
+    "title": "開発履歴の可視化",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "note": "参照元 skills/traceability-visualization/references/product-evidence.md。原典の意味を確認するための索引。"
+  },
+  {
+    "kind": "specification",
+    "artifact_id": "development__history--specification",
+    "revision": 1,
+    "title": "集計条件と欠測を保ち、活動の明細をたどれるようにする",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "lifetime": "implementation",
+    "upstream_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "requirement",
+        "artifact_id": "development__history--requirement",
+        "observed_revision": 1
+      }
+    ],
+    "note": "参照元 skills/traceability-visualization/references/product-evidence.md。検査候補 scripts/test-work-view.mjs。実行結果は別に確認する。",
+    "item_id": "history"
+  }
+]
