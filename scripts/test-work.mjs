@@ -155,6 +155,13 @@ test('the Wiki map follows the recorded revision and keeps private activity fiel
   assert.equal(event.models[0].observed_revision,1);
   assert.deepEqual(event.targets.map(id=>report.nodes[id].alias),['#27','#28']);
   assert.deepEqual(readdirSync(file('.ask/history')),['order.json']);
+  // JSON serializes a quantity of 2.0 as 2. Version strings remain distinct.
+  const fields=['> [Draft](../draft.md#L1) `value={},`','> [Code](../api.js#L1) `value={},`'];
+  writeFileSync(file('.ask/README.md'),['> **照合** 数値 `0.5` `2.0`','> **Ratio**',...fields,
+    '> **照合** 数値','> **Version**',...fields].join('\n'));
+  writeFileSync(file('draft.md'),'value=2.0,');
+  writeFileSync(file('api.js'),`value=${JSON.stringify(2.0)},`);
+  assert.deepEqual(run(['wiki']).warnings.map(w=>[w.title,w.comparison]),[['Version','different']]);
   // An old record can still say active after a replacement takes effect.
   writeFileSync(file('.ask/models/records.json'),JSON.stringify([
     {...ref,status:'active',revision:1},

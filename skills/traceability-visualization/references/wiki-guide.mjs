@@ -74,16 +74,22 @@ export function guideEntries(markdown,supplement,{wiki,nodes,names,ticket,gaps,b
   }
   // Match a single, literal slot in the cited line. Only labels already
   // written in the Wiki can leave the reader, never captured source text.
-  function observe(ref,pattern,values) {
+  // Avoid rounding large quantities or treating a version as a decimal.
+  const decimalKey = s => s.includes('.') ? s.replace(/0+$/u,'').replace(/\.$/u,'') : s;
+  function observe(ref,pattern,values,quantity) {
     const [prefix,suffix,extra] = pattern.split('{}');
     if (!prefix || suffix==null || extra!=null || !ref.line || ref.endLine) return;
     const parts = source(inputs,ref.path)[ref.line-1]?.split(prefix);
     // A nearby fallback_provider is not the original provider.
     if (parts?.length!==2 || (/^[\w$]/u.test(prefix) && /[\w$.-]$/u.test(parts[0]))) return;
     const tail=parts[1];
-    if (!values.length) {
+    if (!values.length || quantity) {
       const number=/^\d+(?:\.\d+)*/u.exec(tail)?.[0];
-      return number && suffix && tail.startsWith(suffix,number.length) ? number : undefined;
+      if (!number || !suffix || !tail.startsWith(suffix,number.length)) return;
+      if (!quantity) return number;
+      if (!/^\d+(?:\.\d+)?$/u.test(number)) return;
+      const labels=values.filter(v=>decimalKey(v)===decimalKey(number));
+      return labels.length===1 ? labels[0] : undefined;
     }
     const found = values.filter(v=>tail.slice(0,v.length).toLowerCase()===v.toLowerCase() &&
       (suffix ? tail.startsWith(suffix,v.length) : !tail.slice(v.length).trim()));
@@ -91,12 +97,13 @@ export function guideEntries(markdown,supplement,{wiki,nodes,names,ticket,gaps,b
   }
   function compare(header,block,at) {
     const kind=header.replace(comparison,'').trim(), values=codes(kind);
+    const quantity=/^数値\s+`\d+(?:\.\d+)?`(?:\s+`\d+(?:\.\d+)?`)+$/u.test(kind);
     const [line='',...rows]=block;
     const alert=point(line,at);
     const seen=new Set(), locations=new Set(), examples=[];
     let unknown=!at.path || !/^>\s*\*\*.+?\*\*/u.test(line) || alert.evidence.some(ref=>ref.id!=null) ||
       codes(line.replace(inline,'')).map(resolve).some(id=>id==null || nodes[id].inactive) ||
-      !(kind==='数値' || /^`[^`]+`(?:\s+`[^`]+`)+$/u.test(kind));
+      !(quantity || kind==='数値' || /^`[^`]+`(?:\s+`[^`]+`)+$/u.test(kind));
     for (const row of rows) {
       if (question.test(row)) {
         alert.question=row.replace(question,'').trim();
@@ -105,7 +112,7 @@ export function guideEntries(markdown,supplement,{wiki,nodes,names,ticket,gaps,b
       const [match]=row.matchAll(inline);
       const ref=match && destination(match[2],true);
       if (!ref || !match[3] || row.slice(1).trim()!==match[0]) { unknown=true; continue; }
-      const value=at.path && observe(ref,match[3],values);
+      const value=at.path && observe(ref,match[3],values,quantity);
       locations.add(ref.path+'#'+ref.line);
       const detail=!value?' · 値を確認できません':values.length?' · '+value:'';
       const entry={...ref,label:match[1]+detail};
