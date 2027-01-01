@@ -2,7 +2,7 @@ const $ = id => document.getElementById(id);
 const data = JSON.parse($('data').textContent);
 const {project,asOf,repo,commit,nodes,edges,gaps,regions,features,scenarios,alerts,timeline,before} = data;
 const kinds = {model:'モデル',wiki:'Wiki',issue:'Issue',pr:'PR',topic:'内部論点',impl:'実装・定義',test:'テスト'};
-const categories = {conflict:'資料の差',failed:'失敗',version:'版違い',pending:'判断・反映待ち',withdrawn:'見送り・撤回',unknown:'版不明',history:'旧方針'};
+const categories = {conflict:'資料の差',failed:'失敗',version:'版違い',pending:'判断・反映待ち',withdrawn:'見送り・撤回',unknown:'版不明',history:'現行の適用外'};
 const all = nodes.map((_,i)=>i), models = all.filter(i=>nodes[i].ref);
 const links = nodes.map(()=>[]);
 for (const edge of edges) {
@@ -95,13 +95,23 @@ function toggle(parent,label,active,fn) {
 }
 function pager(parent,index,count,change) {
   if (count<2) return;
-  const prev=button(parent,'',()=>change(index-1),'arrow','prev');
-  prev.disabled=index===0;
-  prev.setAttribute('aria-label','前へ');
+  function arrow(step,label,symbol) {
+    const b=button(parent,'',()=>{
+      const y=b.getBoundingClientRect().top;
+      change(index+step);
+      const bar=parent.id?$(parent.id):map.querySelector('.via .tools');
+      const target=bar.querySelector('[aria-label="'+label+'"]:enabled') || bar.querySelector('.arrow:enabled');
+      if (target) {
+        target.focus({preventScroll:true});
+        scrollBy(0,target.getBoundingClientRect().top-y);
+      }
+    },'arrow',symbol);
+    b.disabled=index+step<0 || index+step>=count;
+    b.setAttribute('aria-label',label);
+  }
+  arrow(-1,'前へ','prev');
   add(parent,'small',(index+1)+' / '+count);
-  const next=button(parent,'',()=>change(index+1),'arrow','next');
-  next.disabled=index===count-1;
-  next.setAttribute('aria-label','次へ');
+  arrow(1,'次へ','next');
 }
 function pages(list,size=6) {
   const page=Math.min(state.page||0,Math.max(0,Math.ceil(list.length/size)-1));
@@ -203,14 +213,19 @@ function search(query='',kind) {
     }
   }
   input.oninput=()=>{kind=undefined;show();};
-  input.onkeydown=e=>{if (e.key==='Enter') results.querySelector('button')?.focus();};
+  input.onkeydown=e=>{
+    if (e.key!=='Enter' || e.isComposing || e.keyCode===229) return;
+    e.preventDefault();
+    results.querySelector('button')?.focus();
+  };
   show();
   input.focus();
 }
 
 // Draw only connections that fit between cards. The reference control
 // exposes every underlying pair, including connections across a page.
-function lines(board,pairs,fan=false) {
+function lines(board,pairs,{arrange,caption}={}) {
+  const fan=!arrange;
   const canvas=svg(board,'svg',{class:'wires'});
   const arrow=svg(canvas,'marker',{id:'head',orient:'auto-start-reverse',markerWidth:6,markerHeight:6,refX:5,refY:3});
   svg(arrow,'path',{d:'M0 0L6 3L0 6Z',fill:'#6081ad'});
@@ -219,6 +234,8 @@ function lines(board,pairs,fan=false) {
     layer.replaceChildren();
     const box=board.getBoundingClientRect();
     const style=getComputedStyle(board);
+    arrange?.(style.gridTemplateColumns.split(' ').length);
+    let shown=0;
     for (const {from,to,forward,reverse,neutral,stop,list} of pairs) {
       const a=from.getBoundingClientRect(), b=to.getBoundingClientRect();
       const row=Math.abs(a.top-b.top)<2;
@@ -239,15 +256,18 @@ function lines(board,pairs,fan=false) {
       if (forward && !stop && !neutral) path.setAttribute('marker-end','url(#head)');
       if (reverse && !stop && !neutral) path.setAttribute('marker-start','url(#head)');
       if (!fan) {
+        shown+=list.length;
         const text=state.view!=='all' && list.length===1 ? list[0].why : String(list.length);
         const width=Number.isNaN(Number(text))?36:26;
-        const label=svg(layer,'g',{role:'button',tabindex:0,'aria-label':list.length+'件の参照元と参照先を確認'});
+        const names=[from,to].map(b=>b.querySelector('strong').textContent);
+        const label=svg(layer,'g',{role:'button',tabindex:0,'aria-label':names.join(' と ')+' の参照 '+list.length+'件を確認'});
         svg(label,'rect',{x:h-width/2,y:k-11,width,height:22,rx:7});
         svg(label,'text',{x:h,y:k+4,'text-anchor':'middle'}).textContent=text;
         label.onclick=()=>showRefs(list);
         label.onkeydown=e=>{if (['Enter',' '].includes(e.key)) {e.preventDefault();showRefs(list);}};
       }
     }
+    if (caption) caption(shown);
   };
   redraw();
 }
@@ -302,25 +322,33 @@ function network(cards,scope) {
     if (pair.a===a) pair.forward++;
     else pair.reverse++;
   }
-  // A small, deterministic layout. Maximise short links on a 3-column
-  // grid rather than inventing an order of execution between domains.
+  // Fit the graph to the actual number of columns, including after rotation.
+  const board=add(map,'div',null,'grid n'+Math.min(3,visible.length));
+  let columns;
   function score(items) {
     let sum=0;
     for (const {a,b,forward,reverse} of pairs) {
       const i=items.indexOf(a), j=items.indexOf(b);
-      const distance=Math.abs(i%3-j%3)+Math.abs(Math.floor(i/3)-Math.floor(j/3));
+      const distance=Math.abs(i%columns-j%columns)+Math.abs(Math.floor(i/columns)-Math.floor(j/columns));
       if (distance===1) sum+=1+Math.log(forward+reverse);
     }
     return sum;
   }
-  let best=score(visible);
-  for (let i=0;i<visible.length;i++) for (let j=0;j<i;j++) {
-    [visible[i],visible[j]]=[visible[j],visible[i]];
-    const s=score(visible);
-    if (s>best) best=s;
-    else [visible[i],visible[j]]=[visible[j],visible[i]];
+  function arrange(count) {
+    if (columns===count) return;
+    columns=count;
+    const items=visible.slice();
+    let best=score(items);
+    for (let i=0;i<items.length;i++) for (let j=0;j<i;j++) {
+      [items[i],items[j]]=[items[j],items[i]];
+      const s=score(items);
+      if (s>best) best=s;
+      else [items[i],items[j]]=[items[j],items[i]];
+    }
+    const active=board.querySelector('.tile:focus');
+    board.prepend(...items.map(item=>item.el));
+    active?.focus({preventScroll:true});
   }
-  const board=add(map,'div',null,'grid n'+Math.min(3,visible.length));
   for (const item of visible) {
     const {ids,label,open,index}=item;
     const attention=warnings(ids), severe=attention.filter(actionable);
@@ -361,10 +389,12 @@ function network(cards,scope) {
     }
   }
   if (!visible.length) add(map,'p','表示できるモデルがありません。WikiやIssueは下の種別から探せます。','blank');
-  lines(board,pairs.map(p=>({...p,from:p.a.el,to:p.b.el})));
   const note=add(map,'div',null,'legend');
-  add(note,'small',pairs.length?'矢印は参照先。線上の項目を選ぶと根拠を表示':
-    connections.length?'この図の外にも参照があります':'この範囲の現行の参照は未確認です');
+  const key=add(note,'small');
+  lines(board,pairs.map(p=>({...p,from:p.a.el,to:p.b.el})),{arrange,caption(shown) {
+    key.textContent=shown?'矢印は参照先。線上のラベルで根拠を表示　·　図に'+shown+'件':
+      connections.length?'この図の外にも参照があります':'この範囲の現行の参照は未確認です';
+  }});
   if (connections.length) button(note,'全参照 '+connections.length+'件 ↗',()=>showRefs(connections),'link');
 }
 function overview() {
@@ -479,7 +509,7 @@ function neighborhood(root) {
     else for (const kind of unique(items.map(p=>nodes[p.id].kind))) neighbor(lane,items.filter(p=>nodes[p.id].kind===kind));
   }
   if (!selected.length) add(center,'small','ここから先の直接の対応は未確認です。','muted');
-  lines(graph,pairs,true);
+  lines(graph,pairs);
   const bar=add(map,'div',null,'legend');
   const shown=direct.filter(showPath);
   button(bar,'直接 '+shown.length+'件',()=>pathsDialog(root,shown),'link');
@@ -576,13 +606,15 @@ function flowView(flows) {
     add(c,'small',(step.path || step.url).split('/').pop()+(step.line?':'+step.line:''));
     add(c,'code',step.code || step.label);
   }
-  add(scene,'h3','この条件を確認するテスト');
+  add(scene,'h3','この条件で参照したテスト');
   if (!active.tests.length) add(scene,'p','この経路とテストの対応は未確認です。');
   for (const t of active.tests) {
     const trace=add(scene,'div',null,'testTrace');
     icon(trace,'test');
     add(trace,'strong',t.label);
     source(trace,t);
+    add(trace,'small',t.registered?'現行版のテストファイル。実行結果は別に確認してください。':
+      '参考資料。現行モデルの検査との対応は未確認です。',t.registered?'':'amber');
   }
   add(side,'h3','参照した箇所');
   for (const s of active.steps) source(side,s);
@@ -621,7 +653,7 @@ function notice(parent,a) {
     for (const ref of evidence.slice(2)) source(extra,ref,ref.label);
     if (a.path) source(extra,a);
   }
-  if (category==='conflict') add(parent,'p','資料の時点と適用範囲を確認してください。この比較から採用方針は決まりません。');
+  if (category==='conflict') add(parent,'p',a.question || '資料の時点と適用範囲を確認してください。この比較から採用方針は決まりません。');
   if (['version','unknown'].includes(category)) add(parent,'small','版の一致を確認できないため、この記録から現在の対応はたどれません。');
   if (category==='history') add(parent,'small','経緯の参照用。現行の判断には含めていません。');
   if (category==='withdrawn') add(parent,'small','見送り・撤回済み。現在の方針には使いません。');
@@ -645,7 +677,7 @@ function attention(list,scope) {
   const secondary=list.filter(a=>!actionable(a));
   if (secondary.length && secondary.length!==list.length && state.emphasis!=='versions') {
     list=list.filter(actionable);
-    button($('footer'),'版不明・旧方針 '+secondary.length,()=>alertDialog(secondary),'link','info');
+    button($('footer'),'版不明・適用外 '+secondary.length,()=>alertDialog(secondary),'link','info');
   }
   const i=Math.min(state.alert||0,list.length-1);
   pager($('pager'),i,list.length,alert=>update({alert}));
@@ -689,17 +721,18 @@ function changes() {
     const ref=nodes[id].ref, key=identity(ref), prev=old.get(key);
     old.delete(key);
     if (prev && prev.observed_revision && prev.observed_revision===ref.observed_revision) { unchanged++; continue; }
-    const change=!prev?'追加':!prev.observed_revision || !ref.observed_revision?'版不明':'版変更';
+    const change=!prev?'今回のみ':!prev.observed_revision || !ref.observed_revision?'版不明':'版変更';
     rows.push({id,ref,prev,change});
   }
   for (const prev of old.values()) rows.push({prev,change:'今回の入力になし'});
   rows.sort((a,b)=>Number(a.change==='版不明')-Number(b.change==='版不明'));
-  for (const label of ['追加','版変更','今回の入力になし','版不明']) {
+  for (const label of ['今回のみ','版変更','今回の入力になし','版不明']) {
     const el=add(side,'div',null,'stat');
     add(el,'span',label);
     add(el,'strong',rows.filter(r=>r.change===label).length);
   }
   add(side,'small','同じ版 '+unchanged+' 件。識別子と版のみを比較します。対象範囲の変更でも差が出ます。');
+  if (before.partial || gaps.length) add(side,'small','未確認の記録があります。片方の入力にないだけでは追加や削除を確定できません。','caution');
   source(side,before);
   const graph=add(map,'div',null,'scene delta');
   for (const {id,prev,change} of pages(rows,4)) {
@@ -766,6 +799,7 @@ function trend() {
     add(side,'small',selected);
     for (const row of rows) {
       source(side,row);
+      if (row.historical) add(side,'small','過去の論点です。現行モデルへの対応はたどりません。','caution');
       for (const ref of row.models) add(side,'small',ref.artifact_id+' · '+version(ref));
       for (const id of row.targets) buttonTo(side,id);
     }

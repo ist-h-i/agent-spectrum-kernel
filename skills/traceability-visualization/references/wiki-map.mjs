@@ -1,12 +1,15 @@
 import { relative, posix, sep } from 'node:path';
 import { keyOf } from './decision-input.mjs';
+import { graph } from './decision-graph.mjs';
 import { destination, guideEntries } from './wiki-guide.mjs';
 import { asset, checks, kinds, label, page, place, relations, states, version } from './report.mjs';
 import { parseId, requireValue } from './sources.mjs';
 
 // Keep the report portable. Use only an explicitly supplied, pinned source,
 // never a remote URL from the checkout or a guess based on the project name.
-export function wikiMap(index, roots, markdown, options) {
+export function wikiMap(index, data, markdown, options) {
+  const {roots,rows} = data;
+  const {state} = graph(data);
   const {focus,source,related,guide,emphasis,scenario,timeline,before} = options;
   const [repo,commit] = source?.split('@') ?? [];
   if (source != null) requireValue(/^[\w-]+\/[\w-][\w.-]*@[a-f0-9]{40}$/iu.test(source),'Expected --source owner/repo@full-sha');
@@ -41,14 +44,15 @@ export function wikiMap(index, roots, markdown, options) {
     return add([kind,owner.toLowerCase(),num],{kind,label:kind==='issue'?'Issue':'PR',
       title:owner+' #'+num,alias:'#'+num,url:`https://github.com/${owner}/${type}/${num}`,gaps:[]});
   }
-  const model = new Map(), bindings = new Map();
+  const model = new Map(), bindings = new Map(), testFiles = new Map();
   for (const m of index.models) {
     const {ref:r,source:s} = m;
     const path = pathFor(r.namespace,s.path);
     const {domain,subject} = parseId(r.artifact_id);
-    const id = add(['model',keyOf(r)],{kind:'model',label:label(kinds,r.kind),ref:r,title:m.title,domain,subject,
-      inactive:['superseded','deprecated','rejected','retired'].includes(m.status),
-      path,line:s.line,source:place({...s,path}),state:label(states,m.status),version:version(r.observed_revision),
+    const retired=['superseded','deprecated','rejected','retired'].includes(m.status);
+    const inactive=retired || state(rows.get(keyOf(r)))==='inactive';
+    const id = add(['model',keyOf(r)],{kind:'model',label:label(kinds,r.kind),ref:r,title:m.title,domain,subject,inactive,
+      path,line:s.line,source:place({...s,path}),state:inactive && !retired?'現行の適用外':label(states,m.status),version:version(r.observed_revision),
       gaps:[...m.gaps,...(m.unresolved ?? []).map(x=>'参照先不明　'+x.label)]});
     model.set(keyOf(r),id);
     register(names,r.artifact_id,id);
@@ -70,7 +74,10 @@ export function wikiMap(index, roots, markdown, options) {
       const current = c.observed_revision && c.observed_revision===r.observed_revision;
       link(id,test,'検査 · '+version(c.observed_revision)+' · '+(c.status==='unverified'?'結果未確認':label(checks,c.status)),
         {stop:!current,check:c.status,record:c.evidence_path && pathFor(c.namespace,c.evidence_path)});
-      if (current) register(files,file,id);
+      if (current) {
+        register(files,file,id);
+        register(testFiles,id,file);
+      }
     }
     // A bare number is local only when the caller supplied its repository.
     for (const [match,num] of (m.note ?? '').matchAll(/https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/issues\/\d+\b|\bIssue #(\d+)\b/gu)) {
@@ -79,7 +86,7 @@ export function wikiMap(index, roots, markdown, options) {
       if (target != null) link(id,target,'モデル注記',{stop:true});
     }
   }
-  const {areas,alerts,lines,scenarios} = guideEntries(markdown,guide,{wiki:index.wiki,nodes,names,ticket,gaps,bindings});
+  const {areas,alerts,lines,scenarios} = guideEntries(markdown,guide,{wiki:index.wiki,nodes,names,ticket,gaps,bindings,checks:testFiles});
   const regions = new Map();
   function alert(category,title,targets,evidence=[],at={}) {
     alerts.push({category,title,targets,evidence,...at});
@@ -119,6 +126,11 @@ export function wikiMap(index, roots, markdown, options) {
         alert(history?'withdrawn':'pending',status+' · '+topic_id,[...same,...tickets],[],{path:w.path});
       }
     }
+    // A single issue can cover unrelated decisions. Only stop the cited
+    // observation, unless the warning names the ticket without a model.
+    const disputed = new Set(alerts.filter(a=>a.category==='conflict' &&
+      (!a.targets.length || w.models.some(m=>m.match==='same_revision' && a.targets.includes(model.get(keyOf(m.ref))))))
+      .flatMap(a=>a.evidence.map(s=>s.id)).filter(id=>id!=null));
     for (const {ref,match} of w.models) {
       if (match !== 'same_revision') {
         const why = match==='unknown'?'版の対応不明':'版違い';
@@ -133,10 +145,11 @@ export function wikiMap(index, roots, markdown, options) {
       const id = model.get(keyOf(ref));
       const withdrawn = w.topic?.state==='withdrawn' || w.outcome==='decline';
       if (!withdrawn) register(files,w.path,id);
-      if (w.feature && !withdrawn) register(features,w.feature,id);
+      if (w.feature && !withdrawn && !nodes[id].inactive) register(features,w.feature,id);
       const stop = w.topic && (w.topic.state!=='decided' || w.topic.kind==='investigation' ||
         w.outcome!=='adopt' || w.topic.reflection!=='recorded');
-      for (const t of tickets) link(t,id,'同じ記録 · '+(w.feature || w.id),{record:w.path,shared:true,stop});
+      for (const t of tickets) link(t,id,(disputed.has(t)?'要確認 · ':'')+'同じ記録 · '+(w.feature || w.id),
+        {record:w.path,shared:true,stop:stop || disputed.has(t)});
     }
   }
 
@@ -165,23 +178,15 @@ export function wikiMap(index, roots, markdown, options) {
       path:index.wiki,line:i+1,heading:caption(heading)});
     for (const [target,why] of found) link(id,target,why,{shared:why.startsWith('Wikiと共通')});
   }
-  // A cited discrepancy is a comparison, not a new connection. Keep the
-  // original observation visible but do not traverse a disputed ticket.
-  const disputed = new Set(alerts.filter(x=>x.category==='conflict')
-    .flatMap(x=>x.evidence.map(s=>s.id)).filter(id=>id!=null));
   for (const edge of edges) {
     const {a,b,check} = edge;
     if (check && edge.stop) alert('version','テストの版を確認',[a,b]);
-    if (check==='failed' && !edge.stop) alert('failed','テスト失敗 · '+nodes[b].title,[a,b]);
     if (nodes[a].inactive || nodes[b].inactive) edge.stop=true;
-    if (edge.shared && disputed.has(a)) {
-      edge.stop=true;
-      edge.why='要確認 · '+edge.why;
-    }
+    if (check==='failed' && !edge.stop) alert('failed','テスト失敗 · '+nodes[b].title,[a,b]);
   }
   for (const row of timeline?.events ?? []) {
     const {models,tickets} = row;
-    row.targets = [...new Set([...models.map(ref=>model.get(keyOf(ref))).filter((id,i)=>id!=null &&
+    row.targets = [...new Set([...models.map(ref=>model.get(keyOf(ref))).filter((id,i)=>!row.historical && id!=null && !nodes[id].inactive &&
       nodes[id].ref.observed_revision===models[i].observed_revision),...(tickets ?? []).map(ticket).filter(id=>id!=null)])];
     delete row.tickets;
   }

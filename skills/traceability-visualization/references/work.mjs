@@ -220,7 +220,8 @@ function wikiIndex(project, options) {
   const guide = join(dir,'README.md');
   const wiki = exists(guide) ? '.ask/README.md' : null;
   if (wiki) regularPath(guide);
-  const {data:{rows,trace,roots},locations,gaps} = projectRecords(profile);
+  const {data,locations,gaps} = projectRecords(profile);
+  const {rows,trace} = data;
   const {events,entries} = load(project);
   const backlinks = new Map();
   const work = events.filter(e=>!e.topic || entries.get(e.topic.topic_id).event === e).map(e=>{
@@ -251,22 +252,24 @@ function wikiIndex(project, options) {
   requireValue(!(compare && period) && (period || (!from && !to)), 'Select a comparison or a dated period');
   if (compare) {
     const graphs = readGraphHistory(root,project);
-    const before = graphs.find(g=>g.source_digest===compare);
-    requireValue(before,'Expected a saved source_digest from view');
-    options.before = {at:before.recorded_at, models:before.models.map(r=>reference(r)),
-      path:'.ask/metrics/'+Date.parse(before.recorded_at)+'-'+compare+'.json'};
+    const matches = graphs.filter(g=>g.source_digest===compare || g.recorded_at===compare);
+    requireValue(matches.length===1,'Select a unique saved source_digest or recorded_at from view');
+    const [before] = matches;
+    options.before = {at:before.recorded_at, partial:before.gaps.length>0, models:before.models.map(r=>reference(r)),
+      path:'.ask/metrics/'+Date.parse(before.recorded_at)+'-'+before.source_digest+'.json'};
   }
   if (period) {
     // Retain earlier topic observations in the time series, never their text or actors.
     const result = JSON.parse(view({project,events,graphs:[]},{period,from,to}));
     options.timeline = {period,from,to,events:result.events.map(e=>({
       at:e.at,feature:e.feature,path:'.ask/'+store(e)+'/'+e.id+'.json',
-      models:list(e.models),tickets:e.tickets
+      models:list(e.models),tickets:e.tickets,
+      historical:e.topic && (entries.get(e.topic.topic_id).event.id!==e.id || e.topic.state==='withdrawn' || e.human?.outcome==='decline')
     }))};
   }
   if (options.guide) options.guide = readFileSync(0,'utf8');
   return import('./wiki-map.mjs').then(({wikiMap}) =>
-    wikiMap(index, roots, wiki ? readFileSync(guide,'utf8') : '', options));
+    wikiMap(index, data, wiki ? readFileSync(guide,'utf8') : '', options));
 }
 
 async function main([action,...args]) {

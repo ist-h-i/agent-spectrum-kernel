@@ -16,7 +16,7 @@ export function destination(url) {
   return {path,line:line && Number(line)};
 }
 
-export function guideEntries(markdown,supplement,{wiki,nodes,names,ticket,gaps,bindings}) {
+export function guideEntries(markdown,supplement,{wiki,nodes,names,ticket,gaps,bindings,checks}) {
   const lines = [], areas = new Map(), alerts = [], scenarios = [], sources = new Map();
   function resolve(key) {
     const [name,rev,...extra] = key.split('@');
@@ -26,23 +26,24 @@ export function guideEntries(markdown,supplement,{wiki,nodes,names,ticket,gaps,b
     const [id] = ids;
     if (!rev || String(nodes[id].ref.observed_revision)===rev) return id;
   }
-  // Only a version-matched, profile-approved implementation binding can
-  // supply code. Never read a file merely because a Markdown link names it.
-  function matches(id,step) {
-    if (!step.code) return true;
-    if (!step.line || !bindings.get(id)?.has(step.path)) return false;
+  // Open only files already selected by a matching implementation or test
+  // binding. An inline destination on its own grants no file access.
+  function matches(files,step) {
+    if (!files?.has(step.path)) return false;
+    if (!step.line) return !step.code;
     if (!sources.has(step.path)) {
       const file=regularPath(step.path);
       sources.set(step.path,readFileSync(file,'utf8').split(/\r?\n/u));
     }
-    return sources.get(step.path)[step.line-1]?.includes(step.code);
+    const line=sources.get(step.path)[step.line-1];
+    return Boolean(line?.trim() && (!step.code || line.includes(step.code)));
   }
-  function evidence(text) {
+  function evidence(text,implementation=false) {
     const refs = [];
     for (const [,label,url,code] of text.matchAll(inline)) {
       const id = ticket(url);
       const ref = id==null ? destination(url) : {id,url:nodes[id].url};
-      if (ref) refs.push({label,...ref,code});
+      if (ref) refs.push({label,...ref,...(implementation && code ? {code} : {})});
     }
     return refs;
   }
@@ -59,8 +60,10 @@ export function guideEntries(markdown,supplement,{wiki,nodes,names,ticket,gaps,b
           const title = /^\s*>\s*\*\*(.+?)\*\*/u.exec(line)?.[1] || 'Wikiの要確認箇所';
           const refs = evidence(line);
           const targets = codes(line.replace(inline,'')).map(resolve).filter(id=>id!=null);
-          alerts.push({category:'conflict',title,targets:[...new Set(targets)],evidence:refs,...at});
-          warning='body';
+          warning={category:'conflict',title,targets:[...new Set(targets)],evidence:refs,...at};
+          alerts.push(warning);
+        } else if (line.startsWith('> **確認事項** ')) {
+          warning.question=line.slice('> **確認事項** '.length).trim();
         }
         continue;
       }
@@ -85,13 +88,14 @@ export function guideEntries(markdown,supplement,{wiki,nodes,names,ticket,gaps,b
         if (table==='モデル' && cells.length===4) {
           const key = codes(cells[0])[0] || '';
           const id = resolve(key);
-          const steps = evidence(cells[2]), tests = evidence(cells[3]);
-          const changed=steps.filter(s=>!matches(id,s));
+          const steps = evidence(cells[2],true), tests = evidence(cells[3]);
+          const changed=steps.filter(s=>!matches(bindings.get(id),s));
           if (id!=null && key.includes('@') && cells[1] && steps.length && !changed.length && !nodes[id].inactive) {
+            for (const test of tests) test.registered=matches(checks.get(id),test);
             scenarios.push({id,condition:cells[1],steps,tests,...at});
           } else {
             alerts.push({category:'conflict',title:'条件表の版・参照行を確認 · '+cells[1],
-              targets:id!=null?[id]:[],evidence:changed,...at});
+              targets:id!=null?[id]:[],evidence:changed.map(({code,...ref})=>ref),...at});
           }
           continue;
         }

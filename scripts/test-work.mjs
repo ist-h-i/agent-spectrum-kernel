@@ -132,6 +132,21 @@ test('the Wiki map follows the recorded revision and keeps private activity fiel
   assert.equal(event.models[0].observed_revision,1);
   assert.deepEqual(event.targets.map(id=>report.nodes[id].kind),['issue']);
   assert.deepEqual(readdirSync(file('.ask/history')),['order.json']);
+  // An old record can still say active after a replacement takes effect.
+  writeFileSync(file('.ask/models/records.json'),JSON.stringify([
+    {...ref,status:'active',revision:1},
+    {...ref,status:'active',revision:1,artifact_id:'order__next--requirement',
+      supersedes:[{...ref,namespace:'web',observed_revision:1}]}
+  ]));
+  writeFileSync(file('.ask/README.md'),['| モデル | 条件 | 処理の流れ | テスト |','|---|---|---|---|',
+    '| `order__next--requirement@1` | before | [missing](../missing.js#L1) | [unknown](../unknown.test.js) |',
+    '| `order__next--requirement@1` | after | [missing](../missing.js#L1) `Private Actor` | |'].join('\n'));
+  const html=run(['wiki','--format','html']);
+  const data=JSON.parse(html.match(/<script id="data" type="application\/json">(.+)<\/script>/u)[1]);
+  assert.ok(data.alerts.some(a=>a.category==='history'));
+  assert.ok(data.edges.some(e=>data.nodes[e.a].alias==='#27' && e.stop));
+  assert.deepEqual(data.scenarios,[]);
+  assert.doesNotMatch(html,/Private Actor/);
 });
 
 test('keep the existing profile, reject unexpected fields and redirects', t => {

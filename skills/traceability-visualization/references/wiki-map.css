@@ -184,4 +184,5 @@ td button{width:100%;color:#15396d;font-variant-numeric:tabular-nums}
   [data-view=all] .grid .tile small{font-size:.76rem}
   [data-view=all] .grid .tile>small:last-child{margin-left:auto}
 }
+@media(min-width:481px) and (max-width:1150px){.grid{column-gap:3.7rem}}
 @media(forced-colors:active){button[aria-pressed=true]{outline:3px solid Highlight}.wires .edge,.wires .neutral,.wires .stop{stroke:CanvasText}}
