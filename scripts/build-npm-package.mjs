@@ -19,7 +19,8 @@ export const RUNTIME_ENTRIES = [
 ];
 // These operate on a complete developer checkout, not an installed package.
 // The Git-backed route resolves them from that checkout when explicitly selected.
-const DEVELOPER_ONLY = new Set(['scripts/validate-repo.mjs', 'scripts/ask-benchmark.mjs',
+const DEVELOPER_ONLY = new Set(['scripts/prepare-historical-full-test-root.mjs',
+  'scripts/validate-repo.mjs', 'scripts/ask-benchmark.mjs',
   'scripts/update-adapter-runtime-fixtures.mjs', 'scripts/update-claude-fixed-entry-fixtures.mjs',
   'scripts/update-codex-compact-fixtures.mjs']);
 const toPosix = p => p.split(sep).join('/');

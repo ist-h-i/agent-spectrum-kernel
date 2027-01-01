@@ -50,6 +50,7 @@ test('actual npm archive: linked CLI, Gitless persistent workspace and adoption'
     assert.throws(()=>runtimePackageFiles(checkout),/expected an empty project template/);
     const pack=JSON.parse(okay(run('npm',['pack','--ignore-scripts','--json','--pack-destination',root],{cwd:ROOT,env:{...process.env,npm_config_cache:join(root,'npm-cache')}})))[0];
     const published=pack.files.map(f=>f.path);
+    assert.ok(!published.includes('dist/scripts/prepare-historical-full-test-root.mjs'));
     assert.deepEqual([...published].sort(),['LICENSE','README.ja.md','README.md','package.json','bin/ask.mjs',
       'dist/npm-runtime-inventory.json',...built.entries.map(e=>'dist/'+e.path)].sort());
     assert.ok(published.includes('dist/docs/npm-distribution.md'));assert.ok(published.includes('dist/docs/npm-distribution-ja.md'));
