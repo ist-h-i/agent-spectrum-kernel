@@ -268,7 +268,12 @@ function wikiIndex(project, options) {
       if (e.topic.reflection==='pending') return '当時は反映待ち';
       return '過去の論点';
     }
-    options.timeline = {period,from,to,events:result.events.map(e=>({
+    // Resolve the requested name before the date window hides a former
+    // feature. Do not include other out-of-window names or observations.
+    const normalize = s=>s.normalize('NFKC').trim().toLowerCase();
+    const target = options.focus && normalize(options.focus);
+    const focusFeatures = target ? [...new Set(events.map(e=>e.feature).filter(n=>n && normalize(n)===target))] : [];
+    options.timeline = {period,from,to,focusFeatures,events:result.events.map(e=>({
       at:e.at,feature:e.feature,path:'.ask/'+store(e)+'/'+e.id+'.json',
       models:list(e.models),tickets:e.tickets,stopped:priorTopic(e)
     }))};

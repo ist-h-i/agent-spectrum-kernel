@@ -756,6 +756,10 @@ function trend() {
   heading('機能別の開発記録',start && end?start+' 〜 '+end+'　UTC':'対象期間に記録がありません','機能ごとの記録数','選んだ期間の記録');
   if (scope && !scope.ids.length && scope.ticket==null && !scope.feature) return;
   if (scope) add(side,'p','対象 · '+data.focus);
+  if (!events.length) {
+    add(map,'p','対象期間の記録はありません。活動の有無は分かりません。','blank');
+    return;
+  }
   const dates=[], groups=unique(events.map(e=>e.feature));
   if (start) for (const d=new Date(start);d.toISOString().slice(0,len)<=end;) {
     dates.push(d.toISOString().slice(0,len));
@@ -895,7 +899,7 @@ function restore() {
 function selection() {
   if (!data.focus) return;
   // A former feature still owns its name even if it has no current models.
-  const names=timeline?unique(timeline.events.map(e=>e.feature).filter(n=>n && normalize(n)===normalize(data.focus))):[];
+  const names=timeline?.focusFeatures || [];
   const {ids,rs,fs,count:current}=find(data.focus,names.length>0);
   if (names.length===1 && !current) return {ids:[],feature:names[0]};
   const count=current+names.filter(name=>!fs.some(i=>features[i].name===name)).length;

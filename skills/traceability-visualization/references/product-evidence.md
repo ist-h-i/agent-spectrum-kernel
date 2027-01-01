@@ -35,18 +35,20 @@ node "$refs/work.mjs" wiki --format html
 
 通常の開発や初期分析で共有する内容は既存の `.ask/README.md` に置く。読み取り専用の依頼で補足する場合は、必要な部分だけをMarkdownで `--guide` の標準入力に渡す。リンクはどちらも開発Wikiからの相対パス。参照行と式を原典で確認し、共有できる短い説明だけを含める。条件表にコードを添えるときは、その版のモデルに登録された実装行の短い抜粋を使う。該当行に一致しないときは条件図を外し、確認ポイントを示す。
 
+下は同梱の[注文サンプル](example/projects.json)の書き方。APIの確認事項と画面側の条件表を、それぞれのプロジェクトで使う例です。ここではサンプルの所在を示しています。実際に書くときは、開発Wikiから見たパス（例 `../src/order.mjs#L1`）に置き換え、IDが対象を一意に示すことを確認してください。
+
 ```md
 | 領域 | モデルIDの接頭辞 |
 |---|---|
-| 受注 | `order__`、`cart__` |
+| 受注 | `order__` |
 
 > [!WARNING]
-> **注文の確定時点** `order__summary--specification` [手順書では送信時](../docs/order.md#L9) と [実装では承認後](../src/order.js#L37) の差。対象の版を確かめる。
-> **確認事項** 送信後、承認までの間に取り消せるかを確認する。
+> **金額計算の公開入口** `order__price-calculation--architecture-constraint / imports` [制約は第3版](example/api/rule.json#L3) で、[テストは第2版を参照](example/api/boundary.test.mjs#L6) しています。
+> **確認事項** 第3版で求める公開範囲を、今のテストが確認できるか調べてください。
 
 | モデル | 条件 | 処理の流れ | テスト |
 |---|---|---|---|
-| `order__summary--specification / total@2` | 在庫あり | [在庫を見る](../src/order.js#L21) `stock > 0` → [承認を待つ](../src/order.js#L24) | [確定前](../test/order.js#L8) |
+| `order__price-calculation--architecture-constraint / imports@2` | 確定額を表示 | [応答を受け取る](example/web/order.mjs#L1) `(response)` → [再計算せず総額を返す](example/web/order.mjs#L1) `response.total` | [静的な import がない](example/web/boundary.test.mjs#L16) |
 ```
 
 - 領域名がなければIDの接頭辞でまとめる。所属は依存を意味しない。
