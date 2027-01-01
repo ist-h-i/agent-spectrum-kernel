@@ -68,7 +68,7 @@
       "candidate_profile_id": "codex-verification-compact-v1",
       "candidate_prompt_name": "skill-verify.md",
       "candidate_expected_bytes": 4926,
-      "candidate_sha256": "18fd8b622db6fb17dad98197b982820766f6ae31709afe37de46d38ebe1b3782"
+      "candidate_sha256": "c2539841796f2d0710b43c0e05e677f520325f9cdd9e64a25566ea0374b2a61c"
     }
   },
   "closed_sets": {

@@ -15,7 +15,7 @@ ASK は、開発を依頼する人の意図を、エージェントが実装・�
 
 | したいこと | モデルと参照先 | 注意する境界と検査 |
 |---|---|---|
-| モデルの影響範囲を調べる | `development__impact-map--specification` の第1版は [#609](https://github.com/ist-h-i/agent-spectrum-kernel/issues/609) と[当時の記録](history/project-impact-map.json)。第2版は [#612](https://github.com/ist-h-i/agent-spectrum-kernel/issues/612) と [#613](https://github.com/ist-h-i/agent-spectrum-kernel/issues/613) | [全体図から領域内・仕様・根拠へ進む](../skills/traceability-visualization/references/product-evidence.md)。[関係の抽出](../skills/traceability-visualization/references/wiki-map.mjs)、[図の操作](../skills/traceability-visualization/references/wiki-map.js)、[照会の試験](../scripts/test-work.mjs) |
+| モデルの影響範囲を調べる | `development__impact-map--specification` の第1版は [#609](https://github.com/ist-h-i/agent-spectrum-kernel/issues/609) と[当時の記録](history/project-impact-map.json)。第2版は [#612](https://github.com/ist-h-i/agent-spectrum-kernel/issues/612) と [#613](https://github.com/ist-h-i/agent-spectrum-kernel/issues/613)。第3版は [#615](https://github.com/ist-h-i/agent-spectrum-kernel/issues/615) と[原典の照合](../skills/traceability-visualization/references/wiki-guide.mjs) | [全体図から領域内・仕様・根拠へ進む](../skills/traceability-visualization/references/product-evidence.md)。[関係の抽出](../skills/traceability-visualization/references/wiki-map.mjs)、[図の操作](../skills/traceability-visualization/references/wiki-map.js)、[照会の試験](../scripts/test-work.mjs) |
 | 導入先と変更範囲を選ぶ | `adoption__plan--specification`、`distribution__assets--specification`。[計画](../docs/adoption-setup.md) → [ファイル選別](../scripts/skill-assets.mjs) → [適用](../scripts/ask-setup-apply.mjs) | 計画時に変更先を確認し、対象が変わった場合は適用を中止。[競合時の保存](../scripts/test-ask-setup-apply-integration.mjs) |
 | プロジェクトに合う使い方を定める | `adoption__survey--specification`、`routing__operation--specification`。[導入](../skills/project-adoption-pack-generation/SKILL.md) → [実装・レビューで使う文脈](config/implementation-context.md) → [手順の選択](../skills/operating-mode-router/SKILL.md) | [選択できる機能](../manifest.json)と実際の導入状態を区別。[経路の検査](../scripts/test-conditional-routing.mjs) |
 | 更新後に導入状態を確認する | `distribution__runtime--specification`、`distribution__package--specification`。[CLI](../bin/ask.mjs) → [配布一覧](../scripts/build-npm-package.mjs) → [診断](../scripts/ask-doctor.mjs) | [npmの収録範囲と復旧](../docs/npm-distribution.md)。.ask は配布対象外。[実際のアーカイブの検査](../scripts/test-npm-package.mjs) |
@@ -42,12 +42,20 @@ ASK は、開発を依頼する人の意図を、エージェントが実装・�
 
 ### 記録から現行モデルに進める条件
 
-同じ項目を参照した場合の例です。第1版の記録は履歴として残し、現行版との比較に使えます。以下はコードとテストの定義で、実行結果は別に確認します。
+同じ項目を参照した場合の例です。第1版と第2版の記録は履歴として残し、現行版との比較に使えます。以下はコードとテストの定義で、実行結果は別に確認します。
 
 | モデル | 条件 | 処理の流れ | テスト |
 |---|---|---|---|
-| `development__impact-map--specification / impact-map@2` | 同じ版 | [参照した版を照合](../skills/traceability-visualization/references/work.mjs#L232) `row.revision === ref.observed_revision` → [現在の記録に含める](../skills/traceability-visualization/references/work.mjs#L235) `backlinks.get(row.key).add(id)` → [同じ記録のIssueを表示](../skills/traceability-visualization/references/wiki-map.mjs#L151) `shared:true` | [Issueとモデルの対応あり](../scripts/test-work.mjs#L114) |
-| `development__impact-map--specification / impact-map@2` | 版違い | [参照した版を照合](../skills/traceability-visualization/references/work.mjs#L232) `row.revision === ref.observed_revision` → [旧版の記録を区別](../skills/traceability-visualization/references/wiki-map.mjs#L136) `match !== 'same_revision'` → [現行版への接続を止める](../skills/traceability-visualization/references/wiki-map.mjs#L144) `continue` | [Wikiからの参照だけ残る](../scripts/test-work.mjs#L125) |
+| `development__impact-map--specification / impact-map@3` | 同じ版 | [参照した版を照合](../skills/traceability-visualization/references/work.mjs#L232) `row.revision === ref.observed_revision` → [現在の記録に含める](../skills/traceability-visualization/references/work.mjs#L235) `backlinks.get(row.key).add(id)` → [同じ記録のIssueを表示](../skills/traceability-visualization/references/wiki-map.mjs#L161) `shared:true` | [Issueとモデルの対応あり](../scripts/test-work.mjs#L114) |
+| `development__impact-map--specification / impact-map@3` | 版違い | [参照した版を照合](../skills/traceability-visualization/references/work.mjs#L232) `row.revision === ref.observed_revision` → [旧版の記録を区別](../skills/traceability-visualization/references/wiki-map.mjs#L146) `match !== 'same_revision'` → [現行版への接続を止める](../skills/traceability-visualization/references/wiki-map.mjs#L154) `continue` | [Wikiからの参照だけ残る](../scripts/test-work.mjs#L148) |
+
+### 配布前に照合する版
+
+> **照合** 数値
+> **パッケージとマニフェストの版** `distribution__package--specification / package`
+> [npmパッケージ](../package.json#L3) `"version": "{}"`
+> [マニフェスト](../manifest.json#L4) `"version": "{}"`
+> **確認事項** 両方が今回の配布対象と一致するか確認する。
 
 ## いま分かっている範囲
 
@@ -75,4 +83,4 @@ node "$refs/work.mjs" resume '{"operation":"implementation"}'
 node "$refs/work.mjs" view --period day
 ```
 
-照会は読み取り専用です。通常の変更では、操作、判断根拠、参照先が変わった箇所だけを直します。[記録手順](../skills/traceability-visualization/references/work.md)で活動や未決事項を保存し、検証後にグラフを同期します。内部論点の履歴と外部チケットは、それぞれの正本で更新してください。
+照会は読み取り専用です。変更の前後で `warnings` と両方の原典を確かめます。新たな差は変更された振る舞いから調べます。通常の変更では、操作、判断根拠、参照先が変わった箇所だけを直します。[記録手順](../skills/traceability-visualization/references/work.md)で活動や未決事項を保存し、検証後にグラフを同期します。内部論点の履歴と外部チケットは、それぞれの正本で更新してください。

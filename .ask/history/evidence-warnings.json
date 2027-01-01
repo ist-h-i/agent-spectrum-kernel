@@ -1,0 +1,28 @@
+{
+  "id": "evidence-warnings",
+  "kind": "implementation",
+  "feature": "開発時とモデル図で資料の差を確認",
+  "models": [
+    {
+      "namespace": "agent-spectrum-kernel",
+      "kind": "specification",
+      "artifact_id": "development__impact-map--specification",
+      "observed_revision": 3,
+      "item_id": "impact-map"
+    }
+  ],
+  "tickets": [
+    "https://github.com/ist-h-i/agent-spectrum-kernel/issues/615"
+  ],
+  "evidence_refs": [
+    ".ask/README.md",
+    "skills/controlled-implementation/SKILL.md",
+    "skills/review-ai-quality/SKILL.md",
+    "skills/traceability-visualization/references/work.md",
+    "skills/traceability-visualization/references/wiki-guide.mjs",
+    "scripts/test-work.mjs"
+  ],
+  "project": "agent-spectrum-kernel",
+  "recorded_at": "2027-01-01T21:15:52.717Z",
+  "at": "2027-01-01T21:15:52.717Z"
+}

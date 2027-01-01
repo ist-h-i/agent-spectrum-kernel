@@ -70,6 +70,7 @@ This skill is for safe refactor execution after a candidate exists. It does not 
    - Retire paths, state, and configuration made obsolete by the refactor after checking their consumers. Retention needs a current compatibility or rollout reason and retirement condition; investigate unknown usage before deletion.
 
 7. Compare before and after.
+   - For approved project history with `traceability-visualization` selected, follow its `references/work.md`. Trace former names, paths and behavior to affected guidance and checks even when `work.mjs wiki` shows no warnings. Recheck after the move. Keep unresolved differences visible and old observations intact.
    - Use the existing before/after summary to explain what structure changed, its current necessity, expected maintenance/investigation effect, and what behavior was preserved; include any retained obsolete structure and its retirement condition.
    - Inspect the final diff for hidden behavior changes, formatting churn, unrelated files, and stale comments.
 
