@@ -92,7 +92,7 @@ test('an ordinary change, handoff, human decision and reflection survive distinc
   assert.deepEqual(readdirSync(file('.ask/history')),before);
 });
 
-// @trace {"kind":"specification","artifact_id":"development__impact-map--specification","observed_revision":1,"item_id":"impact-map","check_kind":"integration"}
+// @trace {"kind":"specification","artifact_id":"development__impact-map--specification","observed_revision":2,"item_id":"impact-map","check_kind":"integration"}
 test('the Wiki map follows the recorded revision and keeps private activity fields out', t => {
   const {file,run,save} = project(t);
   run(['init','web']);
@@ -103,19 +103,50 @@ test('the Wiki map follows the recorded revision and keeps private activity fiel
   write(1);
   writeFileSync(file('.ask/README.md'),'# Orders\n`order__summary--requirement` [#27](https://github.com/org/app/issues/27)');
   save({id:'order',kind:'implementation',feature:'checkout',models:[{...ref,namespace:'web',observed_revision:1}],
-    people:[{name:'Private Actor',role:'implementation'}],tickets:['github:org/app#27'],evidence_refs:['commit:private']});
+    people:[{name:'Private Actor',role:'implementation'}],tickets:['github:org/app#27','github:org/app#28'],evidence_refs:['commit:private']});
   const map = () => {
     const html = run(['wiki','--format','html','--focus','#27']);
     assert.doesNotMatch(html,/Private Actor|commit:private|Summary <\/script>/);
-    const {nodes,edges} = JSON.parse(html.match(/<script id="data" type="application\/json">(.+)<\/script>/u)[1]);
-    return {issue:nodes.find(n=>n.kind==='issue'),links:edges.map(e=>nodes[e.a].kind+'-'+nodes[e.b].kind).sort()};
+    const {nodes,edges,alerts} = JSON.parse(html.match(/<script id="data" type="application\/json">(.+)<\/script>/u)[1]);
+    return {issue:nodes.find(n=>n.kind==='issue'),alerts,traversable:edges.some(e=>!e.stop),
+      links:edges.map(e=>nodes[e.a].kind+'-'+nodes[e.b].kind).sort()};
   };
-  assert.deepEqual(map().links,['issue-model','wiki-issue','wiki-model']);
+  assert.deepEqual(map().links,['issue-model','issue-model','wiki-issue','wiki-model']);
+  // A conflict is evidence for comparison, never another path through the ticket.
+  writeFileSync(file('.ask/README.md'),['> [!WARNING]',
+    '> **Provider** `order__summary--requirement` [Draft](../draft.md#L7) [Code](../api.js#L4) [History](https://github.com/org/app/issues/27)',
+    '> Private Actor','```','> [!WARNING]','> **Not a finding**','```','[Orders](history/order.json)'].join('\n'));
+  const warning = map();
+  assert.equal(warning.traversable,false);
+  assert.deepEqual(warning.alerts.map(a=>[a.title,a.evidence[0].path,a.evidence[1].line]),[['Provider','draft.md',4]]);
+  writeFileSync(file('.ask/README.md'),'# Orders\n`order__summary--requirement` [#27](https://github.com/org/app/issues/27)');
   write(2);
   const after = map();
   assert.deepEqual(after.links,['wiki-issue','wiki-model']);
   assert.match(after.issue.gaps[0],/版違い/);
+  assert.equal(after.alerts[0].category,'version');
+  const trend=run(['wiki','--format','html','--period','month']);
+  assert.doesNotMatch(trend,/Private Actor|commit:private/);
+  const report=JSON.parse(trend.match(/<script id="data" type="application\/json">(.+)<\/script>/u)[1]);
+  const [event]=report.timeline.events;
+  assert.equal(event.models[0].observed_revision,1);
+  assert.deepEqual(event.targets.map(id=>report.nodes[id].alias),['#27','#28']);
   assert.deepEqual(readdirSync(file('.ask/history')),['order.json']);
+  // An old record can still say active after a replacement takes effect.
+  writeFileSync(file('.ask/models/records.json'),JSON.stringify([
+    {...ref,status:'active',revision:1},
+    {...ref,status:'active',revision:1,artifact_id:'order__next--requirement',
+      supersedes:[{...ref,namespace:'web',observed_revision:1}]}
+  ]));
+  writeFileSync(file('.ask/README.md'),['| モデル | 条件 | 処理の流れ | テスト |','|---|---|---|---|',
+    '| `order__next--requirement@1` | before | [missing](../missing.js#L1) | [unknown](../unknown.test.js) |',
+    '| `order__next--requirement@1` | after | [missing](../missing.js#L1) `Private Actor` | |'].join('\n'));
+  const html=run(['wiki','--format','html']);
+  const data=JSON.parse(html.match(/<script id="data" type="application\/json">(.+)<\/script>/u)[1]);
+  assert.ok(data.alerts.some(a=>a.category==='history'));
+  assert.ok(data.edges.some(e=>data.nodes[e.a].alias==='#27' && e.stop));
+  assert.deepEqual(data.scenarios,[]);
+  assert.doesNotMatch(html,/Private Actor/);
 });
 
 test('keep the existing profile, reject unexpected fields and redirects', t => {

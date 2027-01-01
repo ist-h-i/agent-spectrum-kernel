@@ -1,52 +1,63 @@
-<header><div class="wrap bar">
-  <div class="brand"><svg aria-hidden="true" viewBox="0 0 36 36" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M8 19 24 7M8 19l19 9"/><circle cx="8" cy="19" r="5"/><circle cx="24" cy="7" r="4"/><circle cx="27" cy="28" r="5"/></svg>
-    <h1>モデルの影響範囲</h1><b id="project"></b></div>
-  <span id="revision"></span>
-</div></header>
-<main class="wrap">
-  <noscript>この図を操作するには JavaScript を有効にしてください。</noscript>
-  <nav id="overview" aria-label="プロジェクト全体から起点を選ぶ"></nav>
-  <details id="functions" hidden>
-    <summary id="featureCount"></summary>
-    <p>記録と版が一致するモデルと、そこから直接たどれる項目の件数です。同じ項目が複数の機能に含まれることがあります。</p>
-    <div id="features"></div>
-  </details>
-  <div class="tools bar">
-    <form role="search"><input id="query" type="search" aria-label="起点を検索" placeholder="機能名、ID、#番号、ファイル名"><button>起点を探す</button></form>
-    <div class="buttons"><button id="back">← 戻る</button><button id="reset">初期表示</button></div>
+<svg id="symbols" aria-hidden="true" width="0" height="0" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <path id="layers" d="m2 7 10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5"/>
+    <path id="search" d="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6"/>
+    <path id="clock" d="M3 12a9 9 0 1 0 2-6l-2 2M3 3v5h5m4 0v5l3 2"/>
+    <path id="next" d="m9 6 6 6-6 6"/>
+    <path id="prev" d="m15 6-6 6 6 6"/>
+    <path id="close" d="M5 5l14 14M19 5 5 19"/>
+    <path id="pin" d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Zm-5 0a3 3 0 1 0-6 0 3 3 0 1 0 6 0Z"/>
+    <path id="issue" d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0Zm-7 0a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z"/>
+    <path id="info" d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 11v6m0-10v.5"/>
+    <path id="warn" d="M10 4a2.3 2.3 0 0 1 4 0l8 14a2 2 0 0 1-2 3H4a2 2 0 0 1-2-3zM12 9v5m0 3v.2"/>
+    <path id="wiki" d="M12 6C9 4 5 4 2 5v14q5-2 10 1 5-3 10-1V5c-3-1-7-1-10 1Zm0 0v14"/>
+    <path id="model" d="m12 2 9 5v10l-9 5-9-5V7Zm0 20V12l9-5M3 7l9 5M8 5l8 4.5"/>
+    <path id="impl" d="m7 6-6 6 6 6m10-12 6 6-6 6m-3-15-4 18"/>
+    <path id="test" d="M8 3h8M10 3v7l-7 9q-1 2 2 2h14q3 0 2-2l-7-9V3M7 14h10"/>
+    <path id="topic" d="M3 4h18v13H9l-6 4ZM8 9h8m-8 4h5"/>
+    <path id="pr" d="M7 5a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm0 14a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM5 7v10M20 19a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm-2-2V8q0-3-3-3h-4m3-3-3 3 3 3"/>
+    <path id="flow" d="M3 2h5v5H3zM16 10h5v5h-5zM3 17h5v5H3ZM5.5 7v10m0-8q2 4 5 4h5"/>
+    <path id="tune" d="M2 7h6m4 0h10M2 17h10m4 0h6M8 4h4v6H8zm4 10h4v6h-4z"/>
+  </defs>
+</svg>
+<header>
+  <div class="wrap header">
+    <button id="home" type="button" title="全体に戻る">
+      <svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><path fill="#183e93" d="m1 24 17-9 17 9-17 9z"/><path fill="#22bcbd" d="m1 17 17-9 17 9-17 9z"/><path fill="#3768fa" d="M1 10 18 1l17 9-17 9z"/><path fill="white" d="m12 10 7-4 6 4-6 4-3-2 4-2-1-1-4 2z"/></svg>
+      <span id="project"></span>
+    </button>
+    <span id="revision"></span>
+    <div class="tools">
+      <button id="find" aria-label="モデル・Issueを検索"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#search"/></svg><span>モデル・Issueを検索</span><kbd>⌘ K</kbd></button>
+      <button id="recent" aria-label="最近見た項目"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#clock"/></svg><span>履歴</span></button>
+      <button id="help" aria-label="図の読み方と調査範囲"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#info"/></svg></button>
+    </div>
   </div>
-  <div id="message" role="status"></div>
-  <div id="choices" hidden></div>
-  <div id="view" hidden>
-    <section aria-label="変更の起点と確認先">
-      <div class="bar control">
-        <div class="buttons tabs" role="group" aria-label="表示範囲">
-          <button id="direct">直接のみ</button><button id="related">関連先まで</button>
-        </div>
-        <button id="center" hidden>この起点で再配置</button>
-        <a id="total" href="#list"></a>
-      </div>
-      <p class="hint">図は左右にスクロールできます</p>
-      <div id="viewport">
-        <div id="map">
-          <svg id="lines" aria-hidden="true"></svg>
-          <div><h3>Wiki・Issue・論点</h3><div id="context"></div></div>
-          <div><h3>要求・仕様・設計</h3><div id="models"></div></div>
-          <div><h3>実装・テスト</h3><div id="proof"></div></div>
-        </div>
-      </div>
-      <div class="legend"><span>起点</span><span>確認先</span><span>範囲外</span><span>同じ記録・参照先</span><span>ここまで</span></div>
+  <nav class="wrap" aria-label="現在地">
+    <button id="back" aria-label="前の図へ"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#prev"/></svg></button>
+    <div id="trail"></div>
+    <button id="locate"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#pin"/></svg>現在地</button>
+    <button id="options"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#tune"/></svg>表示</button>
+  </nav>
+</header>
+<main class="wrap">
+  <noscript>関係図の表示にはブラウザーのJavaScriptを有効にしてください。</noscript>
+  <div id="intro"><div><h1 id="title" tabindex="-1"></h1><p id="summary"></p></div><div id="actions"></div></div>
+  <div id="quick"></div>
+  <div id="workspace">
+    <section class="panel" aria-labelledby="chartTitle">
+      <div class="row top"><h2 id="chartTitle"></h2><div id="controls"></div></div>
+      <div id="map"></div>
+      <div id="ribbon"></div>
     </section>
-    <aside aria-labelledby="origin">
-      <div id="summary"></div>
-      <h3 id="list" tabindex="-1">確認先と根拠</h3>
-      <div id="paths"></div>
+    <aside class="panel" aria-labelledby="contextTitle">
+      <div class="row top"><h2 id="contextTitle"></h2><div id="pager"></div></div>
+      <div id="inspector"></div>
     </aside>
   </div>
-  <details id="notes">
-    <summary id="limitations">図の読み方と記録の範囲</summary>
-    <p>項目を選ぶと、それが次の起点になります。「関連先まで」はモデルを経由してもう1つ先までたどります。図は主な経路を示し、一覧で図の外の項目も選べます。</p>
-    <p>モデル間の矢印は参照元から参照先を示します。共通の作業記録やファイルから実装の依存は判断できません。版違い・版不明の参照やモデルの注記は点線で示し、その先をたどりません。</p>
-    <p>対象は登録された対応と開発Wikiの行です。IssueとPRの最新状態は原典で確認してください。テストの対応は実行結果や十分な検証を保証しません。合否は登録済みの証拠に限ります。</p>
-  </details>
+  <footer id="footer"></footer>
 </main>
+<dialog id="dialog" aria-labelledby="dialogTitle">
+  <div class="row top"><h2 id="dialogTitle"></h2><button id="dismiss" aria-label="閉じる"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#close"/></svg></button></div>
+  <div id="body"></div>
+</dialog>

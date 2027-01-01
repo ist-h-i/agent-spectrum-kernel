@@ -220,7 +220,8 @@ function wikiIndex(project, options) {
   const guide = join(dir,'README.md');
   const wiki = exists(guide) ? '.ask/README.md' : null;
   if (wiki) regularPath(guide);
-  const {data:{rows,trace,roots},locations,gaps} = projectRecords(profile);
+  const {data,locations,gaps} = projectRecords(profile);
+  const {rows,trace} = data;
   const {events,entries} = load(project);
   const backlinks = new Map();
   const work = events.filter(e=>!e.topic || entries.get(e.topic.topic_id).event === e).map(e=>{
@@ -244,8 +245,42 @@ function wikiIndex(project, options) {
   }));
   const index = {project,wiki,as_of:trace.as_of,gaps:[...gaps].sort(),models,work};
   if (options.format !== 'html') return index;
+  const {compare,period,from,to,emphasis} = options;
+  requireValue(!options.scenario || (options.focus && !options['hide-implementation'] && !compare && !period),
+    'A scenario needs a focused model with visible implementation');
+  requireValue(!emphasis || ['checks','versions','warnings'].includes(emphasis),'Expected checks, versions or warnings');
+  requireValue(!(compare && period) && (period || (!from && !to)), 'Select a comparison or a dated period');
+  if (compare) {
+    const graphs = readGraphHistory(root,project);
+    const matches = graphs.filter(g=>g.source_digest===compare || g.recorded_at===compare);
+    requireValue(matches.length===1,'Select a unique saved source_digest or recorded_at from view');
+    const [before] = matches;
+    options.before = {at:before.recorded_at, partial:before.gaps.length>0, models:before.models.map(r=>reference(r)),
+      path:'.ask/metrics/'+Date.parse(before.recorded_at)+'-'+before.source_digest+'.json'};
+  }
+  if (period) {
+    // Retain earlier topic observations in the time series, never their text or actors.
+    const result = JSON.parse(view({project,events,graphs:[]},{period,from,to}));
+    function priorTopic(e) {
+      if (!e.topic || entries.get(e.topic.topic_id).event.id===e.id) return;
+      if (e.human?.outcome==='decline') return '当時の判断は見送り';
+      if (e.topic.state==='withdrawn') return '取り下げ済み';
+      if (e.topic.reflection==='pending') return '当時は反映待ち';
+      return '過去の論点';
+    }
+    // Resolve the requested name before the date window hides a former
+    // feature. Do not include other out-of-window names or observations.
+    const normalize = s=>s.normalize('NFKC').trim().toLowerCase();
+    const target = options.focus && normalize(options.focus);
+    const focusFeatures = target ? [...new Set(events.map(e=>e.feature).filter(n=>n && normalize(n)===target))] : [];
+    options.timeline = {period,from,to,focusFeatures,events:result.events.map(e=>({
+      at:e.at,feature:e.feature,path:'.ask/'+store(e)+'/'+e.id+'.json',
+      models:list(e.models),tickets:e.tickets,stopped:priorTopic(e)
+    }))};
+  }
+  if (options.guide) options.guide = readFileSync(0,'utf8');
   return import('./wiki-map.mjs').then(({wikiMap}) =>
-    wikiMap(index, roots, wiki ? readFileSync(guide,'utf8') : '', options));
+    wikiMap(index, data, wiki ? readFileSync(guide,'utf8') : '', options));
 }
 
 async function main([action,...args]) {
@@ -257,9 +292,11 @@ async function main([action,...args]) {
   if (action === 'topics' && !args.length) return [...load(project).entries.values()].map(e=>e.topic);
   if (action === 'wiki') {
     const {values} = parseArgs({args,options:{format:{type:'string',default:'json'},focus:{type:'string'},
-      related:{type:'boolean'},source:{type:'string'}}});
+      related:{type:'boolean'},source:{type:'string'},guide:{type:'boolean'},emphasis:{type:'string'},
+      'hide-implementation':{type:'boolean'},period:{type:'string'},from:{type:'string'},to:{type:'string'},
+      compare:{type:'string'},scenario:{type:'string'}}});
     requireValue(values.format === 'html' || (values.format === 'json' && Object.keys(values).length===1),
-      'Expected wiki [--format html [--focus selector] [--related] [--source owner/repo@commit]]');
+      'Expected wiki [--format html [--focus selector] [--related] [--source owner/repo@commit] [see product-evidence.md]]');
     return wikiIndex(project,values);
   }
   if (action === 'resume' && args.length === 1) {
