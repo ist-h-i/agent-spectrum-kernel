@@ -32,10 +32,15 @@ test('an ordinary change, handoff, human decision and reflection survive distinc
   save(activity,false);
   assert.equal(existsSync(file('.ask')),false);
   run(['init','web']);
+  writeFileSync(file('.ask/README.md'),'# Orders\n');
   writeFileSync(file('.ask/models/records.json'),JSON.stringify([item]));
   run(['init','web']);
   assert.equal(save(activity).status,'recorded');
   assert.equal(save(activity).status,'unchanged');
+  const initial = run(['wiki']);
+  assert.equal(initial.wiki,'.ask/README.md');
+  assert.deepEqual(initial.models[0].work_ids,['order-27']);
+  assert.deepEqual(initial.work[0].tickets,activity.tickets);
   save({...activity,feature:'unrelated'},false);
   const topic = {topic_id:'tax',revision:1,kind:'choice',question:'Show tax?',origin:'request:27',
     state:'waiting',reason:'Policy unclear',scope:'checkout',decider:'owner',refs:[model],
@@ -65,6 +70,15 @@ test('an ordinary change, handoff, human decision and reflection survive distinc
   const closed = run(['resume','{}']).entries[0];
   assert.deepEqual(closed.decision_refs,[model]);
   assert.deepEqual(closed.refs,[applied]);
+  const wiki = run(['wiki']);
+  assert.equal(wiki.work.length,2);
+  const [link,decision] = wiki.work;
+  assert.equal(link.models[0].match,'different_revision');
+  assert.deepEqual(wiki.models[0].work_ids,[decision.id]);
+  assert.deepEqual(decision.topic.refs,[model]);
+  assert.equal(decision.models[0].match,'same_revision');
+  assert.equal(readFileSync(file('.ask/README.md'),'utf8'),'# Orders\n');
+  assert.equal(existsSync(file('.ask/cache/model-graph.json')),false);
   assert.equal(resume('ui').length,0);
   const reopened = {...topic,state:'reopened',reason:'Region changed',revision:4};
   save({...change,topic:reopened});
@@ -116,6 +130,7 @@ test('factual completion unblocks work without turning a human choice into a fac
   assert.deepEqual(run(['resume','{"topic_id":"display"}']).entries[0].human,human);
 });
 
+// @trace {"kind":"specification","artifact_id":"development__wiki--specification","observed_revision":1,"item_id":"wiki","check_kind":"integration"}
 test('a choice can precede the first model without retroactively changing its basis', t => {
   const {file,run,save} = project(t);
   run(['init','web']);
@@ -135,4 +150,9 @@ test('a choice can precede the first model without retroactively changing its ba
   assert.deepEqual(entry.decision_refs,[]);
   assert.deepEqual(entry.links[0].ref,model);
   assert.deepEqual(entry.gaps,[]);
+  save({id:'other',kind:'investigation',models:[{...model,namespace:'mobile'}],evidence_refs:['mobile:tax']});
+  const {wiki,models,work} = run(['wiki']);
+  assert.equal(wiki,null);
+  assert.equal(work.find(e=>e.id === 'other').models[0].match,'unknown');
+  assert.deepEqual(models[0].work_ids,[work.find(e=>e.topic).id]);
 });

@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
+// @trace {"kind":"contract","artifact_id":"development__identity--contract","observed_revision":1,"check_kind":"unit"}
 test('semantic-id/1 covers every managed kind, without ambiguous prefixes', () => {
   const types = ['user_order','requirement','spec','adr','domain_rule','architecture_constraint',
     'implementation_constraint','contract','work_package','verification','implementation','compact',

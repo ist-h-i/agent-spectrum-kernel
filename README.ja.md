@@ -22,7 +22,7 @@ Agent Spectrum Kernel（ASK）は、Codex や Claude Code で使うスキルを�
 | --- | --- |
 | 注文金額はどこで決まる？ | [プロジェクトのモデル](skills/traceability-visualization/references/development-graph.md)に仕様、設計判断、実装、テストの対応を記録し、[業務用語から関係する処理](skills/traceability-visualization/references/context-guide.md)を探します。 |
 | 金額の計算方法を変えたらどこに影響する？ | [画面とAPIをまたぐ依存関係](skills/traceability-visualization/references/guide.md)をたどり、[仕様上の制約と変更できる設計判断](skills/traceability-visualization/references/decision-guide.md)を区別します。 |
-| 前回保留にした判断を、次の開発で思い出せる？ | [開発履歴を一度設定](skills/traceability-visualization/references/work.md)すると、AIが実装と一緒にモデルと論点を更新します。「先月から判断待ちと依存関係はどう変わった？」と聞くと、推移と出典を確認できます。 |
+| 前回保留にした判断を、次の開発で思い出せる？ | [開発履歴を一度設定](skills/traceability-visualization/references/work.md)すると、AIに初期分析を頼めます。Wikiから仕様の版、実装、検査、Issueをたどれます。普段の開発では、AIが変更に関わる説明と記録を更新します。「先月から判断待ちと依存関係はどう変わった？」と聞くと、推移と出典を確認できます。 |
 | 機能ごとに、いつ誰が実装やレビューに関わった？ | [モデル・Issue・PRの記録](skills/traceability-visualization/references/product-evidence.md)を機能や重要度、期間で並べ、各件の根拠と記録の抜けを示します。 |
 | 似たユニットテストが増えてきた。どれを残す？ | [仕様項目と版](skills/spec-driven-development/references/spec-writing-conventions.md)を手がかりに、各テストが守る条件を整理します。同じ条件を確かめるテストは[不具合の再現条件を残して統合](skills/spec-driven-development/references/executable-spec-workflow.md#小さく維持する)します。 |
 | 最後の1席を同時に予約できてしまう。原因を調べて | [状態遷移のモデルと実際の処理](docs/engineering-experiments-ja.md)で二重予約が起きる順序を調べ、修正後も同じ条件で検証できるようにします。 |

@@ -17,6 +17,7 @@ test('opt-in initialization, all three event sources, idempotent replay and dist
  const records=listFindings(root);assert.equal(records.length,3);assert.ok(records.every(r=>r.authority_implied===false));
  assert.throws(()=>captureFinding(root,{...event(),summary:'Different bytes for the same event.'}),/conflict/);
 });
+// @trace {"kind":"specification","artifact_id":"improvement__capture--specification","observed_revision":1,"item_id":"capture","check_kind":"integration"}
 test('corrections link to prior evidence without overwriting or becoming approval',t=>{
  const root=fixture(t);initializeFindingIntake(root,'project');const first=captureFinding(root,event());
  captureFinding(root,{...event('message-2'),summary:'The proposed defect is not reproduced.',disposition:'disputed',supersedes:first.record.event_id});

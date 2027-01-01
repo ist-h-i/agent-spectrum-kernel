@@ -12,6 +12,7 @@ const ROOT=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const run=(exe,args,options={})=>spawnSync(exe,args,{encoding:'utf8',maxBuffer:8*1024*1024,...options});
 const okay=r=>{assert.equal(r.status,0,r.stderr||r.stdout);return r.stdout;};
 
+// @trace {"kind":"architecture_constraint","artifact_id":"distribution__ownership--architecture-constraint","observed_revision":1,"check_kind":"unit"}
 test('managed block refresh preserves project-owned boundaries and stays byte-identical', () => {
   const oldBlock = buildAgentsBlock('Old kernel rules').trimEnd();
   const nextBlock = buildAgentsBlock('New kernel rules');
@@ -26,6 +27,7 @@ test('managed block refresh preserves project-owned boundaries and stays byte-id
   }
 });
 
+// @trace {"kind":"specification","artifact_id":"distribution__package--specification","observed_revision":1,"item_id":"package","check_kind":"integration"}
 test('actual npm archive: linked CLI, Gitless persistent workspace and adoption', {timeout:120000},()=>{
   const root=realpathSync(mkdtempSync(join(tmpdir(),'ask-package-test-')));
   try {
@@ -36,7 +38,7 @@ test('actual npm archive: linked CLI, Gitless persistent workspace and adoption'
     const checkout=join(root,'configured-source');
     cpSync(join(ROOT,'dist'),checkout,{recursive:true});
     const clean=runtimePackageFiles(checkout);
-    for(const local of ['.ask/models/profile.json','.ask/config/project.json','.ask/models/records.json','.ask/cache/model-graph.json','.ask/decisions/decision.json','.ask/local/codex-metrics.json',
+    for(const local of ['.ask/README.md','.ask/models/profile.json','.ask/config/project.json','.ask/models/records.json','.ask/cache/model-graph.json','.ask/decisions/decision.json','.ask/local/codex-metrics.json',
       '.ask/history/change.json','.ask/issues/open.json','.ask/metrics/snapshot.json',
       'ask-model.json','ask-work/config.json','ask-work/records.json','.agent/review-context.md',
       '.agent-spectrum-kernel/model-graph.json','.agents/local.md','.codex/hooks.json','.claude/settings.json',

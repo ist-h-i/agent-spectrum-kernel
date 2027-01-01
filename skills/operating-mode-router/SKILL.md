@@ -51,7 +51,7 @@ This skill prevents ordinary delivery work from being polluted by adoption, metr
 | Mode | Use when | Delegate to |
 |---|---|---|
 | `delivery_quality` | Implement, review, verify, refactor, investigate, document, decide, define requirements, compile work packages, apply relevant approved domain rules, run release-readiness checks, or hand off a concrete development task | `skill-router`; `review-router` when review |
-| `adoption_bootstrap` | Introduce the skill set into a new repository, project, team, or client context | `project-adoption-pack-generation`; `repository-orientation`; `implementation-context-generation`; `review-context-generation` |
+| `adoption_bootstrap` | Introduce ASK or build or refresh its integrated project Wiki, models and Issue references | `project-adoption-pack-generation`; `repository-orientation`; `implementation-context-generation`; `review-context-generation` |
 | `observability_metrics` | Compare instruction environments on bounded practical cases, recover that Eval, or evaluate skill effectiveness, routing quality, instruction maturity, adoption impact, full-layer capability growth or usage over time | `skill-effectiveness-evaluation`; `skill-adoption-metrics`; `engineering-capability-evaluation` |
 | `operation_automation` | Run or plan a periodic cadence such as weekly/monthly summaries, scheduler setup, or team routine | External operation layer; manual routine; ChatGPT automation; GitHub Actions; cron |
 
@@ -80,7 +80,7 @@ User-facing route text should explain the work path in these terms. Skill names 
    - Route effectiveness of one completed task to the `skill-effectiveness-evaluation` retrospective.
    - Route ASK adoption or usage trends across completed tasks or periods to `skill-adoption-metrics`. Case count alone does not select this route.
    - Evidence-backed full-layer engineering capability or reusable intelligence maturity question: route to `engineering-capability-evaluation`.
-   - First-time rollout of the ASK skill set into a repository: route to `project-adoption-pack-generation`.
+   - Route ASK rollout and initial or renewed project-wide analysis for its Wiki, models and issues to `project-adoption-pack-generation`. Reading existing records and maintaining the affected slice during development stay in delivery.
    - Weekly/monthly cadence: classify as `operation_automation`, then use report templates or external scheduling outside the skill set.
    - Release candidate readiness: classify as `delivery_quality`, then route through `skill-router` to `release-readiness-gate`; release execution still requires `risk-gate`.
    - Requirement-to-Rule Loop work for a concrete repository task: keep requirement, packaging, and domain review in execution; enter `review-to-rule-compiler` or `domain-rule-ledger` only after the knowledge-promotion trigger is explicit and bounded.

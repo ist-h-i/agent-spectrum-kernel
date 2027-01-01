@@ -1,6 +1,6 @@
 ---
 name: project-adoption-pack-generation
-description: Generate a first-time project adoption pack containing project overlay, implementation context, review context, local commands, policies, risks, and first workflow recipes.
+description: Build an ASK adoption pack or refresh the project Wiki, models and Issue references together. Include local commands, policies, risks and implementation and review context. プロジェクト初期構築・再分析。
 ---
 
 # Project Adoption Pack Generation
@@ -16,6 +16,7 @@ This skill separates generic workflow rules from project-specific overlay rules.
 - Introducing this skill set into a new repository, project, team, or client site.
 - The user asks how to apply the skills to an existing project.
 - A project lacks a project overlay, implementation context, review context, or local workflow recipes.
+- An existing installation needs an initial project analysis or reanalysis across the Wiki, models and Issue references. Reuse the existing pack and refresh only affected parts.
 - A team wants a lightweight rollout package for internal adoption.
 - The assistant must distinguish generic skills from repository-specific rules before making implementation or review claims.
 
@@ -50,7 +51,7 @@ This skill separates generic workflow rules from project-specific overlay rules.
 3. Draft the project overlay.
    - Include local commands, forbidden zones, generated-file policy, risk gate triggers, branch/PR policy if known, deployment approval policy if known, domain terms, invariants, and ownership if known.
    - Keep generic workflow behavior in skills; put only project-specific rules in the overlay.
-   - Only for requested architecture or documentation adoption, reuse existing guides and agree on readers, scope, model and view locations, update triggers and owners. Check `selected_skills` before delegating to `architecture-modeling` or `engineering-documentation-generation`. If unavailable, record the optional gap and continue ordinary adoption without a migration or new required files.
+   - For approved initial analysis or reanalysis, follow the integrated workflow below. A plan, adapter installation or version update alone does not authorize project recording, document changes, publication or personal metrics.
 
 4. Draft reusable contexts.
    - Implementation context draft: stack, commands, implementation patterns, test patterns, architecture boundaries, generated/manual-edit boundaries, stop conditions, and update triggers.
@@ -66,6 +67,14 @@ This skill separates generic workflow rules from project-specific overlay rules.
 6. Stop before mutation unless authorized.
    - If the user asked only for a pack, output drafts and exact next file changes.
    - If file creation is explicitly requested, use the project scope and validation plan before editing.
+
+## Integrated project analysis
+
+Use the existing overlay and approved scope. Check the active adapter’s `selected_skills` before each handoff. For an explicitly requested missing capability, report `capability_missing` and continue independent work. A draft stays a draft.
+
+- Use `repository-orientation` to inventory the actual product flows and boundaries. With project history authorized and `traceability-visualization` selected, follow its `references/work.md` for the Wiki, model sources and Issue links as **one** investigation. Initialize missing project history only within approval. Reuse existing IDs, guides and tracker. Check open work and relevant past decisions against the current code.
+- Use selected `engineering-documentation-generation` to edit the guide people read. Use `architecture-modeling` for relevant boundaries and existing views. Where accounts conflict, use selected `documentation-knowledge-compiler` to identify the source and unresolved difference. Do not require a new architecture format or ledger.
+- Have `implementation-context-generation` and `review-context-generation` point to the same guide and clarify local commands, change triggers and material risks. Follow a real change from user action through the Wiki to the model revision, implementation, relevant checks and issues, then back from a recorded issue or investigation. Report the inspected scope and missing evidence, including when a tracker was inaccessible. File creation alone never demonstrates coverage.
 
 ## Output
 
@@ -86,6 +95,7 @@ Project adoption pack:
 - Project overlay draft:
 - Implementation context draft:
 - Review context draft:
+- Wiki, model and Issue paths, coverage and follow-up when requested:
 - Improvement ledger initialization guidance:
 - Stack overlay applicability:
 - First 3 recommended workflow recipes:

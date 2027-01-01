@@ -1,0 +1,72 @@
+{
+  "id": "survey-models",
+  "kind": "investigation",
+  "feature": "仕様の版と構造の探索範囲",
+  "models": [
+    {
+      "namespace": "agent-spectrum-kernel",
+      "kind": "requirement",
+      "artifact_id": "development__context--requirement",
+      "observed_revision": 1
+    },
+    {
+      "namespace": "agent-spectrum-kernel",
+      "kind": "specification",
+      "artifact_id": "development__context--specification",
+      "observed_revision": 1,
+      "item_id": "context"
+    },
+    {
+      "namespace": "agent-spectrum-kernel",
+      "kind": "requirement",
+      "artifact_id": "architecture__scope--requirement",
+      "observed_revision": 1
+    },
+    {
+      "namespace": "agent-spectrum-kernel",
+      "kind": "specification",
+      "artifact_id": "architecture__scope--specification",
+      "observed_revision": 1,
+      "item_id": "scope"
+    },
+    {
+      "namespace": "agent-spectrum-kernel",
+      "kind": "contract",
+      "artifact_id": "development__identity--contract",
+      "observed_revision": 1
+    },
+    {
+      "namespace": "agent-spectrum-kernel",
+      "kind": "requirement",
+      "artifact_id": "development__graph--requirement",
+      "observed_revision": 1
+    },
+    {
+      "namespace": "agent-spectrum-kernel",
+      "kind": "specification",
+      "artifact_id": "development__graph--specification",
+      "observed_revision": 1,
+      "item_id": "graph"
+    }
+  ],
+  "tickets": [
+    "https://github.com/ist-h-i/agent-spectrum-kernel/issues/292",
+    "https://github.com/ist-h-i/agent-spectrum-kernel/issues/293",
+    "https://github.com/ist-h-i/agent-spectrum-kernel/issues/565",
+    "https://github.com/ist-h-i/agent-spectrum-kernel/issues/566",
+    "https://github.com/ist-h-i/agent-spectrum-kernel/issues/569",
+    "https://github.com/ist-h-i/agent-spectrum-kernel/issues/570"
+  ],
+  "evidence_refs": [
+    ".ask/README.md",
+    "docs/architecture/README.md",
+    "docs/architecture/model.json",
+    "scripts/semantic-id.mjs",
+    "skills/traceability-visualization/references/context-query.mjs",
+    "skills/traceability-visualization/references/development-graph.mjs",
+    "git:a4cef928bc5a61a354bd8c40ba009f48c47928a6"
+  ],
+  "project": "agent-spectrum-kernel",
+  "recorded_at": "2027-01-01T07:11:21.404Z",
+  "at": "2027-01-01T07:11:21.404Z"
+}

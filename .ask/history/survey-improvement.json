@@ -1,0 +1,43 @@
+{
+  "id": "survey-improvement",
+  "kind": "investigation",
+  "feature": "観察、訂正と改善候補",
+  "models": [
+    {
+      "namespace": "agent-spectrum-kernel",
+      "kind": "requirement",
+      "artifact_id": "improvement__capture--requirement",
+      "observed_revision": 1
+    },
+    {
+      "namespace": "agent-spectrum-kernel",
+      "kind": "specification",
+      "artifact_id": "improvement__capture--specification",
+      "observed_revision": 1,
+      "item_id": "capture"
+    },
+    {
+      "namespace": "agent-spectrum-kernel",
+      "kind": "domain_rule",
+      "artifact_id": "evidence__boundaries--domain-rule",
+      "observed_revision": 1
+    }
+  ],
+  "tickets": [
+    "https://github.com/ist-h-i/agent-spectrum-kernel/issues/176",
+    "https://github.com/ist-h-i/agent-spectrum-kernel/issues/177",
+    "https://github.com/ist-h-i/agent-spectrum-kernel/issues/276",
+    "https://github.com/ist-h-i/agent-spectrum-kernel/issues/305"
+  ],
+  "evidence_refs": [
+    ".ask/README.md",
+    "docs/finding-intake.md",
+    "scripts/finding-intake.mjs",
+    "scripts/asset-registry.mjs",
+    "skills/improvement-ledger/SKILL.md",
+    "git:a4cef928bc5a61a354bd8c40ba009f48c47928a6"
+  ],
+  "project": "agent-spectrum-kernel",
+  "recorded_at": "2027-01-01T07:11:22.283Z",
+  "at": "2027-01-01T07:11:22.283Z"
+}

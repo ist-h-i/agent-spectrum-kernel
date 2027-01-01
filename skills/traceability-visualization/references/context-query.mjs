@@ -88,7 +88,7 @@ function matches(q, row, locations, gaps) {
   return !q.layer || row.layer === q.layer;
 }
 
-function evidence(row, locations) {
+export function modelEvidence(row, locations) {
   const { source, status, authority, applies_to, enforcement, priority, criticality, layer, matrix } = row;
   const checks = row.checks.map(({ namespace, path, line, selector, status, observed_revision, target, evidence }) =>
     ({ namespace, path, line, selector, status, observed_revision, target, evidence_path:evidence?.path }));
@@ -166,7 +166,7 @@ async function resolveEntries(data, scopes, notes, query, gaps) {
       if (!via && (!path.length || step.direction === 'reverse') && ['required','candidate'].includes(classification))
         consumers.add(row.key);
       const reason = path.length ? path.at(-1).via : via ? 'spec' : 'match';
-      const entry = { ...evidence(row, locations.get(row.key) ?? []), classification, reason,
+      const entry = { ...modelEvidence(row, locations.get(row.key) ?? []), classification, reason,
         start:via ?? refOf(start), path:via ? [{via:'spec',to:refOf(start)}, ...path] : path, effect };
       const prev = entries.get(row.key);
       if (!prev || order.indexOf(classification) < order.indexOf(prev.classification)

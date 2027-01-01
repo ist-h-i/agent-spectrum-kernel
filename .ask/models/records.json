@@ -158,5 +158,1359 @@
     ],
     "note": "参照元 skills/traceability-visualization/references/product-evidence.md。検査候補 scripts/test-work-view.mjs。実行結果は別に確認する。",
     "item_id": "history"
+  },
+  {
+    "kind": "domain_rule",
+    "artifact_id": "authority__decision--domain-rule",
+    "revision": 1,
+    "title": "推奨への賛同、採択、見送り、リスク受容と実装反映を区別する",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "note": "原典 docs/decision-support.md。"
+  },
+  {
+    "kind": "domain_rule",
+    "artifact_id": "authority__scope--domain-rule",
+    "revision": 1,
+    "title": "外部公開、権限や費用に影響する処理の前に、対象と操作への承認を確認する",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "note": "原典 AGENTS.md。"
+  },
+  {
+    "kind": "domain_rule",
+    "artifact_id": "evidence__boundaries--domain-rule",
+    "revision": 1,
+    "title": "資料の観察、実行結果、仮説、反証、未確認を主張ごとに示す",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "context_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "adr",
+        "artifact_id": "evidence__claim-status--adr"
+      }
+    ],
+    "note": "原典 AGENTS.md。"
+  },
+  {
+    "kind": "domain_rule",
+    "artifact_id": "evidence__time--domain-rule",
+    "revision": 1,
+    "title": "未観測、対象外、観測期間の不足、観測したゼロを分け、過去の時点を後日の訂正で上書きしない",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "note": "原典 docs/decision-outcomes.md。"
+  },
+  {
+    "kind": "architecture_constraint",
+    "artifact_id": "distribution__ownership--architecture-constraint",
+    "revision": 1,
+    "title": "配布する共通資産と利用先の設定・履歴・秘密を分離し、管理外の記述を保つ",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "context_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "adr",
+        "artifact_id": "distribution__source-publication--adr"
+      }
+    ],
+    "note": "原典 docs/npm-distribution.md。"
+  },
+  {
+    "kind": "architecture_constraint",
+    "artifact_id": "routing__selection--architecture-constraint",
+    "revision": 1,
+    "title": "有効なアダプターの選択集合を経路の根拠にし、存在するだけのスキルへ委譲しない",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "note": "原典 AGENTS.md。"
+  },
+  {
+    "kind": "contract",
+    "artifact_id": "development__identity--contract",
+    "revision": 1,
+    "title": "プロジェクト、種類、意味的ID、必要な項目ID、参照した版で対象を特定する",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "note": "原典 skills/traceability-visualization/SKILL.md。"
+  },
+  {
+    "kind": "architecture_constraint",
+    "artifact_id": "development__visibility--architecture-constraint",
+    "revision": 1,
+    "title": "共同の開発記録、個人の計測、再生成可能なキャッシュを分ける。照会と独立レビューでは書き込まない",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "note": "原典 skills/traceability-visualization/references/work.md。"
+  },
+  {
+    "kind": "implementation_constraint",
+    "artifact_id": "release__inventory--implementation-constraint",
+    "revision": 1,
+    "title": "npmの収録対象を限定し、プロジェクトの設定や記入済みテンプレートを配布しない",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "note": "原典 docs/npm-distribution.md。"
+  },
+  {
+    "kind": "contract",
+    "artifact_id": "verification__reuse--contract",
+    "revision": 1,
+    "title": "検証対象、条件、発行者の信頼と証拠の一致を確認してから再利用する",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "context_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "adr",
+        "artifact_id": "verification__evidence-trust--adr"
+      }
+    ],
+    "note": "原典 docs/verification-evidence-contract.md。"
+  },
+  {
+    "kind": "contract",
+    "artifact_id": "execution__record--contract",
+    "revision": 1,
+    "title": "管理ランナーが実行記録を所有し、引き継ぐ時に根拠と停止条件を保つ",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "context_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "adr",
+        "artifact_id": "execution__envelope-ownership--adr"
+      },
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "adr",
+        "artifact_id": "runtime__observation-transport--adr"
+      }
+    ],
+    "note": "原典 docs/execution-envelope-contract.md。"
+  },
+  {
+    "kind": "domain_rule",
+    "artifact_id": "evaluation__admissibility--domain-rule",
+    "revision": 1,
+    "title": "採点に使える入力と判断の権限を定め、破棄した結果を評価へ戻さない",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "context_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "adr",
+        "artifact_id": "evaluation__codex-evidence--adr"
+      },
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "adr",
+        "artifact_id": "evaluation__preparation-recovery--adr"
+      },
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "adr",
+        "artifact_id": "evaluation__reference-scoring--adr"
+      },
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "adr",
+        "artifact_id": "evaluation__environment-ownership--adr"
+      },
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "adr",
+        "artifact_id": "authoring__answer-recovery--adr"
+      },
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "adr",
+        "artifact_id": "evaluation__grade-supplement--adr"
+      },
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "adr",
+        "artifact_id": "evaluation__grading-admission--adr"
+      },
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "adr",
+        "artifact_id": "evaluation__discarded-results--adr"
+      },
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "adr",
+        "artifact_id": "evaluation__task-catalog--adr"
+      }
+    ],
+    "note": "原典 docs/adr/0025-discarded-evaluation-result-use.md。"
+  },
+  {
+    "kind": "requirement",
+    "artifact_id": "adoption__survey--requirement",
+    "revision": 1,
+    "title": "初期分析を引き継ぐ人が、調査済みの機能と未解決の境界を把握できる",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "note": "原典 skills/project-adoption-pack-generation/SKILL.md。"
+  },
+  {
+    "kind": "specification",
+    "artifact_id": "adoption__survey--specification",
+    "revision": 1,
+    "title": "既存文書を起点に主要な操作を一巡し、Wiki・モデル・Issueを結んで実装とレビューから参照する",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "item_id": "survey",
+    "lifetime": "implementation",
+    "upstream_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "requirement",
+        "artifact_id": "adoption__survey--requirement",
+        "observed_revision": 1
+      }
+    ],
+    "constraint_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "architecture_constraint",
+        "artifact_id": "routing__selection--architecture-constraint",
+        "observed_revision": 1
+      },
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "architecture_constraint",
+        "artifact_id": "development__visibility--architecture-constraint",
+        "observed_revision": 1
+      }
+    ],
+    "related_spec_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "specification",
+        "artifact_id": "adoption__plan--specification",
+        "observed_revision": 1,
+        "item_id": "plan"
+      },
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "specification",
+        "artifact_id": "development__topics--specification",
+        "observed_revision": 1,
+        "item_id": "topics"
+      }
+    ],
+    "note": "原典 skills/project-adoption-pack-generation/SKILL.md。"
+  },
+  {
+    "kind": "requirement",
+    "artifact_id": "development__wiki--requirement",
+    "revision": 1,
+    "title": "変更時に仕様の根拠と関連Issueを両方向にたどれる",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "note": "原典 skills/traceability-visualization/references/work.md。"
+  },
+  {
+    "kind": "specification",
+    "artifact_id": "development__wiki--specification",
+    "revision": 1,
+    "title": "現在のモデルと保存済みの活動・論点の最新版を対応させ、版の一致、不一致、不明を分けて返す",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "item_id": "wiki",
+    "lifetime": "implementation",
+    "upstream_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "requirement",
+        "artifact_id": "development__wiki--requirement",
+        "observed_revision": 1
+      }
+    ],
+    "constraint_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "contract",
+        "artifact_id": "development__identity--contract",
+        "observed_revision": 1
+      },
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "architecture_constraint",
+        "artifact_id": "development__visibility--architecture-constraint",
+        "observed_revision": 1
+      }
+    ],
+    "related_spec_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "specification",
+        "artifact_id": "adoption__survey--specification",
+        "observed_revision": 1,
+        "item_id": "survey"
+      },
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "specification",
+        "artifact_id": "development__graph--specification",
+        "observed_revision": 1,
+        "item_id": "graph"
+      },
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "specification",
+        "artifact_id": "development__topics--specification",
+        "observed_revision": 1,
+        "item_id": "topics"
+      }
+    ],
+    "note": "原典 skills/traceability-visualization/references/work.md。"
+  },
+  {
+    "kind": "requirement",
+    "artifact_id": "distribution__assets--requirement",
+    "revision": 1,
+    "title": "どの資料が一緒に導入されるかを事前に確認できる",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "note": "原典 docs/adoption-setup.md。"
+  },
+  {
+    "kind": "specification",
+    "artifact_id": "distribution__assets--specification",
+    "revision": 1,
+    "title": "選んだスキルの入口と参照資料を重複なく収集し、計画で展開先の競合を確かめる",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "item_id": "assets",
+    "lifetime": "implementation",
+    "upstream_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "requirement",
+        "artifact_id": "distribution__assets--requirement",
+        "observed_revision": 1
+      }
+    ],
+    "constraint_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "architecture_constraint",
+        "artifact_id": "distribution__ownership--architecture-constraint",
+        "observed_revision": 1
+      }
+    ],
+    "related_spec_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "specification",
+        "artifact_id": "adoption__plan--specification",
+        "observed_revision": 1,
+        "item_id": "plan"
+      }
+    ],
+    "note": "原典 docs/adoption-setup.md。"
+  },
+  {
+    "kind": "requirement",
+    "artifact_id": "distribution__runtime--requirement",
+    "revision": 1,
+    "title": "利用環境で配布元と選択済みスキルの一致を確かめられる",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "note": "原典 docs/adoption-apply.md。"
+  },
+  {
+    "kind": "specification",
+    "artifact_id": "distribution__runtime--specification",
+    "revision": 1,
+    "title": "コアとアダプターの管理対象を照合し、診断結果と実行環境での確認を区別する",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "item_id": "runtime",
+    "lifetime": "implementation",
+    "upstream_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "requirement",
+        "artifact_id": "distribution__runtime--requirement",
+        "observed_revision": 1
+      }
+    ],
+    "constraint_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "architecture_constraint",
+        "artifact_id": "distribution__ownership--architecture-constraint",
+        "observed_revision": 1
+      },
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "architecture_constraint",
+        "artifact_id": "routing__selection--architecture-constraint",
+        "observed_revision": 1
+      }
+    ],
+    "related_spec_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "specification",
+        "artifact_id": "distribution__assets--specification",
+        "observed_revision": 1,
+        "item_id": "assets"
+      }
+    ],
+    "note": "原典 docs/adoption-apply.md。"
+  },
+  {
+    "kind": "requirement",
+    "artifact_id": "distribution__package--requirement",
+    "revision": 1,
+    "title": "利用者がnpmからCLIと共通資料を展開できる",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "note": "原典 docs/npm-distribution.md。"
+  },
+  {
+    "kind": "specification",
+    "artifact_id": "distribution__package--specification",
+    "revision": 1,
+    "title": "配布一覧から永続作業場所を準備し、リポジトリの個別データを同梱しない",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "item_id": "package",
+    "lifetime": "implementation",
+    "upstream_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "requirement",
+        "artifact_id": "distribution__package--requirement",
+        "observed_revision": 1
+      }
+    ],
+    "constraint_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "implementation_constraint",
+        "artifact_id": "release__inventory--implementation-constraint",
+        "observed_revision": 1
+      },
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "architecture_constraint",
+        "artifact_id": "distribution__ownership--architecture-constraint",
+        "observed_revision": 1
+      }
+    ],
+    "related_spec_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "specification",
+        "artifact_id": "distribution__runtime--specification",
+        "observed_revision": 1,
+        "item_id": "runtime"
+      }
+    ],
+    "note": "原典 docs/npm-distribution.md。"
+  },
+  {
+    "kind": "requirement",
+    "artifact_id": "routing__operation--requirement",
+    "revision": 1,
+    "title": "依頼した成果と利用できる機能に合う手順で作業できる",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "note": "原典 skills/operating-mode-router/SKILL.md。"
+  },
+  {
+    "kind": "specification",
+    "artifact_id": "routing__operation--specification",
+    "revision": 1,
+    "title": "導入・通常の開発・評価・定期運用を分け、必要な能力がなければ依存する作業を保留する",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "item_id": "operation",
+    "lifetime": "implementation",
+    "upstream_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "requirement",
+        "artifact_id": "routing__operation--requirement",
+        "observed_revision": 1
+      }
+    ],
+    "constraint_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "architecture_constraint",
+        "artifact_id": "routing__selection--architecture-constraint",
+        "observed_revision": 1
+      }
+    ],
+    "related_spec_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "specification",
+        "artifact_id": "adoption__survey--specification",
+        "observed_revision": 1,
+        "item_id": "survey"
+      }
+    ],
+    "note": "原典 skills/operating-mode-router/SKILL.md。"
+  },
+  {
+    "kind": "requirement",
+    "artifact_id": "requirements__consultation--requirement",
+    "revision": 1,
+    "title": "利用者が今回の結果を変える判断に集中できる",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "note": "原典 docs/decision-support.md。"
+  },
+  {
+    "kind": "specification",
+    "artifact_id": "requirements__consultation--specification",
+    "revision": 1,
+    "title": "共通の前提をまとめ、先に調査し、影響・選択肢・不利益と判断者を示して必要な問いだけを戻す",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "item_id": "consultation",
+    "lifetime": "implementation",
+    "upstream_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "requirement",
+        "artifact_id": "requirements__consultation--requirement",
+        "observed_revision": 1
+      }
+    ],
+    "constraint_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "domain_rule",
+        "artifact_id": "authority__decision--domain-rule",
+        "observed_revision": 1
+      }
+    ],
+    "related_spec_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "specification",
+        "artifact_id": "development__topics--specification",
+        "observed_revision": 1,
+        "item_id": "topics"
+      }
+    ],
+    "note": "原典 docs/decision-support.md。"
+  },
+  {
+    "kind": "requirement",
+    "artifact_id": "planning__boundary--requirement",
+    "revision": 1,
+    "title": "依頼と仕様を検証可能な変更単位に分けられる",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "note": "原典 skills/work-package-compiler/SKILL.md。"
+  },
+  {
+    "kind": "specification",
+    "artifact_id": "planning__boundary--specification",
+    "revision": 1,
+    "title": "責務、対象外、依存先、受け入れ条件を明示し、現在の計画を採用する権限と作業を分ける",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "item_id": "boundary",
+    "lifetime": "implementation",
+    "upstream_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "requirement",
+        "artifact_id": "planning__boundary--requirement",
+        "observed_revision": 1
+      }
+    ],
+    "constraint_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "domain_rule",
+        "artifact_id": "authority__scope--domain-rule",
+        "observed_revision": 1
+      },
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "contract",
+        "artifact_id": "execution__record--contract",
+        "observed_revision": 1
+      }
+    ],
+    "related_spec_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "specification",
+        "artifact_id": "requirements__consultation--specification",
+        "observed_revision": 1,
+        "item_id": "consultation"
+      }
+    ],
+    "context_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "adr",
+        "artifact_id": "planning__work-package-authority--adr"
+      }
+    ],
+    "note": "原典 skills/work-package-compiler/SKILL.md。"
+  },
+  {
+    "kind": "requirement",
+    "artifact_id": "implementation__change--requirement",
+    "revision": 1,
+    "title": "仕様を変更する場所と影響を受ける利用先が分かる",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "note": "原典 skills/controlled-implementation/SKILL.md。"
+  },
+  {
+    "kind": "specification",
+    "artifact_id": "implementation__change--specification",
+    "revision": 1,
+    "title": "変更の境界と実際の検査を選び、該当時だけアプリケーションやフレームワークの制約を重ねる",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "item_id": "change",
+    "lifetime": "implementation",
+    "upstream_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "requirement",
+        "artifact_id": "implementation__change--requirement",
+        "observed_revision": 1
+      }
+    ],
+    "constraint_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "domain_rule",
+        "artifact_id": "evidence__boundaries--domain-rule",
+        "observed_revision": 1
+      },
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "architecture_constraint",
+        "artifact_id": "routing__selection--architecture-constraint",
+        "observed_revision": 1
+      }
+    ],
+    "related_spec_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "specification",
+        "artifact_id": "planning__boundary--specification",
+        "observed_revision": 1,
+        "item_id": "boundary"
+      },
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "specification",
+        "artifact_id": "development__wiki--specification",
+        "observed_revision": 1,
+        "item_id": "wiki"
+      }
+    ],
+    "note": "原典 skills/controlled-implementation/SKILL.md。"
+  },
+  {
+    "kind": "requirement",
+    "artifact_id": "implementation__interface--requirement",
+    "revision": 1,
+    "title": "利用者が状態、選択肢、失敗時の次の操作を理解できる",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "note": "原典 AGENTS.md。"
+  },
+  {
+    "kind": "specification",
+    "artifact_id": "implementation__interface--specification",
+    "revision": 1,
+    "title": "操作の流れ、入力保持、読み上げ名、結果が不明な場合と失敗が確定した場合を分けて設計し、表示後に確かめる",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "item_id": "interface",
+    "lifetime": "implementation",
+    "upstream_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "requirement",
+        "artifact_id": "implementation__interface--requirement",
+        "observed_revision": 1
+      }
+    ],
+    "constraint_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "domain_rule",
+        "artifact_id": "evidence__boundaries--domain-rule",
+        "observed_revision": 1
+      }
+    ],
+    "related_spec_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "specification",
+        "artifact_id": "implementation__change--specification",
+        "observed_revision": 1,
+        "item_id": "change"
+      }
+    ],
+    "note": "原典 AGENTS.md。"
+  },
+  {
+    "kind": "requirement",
+    "artifact_id": "verification__selection--requirement",
+    "revision": 1,
+    "title": "変更の影響に合う検証を選べる",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "note": "原典 docs/verification-proof-policy-contract.md。"
+  },
+  {
+    "kind": "specification",
+    "artifact_id": "verification__selection--specification",
+    "revision": 1,
+    "title": "局所的で可逆な変更の条件がすべて揃う場合だけ簡易な証明を選び、失敗後や引き継ぎで正式な検証を簡略化しない",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "item_id": "selection",
+    "lifetime": "implementation",
+    "upstream_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "requirement",
+        "artifact_id": "verification__selection--requirement",
+        "observed_revision": 1
+      }
+    ],
+    "constraint_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "domain_rule",
+        "artifact_id": "evidence__boundaries--domain-rule",
+        "observed_revision": 1
+      }
+    ],
+    "related_spec_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "specification",
+        "artifact_id": "implementation__change--specification",
+        "observed_revision": 1,
+        "item_id": "change"
+      }
+    ],
+    "context_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "adr",
+        "artifact_id": "verification__proof-selection--adr"
+      }
+    ],
+    "note": "原典 docs/verification-proof-policy-contract.md。"
+  },
+  {
+    "kind": "requirement",
+    "artifact_id": "review__assessment--requirement",
+    "revision": 1,
+    "title": "重要な不足、過剰な設計や試験、未合意の固定化を見つけられる",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "note": "原典 skills/review-router/SKILL.md。"
+  },
+  {
+    "kind": "specification",
+    "artifact_id": "review__assessment--specification",
+    "revision": 1,
+    "title": "基礎レビューを行い、差分の影響に応じて追加の観点を選び、実害と未確認を示す",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "item_id": "assessment",
+    "lifetime": "implementation",
+    "upstream_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "requirement",
+        "artifact_id": "review__assessment--requirement",
+        "observed_revision": 1
+      }
+    ],
+    "constraint_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "domain_rule",
+        "artifact_id": "evidence__boundaries--domain-rule",
+        "observed_revision": 1
+      },
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "domain_rule",
+        "artifact_id": "authority__decision--domain-rule",
+        "observed_revision": 1
+      }
+    ],
+    "related_spec_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "specification",
+        "artifact_id": "verification__selection--specification",
+        "observed_revision": 1,
+        "item_id": "selection"
+      }
+    ],
+    "context_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "adr",
+        "artifact_id": "review__semantic-authority--adr"
+      }
+    ],
+    "note": "原典 skills/review-router/SKILL.md。"
+  },
+  {
+    "kind": "requirement",
+    "artifact_id": "release__readiness--requirement",
+    "revision": 1,
+    "title": "マージやリリースに必要な証拠と残る承認を確認できる",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "note": "原典 skills/release-readiness-gate/SKILL.md。"
+  },
+  {
+    "kind": "specification",
+    "artifact_id": "release__readiness--specification",
+    "revision": 1,
+    "title": "対象の版と必須チェックを照合し、レビューと公開判断の境界を保つ",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "item_id": "readiness",
+    "lifetime": "implementation",
+    "upstream_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "requirement",
+        "artifact_id": "release__readiness--requirement",
+        "observed_revision": 1
+      }
+    ],
+    "constraint_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "domain_rule",
+        "artifact_id": "authority__scope--domain-rule",
+        "observed_revision": 1
+      },
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "domain_rule",
+        "artifact_id": "evidence__boundaries--domain-rule",
+        "observed_revision": 1
+      }
+    ],
+    "related_spec_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "specification",
+        "artifact_id": "review__assessment--specification",
+        "observed_revision": 1,
+        "item_id": "assessment"
+      },
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "specification",
+        "artifact_id": "distribution__package--specification",
+        "observed_revision": 1,
+        "item_id": "package"
+      }
+    ],
+    "note": "原典 skills/release-readiness-gate/SKILL.md。"
+  },
+  {
+    "kind": "requirement",
+    "artifact_id": "architecture__scope--requirement",
+    "revision": 1,
+    "title": "設計を理解する人が主張と根拠の対象範囲を確かめられる",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "note": "原典 skills/architecture-modeling/SKILL.md。"
+  },
+  {
+    "kind": "specification",
+    "artifact_id": "architecture__scope--specification",
+    "revision": 1,
+    "title": "機能の境界と入出力を実物に結び、スコープの変更を検出して影響する主張の鮮度を見直す",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "item_id": "scope",
+    "lifetime": "implementation",
+    "upstream_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "requirement",
+        "artifact_id": "architecture__scope--requirement",
+        "observed_revision": 1
+      }
+    ],
+    "constraint_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "domain_rule",
+        "artifact_id": "evidence__boundaries--domain-rule",
+        "observed_revision": 1
+      }
+    ],
+    "related_spec_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "specification",
+        "artifact_id": "distribution__assets--specification",
+        "observed_revision": 1,
+        "item_id": "assets"
+      }
+    ],
+    "note": "原典 skills/architecture-modeling/SKILL.md。"
+  },
+  {
+    "kind": "requirement",
+    "artifact_id": "development__context--requirement",
+    "revision": 1,
+    "title": "変更前に関係する仕様の版、制約と検査だけを探せる",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "note": "原典 skills/traceability-visualization/references/context-guide.md。"
+  },
+  {
+    "kind": "specification",
+    "artifact_id": "development__context--specification",
+    "revision": 1,
+    "title": "登録した語彙やコード位置を入口に明示された関係をたどり、不明な対応と未取得範囲を残す",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "item_id": "context",
+    "lifetime": "implementation",
+    "upstream_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "requirement",
+        "artifact_id": "development__context--requirement",
+        "observed_revision": 1
+      }
+    ],
+    "constraint_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "contract",
+        "artifact_id": "development__identity--contract",
+        "observed_revision": 1
+      }
+    ],
+    "related_spec_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "specification",
+        "artifact_id": "development__graph--specification",
+        "observed_revision": 1,
+        "item_id": "graph"
+      },
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "specification",
+        "artifact_id": "architecture__scope--specification",
+        "observed_revision": 1,
+        "item_id": "scope"
+      }
+    ],
+    "note": "原典 skills/traceability-visualization/references/context-guide.md。"
+  },
+  {
+    "kind": "requirement",
+    "artifact_id": "development__decision--requirement",
+    "revision": 1,
+    "title": "前提の変更が影響する判断と反映先を特定できる",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "note": "原典 skills/traceability-visualization/references/decision-guide.md。"
+  },
+  {
+    "kind": "specification",
+    "artifact_id": "development__decision--specification",
+    "revision": 1,
+    "title": "根拠と反映対象の版、代替案や矛盾を照合し、人が決めた範囲について更新候補を提示する",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "item_id": "decision",
+    "lifetime": "implementation",
+    "upstream_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "requirement",
+        "artifact_id": "development__decision--requirement",
+        "observed_revision": 1
+      }
+    ],
+    "constraint_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "domain_rule",
+        "artifact_id": "authority__decision--domain-rule",
+        "observed_revision": 1
+      },
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "contract",
+        "artifact_id": "development__identity--contract",
+        "observed_revision": 1
+      }
+    ],
+    "related_spec_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "specification",
+        "artifact_id": "development__topics--specification",
+        "observed_revision": 1,
+        "item_id": "topics"
+      },
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "specification",
+        "artifact_id": "development__context--specification",
+        "observed_revision": 1,
+        "item_id": "context"
+      },
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "specification",
+        "artifact_id": "requirements__consultation--specification",
+        "observed_revision": 1,
+        "item_id": "consultation"
+      }
+    ],
+    "note": "原典 skills/traceability-visualization/references/decision-guide.md。"
+  },
+  {
+    "kind": "requirement",
+    "artifact_id": "evaluation__comparison--requirement",
+    "revision": 1,
+    "title": "固定した課題と事前条件を使って指示やスキルの差を検討できる",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "note": "原典 skills/skill-effectiveness-evaluation/SKILL.md。"
+  },
+  {
+    "kind": "specification",
+    "artifact_id": "evaluation__comparison--specification",
+    "revision": 1,
+    "title": "評価対象と各試行を区別し、停止、欠測、承認待ちがあれば結果の利用範囲を限定する",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "item_id": "comparison",
+    "lifetime": "implementation",
+    "upstream_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "requirement",
+        "artifact_id": "evaluation__comparison--requirement",
+        "observed_revision": 1
+      }
+    ],
+    "constraint_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "domain_rule",
+        "artifact_id": "evaluation__admissibility--domain-rule",
+        "observed_revision": 1
+      },
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "domain_rule",
+        "artifact_id": "authority__scope--domain-rule",
+        "observed_revision": 1
+      }
+    ],
+    "related_spec_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "specification",
+        "artifact_id": "implementation__change--specification",
+        "observed_revision": 1,
+        "item_id": "change"
+      }
+    ],
+    "context_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "adr",
+        "artifact_id": "evaluation__task-effectiveness--adr"
+      },
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "adr",
+        "artifact_id": "prompts__blind-canary--adr"
+      },
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "adr",
+        "artifact_id": "evaluation__partial-readout--adr"
+      },
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "adr",
+        "artifact_id": "prompts__personal-application--adr"
+      },
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "adr",
+        "artifact_id": "prompts__repetition-analysis--adr"
+      },
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "adr",
+        "artifact_id": "evaluation__instruction-environment--adr"
+      },
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "adr",
+        "artifact_id": "authoring__host-completion--adr"
+      }
+    ],
+    "note": "原典 skills/skill-effectiveness-evaluation/SKILL.md。"
+  },
+  {
+    "kind": "requirement",
+    "artifact_id": "evaluation__outcome--requirement",
+    "revision": 1,
+    "title": "観測可能な製品の課題と判断待ちを時点ごとに比較できる",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "note": "原典 docs/decision-outcomes.md。"
+  },
+  {
+    "kind": "specification",
+    "artifact_id": "evaluation__outcome--specification",
+    "revision": 1,
+    "title": "事前の対象、観測窓、後から見つかった不具合、判断待ちの推移と空白を表示する",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "item_id": "outcome",
+    "lifetime": "implementation",
+    "upstream_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "requirement",
+        "artifact_id": "evaluation__outcome--requirement",
+        "observed_revision": 1
+      }
+    ],
+    "constraint_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "domain_rule",
+        "artifact_id": "evidence__time--domain-rule",
+        "observed_revision": 1
+      }
+    ],
+    "related_spec_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "specification",
+        "artifact_id": "development__history--specification",
+        "observed_revision": 1,
+        "item_id": "history"
+      },
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "specification",
+        "artifact_id": "evaluation__comparison--specification",
+        "observed_revision": 1,
+        "item_id": "comparison"
+      }
+    ],
+    "note": "原典 docs/decision-outcomes.md。"
+  },
+  {
+    "kind": "requirement",
+    "artifact_id": "improvement__capture--requirement",
+    "revision": 1,
+    "title": "発見や訂正の出典を保ったまま改善候補を見直せる",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "note": "原典 docs/finding-intake.md。"
+  },
+  {
+    "kind": "specification",
+    "artifact_id": "improvement__capture--specification",
+    "revision": 1,
+    "title": "明示的に有効にした収集先で観察と訂正を別々に扱い、登録だけで採用や適用を行わない",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "item_id": "capture",
+    "lifetime": "implementation",
+    "upstream_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "requirement",
+        "artifact_id": "improvement__capture--requirement",
+        "observed_revision": 1
+      }
+    ],
+    "constraint_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "domain_rule",
+        "artifact_id": "authority__scope--domain-rule",
+        "observed_revision": 1
+      },
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "domain_rule",
+        "artifact_id": "evidence__boundaries--domain-rule",
+        "observed_revision": 1
+      }
+    ],
+    "related_spec_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "specification",
+        "artifact_id": "review__assessment--specification",
+        "observed_revision": 1,
+        "item_id": "assessment"
+      },
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "specification",
+        "artifact_id": "evaluation__comparison--specification",
+        "observed_revision": 1,
+        "item_id": "comparison"
+      }
+    ],
+    "context_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "adr",
+        "artifact_id": "assets__registry-authority--adr"
+      },
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "adr",
+        "artifact_id": "portfolio__activation--adr"
+      },
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "adr",
+        "artifact_id": "evolution__decision-authority--adr"
+      }
+    ],
+    "note": "原典 docs/finding-intake.md。"
   }
 ]

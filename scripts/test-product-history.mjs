@@ -34,6 +34,7 @@ test('business inventory is independent of model membership; new scope and carry
   assert.equal(last.topics[0].since,periods[0]);
 });
 
+// @trace {"kind":"specification","artifact_id":"evaluation__outcome--specification","observed_revision":1,"item_id":"outcome","check_kind":"unit"}
 test('wait periods exclude holds; drift persists across nine observations without multiplying new findings', () => {
   const dates = Array.from({length:9},(_,i)=>'2027-01-'+(10+i));
   const data = dates.map(date=>observation(date,1,1,[topic,{...topic,topic_id:'other',blocks:['ui']},

@@ -108,7 +108,7 @@ test("reader-facing routing and reporting remain excluded while reviewed sources
 test("project history is local to selected workflows and never enters the principles condition", () => {
   const previous = renderKernelPrinciples(revision11);
   const current = renderKernelPrinciples(source);
-  assert.equal(current.generation.renderer_revision, 13);
+  assert.equal(current.generation.renderer_revision, 14);
   assert.equal(current.body, previous.body);
   assert.deepEqual(current.generation.included, previous.generation.included);
   assert.ok(current.generation.excluded.includes("7.7:project development history"));

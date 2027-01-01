@@ -77,6 +77,7 @@ test('compare the same last seat, never infer acceptance or execution from stati
   );
 });
 
+// @trace {"kind":"specification","artifact_id":"architecture__scope--specification","observed_revision":1,"item_id":"scope","check_kind":"integration"}
 test('bounded refresh sees added, moved, removed and dirty inputs and preserves independent claims', (t) => {
   const { root, git, write, model } = fixture(t);
   const states = () => Object.fromEntries(inspect(model, root).map((s) => [s.id, s.state]));
