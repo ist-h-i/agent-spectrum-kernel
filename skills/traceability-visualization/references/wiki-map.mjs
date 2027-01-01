@@ -129,9 +129,9 @@ export function wikiMap(index, data, markdown, options) {
     }
     // A single issue can cover unrelated decisions. Only stop the cited
     // observation, unless the warning names the ticket without a model.
-    const disputed = new Set(alerts.filter(a=>a.category==='conflict' &&
-      (!a.targets.length || w.models.some(m=>m.match==='same_revision' && a.targets.includes(model.get(keyOf(m.ref))))))
-      .flatMap(a=>a.evidence.map(s=>s.id)).filter(id=>id!=null));
+    const disputed = alerts.some(a=>a.category==='conflict' && a.evidence.some(s=>tickets.has(s.id)) &&
+      (!a.targets.length || w.models.some(m=>m.match==='same_revision' && a.targets.includes(model.get(keyOf(m.ref))))));
+    if (disputed && !stops.has(w.path)) stops.set(w.path,'資料の差');
     for (const {ref,match} of w.models) {
       if (match !== 'same_revision') {
         const why = match==='unknown'?'版の対応不明':'版違い';
@@ -147,10 +147,9 @@ export function wikiMap(index, data, markdown, options) {
       const withdrawn = w.topic?.state==='withdrawn' || w.outcome==='decline';
       if (!withdrawn) register(files,w.path,id);
       if (w.feature && !withdrawn && !nodes[id].inactive) register(features,w.feature,id);
-      for (const t of tickets) link(t,id,(disputed.has(t)?'要確認 · ':'')+'同じ記録 · '+(w.feature || w.id),
-        {record:w.path,shared:true,stop:stops.has(w.path) || disputed.has(t)});
+      for (const t of tickets) link(t,id,(disputed?'要確認 · ':'')+'同じ記録 · '+(w.feature || w.id),
+        {record:w.path,shared:true,stop:stops.has(w.path)});
     }
-    if (!stops.has(w.path) && [...tickets].some(t=>disputed.has(t))) stops.set(w.path,'資料の差');
   }
 
   // Index only explicit identifiers and inline destinations in the guide.

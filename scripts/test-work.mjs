@@ -103,7 +103,7 @@ test('the Wiki map follows the recorded revision and keeps private activity fiel
   write(1);
   writeFileSync(file('.ask/README.md'),'# Orders\n`order__summary--requirement` [#27](https://github.com/org/app/issues/27)');
   save({id:'order',kind:'implementation',feature:'checkout',models:[{...ref,namespace:'web',observed_revision:1}],
-    people:[{name:'Private Actor',role:'implementation'}],tickets:['github:org/app#27'],evidence_refs:['commit:private']});
+    people:[{name:'Private Actor',role:'implementation'}],tickets:['github:org/app#27','github:org/app#28'],evidence_refs:['commit:private']});
   const map = () => {
     const html = run(['wiki','--format','html','--focus','#27']);
     assert.doesNotMatch(html,/Private Actor|commit:private|Summary <\/script>/);
@@ -111,7 +111,7 @@ test('the Wiki map follows the recorded revision and keeps private activity fiel
     return {issue:nodes.find(n=>n.kind==='issue'),alerts,traversable:edges.some(e=>!e.stop),
       links:edges.map(e=>nodes[e.a].kind+'-'+nodes[e.b].kind).sort()};
   };
-  assert.deepEqual(map().links,['issue-model','wiki-issue','wiki-model']);
+  assert.deepEqual(map().links,['issue-model','issue-model','wiki-issue','wiki-model']);
   // A conflict is evidence for comparison, never another path through the ticket.
   writeFileSync(file('.ask/README.md'),['> [!WARNING]',
     '> **Provider** `order__summary--requirement` [Draft](../draft.md#L7) [Code](../api.js#L4) [History](https://github.com/org/app/issues/27)',
@@ -130,7 +130,7 @@ test('the Wiki map follows the recorded revision and keeps private activity fiel
   const report=JSON.parse(trend.match(/<script id="data" type="application\/json">(.+)<\/script>/u)[1]);
   const [event]=report.timeline.events;
   assert.equal(event.models[0].observed_revision,1);
-  assert.deepEqual(event.targets.map(id=>report.nodes[id].kind),['issue']);
+  assert.deepEqual(event.targets.map(id=>report.nodes[id].alias),['#27','#28']);
   assert.deepEqual(readdirSync(file('.ask/history')),['order.json']);
   // An old record can still say active after a replacement takes effect.
   writeFileSync(file('.ask/models/records.json'),JSON.stringify([

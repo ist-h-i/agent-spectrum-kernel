@@ -73,12 +73,13 @@ function buttonTo(parent,id,sub,cls='entry') {
   b.title=[n.title,n.ref?identity(n.ref):n.path,n.selector].filter(Boolean).join('\n');
   return b;
 }
-function source(parent,{path,line,url,source},title) {
+function source(parent,{path,line,endLine,url,source},title) {
   if (!url && !path) return;
-  const anchor=line?(path?.endsWith('.md')?'?plain=1':'')+'#L'+line:'';
+  const anchor=line?(path?.endsWith('.md')?'?plain=1':'')+'#L'+line+(endLine?'-L'+endLine:''):'';
   const href=url || (repo && !path.split('/').includes('..') &&
     'https://github.com/'+repo+'/blob/'+commit+'/'+path.split('/').map(encodeURIComponent).join('/')+anchor);
-  const value=title && !url && !repo ? title+'　'+path+(line?':'+line:'') : title || source || url || path+(line?':'+line:'');
+  const place=path+(line?':'+line+(endLine?'–'+endLine:''):'');
+  const value=title && !url && !repo ? title+'　'+place : title || source || url || place;
   const a=add(parent,href?'a':'small',value+(href?' ↗':''),'source');
   if (href) { a.href=href; a.target='_blank'; a.rel='noopener noreferrer'; }
 }
@@ -753,7 +754,7 @@ function trend() {
     scope.ticket!=null?e.targets.includes(scope.ticket):e.models.some(r=>scope.keys.has(identity(r)))):timeline.events;
   const start=(from || events[0]?.at)?.slice(0,len), end=(to || events.at(-1)?.at)?.slice(0,len);
   heading('機能別の開発記録',start && end?start+' 〜 '+end+'　UTC':'対象期間に記録がありません','機能ごとの記録数','選んだ期間の記録');
-  if (scope && !scope.ids.length && scope.ticket==null) return;
+  if (scope && !scope.ids.length && scope.ticket==null && !scope.feature) return;
   if (scope) add(side,'p','対象 · '+data.focus);
   const dates=[], groups=unique(events.map(e=>e.feature));
   if (start) for (const d=new Date(start);d.toISOString().slice(0,len)<=end;) {
@@ -798,6 +799,7 @@ function trend() {
     add(side,'h3',feature || '機能名なし');
     add(side,'small',selected);
     for (const row of rows) {
+      add(side,'small',row.at.slice(0,16).replace('T',' ')+' UTC');
       source(side,row);
       if (row.stopped) add(side,'small',row.stopped+'。この記録から現行モデルへの対応はたどりません。','caution');
       for (const ref of row.models) add(side,'small',ref.artifact_id+' · '+version(ref));
@@ -893,6 +895,10 @@ function restore() {
 function selection() {
   if (!data.focus) return;
   const {ids,rs,fs,count}=find(data.focus);
+  if (timeline && !count) {
+    const names=unique(timeline.events.map(e=>e.feature).filter(n=>n && normalize(n)===normalize(data.focus)));
+    if (names.length===1) return {ids:[],feature:names[0]};
+  }
   const id=ids[0], feature=features[fs[0]];
   const items=count!==1?[]:regions[rs[0]]?.models || feature?.models ||
     (nodes[id].ref?[id]:unique(links[id].filter(l=>nodes[l.id].ref && !l.edge.stop).map(l=>l.id)));

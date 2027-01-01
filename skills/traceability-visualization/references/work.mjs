@@ -261,10 +261,16 @@ function wikiIndex(project, options) {
   if (period) {
     // Retain earlier topic observations in the time series, never their text or actors.
     const result = JSON.parse(view({project,events,graphs:[]},{period,from,to}));
+    function priorTopic(e) {
+      if (!e.topic || entries.get(e.topic.topic_id).event.id===e.id) return;
+      if (e.human?.outcome==='decline') return '当時の判断は見送り';
+      if (e.topic.state==='withdrawn') return '取り下げ済み';
+      if (e.topic.reflection==='pending') return '当時は反映待ち';
+      return '過去の論点';
+    }
     options.timeline = {period,from,to,events:result.events.map(e=>({
       at:e.at,feature:e.feature,path:'.ask/'+store(e)+'/'+e.id+'.json',
-      models:list(e.models),tickets:e.tickets,
-      stopped:e.topic && entries.get(e.topic.topic_id).event.id!==e.id ? '過去の論点' : undefined
+      models:list(e.models),tickets:e.tickets,stopped:priorTopic(e)
     }))};
   }
   if (options.guide) options.guide = readFileSync(0,'utf8');

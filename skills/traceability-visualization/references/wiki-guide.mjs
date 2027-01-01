@@ -7,14 +7,18 @@ import { regularPath } from './decision-input.mjs';
 const inline = /\[([^\]]+)\]\(([^)\s]+)\)(?:\s*`([^`]+)`)?/gu;
 const codes = line => [...line.matchAll(/`([^`]+)`/gu)].map(m=>m[1]);
 
-export function destination(url) {
+export function destination(url,implementation=false) {
   if (/^(?:[a-z]+:|[/#])|[\\?%]/iu.test(url)) return;
-  const [raw,anchor] = url.split('#');
+  const [raw,anchor,extra] = url.split('#');
+  if (extra!==undefined) return;
   const path = posix.join('.ask',raw);
   if (!path || path==='..' || path.startsWith('../')) return;
-  const line = /^L([1-9]\d*)(?:-L[1-9]\d*)?$/u.exec(anchor)?.[1];
-  if (anchor && /^L\d/u.test(anchor) && !line) return;
-  return {path,line:line && Number(line)};
+  const range = /^L([1-9]\d*)(?:-L([1-9]\d*))?$/u.exec(anchor);
+  if (anchor!=null && !range && (implementation || /^L/u.test(anchor))) return;
+  if (!range) return {path};
+  const line=Number(range[1]), endLine=range[2] && Number(range[2]);
+  if (endLine && endLine<line) return;
+  return {path,line,endLine};
 }
 
 export function guideEntries(markdown,supplement,{wiki,nodes,names,ticket,gaps,bindings,checks}) {
@@ -36,17 +40,19 @@ export function guideEntries(markdown,supplement,{wiki,nodes,names,ticket,gaps,b
       const file=regularPath(step.path);
       sources.set(step.path,readFileSync(file,'utf8').split(/\r?\n/u));
     }
-    const line=sources.get(step.path)[step.line-1];
-    return Boolean(line?.trim() && (!step.code || line.includes(step.code)));
+    const rows=sources.get(step.path), end=step.endLine || step.line;
+    return Boolean(rows[step.line-1]?.trim() && rows[end-1]?.trim() && (!step.code || rows[step.line-1].includes(step.code)));
   }
   function evidence(text,implementation=false) {
     const refs = [];
     for (const [,label,url,code] of text.matchAll(inline)) {
       const id = ticket(url);
-      const ref = id==null ? destination(url) : {id,url:nodes[id].url};
+      const ref = id==null ? destination(url,implementation) : {id,url:nodes[id].url};
       if (ref) refs.push({label,...ref,...(implementation && code ? {code} : {})});
       else if (implementation) refs.push({label}); // An unresolvable step prevents publishing a shorter route.
     }
+    // Refuse a partial route when an intermediate link could not be parsed.
+    if (implementation && /[^\s→]/u.test(text.replace(inline,''))) refs.push({label:'処理の参照形式を確認'});
     return refs;
   }
   function read(text,path) {
