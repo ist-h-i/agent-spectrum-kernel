@@ -12,7 +12,8 @@ export function destination(url) {
   const [raw,anchor] = url.split('#');
   const path = posix.join('.ask',raw);
   if (!path || path==='..' || path.startsWith('../')) return;
-  const line = /^L([1-9]\d*)/u.exec(anchor)?.[1];
+  const line = /^L([1-9]\d*)(?:-L[1-9]\d*)?$/u.exec(anchor)?.[1];
+  if (anchor && /^L\d/u.test(anchor) && !line) return;
   return {path,line:line && Number(line)};
 }
 
@@ -44,6 +45,7 @@ export function guideEntries(markdown,supplement,{wiki,nodes,names,ticket,gaps,b
       const id = ticket(url);
       const ref = id==null ? destination(url) : {id,url:nodes[id].url};
       if (ref) refs.push({label,...ref,...(implementation && code ? {code} : {})});
+      else if (implementation) refs.push({label}); // An unresolvable step prevents publishing a shorter route.
     }
     return refs;
   }
