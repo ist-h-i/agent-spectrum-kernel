@@ -15,7 +15,7 @@ header{border-width:0 0 1px;border-radius:0}
 #revision,#project,small,.legend,#notes,.hint,#message{color:var(--muted);font-size:13px}
 #overview{display:grid;grid-template-columns:repeat(auto-fit,minmax(142px,1fr));padding:6px;gap:4px}
 #overview button{justify-content:center;border-color:transparent;gap:12px;padding:4px 6px}
-#overview strong{font-size:23px;color:var(--teal);font-variant-numeric:tabular-nums}
+#overview strong{font-size:23px;color:var(--teal);font-variant-numeric:tabular-nums;white-space:nowrap}
 #functions{margin:6px 0 -10px;font-size:13px;color:var(--muted)}
 #features{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:6px;margin:9px 0 20px}
 #features button{text-align:left;color:var(--ink);font-size:14px}

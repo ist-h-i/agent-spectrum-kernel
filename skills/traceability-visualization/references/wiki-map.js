@@ -25,6 +25,8 @@ function source(parent,path,line,url,title) {
 }
 const identity = n => n.ref && [n.ref.namespace,n.ref.artifact_id,n.ref.item_id].filter(Boolean).join(' / ');
 const detail = n => [n.version,n.state,n.heading,n.selector,n.target].filter(Boolean).join(' · ');
+const caption = n => n.kind==='impl' && nodes.some(x=>x!==n && x.title===n.title)
+  ? n.path.split('/').slice(-2).join('/') : n.title;
 const lane = id => ({model:'models',test:'proof',impl:'proof'})[nodes[id].kind] || 'context';
 const normal = s => s.normalize('NFKC').trim().toLowerCase();
 function search(value) {
@@ -44,21 +46,21 @@ function routes(root) {
   for (const {id,edge} of links[root]) {
     if (id===root) continue;
     if (!paths.has(id)) paths.set(id,{direct:[]});
-    paths.get(id).direct.push(edge);
+    const direct = paths.get(id).direct;
+    if (!edge.stop && direct[0]?.stop) direct.unshift(edge);
+    else direct.push(edge);
   }
   for (const [via,p] of [...paths]) {
-    if (nodes[via].kind!=='model' || !p.direct.some(e=>!e.stop)) continue;
+    if (nodes[via].kind!=='model' || p.direct[0].stop) continue;
     for (const {id,edge} of links[via]) {
-      if (id===root || paths.has(id)) continue;
-      if (lane(root)==='context' && lane(id)==='context') continue;
-      if (nodes[root].kind==='test' && nodes[id].ref && (edge.a!==via || nodes[id].ref.kind==='specification')) continue;
+      if (id===root || edge.stop || paths.has(id)) continue;
       paths.set(id,{via,direct:[edge]});
     }
   }
   return paths;
 }
 // Keep a stable, bounded neighborhood and give each kind a place before
-// filling a lane with repeated files. All paths remain available as text.
+// filling a lane with repeated files. All destinations remain available as text.
 function frame(root,paths) {
   const seen = new Set(), chosen = [root];
   const priority = [], rest = [];
@@ -118,8 +120,10 @@ function show(next,remember=true) {
   function row(parent,id,info) {
     const n = nodes[id], item = append(parent,'div',null,'item');
     const button = append(item,'button');
-    append(button,'span',[n.label,n.version,info].filter(Boolean).join(' · '));
-    append(button,'b',n.title);
+    const label = [n.label,n.version,info].filter(Boolean).join(' · ');
+    append(button,'span',label);
+    append(button,'b',caption(n));
+    if (n.path) button.setAttribute('aria-label',[label,caption(n),identity(n) || n.path,n.line].filter(Boolean).join(' '));
     button.onclick = ()=>pick(id);
     if (identity(n)) append(item,'small',identity(n));
     if (n.path || n.url) source(item,n.path,n.line,n.url,n.url ? 'GitHubで開く ↗':n.source);
@@ -165,7 +169,7 @@ function show(next,remember=true) {
   const summary = $('summary');
   summary.replaceChildren();
   append(summary,'b','起点　'+n.label);
-  append(summary,'h2',n.title);
+  append(summary,'h2',caption(n)).id = 'origin';
   if (detail(n)) append(summary,'small',detail(n));
   if (n.ref) append(summary,'small',identity(n));
   if (n.path || n.url) source(summary,n.path,n.line,n.url,n.url?'GitHubで開く ↗':n.source);
@@ -178,10 +182,10 @@ function show(next,remember=true) {
     button.id = 'n'+id;
     button.title = [item.title,identity(item) || item.path].filter(Boolean).join('\n');
     append(button,'small',(id===root?'起点 · ':'')+item.label+(item.kind==='wiki'?' · L'+item.line:''));
-    const same = state.layout.some(other=>other!==id && nodes[other].title===item.title);
-    const label = same && item.kind==='impl' ? item.path.split('/').slice(-2).join('/') : item.title;
-    append(button,'b',item.alias && !same ? item.alias:label);
-    button.setAttribute('aria-label',[id===root?'起点':paths.has(id)?'確認先':'範囲外',item.label,item.title,item.line].filter(Boolean).join(' '));
+    const unique = item.alias && !nodes.some(other=>other!==item && other.alias===item.alias);
+    append(button,'b',unique ? item.alias:caption(item));
+    button.setAttribute('aria-label',[id===root?'起点':paths.has(id)?'確認先':'範囲外',item.label,item.title,
+      identity(item) || item.path,item.line].filter(Boolean).join(' '));
     button.onclick = ()=>pick(id,true);
   }
   for (const col of ['context','models','proof']) if (!$(col).children.length) append($(col),'small','表示中の対応なし');
@@ -226,7 +230,13 @@ if (features.length) {
 if (gaps.length) $('limitations').textContent += '（未確認 '+gaps.length+'件）';
 for (const gap of gaps) append($('notes'),'p',gap,'warn');
 $('query').form.onsubmit = e=>{e.preventDefault();select($('query').value)};
-$('back').onclick = ()=>show(stack.pop(),false);
+$('back').onclick = ()=>{
+  show(stack.pop(),false);
+  if (state.root!=null) {
+    center();
+    $('n'+state.root).focus();
+  }
+};
 $('reset').onclick = start;
 $('center').onclick = ()=>show({...state,layout:null});
 $('direct').onclick = ()=>show({...state,related:false},false);
