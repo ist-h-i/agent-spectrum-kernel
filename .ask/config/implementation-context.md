@@ -2,7 +2,7 @@
 context_status: initialized
 last_updated: 2027-01-01
 evidence_owner: Codex
-source_scope: "AGENTS.md, 8674ca941959, .ask/models/profile.json, .ask/models/records.json"
+source_scope: "AGENTS.md, a4cef928bc5a + #607, .ask/README.md, .ask/models/profile.json, .ask/models/records.json"
 ---
 
 # agent-spectrum-kernel の実装
@@ -11,10 +11,11 @@ Verified — Node.js 24 の CLI とスキル、Codex・Claude Code 向けの配�
 
 ## 変更の入口
 
-次の対応は初期分析時に確認した範囲。対象の正本を先に読み、変更があれば実装と検査を照合し、モデルの版と対応先を更新する。
+[開発Wiki](../README.md)で利用者の操作と責務を探す。次はよく使う検査の抜粋。挙動や根拠が変わるときは、その範囲のWiki、モデルの版と実装・検査・Issueへの参照を更新する。
 
 |機能|根拠|実装|確認するテスト|
 |---|---|---|---|
+|初期分析・再分析|skills/project-adoption-pack-generation/SKILL.md|skills/traceability-visualization/references/work.mjs|scripts/test-work.mjs|
 |プロジェクトへの導入|docs/npm-distribution.md|scripts/ask-setup-apply.mjs|scripts/test-ask-setup-apply-integration.mjs|
 |対話の計測|docs/codex-metrics-collector.md|scripts/codex-metrics-collector.mjs|scripts/test-codex-chat-metrics.mjs|
 |未決事項の引き継ぎ|skills/traceability-visualization/references/work.md|skills/traceability-visualization/references/work.mjs|scripts/test-work.mjs|

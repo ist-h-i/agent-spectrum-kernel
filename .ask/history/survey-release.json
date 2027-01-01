@@ -1,0 +1,62 @@
+{
+  "id": "survey-release",
+  "kind": "investigation",
+  "feature": "配布物の範囲とリリース判定",
+  "models": [
+    {
+      "namespace": "agent-spectrum-kernel",
+      "kind": "requirement",
+      "artifact_id": "release__readiness--requirement",
+      "observed_revision": 1
+    },
+    {
+      "namespace": "agent-spectrum-kernel",
+      "kind": "specification",
+      "artifact_id": "release__readiness--specification",
+      "observed_revision": 1,
+      "item_id": "readiness"
+    },
+    {
+      "namespace": "agent-spectrum-kernel",
+      "kind": "requirement",
+      "artifact_id": "distribution__package--requirement",
+      "observed_revision": 1
+    },
+    {
+      "namespace": "agent-spectrum-kernel",
+      "kind": "specification",
+      "artifact_id": "distribution__package--specification",
+      "observed_revision": 1,
+      "item_id": "package"
+    },
+    {
+      "namespace": "agent-spectrum-kernel",
+      "kind": "implementation_constraint",
+      "artifact_id": "release__inventory--implementation-constraint",
+      "observed_revision": 1
+    },
+    {
+      "namespace": "agent-spectrum-kernel",
+      "kind": "architecture_constraint",
+      "artifact_id": "distribution__ownership--architecture-constraint",
+      "observed_revision": 1
+    }
+  ],
+  "tickets": [
+    "https://github.com/ist-h-i/agent-spectrum-kernel/issues/172",
+    "https://github.com/ist-h-i/agent-spectrum-kernel/issues/179",
+    "https://github.com/ist-h-i/agent-spectrum-kernel/issues/433"
+  ],
+  "evidence_refs": [
+    ".ask/README.md",
+    "docs/npm-distribution.md",
+    "scripts/build-npm-package.mjs",
+    "scripts/ask-package-workspace.mjs",
+    ".github/workflows/validate.yml",
+    "skills/release-readiness-gate/SKILL.md",
+    "git:a4cef928bc5a61a354bd8c40ba009f48c47928a6"
+  ],
+  "project": "agent-spectrum-kernel",
+  "recorded_at": "2027-01-01T07:11:21.758Z",
+  "at": "2027-01-01T07:11:21.758Z"
+}

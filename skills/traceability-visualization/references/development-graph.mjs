@@ -41,12 +41,19 @@ function readScope(file, work) {
   return {profile,digest:hash(bytes),work};
 }
 
-async function project(file, scope, day, inspect) {
+// Use the same workspace boundary and resolved bindings for the Wiki and graph.
+export function projectRecords(file, scope = readScope(file), day = new Date().toISOString().slice(0,10)) {
   const scopes = [];
   const data = snapshot(file,day,[],() => structuredClone(scope.profile),s => scopes.push(s));
   const {rows,trace} = data;
   const gaps = new Set([...trace.issues,...data.blocked].map(issue => issue.code));
   const locations = locationsFor(scopes,rows,gaps);
+  return {data,scopes,gaps,locations};
+}
+
+async function project(file, scope, day, inspect) {
+  const {data,scopes,gaps,locations} = projectRecords(file,scope,day);
+  const {rows,trace} = data;
   const {state} = graph(data);
   const nodes = [], edges = [];
   const evidence = scopes.flatMap(s => s.evidenceFiles);

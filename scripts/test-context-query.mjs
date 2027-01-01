@@ -68,6 +68,7 @@ test('orders: facets select exact roots and explain cross-project paths, code an
   assert.ok(stale.gaps.includes('revision'));
 });
 
+// @trace {"kind":"specification","artifact_id":"development__context--specification","observed_revision":1,"item_id":"context","check_kind":"integration"}
 test('only exact, explicit dependencies expand, preserving incoming constraints, direction and scope', t => {
   const { get, put } = fixture(t);
   const consumer = row('quote__preview--contract','contract',{ upstream_refs:[ref(local)] });

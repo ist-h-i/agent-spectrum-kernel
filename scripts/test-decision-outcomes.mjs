@@ -64,6 +64,7 @@ const follow_up = {
   ],
 };
 
+// @trace {"kind":"specification","artifact_id":"evaluation__outcome--specification","observed_revision":1,"item_id":"outcome","check_kind":"unit"}
 test('late discoveries and corrections retain their dates and do not inflate fix counts', () => {
   const evaluate = date => summarizeDecisions({as_of:date,comparison,expected:expected.slice(0,2),actual,follow_up}).follow_up;
   const early = evaluate('2027-01-31'), late = evaluate('2027-04-01');
@@ -79,6 +80,7 @@ test('late discoveries and corrections retain their dates and do not inflate fix
     events:[{...base,id:'lost',releases:['v3'],cause:'unknown'}]}}),/unknown release/);
 });
 
+// @trace {"kind":"domain_rule","artifact_id":"evidence__time--domain-rule","observed_revision":1,"check_kind":"unit"}
 test('unavailable, unused, immature and observed zero are distinct', () => {
   assert.equal(summarizeDecisions({as_of,comparison,expected,actual,follow_up:null}).status,'insufficient_evidence');
   const incomplete = {as_of,comparison,expected,actual:actual.slice(1)};

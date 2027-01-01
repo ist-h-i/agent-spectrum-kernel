@@ -7,11 +7,124 @@
         ".ask/models/records.json"
       ],
       "inputs": [
+        ".github/workflows/validate.yml",
+        "bin/ask.mjs",
+        "manifest.json",
+        "package.json",
+        "scripts/adapter-runtime-bundle.mjs",
+        "scripts/ask-doctor.mjs",
+        "scripts/ask-package-workspace.mjs",
+        "scripts/ask-setup-apply-state.mjs",
         "scripts/ask-setup-apply.mjs",
+        "scripts/ask-setup-inputs.mjs",
+        "scripts/ask-setup.mjs",
+        "scripts/asset-registry.mjs",
+        "scripts/build-npm-package.mjs",
+        "scripts/claim-evidence-status.mjs",
+        "scripts/codex-chat-hooks.mjs",
+        "scripts/codex-context-rollover.mjs",
+        "scripts/codex-exec-runner.mjs",
         "scripts/codex-metrics-collector.mjs",
+        "scripts/codex-risk-approval.mjs",
+        "scripts/codex-risk-workspace.mjs",
+        "scripts/codex-runtime-profile.mjs",
+        "scripts/decision-eval.mjs",
+        "scripts/decision-outcomes.mjs",
+        "scripts/epic-admission-work-package-plan.mjs",
+        "scripts/evaluation-task-catalog.mjs",
+        "scripts/evolution-loop.mjs",
+        "scripts/execution-envelope.mjs",
+        "scripts/finding-intake.mjs",
+        "scripts/install-ask-core-bundle.mjs",
+        "scripts/install-claude-adapter.mjs",
+        "scripts/install-codex-adapter.mjs",
+        "scripts/install-kernel.mjs",
+        "scripts/installer-lifecycle.mjs",
+        "scripts/kernel-principles.mjs",
+        "scripts/practical-evaluation-runner.mjs",
+        "scripts/product-history.mjs",
+        "scripts/product-support-view.mjs",
+        "scripts/product-support.mjs",
+        "scripts/release-evidence-gate.mjs",
+        "scripts/review-route-contract.mjs",
+        "scripts/semantic-id.mjs",
+        "scripts/skill-assets.mjs",
+        "scripts/verification-evidence.mjs",
+        "scripts/verification-proof-policy.mjs",
+        "skills/adr-review/SKILL.md",
+        "skills/angular-implementation-architecture/SKILL.md",
+        "skills/application-boundary-architecture/SKILL.md",
+        "skills/architecture-decision-memory/SKILL.md",
+        "skills/architecture-modeling/SKILL.md",
+        "skills/architecture-modeling/references/architecture-model.mjs",
+        "skills/ask-japanese-writing/SKILL.md",
+        "skills/ask-ui-build/SKILL.md",
+        "skills/ask-ui-review/SKILL.md",
+        "skills/code-visualization/SKILL.md",
+        "skills/controlled-implementation/SKILL.md",
+        "skills/documentation-knowledge-compiler/SKILL.md",
+        "skills/domain-rule-ledger/SKILL.md",
+        "skills/doubt-driven-development/SKILL.md",
+        "skills/engineering-capability-evaluation/SKILL.md",
+        "skills/engineering-documentation-generation/SKILL.md",
+        "skills/engineering-pattern-ledger/SKILL.md",
+        "skills/evidence-ledger/SKILL.md",
+        "skills/grill-design/SKILL.md",
+        "skills/grill-with-docs/SKILL.md",
+        "skills/handoff-generation/SKILL.md",
+        "skills/implementation-context-generation/SKILL.md",
+        "skills/improvement-ledger/SKILL.md",
+        "skills/mr-readme-generation/SKILL.md",
+        "skills/next-best-change-finder/SKILL.md",
+        "skills/operating-mode-router/SKILL.md",
+        "skills/planning-with-files/SKILL.md",
+        "skills/project-adoption-pack-generation/SKILL.md",
+        "skills/refactor-implementation/SKILL.md",
+        "skills/release-readiness-gate/SKILL.md",
+        "skills/repository-orientation/SKILL.md",
+        "skills/requirement-grill/SKILL.md",
+        "skills/review-adversarial-risk/SKILL.md",
+        "skills/review-ai-quality/SKILL.md",
+        "skills/review-architecture-impact/SKILL.md",
+        "skills/review-automated-gate/SKILL.md",
+        "skills/review-code-health/SKILL.md",
+        "skills/review-context-generation/SKILL.md",
+        "skills/review-domain-impact/SKILL.md",
+        "skills/review-final-merge-gate/SKILL.md",
+        "skills/review-finding-compiler/SKILL.md",
+        "skills/review-output-quality/SKILL.md",
+        "skills/review-router/SKILL.md",
+        "skills/review-to-rule-compiler/SKILL.md",
+        "skills/risk-gate/SKILL.md",
+        "skills/scope-control/SKILL.md",
+        "skills/skill-adoption-metrics/SKILL.md",
+        "skills/skill-effectiveness-evaluation/SKILL.md",
+        "skills/skill-router/SKILL.md",
+        "skills/spec-driven-development/SKILL.md",
+        "skills/test-first-verification/SKILL.md",
+        "skills/traceability-visualization/SKILL.md",
+        "skills/traceability-visualization/references/context-architecture.mjs",
+        "skills/traceability-visualization/references/context-query.mjs",
+        "skills/traceability-visualization/references/decision-evaluation.mjs",
+        "skills/traceability-visualization/references/decision-graph.mjs",
+        "skills/traceability-visualization/references/decision-impact.mjs",
+        "skills/traceability-visualization/references/decision-input.mjs",
+        "skills/traceability-visualization/references/decision-proposal.mjs",
         "skills/traceability-visualization/references/development-graph.mjs",
+        "skills/traceability-visualization/references/graph-history.mjs",
+        "skills/traceability-visualization/references/matrix.mjs",
+        "skills/traceability-visualization/references/product-evidence.md",
+        "skills/traceability-visualization/references/report.mjs",
+        "skills/traceability-visualization/references/sources.mjs",
+        "skills/traceability-visualization/references/topic-view.mjs",
+        "skills/traceability-visualization/references/topics.mjs",
+        "skills/traceability-visualization/references/traceability.mjs",
         "skills/traceability-visualization/references/work-view.mjs",
-        "skills/traceability-visualization/references/work.mjs"
+        "skills/traceability-visualization/references/work.md",
+        "skills/traceability-visualization/references/work.mjs",
+        "skills/ui-ux-design/SKILL.md",
+        "skills/verification-pattern-ledger/SKILL.md",
+        "skills/work-package-compiler/SKILL.md"
       ],
       "bindings": [
         {
@@ -63,13 +176,1386 @@
             "observed_revision": 1,
             "item_id": "history"
           }
+        },
+        {
+          "path": "skills/requirement-grill/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "domain_rule",
+            "artifact_id": "authority__decision--domain-rule",
+            "observed_revision": 1
+          }
+        },
+        {
+          "path": "skills/traceability-visualization/references/work.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "domain_rule",
+            "artifact_id": "authority__decision--domain-rule",
+            "observed_revision": 1
+          }
+        },
+        {
+          "path": "skills/traceability-visualization/references/topics.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "domain_rule",
+            "artifact_id": "authority__decision--domain-rule",
+            "observed_revision": 1
+          }
+        },
+        {
+          "path": "skills/risk-gate/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "domain_rule",
+            "artifact_id": "authority__scope--domain-rule",
+            "observed_revision": 1
+          }
+        },
+        {
+          "path": "scripts/codex-risk-approval.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "domain_rule",
+            "artifact_id": "authority__scope--domain-rule",
+            "observed_revision": 1
+          }
+        },
+        {
+          "path": "scripts/codex-risk-workspace.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "domain_rule",
+            "artifact_id": "authority__scope--domain-rule",
+            "observed_revision": 1
+          }
+        },
+        {
+          "path": "skills/evidence-ledger/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "domain_rule",
+            "artifact_id": "evidence__boundaries--domain-rule",
+            "observed_revision": 1
+          }
+        },
+        {
+          "path": "scripts/claim-evidence-status.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "domain_rule",
+            "artifact_id": "evidence__boundaries--domain-rule",
+            "observed_revision": 1
+          }
+        },
+        {
+          "path": "scripts/decision-outcomes.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "domain_rule",
+            "artifact_id": "evidence__time--domain-rule",
+            "observed_revision": 1
+          }
+        },
+        {
+          "path": "scripts/product-history.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "domain_rule",
+            "artifact_id": "evidence__time--domain-rule",
+            "observed_revision": 1
+          }
+        },
+        {
+          "path": "scripts/build-npm-package.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "architecture_constraint",
+            "artifact_id": "distribution__ownership--architecture-constraint",
+            "observed_revision": 1
+          }
+        },
+        {
+          "path": "scripts/installer-lifecycle.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "architecture_constraint",
+            "artifact_id": "distribution__ownership--architecture-constraint",
+            "observed_revision": 1
+          }
+        },
+        {
+          "path": "scripts/install-kernel.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "architecture_constraint",
+            "artifact_id": "distribution__ownership--architecture-constraint",
+            "observed_revision": 1
+          }
+        },
+        {
+          "path": "skills/operating-mode-router/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "architecture_constraint",
+            "artifact_id": "routing__selection--architecture-constraint",
+            "observed_revision": 1
+          }
+        },
+        {
+          "path": "skills/skill-router/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "architecture_constraint",
+            "artifact_id": "routing__selection--architecture-constraint",
+            "observed_revision": 1
+          }
+        },
+        {
+          "path": "skills/traceability-visualization/references/context-architecture.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "architecture_constraint",
+            "artifact_id": "routing__selection--architecture-constraint",
+            "observed_revision": 1
+          }
+        },
+        {
+          "path": "scripts/semantic-id.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "contract",
+            "artifact_id": "development__identity--contract",
+            "observed_revision": 1
+          }
+        },
+        {
+          "path": "skills/traceability-visualization/references/decision-input.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "contract",
+            "artifact_id": "development__identity--contract",
+            "observed_revision": 1
+          }
+        },
+        {
+          "path": "skills/traceability-visualization/references/sources.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "contract",
+            "artifact_id": "development__identity--contract",
+            "observed_revision": 1
+          }
+        },
+        {
+          "path": "skills/traceability-visualization/references/work.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "architecture_constraint",
+            "artifact_id": "development__visibility--architecture-constraint",
+            "observed_revision": 1
+          }
+        },
+        {
+          "path": "skills/traceability-visualization/references/graph-history.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "architecture_constraint",
+            "artifact_id": "development__visibility--architecture-constraint",
+            "observed_revision": 1
+          }
+        },
+        {
+          "path": "skills/controlled-implementation/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "architecture_constraint",
+            "artifact_id": "development__visibility--architecture-constraint",
+            "observed_revision": 1
+          }
+        },
+        {
+          "path": "skills/review-ai-quality/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "architecture_constraint",
+            "artifact_id": "development__visibility--architecture-constraint",
+            "observed_revision": 1
+          }
+        },
+        {
+          "path": "scripts/build-npm-package.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "implementation_constraint",
+            "artifact_id": "release__inventory--implementation-constraint",
+            "observed_revision": 1
+          }
+        },
+        {
+          "path": "package.json",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "implementation_constraint",
+            "artifact_id": "release__inventory--implementation-constraint",
+            "observed_revision": 1
+          }
+        },
+        {
+          "path": "scripts/verification-evidence.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "contract",
+            "artifact_id": "verification__reuse--contract",
+            "observed_revision": 1
+          }
+        },
+        {
+          "path": "scripts/execution-envelope.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "contract",
+            "artifact_id": "execution__record--contract",
+            "observed_revision": 1
+          }
+        },
+        {
+          "path": "scripts/codex-exec-runner.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "contract",
+            "artifact_id": "execution__record--contract",
+            "observed_revision": 1
+          }
+        },
+        {
+          "path": "skills/skill-effectiveness-evaluation/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "domain_rule",
+            "artifact_id": "evaluation__admissibility--domain-rule",
+            "observed_revision": 1
+          }
+        },
+        {
+          "path": "scripts/practical-evaluation-runner.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "domain_rule",
+            "artifact_id": "evaluation__admissibility--domain-rule",
+            "observed_revision": 1
+          }
+        },
+        {
+          "path": "skills/project-adoption-pack-generation/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "adoption__survey--specification",
+            "observed_revision": 1,
+            "item_id": "survey"
+          }
+        },
+        {
+          "path": "skills/repository-orientation/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "adoption__survey--specification",
+            "observed_revision": 1,
+            "item_id": "survey"
+          }
+        },
+        {
+          "path": "skills/implementation-context-generation/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "adoption__survey--specification",
+            "observed_revision": 1,
+            "item_id": "survey"
+          }
+        },
+        {
+          "path": "skills/review-context-generation/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "adoption__survey--specification",
+            "observed_revision": 1,
+            "item_id": "survey"
+          }
+        },
+        {
+          "path": "skills/engineering-documentation-generation/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "adoption__survey--specification",
+            "observed_revision": 1,
+            "item_id": "survey"
+          }
+        },
+        {
+          "path": "skills/documentation-knowledge-compiler/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "adoption__survey--specification",
+            "observed_revision": 1,
+            "item_id": "survey"
+          }
+        },
+        {
+          "path": "skills/traceability-visualization/references/work.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "adoption__survey--specification",
+            "observed_revision": 1,
+            "item_id": "survey"
+          }
+        },
+        {
+          "path": "skills/traceability-visualization/references/work.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "development__wiki--specification",
+            "observed_revision": 1,
+            "item_id": "wiki"
+          }
+        },
+        {
+          "path": "skills/traceability-visualization/references/development-graph.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "development__wiki--specification",
+            "observed_revision": 1,
+            "item_id": "wiki"
+          }
+        },
+        {
+          "path": "skills/traceability-visualization/references/context-query.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "development__wiki--specification",
+            "observed_revision": 1,
+            "item_id": "wiki"
+          }
+        },
+        {
+          "path": "skills/controlled-implementation/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "development__wiki--specification",
+            "observed_revision": 1,
+            "item_id": "wiki"
+          }
+        },
+        {
+          "path": "skills/review-ai-quality/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "development__wiki--specification",
+            "observed_revision": 1,
+            "item_id": "wiki"
+          }
+        },
+        {
+          "path": "scripts/skill-assets.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "distribution__assets--specification",
+            "observed_revision": 1,
+            "item_id": "assets"
+          }
+        },
+        {
+          "path": "scripts/ask-setup.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "distribution__assets--specification",
+            "observed_revision": 1,
+            "item_id": "assets"
+          }
+        },
+        {
+          "path": "scripts/ask-setup-inputs.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "distribution__assets--specification",
+            "observed_revision": 1,
+            "item_id": "assets"
+          }
+        },
+        {
+          "path": "scripts/install-codex-adapter.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "distribution__runtime--specification",
+            "observed_revision": 1,
+            "item_id": "runtime"
+          }
+        },
+        {
+          "path": "scripts/install-claude-adapter.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "distribution__runtime--specification",
+            "observed_revision": 1,
+            "item_id": "runtime"
+          }
+        },
+        {
+          "path": "scripts/adapter-runtime-bundle.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "distribution__runtime--specification",
+            "observed_revision": 1,
+            "item_id": "runtime"
+          }
+        },
+        {
+          "path": "scripts/ask-doctor.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "distribution__runtime--specification",
+            "observed_revision": 1,
+            "item_id": "runtime"
+          }
+        },
+        {
+          "path": "scripts/install-ask-core-bundle.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "distribution__runtime--specification",
+            "observed_revision": 1,
+            "item_id": "runtime"
+          }
+        },
+        {
+          "path": "scripts/build-npm-package.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "distribution__package--specification",
+            "observed_revision": 1,
+            "item_id": "package"
+          }
+        },
+        {
+          "path": "scripts/ask-package-workspace.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "distribution__package--specification",
+            "observed_revision": 1,
+            "item_id": "package"
+          }
+        },
+        {
+          "path": "bin/ask.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "distribution__package--specification",
+            "observed_revision": 1,
+            "item_id": "package"
+          }
+        },
+        {
+          "path": "package.json",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "distribution__package--specification",
+            "observed_revision": 1,
+            "item_id": "package"
+          }
+        },
+        {
+          "path": "skills/operating-mode-router/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "routing__operation--specification",
+            "observed_revision": 1,
+            "item_id": "operation"
+          }
+        },
+        {
+          "path": "skills/skill-router/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "routing__operation--specification",
+            "observed_revision": 1,
+            "item_id": "operation"
+          }
+        },
+        {
+          "path": "manifest.json",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "routing__operation--specification",
+            "observed_revision": 1,
+            "item_id": "operation"
+          }
+        },
+        {
+          "path": "scripts/codex-runtime-profile.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "routing__operation--specification",
+            "observed_revision": 1,
+            "item_id": "operation"
+          }
+        },
+        {
+          "path": "skills/requirement-grill/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "requirements__consultation--specification",
+            "observed_revision": 1,
+            "item_id": "consultation"
+          }
+        },
+        {
+          "path": "skills/grill-with-docs/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "requirements__consultation--specification",
+            "observed_revision": 1,
+            "item_id": "consultation"
+          }
+        },
+        {
+          "path": "skills/grill-design/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "requirements__consultation--specification",
+            "observed_revision": 1,
+            "item_id": "consultation"
+          }
+        },
+        {
+          "path": "skills/doubt-driven-development/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "requirements__consultation--specification",
+            "observed_revision": 1,
+            "item_id": "consultation"
+          }
+        },
+        {
+          "path": "skills/domain-rule-ledger/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "requirements__consultation--specification",
+            "observed_revision": 1,
+            "item_id": "consultation"
+          }
+        },
+        {
+          "path": "skills/scope-control/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "planning__boundary--specification",
+            "observed_revision": 1,
+            "item_id": "boundary"
+          }
+        },
+        {
+          "path": "skills/work-package-compiler/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "planning__boundary--specification",
+            "observed_revision": 1,
+            "item_id": "boundary"
+          }
+        },
+        {
+          "path": "skills/planning-with-files/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "planning__boundary--specification",
+            "observed_revision": 1,
+            "item_id": "boundary"
+          }
+        },
+        {
+          "path": "scripts/epic-admission-work-package-plan.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "planning__boundary--specification",
+            "observed_revision": 1,
+            "item_id": "boundary"
+          }
+        },
+        {
+          "path": "scripts/codex-context-rollover.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "planning__boundary--specification",
+            "observed_revision": 1,
+            "item_id": "boundary"
+          }
+        },
+        {
+          "path": "skills/controlled-implementation/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "implementation__change--specification",
+            "observed_revision": 1,
+            "item_id": "change"
+          }
+        },
+        {
+          "path": "skills/refactor-implementation/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "implementation__change--specification",
+            "observed_revision": 1,
+            "item_id": "change"
+          }
+        },
+        {
+          "path": "skills/spec-driven-development/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "implementation__change--specification",
+            "observed_revision": 1,
+            "item_id": "change"
+          }
+        },
+        {
+          "path": "skills/angular-implementation-architecture/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "implementation__change--specification",
+            "observed_revision": 1,
+            "item_id": "change"
+          }
+        },
+        {
+          "path": "skills/application-boundary-architecture/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "implementation__change--specification",
+            "observed_revision": 1,
+            "item_id": "change"
+          }
+        },
+        {
+          "path": "skills/test-first-verification/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "implementation__change--specification",
+            "observed_revision": 1,
+            "item_id": "change"
+          }
+        },
+        {
+          "path": "skills/ui-ux-design/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "implementation__interface--specification",
+            "observed_revision": 1,
+            "item_id": "interface"
+          }
+        },
+        {
+          "path": "skills/ask-ui-build/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "implementation__interface--specification",
+            "observed_revision": 1,
+            "item_id": "interface"
+          }
+        },
+        {
+          "path": "skills/ask-ui-review/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "implementation__interface--specification",
+            "observed_revision": 1,
+            "item_id": "interface"
+          }
+        },
+        {
+          "path": "skills/ask-japanese-writing/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "implementation__interface--specification",
+            "observed_revision": 1,
+            "item_id": "interface"
+          }
+        },
+        {
+          "path": "scripts/verification-proof-policy.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "verification__selection--specification",
+            "observed_revision": 1,
+            "item_id": "selection"
+          }
+        },
+        {
+          "path": "skills/test-first-verification/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "verification__selection--specification",
+            "observed_revision": 1,
+            "item_id": "selection"
+          }
+        },
+        {
+          "path": "skills/verification-pattern-ledger/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "verification__selection--specification",
+            "observed_revision": 1,
+            "item_id": "selection"
+          }
+        },
+        {
+          "path": "skills/review-ai-quality/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "review__assessment--specification",
+            "observed_revision": 1,
+            "item_id": "assessment"
+          }
+        },
+        {
+          "path": "skills/review-router/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "review__assessment--specification",
+            "observed_revision": 1,
+            "item_id": "assessment"
+          }
+        },
+        {
+          "path": "skills/review-code-health/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "review__assessment--specification",
+            "observed_revision": 1,
+            "item_id": "assessment"
+          }
+        },
+        {
+          "path": "skills/review-automated-gate/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "review__assessment--specification",
+            "observed_revision": 1,
+            "item_id": "assessment"
+          }
+        },
+        {
+          "path": "skills/review-adversarial-risk/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "review__assessment--specification",
+            "observed_revision": 1,
+            "item_id": "assessment"
+          }
+        },
+        {
+          "path": "skills/review-architecture-impact/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "review__assessment--specification",
+            "observed_revision": 1,
+            "item_id": "assessment"
+          }
+        },
+        {
+          "path": "skills/review-domain-impact/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "review__assessment--specification",
+            "observed_revision": 1,
+            "item_id": "assessment"
+          }
+        },
+        {
+          "path": "skills/review-output-quality/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "review__assessment--specification",
+            "observed_revision": 1,
+            "item_id": "assessment"
+          }
+        },
+        {
+          "path": "scripts/review-route-contract.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "review__assessment--specification",
+            "observed_revision": 1,
+            "item_id": "assessment"
+          }
+        },
+        {
+          "path": "skills/review-final-merge-gate/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "release__readiness--specification",
+            "observed_revision": 1,
+            "item_id": "readiness"
+          }
+        },
+        {
+          "path": "skills/release-readiness-gate/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "release__readiness--specification",
+            "observed_revision": 1,
+            "item_id": "readiness"
+          }
+        },
+        {
+          "path": "skills/mr-readme-generation/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "release__readiness--specification",
+            "observed_revision": 1,
+            "item_id": "readiness"
+          }
+        },
+        {
+          "path": "skills/handoff-generation/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "release__readiness--specification",
+            "observed_revision": 1,
+            "item_id": "readiness"
+          }
+        },
+        {
+          "path": "scripts/release-evidence-gate.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "release__readiness--specification",
+            "observed_revision": 1,
+            "item_id": "readiness"
+          }
+        },
+        {
+          "path": ".github/workflows/validate.yml",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "release__readiness--specification",
+            "observed_revision": 1,
+            "item_id": "readiness"
+          }
+        },
+        {
+          "path": "skills/architecture-modeling/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "architecture__scope--specification",
+            "observed_revision": 1,
+            "item_id": "scope"
+          }
+        },
+        {
+          "path": "skills/code-visualization/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "architecture__scope--specification",
+            "observed_revision": 1,
+            "item_id": "scope"
+          }
+        },
+        {
+          "path": "skills/architecture-decision-memory/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "architecture__scope--specification",
+            "observed_revision": 1,
+            "item_id": "scope"
+          }
+        },
+        {
+          "path": "skills/adr-review/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "architecture__scope--specification",
+            "observed_revision": 1,
+            "item_id": "scope"
+          }
+        },
+        {
+          "path": "skills/architecture-modeling/references/architecture-model.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "architecture__scope--specification",
+            "observed_revision": 1,
+            "item_id": "scope"
+          }
+        },
+        {
+          "path": "skills/traceability-visualization/references/context-architecture.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "architecture__scope--specification",
+            "observed_revision": 1,
+            "item_id": "scope"
+          }
+        },
+        {
+          "path": "skills/traceability-visualization/references/traceability.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "development__context--specification",
+            "observed_revision": 1,
+            "item_id": "context"
+          }
+        },
+        {
+          "path": "skills/traceability-visualization/references/matrix.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "development__context--specification",
+            "observed_revision": 1,
+            "item_id": "context"
+          }
+        },
+        {
+          "path": "skills/traceability-visualization/references/context-query.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "development__context--specification",
+            "observed_revision": 1,
+            "item_id": "context"
+          }
+        },
+        {
+          "path": "skills/traceability-visualization/references/context-architecture.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "development__context--specification",
+            "observed_revision": 1,
+            "item_id": "context"
+          }
+        },
+        {
+          "path": "skills/traceability-visualization/references/report.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "development__context--specification",
+            "observed_revision": 1,
+            "item_id": "context"
+          }
+        },
+        {
+          "path": "skills/traceability-visualization/references/decision-impact.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "development__decision--specification",
+            "observed_revision": 1,
+            "item_id": "decision"
+          }
+        },
+        {
+          "path": "skills/traceability-visualization/references/decision-proposal.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "development__decision--specification",
+            "observed_revision": 1,
+            "item_id": "decision"
+          }
+        },
+        {
+          "path": "skills/traceability-visualization/references/decision-graph.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "development__decision--specification",
+            "observed_revision": 1,
+            "item_id": "decision"
+          }
+        },
+        {
+          "path": "skills/traceability-visualization/references/decision-evaluation.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "development__decision--specification",
+            "observed_revision": 1,
+            "item_id": "decision"
+          }
+        },
+        {
+          "path": "skills/skill-effectiveness-evaluation/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "evaluation__comparison--specification",
+            "observed_revision": 1,
+            "item_id": "comparison"
+          }
+        },
+        {
+          "path": "skills/engineering-capability-evaluation/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "evaluation__comparison--specification",
+            "observed_revision": 1,
+            "item_id": "comparison"
+          }
+        },
+        {
+          "path": "scripts/practical-evaluation-runner.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "evaluation__comparison--specification",
+            "observed_revision": 1,
+            "item_id": "comparison"
+          }
+        },
+        {
+          "path": "scripts/evaluation-task-catalog.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "evaluation__comparison--specification",
+            "observed_revision": 1,
+            "item_id": "comparison"
+          }
+        },
+        {
+          "path": "scripts/decision-eval.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "evaluation__comparison--specification",
+            "observed_revision": 1,
+            "item_id": "comparison"
+          }
+        },
+        {
+          "path": "scripts/kernel-principles.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "evaluation__comparison--specification",
+            "observed_revision": 1,
+            "item_id": "comparison"
+          }
+        },
+        {
+          "path": "scripts/decision-outcomes.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "evaluation__outcome--specification",
+            "observed_revision": 1,
+            "item_id": "outcome"
+          }
+        },
+        {
+          "path": "scripts/product-history.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "evaluation__outcome--specification",
+            "observed_revision": 1,
+            "item_id": "outcome"
+          }
+        },
+        {
+          "path": "scripts/product-support.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "evaluation__outcome--specification",
+            "observed_revision": 1,
+            "item_id": "outcome"
+          }
+        },
+        {
+          "path": "scripts/product-support-view.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "evaluation__outcome--specification",
+            "observed_revision": 1,
+            "item_id": "outcome"
+          }
+        },
+        {
+          "path": "scripts/finding-intake.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "improvement__capture--specification",
+            "observed_revision": 1,
+            "item_id": "capture"
+          }
+        },
+        {
+          "path": "scripts/asset-registry.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "improvement__capture--specification",
+            "observed_revision": 1,
+            "item_id": "capture"
+          }
+        },
+        {
+          "path": "scripts/evolution-loop.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "improvement__capture--specification",
+            "observed_revision": 1,
+            "item_id": "capture"
+          }
+        },
+        {
+          "path": "skills/engineering-pattern-ledger/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "improvement__capture--specification",
+            "observed_revision": 1,
+            "item_id": "capture"
+          }
+        },
+        {
+          "path": "skills/improvement-ledger/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "improvement__capture--specification",
+            "observed_revision": 1,
+            "item_id": "capture"
+          }
+        },
+        {
+          "path": "skills/review-finding-compiler/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "improvement__capture--specification",
+            "observed_revision": 1,
+            "item_id": "capture"
+          }
+        },
+        {
+          "path": "skills/review-to-rule-compiler/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "improvement__capture--specification",
+            "observed_revision": 1,
+            "item_id": "capture"
+          }
+        },
+        {
+          "path": "skills/next-best-change-finder/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "improvement__capture--specification",
+            "observed_revision": 1,
+            "item_id": "capture"
+          }
+        },
+        {
+          "path": "scripts/ask-setup.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "adoption__plan--specification",
+            "observed_revision": 1,
+            "item_id": "plan"
+          }
+        },
+        {
+          "path": "scripts/ask-setup-apply-state.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "adoption__plan--specification",
+            "observed_revision": 1,
+            "item_id": "plan"
+          }
+        },
+        {
+          "path": "scripts/codex-chat-hooks.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "codex__metrics--specification",
+            "observed_revision": 1,
+            "item_id": "metrics"
+          }
+        },
+        {
+          "path": "skills/skill-adoption-metrics/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "codex__metrics--specification",
+            "observed_revision": 1,
+            "item_id": "metrics"
+          }
+        },
+        {
+          "path": "skills/traceability-visualization/references/topics.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "development__topics--specification",
+            "observed_revision": 1,
+            "item_id": "topics"
+          }
+        },
+        {
+          "path": "skills/traceability-visualization/references/topic-view.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "development__topics--specification",
+            "observed_revision": 1,
+            "item_id": "topics"
+          }
+        },
+        {
+          "path": "skills/traceability-visualization/references/graph-history.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "development__graph--specification",
+            "observed_revision": 1,
+            "item_id": "graph"
+          }
+        },
+        {
+          "path": "scripts/codex-exec-runner.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "development__graph--specification",
+            "observed_revision": 1,
+            "item_id": "graph"
+          }
+        },
+        {
+          "path": "skills/traceability-visualization/references/product-evidence.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "development__history--specification",
+            "observed_revision": 1,
+            "item_id": "history"
+          }
+        },
+        {
+          "path": "skills/traceability-visualization/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "development__wiki--specification",
+            "observed_revision": 1,
+            "item_id": "wiki"
+          }
         }
       ],
       "tests": [
+        "scripts/test-architecture-model.mjs",
         "scripts/test-codex-chat-metrics.mjs",
+        "scripts/test-context-query.mjs",
+        "scripts/test-decision-impact.mjs",
+        "scripts/test-decision-outcomes.mjs",
+        "scripts/test-decision-proposal.mjs",
         "scripts/test-development-graph.mjs",
+        "scripts/test-finding-intake.mjs",
+        "scripts/test-npm-package.mjs",
+        "scripts/test-product-history.mjs",
+        "scripts/test-semantic-id.mjs",
+        "scripts/test-topics.mjs",
         "scripts/test-work-view.mjs",
         "scripts/test-work.mjs"
+      ],
+      "adrs": [
+        "docs/adr"
       ]
     }
   ]

@@ -36,6 +36,7 @@ test('a scoped delegated selection proposes one change without choosing UI, muta
   assert.deepEqual(get(records),before);
 });
 
+// @trace {"kind":"specification","artifact_id":"development__decision--specification","observed_revision":1,"item_id":"decision","check_kind":"integration"}
 test('a historical approval, agreement, unrelated source, future choice or conflicting decision cannot authorize a write', async t => {
   const {config,get,put} = draft(t);
   const {proposeDecisions} = await import('../skills/traceability-visualization/references/decision-proposal.mjs');

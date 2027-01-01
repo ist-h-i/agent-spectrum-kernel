@@ -3,6 +3,7 @@
 ## npm 3.0.0 — 2027-01-01
 
 - **Breaking change** — [Migrate the project model and personal Codex metrics settings](docs/npm-distribution.md#upgrade-from-2x). Graph commands now use `.ask/models/profile.json`. The collector ignores the previous opt-in file.
+- Start from a project Wiki and follow model revisions to implementations, checks and recorded issues with `work.mjs wiki`. Keep the guide and sources current during development.
 - Keep approved project history in Git under `.ask/`. Resume open questions and distinguish a human decision from its implementation and verification.
 - Trace work by feature, contributor and period. Check the sources and gaps behind each count before comparing products or considering support options.
 - Review plans for unnecessary work and commitments that need approval. Carry unresolved findings and missing evidence into the next review.

@@ -5,8 +5,9 @@ import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { parseArgs, isDeepStrictEqual } from 'node:util';
 import { selectedSkill } from './context-architecture.mjs';
-import { queryTopics } from './context-query.mjs';
-import { keyOf, regularPath } from './decision-input.mjs';
+import { modelEvidence, queryTopics } from './context-query.mjs';
+import { keyOf, refOf, regularPath } from './decision-input.mjs';
+import { projectRecords } from './development-graph.mjs';
 import { readWorkConfig, readGraphHistory } from './graph-history.mjs';
 import { fields, hash, list, name, reference, requireValue, safe } from './sources.mjs';
 import { validateTopic } from './topics.mjs';
@@ -213,6 +214,37 @@ function append(project,input) {
   return {status:'recorded',id:event.id};
 }
 
+// The authored guide and tracker stay authoritative. Join only recorded work,
+// never a title match or an old observation silently moved to a new revision.
+function wikiIndex(project) {
+  const guide = join(dir,'README.md');
+  const wiki = exists(guide) ? '.ask/README.md' : null;
+  if (wiki) regularPath(guide);
+  const {data:{rows,trace},locations,gaps} = projectRecords(profile);
+  const {events,entries} = load(project);
+  const backlinks = new Map();
+  const work = events.filter(e=>!e.topic || entries.get(e.topic.topic_id).event === e).map(e=>{
+    const {id,at,kind,feature,tickets,topic,topic_id} = e;
+    const models = list(e.models).map(ref=>{
+      const row = rows.get(keyOf(ref));
+      const match = !row?.revision ? 'unknown' :
+        row.revision === ref.observed_revision ? 'same_revision' : 'different_revision';
+      if (match === 'same_revision') {
+        if (!backlinks.has(row.key)) backlinks.set(row.key,new Set());
+        backlinks.get(row.key).add(id);
+      }
+      return {ref,match};
+    });
+    return {id,at,kind,feature,tickets,topic_id,topic,outcome:e.human?.outcome,models,path:'.ask/'+store(e)+'/'+id+'.json'};
+  });
+  const models = [...rows.values()].map(row=>({
+    ...modelEvidence(row,locations.get(row.key) ?? []),title:row.title,note:row.note,gaps:row.gaps,
+    links:row.links.filter(l=>l.key).map(l=>({via:l.relation,observed_revision:l.observed_revision,to:refOf(rows.get(l.key))})),
+    work_ids:[...backlinks.get(row.key) ?? []]
+  }));
+  return {project,wiki,as_of:trace.as_of,gaps:[...gaps].sort(),models,work};
+}
+
 async function main([action,...args]) {
   requireValue(selectedSkill('traceability-visualization'),'capability_missing: traceability-visualization');
   if (action === 'init' && args.length === 1) return init(args[0]);
@@ -220,6 +252,7 @@ async function main([action,...args]) {
   requireValue(project,'Project has not enabled work history');
   if (action === 'record' && !args.length) return append(project,JSON.parse(readFileSync(0,'utf8')));
   if (action === 'topics' && !args.length) return [...load(project).entries.values()].map(e=>e.topic);
+  if (action === 'wiki' && !args.length) return wikiIndex(project);
   if (action === 'resume' && args.length === 1) {
     const open = () => {
       const {entries} = load(project);
@@ -240,7 +273,7 @@ async function main([action,...args]) {
     const {values} = parseArgs({args,options:Object.fromEntries(flags.map(k=>[k,{type:'string'}]))});
     return view({project,events:load(project).events,graphs:readGraphHistory(root,project)},values);
   }
-  throw new Error('Expected init <project> | record < input.json | topics | resume <query-json> | view [--format html|json]');
+  throw new Error('Expected init <project> | record < input.json | wiki | topics | resume <query-json> | view [--format html|json]');
 }
 
 try {

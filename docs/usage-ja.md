@@ -374,6 +374,8 @@ repository-orientation when needed
 implementation-context-generation / review-context-generation as follow-up
 ```
 
+すでに導入済みでも「既存資料を使ってプロジェクトWiki、モデル、Issueの対応を再分析し、開発履歴と一緒にリポジトリ内で更新して」と頼めます。[初期分析と通常開発の手順](../skills/traceability-visualization/references/work.md)を使います。インストールだけでは記録や公開は始まりません。
+
 `project-adoption-pack-generation` は、新しいrepoやteamにこのSkillセットを導入するため、project overlay draft、implementation context draft、review context draft、improvement-ledger initialization guidance、最初のworkflow recipe、missing human decisionsを作ります。
 
 通常の一回限りの実装やレビューでは使いません。ファイル変更は明示依頼があるまで行わず、branch、release、security、ownership policyは根拠なしに推測しません。

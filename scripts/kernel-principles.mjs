@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 
 export const KERNEL_PRINCIPLES_ID = "kernel_principles_v1";
-export const KERNEL_PRINCIPLES_SOURCE_DIGEST = "sha256:618a293540bbbc3591adce88013671009049cf198450de0ff9bdc77967d9d19d";
+export const KERNEL_PRINCIPLES_SOURCE_DIGEST = "sha256:811e9990556e1aa4043e59112dde8d144e298a9106ad6b00dbd47bb4e9e54400";
 // Retain the reviewed 5f36081 source for replay; new sources never inherit a seal.
 const reviewedSourceRevisions = new Map([
   ["sha256:173b0ae1cbb3a92cb434b60c5d233dbd0e2b68b75be9732818d8b53cbb3b5d6c", 1],
@@ -31,7 +31,9 @@ const reviewedSourceRevisions = new Map([
   // Section 7.7 is a project-specific procedure. It adds no principles or dependencies.
   ["sha256:62a47d65ea5e10206e3432d0cc59c12cb5d3b9e194bcd893fb1060d9d391fd8d", 12],
   // Project paths and context selection are confined to excluded section 7.7.
-  [KERNEL_PRINCIPLES_SOURCE_DIGEST, 13],
+  ["sha256:618a293540bbbc3591adce88013671009049cf198450de0ff9bdc77967d9d19d", 13],
+  // Section 7.7 links the project Wiki to existing local records. Its selection stays unchanged.
+  [KERNEL_PRINCIPLES_SOURCE_DIGEST, 14],
 ]);
 const hash = value => `sha256:${createHash("sha256").update(value).digest("hex")}`;
 

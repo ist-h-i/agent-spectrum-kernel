@@ -205,6 +205,7 @@ test('the verified evaluation is scoped to the exact question. Bad authority, ch
   assert.equal(enrich(...args).status, 2);
 });
 
+// @trace {"kind":"specification","artifact_id":"development__decision--specification","observed_revision":1,"item_id":"decision","check_kind":"integration"}
 test('moved and deleted consumers are visible with both input revisions, without losing the earlier consumer', t => {
   const { dir, get, put, json } = fixture(t);
   cpSync(join(dir, 'web'),join(dir, 'oldweb'),{ recursive:true });
