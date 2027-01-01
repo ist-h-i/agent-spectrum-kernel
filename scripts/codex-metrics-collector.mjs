@@ -42,7 +42,16 @@ function enabled(root) {
   if (!existsSync(path)) return false;
   const stat = lstatSync(path);
   if (!stat.isFile() || stat.nlink !== 1 || realpathSync(path) !== resolve(realpathSync(root), CONFIG)) return false;
-  if (existsSync(resolve(root, ".git")) && spawnSync("git", ["check-ignore", "-q", "--", CONFIG], { cwd: root }).status !== 0) return false;
+  // Only a Git root has private Git storage. A nested directory would
+  // otherwise fall back to writing events into its parent's working tree.
+  const here = realpathSync(root);
+  for (let dir = here; ; dir = dirname(dir)) {
+    if (lstatSync(resolve(dir, ".git"), { throwIfNoEntry: false })) {
+      if (dir !== here || spawnSync("git", ["check-ignore", "-q", "--", CONFIG], { cwd: root }).status !== 0) return false;
+      break;
+    }
+    if (dir === dirname(dir)) break;
+  }
   const config = JSON.parse(readFileSync(path, "utf8"));
   if (!object(config) || Object.keys(config).some(key => !["schema_version", "enabled"].includes(key))
     || config.schema_version !== "1.0.0" || typeof config.enabled !== "boolean") throw new Error("invalid config");

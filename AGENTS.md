@@ -177,6 +177,8 @@ When `.agent-spectrum-kernel/findings/config.json` exists in the current project
 
 When the project has approved `.ask/config/project.json` and selected `traceability-visualization`, follow that skill’s `references/work.md` without a separate request. Resume relevant topics at task start. During ordinary writable development, maintain affected model sources and record meaningful work, pending questions before a wait, and subsequent decisions and follow-through. Preserve human authority. Keep inquiries and independent reviews read-only. Never publish these records implicitly.
 
+If present, use `.ask/config/implementation-context.md` and `.ask/config/review-context.md` in preference to the corresponding `docs/ai/` templates. Keep shared templates free of project data.
+
 ## 8. Skill routing
 
 Choose by the requested outcome, constraints and repository evidence. No special phrasing is needed. `skills/operating-mode-router/SKILL.md` resolves mode ambiguity. `skills/skill-router/SKILL.md` owns delivery selection.

@@ -26,7 +26,7 @@
       "scope": "profile_projection",
       "profile_id": "claude-code-local-observed-v1",
       "renderer_profile": "observability",
-      "profile_fingerprint": "sha256:a54a36764dd6f4e7da00ce754933c90458045093c7b88c719d7cdadcecc7ddc5"
+      "profile_fingerprint": "sha256:f12b927092569c9bfd35f6eb9b04027dbce8f463d16a5d107e3adffca94b2b60"
     },
     {
       "record_id": "codex-projection-manifest",
@@ -54,7 +54,7 @@
       "scope": "profile_projection",
       "profile_id": "codex-local-projection-v1",
       "renderer_profile": "implementation",
-      "profile_fingerprint": "sha256:6c08409f565eb6e1521633377287bb42383fb2f43cf32ab48ac9c9cb4ae03386"
+      "profile_fingerprint": "sha256:ed42f7316a7171dc787bc09e1673fa10eaded221e52cc6aa60de562ddca0c78f"
     },
     {
       "record_id": "claude-canonical-metrics-collector",
@@ -86,7 +86,7 @@
         "scripts/test-adapter-runtime-event.mjs",
         "scripts/test-claude-metrics-collector.mjs"
       ],
-      "subject_digest": "sha256:9cdc438d1e267f0abbaecf56aaf28a490ceeb37a8a0f08e177faf4c9a6faa490",
+      "subject_digest": "sha256:ac716031fb9f281b031ae7352eab7b51a13c916fa42fe0d174c3462eb60e9787",
       "verification": {
         "verifier_path": "scripts/test-claude-metrics-collector.mjs",
         "fixture_id": "claude-canonical-metrics-collector",

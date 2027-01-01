@@ -1,6 +1,7 @@
 // A replaceable projection of local sources. Queries always reopen the sources.
 import { linkSync, lstatSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
-import { join, posix } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { dirname, join, posix } from 'node:path';
 import { architecture, inspector, selectedSkill } from './context-architecture.mjs';
 import { locationsFor } from './context-query.mjs';
 import { graph } from './decision-graph.mjs';
@@ -147,7 +148,19 @@ function publish(root,before,bytes,work,result) {
   const dir = join(root,cacheDir);
   if (!lstatSync(dir,{throwIfNoEntry:false})) mkdirSync(dir);
   const ignore = join(regularPath(dir,true),'.gitignore');
-  if (!work && !lstatSync(ignore,{throwIfNoEntry:false})) writeFileSync(ignore,'*\n',{flag:'wx'});
+  // A profile can be installed independently of work init. Never publish
+  // the cache into a tracked or visible path, even in a nested project.
+  for (let parent = root; ; parent = dirname(parent)) {
+    if (lstatSync(join(parent,'.git'),{throwIfNoEntry:false})) {
+      const ignored = () => spawnSync('git',['check-ignore','-q','--',cacheDir+'/model-graph.json'],{cwd:root}).status === 0;
+      if (!ignored()) {
+        if (!lstatSync(ignore,{throwIfNoEntry:false})) writeFileSync(ignore,'*\n',{flag:'wx'});
+        requireValue(ignored(),'Review Git tracking and ignore rules for .ask/cache/');
+      }
+      break;
+    }
+    if (parent === dirname(parent)) break;
+  }
   const dest = join(regularPath(dir,true),'model-graph.json');
   const lock = dest + '.lock';
   writeFileSync(lock,bytes,{flag:'wx',mode:0o600});

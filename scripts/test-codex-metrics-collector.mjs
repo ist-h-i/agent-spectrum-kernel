@@ -178,6 +178,10 @@ test("read-only task capture and stdout inspect/aggregate leave tracked tree unc
   git(root, ["add", "-f", "--", personal]);
   assert.equal(capture(root).reason, "disabled");
   git(root, ["rm", "--cached", "--quiet", "--", personal]);
+  const child = project("tracked/sub");
+  git(root, ["add", "-f", "--", "sub/" + personal]);
+  assert.equal(capture(child).reason, "disabled");
+  assert.ok(!existsSync(resolveObservabilityPath(child, CODEX_METRICS_STORE)));
   writeFileSync(resolve(root, ".ask/local/codex-metrics.json"), JSON.stringify({ schema_version: "1.0.0", enabled: false }));
   assert.equal(capture(root).status, "skip");
   assert.equal(inspectCodexMetrics(root).events.length, 1, "disable retains records");

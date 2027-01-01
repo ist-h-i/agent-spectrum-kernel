@@ -206,9 +206,11 @@ test('opted-in graph history records changes and reversals once, never during ch
   assert.ok(!existsSync(path('.ask/config')));
   mkdirSync(path('.ask/config'));
   put('.ask/config/project.json',{version:1,project:'orders'});
+  assert.equal(spawnSync('git',['init','-q'],{cwd:root}).status,0);
   ok('--check-graph');
   assert.ok(!existsSync(path('.ask/metrics')));
   sync();
+  assert.equal(spawnSync('git',['check-ignore','-q','.ask/cache/model-graph.json'],{cwd:root}).status,0);
   sync();
   put('rules/tax.json',{kind:'requirement',artifact_id:'order__tax--requirement',status:'proposed',revision:1,
     constraint_refs:[ref]});

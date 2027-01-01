@@ -65,7 +65,9 @@ Install/update core and the Codex adapter using the existing project-local
 installer procedure in [the adapter README](../adapters/codex/README.md). The
 adapter projects the collector and shared recorder/summarizer dependencies; it
 does not enable collection. For a runner-only setup create `.ask/local/`
-and put `/local/` in `.ask/.gitignore` before writing personal settings.
+and put `/local/`, `/cache/` and `*.tmp` on separate lines in that order
+at the end of `.ask/.gitignore` before writing personal settings.
+In a Git working tree, enable collection at its root only.
 Chat setup creates the ignore file if absent. Git projects require an
 ignored, untracked configuration. Never commit a personal opt-in.
 The collector does not follow linked configuration paths. Create `.ask/local/codex-metrics.json`
