@@ -119,6 +119,10 @@
         "skills/traceability-visualization/references/topic-view.mjs",
         "skills/traceability-visualization/references/topics.mjs",
         "skills/traceability-visualization/references/traceability.mjs",
+        "skills/traceability-visualization/references/wiki-map.mjs",
+        "skills/traceability-visualization/references/wiki-map.js",
+        "skills/traceability-visualization/references/wiki-map.css",
+        "skills/traceability-visualization/references/wiki-map.html",
         "skills/traceability-visualization/references/work-view.mjs",
         "skills/traceability-visualization/references/work.md",
         "skills/traceability-visualization/references/work.mjs",
@@ -1535,6 +1539,96 @@
             "artifact_id": "development__wiki--specification",
             "observed_revision": 1,
             "item_id": "wiki"
+          }
+        },
+        {
+          "path": "skills/traceability-visualization/references/wiki-map.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "development__impact-map--specification",
+            "observed_revision": 1,
+            "item_id": "impact-map"
+          }
+        },
+        {
+          "path": "skills/traceability-visualization/references/wiki-map.js",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "development__impact-map--specification",
+            "observed_revision": 1,
+            "item_id": "impact-map"
+          }
+        },
+        {
+          "path": "skills/traceability-visualization/references/wiki-map.css",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "development__impact-map--specification",
+            "observed_revision": 1,
+            "item_id": "impact-map"
+          }
+        },
+        {
+          "path": "skills/traceability-visualization/references/wiki-map.html",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "development__impact-map--specification",
+            "observed_revision": 1,
+            "item_id": "impact-map"
+          }
+        },
+        {
+          "path": "skills/traceability-visualization/references/work.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "development__impact-map--specification",
+            "observed_revision": 1,
+            "item_id": "impact-map"
+          }
+        },
+        {
+          "path": "skills/traceability-visualization/references/report.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "development__impact-map--specification",
+            "observed_revision": 1,
+            "item_id": "impact-map"
+          }
+        },
+        {
+          "path": "skills/traceability-visualization/references/product-evidence.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "development__impact-map--specification",
+            "observed_revision": 1,
+            "item_id": "impact-map"
+          }
+        },
+        {
+          "path": "skills/skill-router/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "development__impact-map--specification",
+            "observed_revision": 1,
+            "item_id": "impact-map"
+          }
+        },
+        {
+          "path": "skills/traceability-visualization/SKILL.md",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "development__impact-map--specification",
+            "observed_revision": 1,
+            "item_id": "impact-map"
           }
         }
       ],

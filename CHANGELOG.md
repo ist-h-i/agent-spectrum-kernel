@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased changes
+
+- Ask to visualize the model or use `work.mjs wiki --format html` to explore recorded Wiki, Issue, implementation and test links. Start at a feature, model ID, Issue or file with `--focus`.
+
 ## npm 3.0.0 — 2027-01-01
 
 - **Breaking change** — [Migrate the project model and personal Codex metrics settings](docs/npm-distribution.md#upgrade-from-2x). Graph commands now use `.ask/models/profile.json`. The collector ignores the previous opt-in file.

@@ -216,11 +216,11 @@ function append(project,input) {
 
 // The authored guide and tracker stay authoritative. Join only recorded work,
 // never a title match or an old observation silently moved to a new revision.
-function wikiIndex(project) {
+function wikiIndex(project, options) {
   const guide = join(dir,'README.md');
   const wiki = exists(guide) ? '.ask/README.md' : null;
   if (wiki) regularPath(guide);
-  const {data:{rows,trace},locations,gaps} = projectRecords(profile);
+  const {data:{rows,trace,roots},locations,gaps} = projectRecords(profile);
   const {events,entries} = load(project);
   const backlinks = new Map();
   const work = events.filter(e=>!e.topic || entries.get(e.topic.topic_id).event === e).map(e=>{
@@ -242,7 +242,10 @@ function wikiIndex(project) {
     links:row.links.filter(l=>l.key).map(l=>({via:l.relation,observed_revision:l.observed_revision,to:refOf(rows.get(l.key))})),
     work_ids:[...backlinks.get(row.key) ?? []]
   }));
-  return {project,wiki,as_of:trace.as_of,gaps:[...gaps].sort(),models,work};
+  const index = {project,wiki,as_of:trace.as_of,gaps:[...gaps].sort(),models,work};
+  if (options.format !== 'html') return index;
+  return import('./wiki-map.mjs').then(({wikiMap}) =>
+    wikiMap(index, roots, wiki ? readFileSync(guide,'utf8') : '', options));
 }
 
 async function main([action,...args]) {
@@ -252,7 +255,13 @@ async function main([action,...args]) {
   requireValue(project,'Project has not enabled work history');
   if (action === 'record' && !args.length) return append(project,JSON.parse(readFileSync(0,'utf8')));
   if (action === 'topics' && !args.length) return [...load(project).entries.values()].map(e=>e.topic);
-  if (action === 'wiki' && !args.length) return wikiIndex(project);
+  if (action === 'wiki') {
+    const {values} = parseArgs({args,options:{format:{type:'string',default:'json'},focus:{type:'string'},
+      related:{type:'boolean'},source:{type:'string'}}});
+    requireValue(values.format === 'html' || (values.format === 'json' && Object.keys(values).length===1),
+      'Expected wiki [--format html [--focus selector] [--related] [--source owner/repo@commit]]');
+    return wikiIndex(project,values);
+  }
   if (action === 'resume' && args.length === 1) {
     const open = () => {
       const {entries} = load(project);

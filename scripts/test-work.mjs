@@ -16,7 +16,7 @@ function project(t) {
     });
     if (!success) return assert.equal(r.status, 1, r.stdout);
     assert.equal(r.status, 0, r.stderr);
-    return JSON.parse(r.stdout);
+    return args.includes('html') ? r.stdout : JSON.parse(r.stdout);
   }
   return { file, run, save:(data, success) => run(['record'],data,success) };
 }
@@ -90,6 +90,32 @@ test('an ordinary change, handoff, human decision and reflection survive distinc
   const before = readdirSync(file('.ask/history'));
   assert.equal(run(['view','--feature','checkout']).events.length,5);
   assert.deepEqual(readdirSync(file('.ask/history')),before);
+});
+
+// @trace {"kind":"specification","artifact_id":"development__impact-map--specification","observed_revision":1,"item_id":"impact-map","check_kind":"integration"}
+test('the Wiki map follows the recorded revision and keeps private activity fields out', t => {
+  const {file,run,save} = project(t);
+  run(['init','web']);
+  const ref = {kind:'requirement',artifact_id:'order__summary--requirement'};
+  const write = revision=>writeFileSync(file('.ask/models/records.json'),JSON.stringify([
+    {...ref,revision,status:'active',title:'Summary </script>'}
+  ]));
+  write(1);
+  writeFileSync(file('.ask/README.md'),'# Orders\n`order__summary--requirement` [#27](https://github.com/org/app/issues/27)');
+  save({id:'order',kind:'implementation',feature:'checkout',models:[{...ref,namespace:'web',observed_revision:1}],
+    people:[{name:'Private Actor',role:'implementation'}],tickets:['github:org/app#27'],evidence_refs:['commit:private']});
+  const map = () => {
+    const html = run(['wiki','--format','html','--focus','#27']);
+    assert.doesNotMatch(html,/Private Actor|commit:private|Summary <\/script>/);
+    const {nodes,edges} = JSON.parse(html.match(/<script id="data" type="application\/json">(.+)<\/script>/u)[1]);
+    return {issue:nodes.find(n=>n.kind==='issue'),links:edges.map(e=>nodes[e.a].kind+'-'+nodes[e.b].kind).sort()};
+  };
+  assert.deepEqual(map().links,['issue-model','wiki-issue','wiki-model']);
+  write(2);
+  const after = map();
+  assert.deepEqual(after.links,['wiki-issue','wiki-model']);
+  assert.match(after.issue.gaps[0],/版違い/);
+  assert.deepEqual(readdirSync(file('.ask/history')),['order.json']);
 });
 
 test('keep the existing profile, reject unexpected fields and redirects', t => {

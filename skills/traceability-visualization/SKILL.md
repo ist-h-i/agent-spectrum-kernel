@@ -1,6 +1,6 @@
 ---
 name: traceability-visualization
-description: Inspect requirements, requests, ADRs, constraints and tests across projects. Visualize model data, Issue trends, product complexity and developer contributions by feature, importance and time. Generate local traceability, dependency and gap reports. モデルベースのデータ、Issueの推移、機能別・重要度別の寄与を可視化する。設計相談では未認識の論点を調べ、選択肢と影響、採用根拠と再検討の範囲を示す。
+description: Visualize project models and trace Wiki, Issue, requirement, ADR, constraint, implementation and test links. Show Issue trends, complexity and contributions by feature, importance and time. 「モデルをビジュアライズして」で全体像や変更の影響範囲を図にする。設計相談では未認識の論点を調べ、選択肢と影響、採用根拠と再検討の範囲を示す。
 ---
 
 # Traceability visualization
@@ -11,7 +11,7 @@ Help a reader identify what governs a change, which checks apply and where evide
 
 ## Process
 
-**For a request to show product or department data**, follow [product evidence](references/product-evidence.md) and finish there. Translate the question into a view of authorized records. Use the requested grouping and measures, show their sources and gaps, and check the numbers. Keep this path read-only. Do not infer merit, rank people, recommend action or invoke staffing rules. An explicit design consultation uses the decision workflow below.
+**For a request to visualize the model or show product or department data**, follow [product evidence](references/product-evidence.md) and finish there. Use `work.mjs wiki --format html` for the interactive map of registered relationships. Start at the current change when clear. Use the requested grouping and measures, show their sources and gaps, and check the numbers. Keep this path read-only. Do not infer merit, rank people, recommend action or invoke staffing rules. An explicit design consultation uses the decision workflow below.
 
 For initial project analysis, reanalysis, history setup or when the project has enabled `.ask/config/project.json`, use [development history](references/work.md) and [the project tool](references/work.mjs). Start from the existing Wiki. Use `work.mjs wiki` for current model and recorded Issue links and resume relevant topics before implementation. In ordinary writable work capture each material discovery or change once, including a pending decision before returning to the human. Use the existing model sources and the same topic IDs across sessions.
 
