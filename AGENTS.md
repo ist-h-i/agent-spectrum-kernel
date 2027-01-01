@@ -175,7 +175,7 @@ When `.agent-spectrum-kernel/findings/config.json` exists in the current project
 
 ## 7.7 Project development history
 
-When the project has approved `ask-work/config.json` and selected `traceability-visualization`, follow that skill’s `references/work.md` without a separate request. Resume relevant topics at task start. During ordinary writable development, maintain affected model sources and record meaningful work, pending questions before a wait, and subsequent decisions and follow-through. Preserve human authority. Keep inquiries and independent reviews read-only. Never publish these records implicitly.
+When the project has approved `.ask/config/project.json` and selected `traceability-visualization`, follow that skill’s `references/work.md` without a separate request. Resume relevant topics at task start. During ordinary writable development, maintain affected model sources and record meaningful work, pending questions before a wait, and subsequent decisions and follow-through. Preserve human authority. Keep inquiries and independent reviews read-only. Never publish these records implicitly.
 
 ## 8. Skill routing
 

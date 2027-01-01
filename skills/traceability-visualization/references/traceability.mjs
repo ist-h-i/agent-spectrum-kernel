@@ -7,7 +7,7 @@ import { hash, requireValue, semanticPath } from './sources.mjs';
 
 const read = (path) => JSON.parse(readFileSync(path, 'utf8'));
 const usage = [
-  'node traceability.mjs --sync-graph | --check-graph  (project root with ask-model.json)',
+  'node traceability.mjs --sync-graph | --check-graph  (project root with .ask/models/profile.json)',
   'node traceability.mjs profile.json --context query.json [--annotations notes.json] [--as-of YYYY-MM-DD]',
   'node traceability.mjs profile.json --topics path [--previous-topics path] [--context query.json] [--as-of YYYY-MM-DD] [--format json|html|markdown]',
   'node traceability.mjs (profile.json | --adrs docs/adr)',

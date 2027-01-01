@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 
 export const KERNEL_PRINCIPLES_ID = "kernel_principles_v1";
-export const KERNEL_PRINCIPLES_SOURCE_DIGEST = "sha256:62a47d65ea5e10206e3432d0cc59c12cb5d3b9e194bcd893fb1060d9d391fd8d";
+export const KERNEL_PRINCIPLES_SOURCE_DIGEST = "sha256:9d03cbf193f72e71d5fbcb59efeb97454b1e627334b52adc97558f3b1be52349";
 // Retain the reviewed 5f36081 source for replay; new sources never inherit a seal.
 const reviewedSourceRevisions = new Map([
   ["sha256:173b0ae1cbb3a92cb434b60c5d233dbd0e2b68b75be9732818d8b53cbb3b5d6c", 1],
@@ -29,7 +29,9 @@ const reviewedSourceRevisions = new Map([
   // Compact profile selection is confined to excluded section 8.
   ["sha256:bac48a15b0010d847860252ba2299c1cc07f11e6de30f86834c6c92fc86c1eba", 11],
   // Section 7.7 is a project-specific procedure. It adds no principles or dependencies.
-  [KERNEL_PRINCIPLES_SOURCE_DIGEST, 12],
+  ["sha256:62a47d65ea5e10206e3432d0cc59c12cb5d3b9e194bcd893fb1060d9d391fd8d", 12],
+  // Only the opt-in path in excluded section 7.7 changed.
+  [KERNEL_PRINCIPLES_SOURCE_DIGEST, 13],
 ]);
 const hash = value => `sha256:${createHash("sha256").update(value).digest("hex")}`;
 

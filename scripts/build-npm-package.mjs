@@ -24,7 +24,35 @@ const DEVELOPER_ONLY = new Set(['scripts/validate-repo.mjs', 'scripts/ask-benchm
   'scripts/update-codex-compact-fixtures.mjs']);
 const toPosix = p => p.split(sep).join('/');
 const within = (root, path) => { const rel = relative(root, path); return rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel); };
+// The templates share their directory with private local reports and metrics.
+// Restrict both recursive inclusion and references from shipped instructions.
+const AI_TEMPLATES = new Set([
+  'docs/ai/adoption-report-template.md',
+  'docs/ai/architecture-decision-memory.md',
+  'docs/ai/documentation-knowledge-ledger.md',
+  'docs/ai/domain-rule-ledger.md',
+  'docs/ai/engineering-capability-ledger.md',
+  'docs/ai/engineering-pattern-ledger.md',
+  'docs/ai/implementation-context.md',
+  'docs/ai/improvement-ledger.md',
+  'docs/ai/metrics/README.md',
+  'docs/ai/metrics/fixtures/stakeholder-readiness-events.jsonl',
+  'docs/ai/observability-config.yml',
+  'docs/ai/reports/README.md',
+  'docs/ai/reports/examples/ai-promotion-readiness-sample.md',
+  'docs/ai/reports/examples/business-unit-client-value-readiness-sample.md',
+  'docs/ai/reports/examples/development-manager-readiness-sample.md',
+  'docs/ai/reports/examples/senior-engineer-readiness-sample.md',
+  'docs/ai/review-context.md',
+  'docs/ai/review-rule-ledger.md',
+  'docs/ai/skill-adoption-metrics.md',
+  'docs/ai/stakeholder-readiness-report-template.md',
+  'docs/ai/verification-pattern-ledger.md',
+]);
 const forbidden = path => /^(?:dist|\.npm-dist-[^/]+)(?:\/|$)/u.test(path)
+  || (/^docs\/ai\//iu.test(path) && !AI_TEMPLATES.has(path))
+  || /^(?:\.agents?|\.codex|\.claude)(?:\/|$)/iu.test(path)
+  || /(?:^|\/)(?:\.ask|\.agent-spectrum-kernel|\.codex-attachments|ask-work|ask-runtime|ask-model\.json|\.env\..+)(?:\/|$)/iu.test(path)
   || path.split('/').some(part => ['.git', 'node_modules', '.env', '.npmrc', '.DS_Store'].includes(part))
   || /^scripts\/(?:test-|test-fixtures\/)/u.test(path)
   || /^(?:benchmarks\/(?:fixtures|results|review-archives)\/|\.github\/)/u.test(path)
@@ -48,7 +76,7 @@ export function runtimePackageFiles(root = ROOT) {
     selected.add(path); queue.push(path);
   };
   for (const path of ['LICENSE', 'AGENTS.md', 'CUSTOM_INSTRUCTIONS.md', 'manifest.json',
-    'skills', 'adapters', 'schemas', 'products', 'docs/ai',
+    'skills', 'adapters', 'schemas', 'products', ...AI_TEMPLATES,
     'benchmarks/task-revisions', 'benchmarks/contracts', 'benchmarks/schemas',
     'benchmarks/challenge-candidates/business-five-v3-decisions/public',
     'benchmarks/challenge-candidates/review-ceiling-v1/workspace',
@@ -62,6 +90,8 @@ export function runtimePackageFiles(root = ROOT) {
     const path = queue.shift();
     if (!/\.(?:mjs|js|py|json|md)$/u.test(path)) continue;
     const text = readFileSync(join(root,path),'utf8');
+    if (/^docs\/ai\/.*(?:-context|-ledger|-memory|-metrics)\.md$/u.test(path))
+      assert.match(text, /^---\r?\n(?:context|ledger)_status: template\r?\n/u, `expected an empty project template: ${path}`);
     // Covers imports and static process/file pins, including arrays of sibling
     // script names. Dynamic path families are explicit roots above (adapters,
     // skills and schemas); integration tests exercise the assembled archive.

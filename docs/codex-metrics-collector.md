@@ -51,7 +51,7 @@ collection to avoid counting the same task through both paths.
 Run `npx --no-install ask chat-metrics disable --target .` before detaching
 the adapter to remove the two unmodified ASK hook groups. This keeps prior
 records and the runner setting. To stop both collectors, set `enabled` to
-`false` in `.agent-spectrum-kernel/codex-metrics.json`.
+`false` in `.ask/local/codex-metrics.json`.
 
 ## Managed runner
 
@@ -64,7 +64,11 @@ Neither collector reads historical sessions or conversation databases.
 Install/update core and the Codex adapter using the existing project-local
 installer procedure in [the adapter README](../adapters/codex/README.md). The
 adapter projects the collector and shared recorder/summarizer dependencies; it
-does not enable collection. Create `.agent-spectrum-kernel/codex-metrics.json`
+does not enable collection. For a runner-only setup create `.ask/local/`
+and put `/local/` in `.ask/.gitignore` before writing personal settings.
+Chat setup creates the ignore file if absent. Git projects require an
+ignored, untracked configuration. Never commit a personal opt-in.
+The collector does not follow linked configuration paths. Create `.ask/local/codex-metrics.json`
 in the adopting project only when collection is desired:
 
 ```json

@@ -11,9 +11,20 @@ refs=.agents/skills/traceability-visualization/references
 node "$refs/work.mjs" init web
 ```
 
-- `web` はプロジェクト固有の固定ID。既存の [ask-model.json](development-graph.md) はそのまま使う。なければ `ask-work/records.json` を正本とする最小の設定ができる。既存資料があれば重複登録を避け、信頼できる要求・仕様・ADR、実装、テストの範囲だけを初回に設定する。無関係なフォルダーを再帰検索しない。イベントとグラフのディレクトリはモデルの入力から外す。
-- 保存範囲はプロジェクト内の `ask-work/`。設定は `config.json`、活動と内部論点は `events/`、構造の観測は `graphs/`。同じ作業領域で次の担当者が読める。別の端末で使う場合は対象者だけが読める共有先を選ぶ。初期設定では活動と構造の履歴をGitの対象から外す。チームで共有する場合は保存先と閲覧者の承認を得て、対象の履歴だけを共有する。未承認の個人情報、会話全文、秘密、ログ本文を含めない。設定は公開・送信や他のスキルの有効化を許可しない。
+- `web` はプロジェクト固有の固定ID。既存の [.ask/models/profile.json](development-graph.md) はそのまま使う。なければ `.ask/models/records.json` を正本とする最小の設定ができる。既存資料があれば重複登録を避け、信頼できる要求・仕様・ADR、実装、テストの範囲だけを初回に設定する。無関係なフォルダーを再帰検索しない。イベントとグラフのディレクトリはモデルの入力から外す。
+- `.ask/config/project.json` を有効化の根拠とする。`.ask/models/profile.json` の `root` は設定ファイルのある場所から見た相対パス。リポジトリ直下は `../..`、サブプロジェクトなら `../../web` とする。ASK本体では配布元の `skills/traceability-visualization/references` を直接使う。
+- 同じ変更のモデル、開発履歴と構造の観測値をコードと一緒にレビューする。承認された共有範囲で `.ask/config/`、`models/`、`issues/`（論点）、`decisions/`（人の判断と反映）、`history/`（活動）、`metrics/`（時点ごとの構造）、`.ask/.gitignore` をGitに含める。論点の版はフォルダをまたいで同じIDで追う。ブランチ統合時に同じ論点・版の内容が異なる場合は正本を照合し、一方の記録を黙って捨てない。
+- 記録はリポジトリの閲覧者全員が読める。未承認の個人情報、会話全文、秘密、ログ本文は入れない。リポジトリへの送信は別の認可を要する。`.ask/local/` の個人設定、Gitの内部にある個人の計測値、`.ask/cache/` の再生成用グラフや外部Issueのコピーは共有しない。個人計測の有効化は各利用者が選ぶ。
 - 既存の論点の正本がチケットなら、そこを維持し、活動の `tickets` で参照する。同じ論点を二重管理しない。新しい内部論点に公開チケットは不要。設定がない、スキルが未選択、書き込み不可、または限定されたリスク操作なら保存を行わない。照会や独立レビューでは読み取りに限る。
+
+## 以前の配置から移行する
+
+AIが書き込みを止めた状態で旧一式を作業領域外に保全し、移行先に異なる内容があれば上書きしない。これまで非公開だった活動と論点の共有範囲を確認し、承認されたものだけをGitに含める。
+
+1. 旧 `ask-model.json` を `.ask/models/profile.json` に移し、各プロジェクトの相対ルートを2階層分調整する。`ask-work/records.json` は `.ask/models/records.json` に移し、設定と参照を直す。
+2. `ask-work/config.json` は `.ask/config/project.json`、`graphs/` は `.ask/metrics/` へ移す。`events/` は人の回答を含む版を `.ask/decisions/`、その他の論点を `.ask/issues/`、活動を `.ask/history/` に移す。ID・版・時刻を保つ。
+3. `.ask/.gitignore` に `/local/`、`/cache/`、`*.tmp` を1行ずつ置く。外部Issueのコピーは `.ask/cache/` に移し、共有記録はチケットを直接参照する。旧 `.agent-spectrum-kernel/codex-metrics.json` の個人設定は本人の作業領域だけで `.ask/local/codex-metrics.json` に移す。
+4. `work.mjs view`、`work.mjs topics` と `traceability.mjs --sync-graph`、`--check-graph` で旧版との対応と件数を確認する。移行を確認した旧配置と再生成済みの旧 `.agent-spectrum-kernel/model-graph.json` を片付け、他の導入管理ファイルは保つ。
 
 ## いつ、何をするか
 

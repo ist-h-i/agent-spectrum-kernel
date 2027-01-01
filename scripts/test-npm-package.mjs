@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { managedSetupIdentities } from './ask-setup-apply-state.mjs';
-import { buildNpmPackage } from './build-npm-package.mjs';
+import { buildNpmPackage, runtimePackageFiles } from './build-npm-package.mjs';
 import { buildAgentsBlock, replaceOrAppendManagedBlock } from './installer-lifecycle.mjs';
 const ROOT=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const run=(exe,args,options={})=>spawnSync(exe,args,{encoding:'utf8',maxBuffer:8*1024*1024,...options});
@@ -32,9 +32,26 @@ test('actual npm archive: linked CLI, Gitless persistent workspace and adoption'
     const built=buildNpmPackage(ROOT);
     assert.ok(built.entries.length>0);
     for(const e of built.entries) assert.ok(!/^scripts\/(?:test-|test-fixtures\/)|^\.github\/|^dist\/|^benchmarks\/results\//u.test(e.path),e.path);
+    // References in shipped instructions can also name local project files.
+    const checkout=join(root,'configured-source');
+    cpSync(join(ROOT,'dist'),checkout,{recursive:true});
+    const clean=runtimePackageFiles(checkout);
+    for(const local of ['.ask/models/profile.json','.ask/config/project.json','.ask/models/records.json','.ask/cache/model-graph.json','.ask/decisions/decision.json','.ask/local/codex-metrics.json',
+      '.ask/history/change.json','.ask/issues/open.json','.ask/metrics/snapshot.json',
+      'ask-model.json','ask-work/config.json','ask-work/records.json','.agent/review-context.md',
+      '.agent-spectrum-kernel/model-graph.json','.agents/local.md','.codex/hooks.json','.claude/settings.json',
+      'docs/ai/metrics/events.jsonl','docs/ai/reports/private.md']) {
+      appendFileSync(join(checkout,'AGENTS.md'),'\n`'+local+'`\n');
+      mkdirSync(dirname(join(checkout,local)),{recursive:true});
+      writeFileSync(join(checkout,local),'{}');
+    }
+    assert.deepEqual(runtimePackageFiles(checkout),clean);
+    writeFileSync(join(checkout,'docs/ai/implementation-context.md'),'---\ncontext_status: initialized\n---\n');
+    assert.throws(()=>runtimePackageFiles(checkout),/expected an empty project template/);
     const pack=JSON.parse(okay(run('npm',['pack','--ignore-scripts','--json','--pack-destination',root],{cwd:ROOT,env:{...process.env,npm_config_cache:join(root,'npm-cache')}})))[0];
     const published=pack.files.map(f=>f.path);
-    assert.ok(published.includes('LICENSE'));assert.ok(published.includes('dist/LICENSE'));
+    assert.deepEqual([...published].sort(),['LICENSE','README.ja.md','README.md','package.json','bin/ask.mjs',
+      'dist/npm-runtime-inventory.json',...built.entries.map(e=>'dist/'+e.path)].sort());
     assert.ok(published.includes('dist/docs/npm-distribution.md'));assert.ok(published.includes('dist/docs/npm-distribution-ja.md'));
     for (const asset of ['docs/engineering-experiments-ja.md', 'scripts/semantic-id.mjs', 'scripts/practical-ablation.mjs', 'skills/review-code-health/references/prevention.md',
       'adapters/claude-code/project/.claude/rules/ask-reader-output.md',
@@ -76,8 +93,8 @@ test('actual npm archive: linked CLI, Gitless persistent workspace and adoption'
     assert.match(readFileSync(join(app,'node_modules','@hiroshi.inoue','agent-spectrum-kernel','LICENSE'),'utf8'),/MIT License/);
     const trace=join(app,'node_modules','@hiroshi.inoue','agent-spectrum-kernel','dist/skills/traceability-visualization/references');
     const scoped=join(root,'model-project');
-    mkdirSync(scoped);
-    writeFileSync(join(scoped,'ask-model.json'),JSON.stringify({projects:[{namespace:'local',root:'.',inputs:['app.js']}]}));
+    mkdirSync(join(scoped,'.ask/models'),{recursive:true});
+    writeFileSync(join(scoped,'.ask/models/profile.json'),JSON.stringify({projects:[{namespace:'local',root:'../..',inputs:['app.js']}]}));
     writeFileSync(join(scoped,'app.js'),'export const answer=42;');
     const graph=JSON.parse(okay(run(process.execPath,[join(trace,'traceability.mjs'),'--sync-graph'],{cwd:scoped})));
     assert.equal(graph.status,'updated');

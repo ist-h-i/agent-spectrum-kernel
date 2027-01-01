@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -29,9 +29,9 @@ test('an ordinary change, handoff, human decision and reflection survive distinc
   const activity = {id:'order-27',kind:'implementation',feature:'checkout',models:[model],
     people:[{name:'A',role:'implementation'}],tickets:['github:org/app#27'],evidence_refs:['commit:abc']};
   save(activity,false);
-  assert.equal(existsSync(file('ask-work')),false);
+  assert.equal(existsSync(file('.ask')),false);
   run(['init','web']);
-  writeFileSync(file('ask-work/records.json'),JSON.stringify([item]));
+  writeFileSync(file('.ask/models/records.json'),JSON.stringify([item]));
   run(['init','web']);
   assert.equal(save(activity).status,'recorded');
   assert.equal(save(activity).status,'unchanged');
@@ -59,7 +59,7 @@ test('an ordinary change, handoff, human decision and reflection survive distinc
     evidence_refs:['spec:tax-2'],models:[applied]};
   save({...reflected,topic:{...reflected.topic,refs:[applied]}},false);
   save({...reflected,models:[{...applied,artifact_id:'order__other--requirement'}]},false);
-  writeFileSync(file('ask-work/records.json'),JSON.stringify([{...item,revision:2}]));
+  writeFileSync(file('.ask/models/records.json'),JSON.stringify([{...item,revision:2}]));
   save(reflected);
   const closed = run(['resume','{}']).entries[0];
   assert.deepEqual(closed.decision_refs,[model]);
@@ -68,26 +68,29 @@ test('an ordinary change, handoff, human decision and reflection survive distinc
   const reopened = {...topic,state:'reopened',reason:'Region changed',revision:4};
   save({...change,topic:reopened});
   assert.deepEqual(resume('ui')[0].history.map(h=>h.state),['waiting','decided','decided']);
-  assert.equal(JSON.parse(readFileSync(file('ask-work/records.json')))[0].status,'proposed');
+  assert.equal(JSON.parse(readFileSync(file('.ask/models/records.json')))[0].status,'proposed');
   assert.deepEqual(run(['topics'])[0].history,resume('ui')[0].history);
-  const before = readdirSync(file('ask-work/events'));
+  assert.equal(readdirSync(file('.ask/issues')).length,2);
+  assert.equal(readdirSync(file('.ask/decisions')).length,2);
+  const before = readdirSync(file('.ask/history'));
   assert.equal(run(['view','--feature','checkout']).events.length,5);
-  assert.deepEqual(readdirSync(file('ask-work/events')),before);
+  assert.deepEqual(readdirSync(file('.ask/history')),before);
 });
 
 test('keep the existing profile, reject unexpected fields and redirects', t => {
   const {file,run,save} = project(t);
-  const profile = '{"projects":[{"namespace":"demo","root":"."}]}';
-  writeFileSync(file('ask-model.json'),profile);
+  mkdirSync(file('.ask/models'),{recursive:true});
+  const profile = '{"projects":[{"namespace":"demo","root":"../.."}]}';
+  writeFileSync(file('.ask/models/profile.json'),profile);
   run(['init','demo']);
-  assert.equal(readFileSync(file('ask-model.json'),'utf8'),profile);
+  assert.equal(readFileSync(file('.ask/models/profile.json'),'utf8'),profile);
   run(['init','other'],undefined,false);
   const row = {kind:'verification',id:'check',evidence_refs:['suite:checkout']};
   save({...row,transcript:'private'},false);
   save({...row,id:'../outside'},false);
   save(row);
   if (process.platform !== 'win32') {
-    symlinkSync(file('ask-model.json'),file('ask-work/events/redirect.json'));
+    symlinkSync(file('.ask/models/profile.json'),file('.ask/history/redirect.json'));
     run(['view'],undefined,false);
   }
 });
@@ -120,7 +123,7 @@ test('a choice can precede the first model without retroactively changing its ba
     scope:'checkout',reason:'Show confirmed tax',decider:'owner',origin:'request:1',reflection:'pending'};
   save({topic,human,evidence_refs:[human.ref]});
   const model = {namespace:'web',kind:'requirement',artifact_id:'order__tax--requirement',observed_revision:1};
-  writeFileSync(file('ask-work/records.json'),JSON.stringify([{kind:model.kind,
+  writeFileSync(file('.ask/models/records.json'),JSON.stringify([{kind:model.kind,
     artifact_id:model.artifact_id,revision:1,status:'accepted',title:topic.reason}]));
   const applied = {topic:{...topic,revision:2,reflection:'recorded'},human,evidence_refs:['requirement:tax']};
   save(applied,false);

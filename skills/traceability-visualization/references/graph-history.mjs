@@ -8,14 +8,14 @@ import { fields, hash, name, requireValue } from './sources.mjs';
 const exists = path => lstatSync(path,{throwIfNoEntry:false});
 
 export function workConfigSnapshot(root) {
-  const work = join(root,'ask-work');
+  const work = join(root,'.ask','config');
   if (!exists(work)) return;
-  const file = join(regularPath(work,true),'config.json');
+  const file = join(regularPath(work,true),'project.json');
   if (!exists(file)) return;
   const bytes = readFileSync(regularPath(file));
   const config = JSON.parse(bytes.toString('utf8'));
   fields(config,['version','project']);
-  requireValue(config.version === 1 && /^[a-z0-9][a-z0-9._-]*$/.test(name(config.project)),'Invalid ask-work/config.json');
+  requireValue(config.version === 1 && /^[a-z0-9][a-z0-9._-]*$/.test(name(config.project)),'Invalid .ask/config/project.json');
   return {config,digest:hash(bytes)};
 }
 
@@ -40,14 +40,14 @@ function readSnapshot(dir,file,project) {
 }
 
 export function readGraphHistory(root,project) {
-  const dir = join(root,'ask-work','graphs');
+  const dir = join(root,'.ask','metrics');
   return snapshots(dir).map(file => readSnapshot(dir,file,project));
 }
 
 // Caller holds the graph publish lock. Compare only to the last observation,
 // so a return to a previous design (A → B → A) remains visible.
 export function appendGraphHistory(root,project,graph) {
-  const dir = join(regularPath(join(root,'ask-work'),true),'graphs');
+  const dir = join(regularPath(join(root,'.ask'),true),'metrics');
   if (!exists(dir)) mkdirSync(dir);
   const last = snapshots(dir).at(-1);
   const previous = last && readSnapshot(dir,last,project);

@@ -1,0 +1,33 @@
+{
+  "id": "baseline-development-history",
+  "kind": "investigation",
+  "feature": "開発履歴の可視化",
+  "models": [
+    {
+      "namespace": "agent-spectrum-kernel",
+      "kind": "requirement",
+      "artifact_id": "development__history--requirement",
+      "observed_revision": 1
+    },
+    {
+      "namespace": "agent-spectrum-kernel",
+      "kind": "specification",
+      "artifact_id": "development__history--specification",
+      "observed_revision": 1,
+      "item_id": "history"
+    }
+  ],
+  "tickets": [
+    "https://github.com/ist-h-i/agent-spectrum-kernel/issues/602"
+  ],
+  "evidence_refs": [
+    "初期分析（静的照合）",
+    "git:8674ca941959209cef0e96133b26e7b10dc7c24c",
+    "skills/traceability-visualization/references/product-evidence.md",
+    "skills/traceability-visualization/references/work-view.mjs",
+    "scripts/test-work-view.mjs"
+  ],
+  "project": "agent-spectrum-kernel",
+  "recorded_at": "2027-01-01T00:27:29.253Z",
+  "at": "2027-01-01T00:27:29.253Z"
+}

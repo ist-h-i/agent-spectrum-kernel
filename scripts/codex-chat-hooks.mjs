@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Project-owned opt-in. Never approve a hook or write to the user's Codex home.
+import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
@@ -49,7 +50,7 @@ function configure(args) {
     'Usage: ask chat-metrics <status|enable|disable> --target <git-project>');
   const root = realpathSync(target);
   const file = join(root, '.codex/hooks.json');
-  const configFile = join(root, '.agent-spectrum-kernel/codex-metrics.json');
+  const configFile = join(root, '.ask/local/codex-metrics.json');
   const original = read(file);
   const config = action === 'disable' ? null : read(configFile);
   const settings = original === null ? {} : JSON.parse(original);
@@ -88,7 +89,13 @@ function configure(args) {
       && digest(path) === digest(new URL('./codex-metrics-collector.mjs', import.meta.url)),
     'install or refresh this version of the Codex adapter with its runner first');
     assert.ok(config === null || optedIn, 'existing codex-metrics.json must explicitly enable collection');
+    const ignore = join(root, '.ask/.gitignore');
+    if (read(ignore) === null) save(ignore, null, '/local/\n/cache/\n*.tmp\n');
   }
+  const ignored = action !== 'disable' && existsSync(join(root, '.git'))
+    && spawnSync('git', ['check-ignore', '-q', '--', '.ask/local/codex-metrics.json'], { cwd: root }).status === 0;
+  if (action === 'enable') assert.ok(ignored,
+    'Personal metrics config must be untracked and ignored. Review .ask/.gitignore.');
   const updated = json(settings);
   if (changed) save(file, original, updated);
   // Enable recording last. A failed hook install must not opt the runner in.
@@ -103,7 +110,7 @@ function configure(args) {
       throw error;
     }
   }
-  return { configured: installed === 2 && (optedIn || action === 'enable'), registered_hooks: installed,
+  return { configured: ignored && installed === 2 && (optedIn || action === 'enable'), registered_hooks: installed,
     trust: 'not_checked', next: installed ? 'Review project hooks in Codex with /hooks before using them.' : null };
 }
 

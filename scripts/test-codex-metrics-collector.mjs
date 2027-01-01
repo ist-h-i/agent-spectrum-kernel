@@ -19,8 +19,9 @@ after(() => rmSync(temporary, { recursive: true, force: true }));
 const secret = "sk-artificial-secret-never-persist";
 function project(name, optIn = true) {
   const root = resolve(temporary, name);
-  mkdirSync(resolve(root, ".agent-spectrum-kernel"), { recursive: true });
-  if (optIn !== null) writeFileSync(resolve(root, ".agent-spectrum-kernel/codex-metrics.json"), JSON.stringify({ schema_version: "1.0.0", enabled: optIn }));
+  mkdirSync(resolve(root, ".ask/local"), { recursive: true });
+  writeFileSync(resolve(root, ".ask/.gitignore"), "/local/\n");
+  if (optIn !== null) writeFileSync(resolve(root, ".ask/local/codex-metrics.json"), JSON.stringify({ schema_version: "1.0.0", enabled: optIn }));
   return root;
 }
 function report(status = "executed", stop = "completed") {
@@ -138,7 +139,7 @@ test("invalid report, mismatched normalized event, boundary and config degrade w
   }
   assert.equal(capture(root, report(), {}).reason, "missing_task_boundary");
   assert.equal(capture(root, report(), boundary("task", "run", "invalid-date")).reason, "missing_task_boundary");
-  writeFileSync(resolve(root, ".agent-spectrum-kernel/codex-metrics.json"), `{${secret}`);
+  writeFileSync(resolve(root, ".ask/local/codex-metrics.json"), `{${secret}`);
   assert.equal(capture(root).reason, "invalid_config");
   assert.equal(existsSync(resolveObservabilityPath(root, CODEX_METRICS_STORE)), false);
   assert.equal(readFileSync(resolveObservabilityPath(root, "ask-runtime/metrics/codex-health.json"), "utf8").includes(secret), false);
@@ -173,7 +174,11 @@ test("read-only task capture and stdout inspect/aggregate leave tracked tree unc
   }
   assert.equal(git(root, ["status", "--porcelain"]), "");
   assert.equal(readFileSync(resolve(root, "user-file.txt"), "utf8"), "user owned\n");
-  writeFileSync(resolve(root, ".agent-spectrum-kernel/codex-metrics.json"), JSON.stringify({ schema_version: "1.0.0", enabled: false }));
+  const personal = ".ask/local/codex-metrics.json";
+  git(root, ["add", "-f", "--", personal]);
+  assert.equal(capture(root).reason, "disabled");
+  git(root, ["rm", "--cached", "--quiet", "--", personal]);
+  writeFileSync(resolve(root, ".ask/local/codex-metrics.json"), JSON.stringify({ schema_version: "1.0.0", enabled: false }));
   assert.equal(capture(root).status, "skip");
   assert.equal(inspectCodexMetrics(root).events.length, 1, "disable retains records");
 });
@@ -184,10 +189,10 @@ test("installer projects collector and common dependencies without enabling coll
     const result = node([resolve(repo, "scripts", script), "--target", root]);
     assert.equal(result.status, 0, result.stderr);
   }
-  assert.equal(existsSync(resolve(root, ".agent-spectrum-kernel/codex-metrics.json")), false);
+  assert.equal(existsSync(resolve(root, ".ask/local/codex-metrics.json")), false);
   const installed = await import(pathToFileURL(resolve(root, "scripts/codex-metrics-collector.mjs")).href);
   assert.equal(installed.collectCodexRunnerMetrics({ projectRoot: root }).reason, "disabled");
-  writeFileSync(resolve(root, ".agent-spectrum-kernel/codex-metrics.json"), JSON.stringify({ schema_version: "1.0.0", enabled: true }));
+  writeFileSync(resolve(root, ".ask/local/codex-metrics.json"), JSON.stringify({ schema_version: "1.0.0", enabled: true }));
   assert.equal(installed.collectCodexRunnerMetrics({ projectRoot: root, report: report(), boundary: boundary() }).status, "recorded");
   assert.equal(installed.aggregateCodexMetrics(root).report.summary.event_count, 1);
   const checked = node([resolve(repo, "scripts/install-codex-adapter.mjs"), "--target", root, "--check"]);
@@ -227,7 +232,7 @@ test("delayed capture uses frozen execution source and never rereads collector-t
   for (const script of ["install-kernel.mjs", "install-codex-adapter.mjs"]) assert.equal(node([resolve(repo, "scripts", script), "--target", root]).status, 0);
   const installed = await import(pathToFileURL(resolve(root, "scripts/codex-metrics-collector.mjs")).href);
   const started = installed.createCodexMetricsBoundary();
-  writeFileSync(resolve(root, ".agent-spectrum-kernel/codex-metrics.json"), JSON.stringify({ schema_version: "1.0.0", enabled: true }));
+  writeFileSync(resolve(root, ".ask/local/codex-metrics.json"), JSON.stringify({ schema_version: "1.0.0", enabled: true }));
   const first = installed.collectCodexRunnerMetrics({ projectRoot: root, report: report(), boundary: started });
   assert.equal(first.status, "recorded");
   writeFileSync(resolve(root, "scripts/codex-exec-runner.mjs"), "fixture source changed after execution");

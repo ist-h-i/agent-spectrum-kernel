@@ -2,10 +2,10 @@
 
 ## 一度だけ対象を決める
 
-例えば「注文の仕様は `rules`、実装は `src`、テストは `tests` にある。これらを開発中のモデル更新の対象にして」と頼む。ASK は選択済みの `traceability-visualization` と既存の[入力形式](guide.md)を使う。プロジェクトのルートに次の `ask-model.json` を置く。登録するのは信頼できる対象だけにする。
+例えば「注文の仕様は `rules`、実装は `src`、テストは `tests` にある。これらを開発中のモデル更新の対象にして」と頼む。ASK は選択済みの `traceability-visualization` と既存の[入力形式](guide.md)を使う。プロジェクトに `.ask/models/profile.json` を置く。設定ファイルから見た `../..` がリポジトリのルートになる。登録するのは信頼できる対象だけにする。
 
 ```json
-{"projects":[{"namespace":"web","root":".","records":["rules"],"inputs":["src"],"tests":["tests"]}]}
+{"projects":[{"namespace":"web","root":"../..","records":["rules"],"inputs":["src"],"tests":["tests"]}]}
 ```
 
 各ディレクトリは再帰的に読む。既存の ADR は `adrs`、C4 は `models`、検査結果は `evidence` で指定できる。単一の作業領域に複数のプロジェクトがあれば、別々の名前空間と相対ルートで追加する。外部プロジェクトの照会には別の読み取り用プロファイルを使う。
@@ -45,16 +45,16 @@ test("応答の総額を表示する", () => assert.equal(display({total:42}),42
 tool=.agents/skills/traceability-visualization/references/traceability.mjs
 node "$tool" --sync-graph
 node "$tool" --check-graph
-node "$tool" ask-model.json --context query.json
+node "$tool" .ask/models/profile.json --context query.json
 ```
 
 `query.json` の例は `{"operation":"implementation","view":"vocabulary","domain":"order"}`。続けて選んだ行の `query` を使う。
 
-生成先は `.agent-spectrum-kernel/model-graph.json`。ノードと辺、出典、版、入力と検査結果ファイルの指紋、不足を保存する。`--check-graph` は保存内容が現在の投影と一致するかを調べる。検査の合否は実行記録で確認する。`partial` なら `gaps` を読み、対応のない実装や参照切れを調べる。生成物の編集や同時更新を検知した場合は変更せず、差分を確認してから再構築する。検索は常に最新の正本を読む。
+生成先は `.ask/cache/model-graph.json`。ノードと辺、出典、版、入力と検査結果ファイルの指紋、不足を保存する。`--check-graph` は保存内容が現在の投影と一致するかを調べる。検査の合否は実行記録で確認する。`partial` なら `gaps` を読み、対応のない実装や参照切れを調べる。生成物の編集や同時更新を検知した場合は変更せず、差分を確認してから再構築する。検索は常に最新の正本を読む。
 
 ## English
 
-Choose the trusted local inputs once by placing the profile above in `ask-model.json` at the workspace root. Use directory paths for automatic discovery of added, renamed or deleted files. Use separate namespaces for subprojects. Profiles that reach outside the workspace remain available for interactive queries only.
+Choose the trusted local inputs once by placing the profile above in `.ask/models/profile.json` with roots relative to its directory (../.. for this workspace). Use directory paths for automatic discovery of added, renamed or deleted files. Use separate namespaces for subprojects. Profiles that reach outside the workspace remain available for interactive queries only.
 
 With `traceability-visualization` selected, the implementing agent maintains approved source records and versioned links as it works. The example binds a display function to a rule with a single-line `@ask-implements` header before any code or block comment and a test with `@trace`. Existing profile bindings and test-owned specifications also work. Use established IDs. Preserve unsettled proposals and investigate stale C4 scopes before updating their evidence. Do not infer approval from code.
 

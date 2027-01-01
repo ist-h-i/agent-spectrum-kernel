@@ -75,7 +75,7 @@ This skill is for safe refactor execution after a candidate exists. It does not 
 
 8. Complete the same Implementation Contract as `controlled-implementation`.
    - Keep trace change IDs and observed upstream revisions when required by `docs/lifecycle-traceability-contract.md`. Record the actual boundary, regression evidence and any limitations.
-   - Apply “Completion for implementation and refactoring” in `docs/lifecycle-artifact-contract.md`. Check the `ask-model.json` and `traceability-visualization` conditions before any graph refresh. Keep new debt local unless promotion to `improvement-ledger` is explicitly authorized and selected.
+   - Apply “Completion for implementation and refactoring” in `docs/lifecycle-artifact-contract.md`. Check the `.ask/models/profile.json` and `traceability-visualization` conditions before any graph refresh. Keep new debt local unless promotion to `improvement-ledger` is explicitly authorized and selected.
 
 ## Output
 

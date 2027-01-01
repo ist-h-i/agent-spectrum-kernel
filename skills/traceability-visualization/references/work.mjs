@@ -13,9 +13,14 @@ import { validateTopic } from './topics.mjs';
 import { view } from './work-view.mjs';
 
 const root = regularPath(process.cwd(),true);
-const dir = join(root,'ask-work');
-const eventsDir = join(dir,'events');
-const profile = join(root,'ask-model.json');
+const dir = join(root,'.ask');
+const profile = join(dir,'models/profile.json');
+const stores = ['history','issues','decisions'];
+const store = event => !event.topic ? 'history' : event.human ? 'decisions' : 'issues';
+function directory(path) {
+  if (!exists(path)) mkdirSync(path,{mode:0o700});
+  return regularPath(path,true);
+}
 const exists = path => !!lstatSync(path,{throwIfNoEntry:false});
 const read = path => JSON.parse(readFileSync(regularPath(path),'utf8'));
 const idOf = id => {
@@ -32,22 +37,31 @@ function create(path,data) {
 
 function init(project) {
   idOf(project);
+  requireValue(!exists(join(root,'ask-work')) && !exists(join(root,'ask-model.json')),
+    'Migrate existing project records before initialization (see work.md)');
   const prior = readWorkConfig(root);
   if (prior) {
     requireValue(prior.project === project,'Project already configured with another ID');
     regularPath(profile);
-    if (exists(eventsDir)) regularPath(eventsDir,true);
     return {status:'unchanged',project};
   }
-  if (exists(profile)) regularPath(profile);
-  // Do not adopt unknown records or recover a partial setup implicitly.
-  mkdirSync(dir,{mode:0o700});
-  writeFileSync(join(dir,'.gitignore'),'/events/\n/graphs/\n/*.tmp\n',{flag:'wx',mode:0o600});
-  if (!exists(profile)) {
-    create(join(dir,'records.json'),[]);
-    create(profile,{projects:[{namespace:project,root:'.',records:['ask-work/records.json']}]});
+  directory(dir);
+  for (const sub of stores.concat('metrics')) {
+    const path = join(dir,sub);
+    requireValue(!exists(path) || !readdirSync(regularPath(path,true)).length,'Review existing project records first');
   }
-  create(join(dir,'config.json'),{version:1,project});
+  const ignore = join(dir,'.gitignore');
+  const policy = '/local/\n/cache/\n*.tmp\n';
+  if (exists(ignore)) requireValue(readFileSync(regularPath(ignore),'utf8').endsWith(policy),'Review .ask/.gitignore');
+  else writeFileSync(ignore,policy,{flag:'wx',mode:0o600});
+  directory(join(dir,'models'));
+  directory(join(dir,'config'));
+  if (exists(profile)) regularPath(profile);
+  else {
+    create(join(dir,'models/records.json'),[]);
+    create(profile,{projects:[{namespace:project,root:'../..',records:['.ask/models/records.json']}]});
+  }
+  create(join(dir,'config/project.json'),{version:1,project});
   return {status:'initialized',project};
 }
 
@@ -152,13 +166,16 @@ function replay(events) {
 }
 
 function load(project) {
-  if (!exists(eventsDir)) return {events:[],entries:new Map()};
-  regularPath(eventsDir,true);
-  const events = readdirSync(eventsDir).sort().map(file=>{
-    const event = read(join(eventsDir,file));
-    validate(event);
-    requireValue(event.project === project && file === event.id+'.json','Wrong project or event ID');
-    return event;
+  const events = stores.flatMap(sub=>{
+    const path = join(dir,sub);
+    if (!exists(path)) return [];
+    return readdirSync(regularPath(path,true)).sort().map(file=>{
+      const event = read(join(path,file));
+      validate(event);
+      requireValue(event.project === project && file === event.id+'.json' && sub === store(event),
+        'Wrong project, record type or event ID');
+      return event;
+    });
   });
   return {events,entries:replay(events)};
 }
@@ -192,8 +209,7 @@ function append(project,input) {
   }
   replay([...events,stored]);
   requireValue(readWorkConfig(root)?.project === project,'Configuration changed');
-  if (!exists(eventsDir)) mkdirSync(eventsDir,{mode:0o700});
-  create(join(regularPath(eventsDir,true),safe(event.id+'.json')),stored);
+  create(join(directory(join(dir,store(stored))),safe(event.id+'.json')),stored);
   return {status:'recorded',id:event.id};
 }
 

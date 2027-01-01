@@ -615,7 +615,7 @@ public API、UI、schema、snapshot、runtime behavior、errors、logs、data sh
 - `refactor-implementation`
 - `test-first-verification`
 - `application-boundary-architecture` when boundary movement may be needed
-- `traceability-visualization`（プロジェクトが `ask-model.json` を採用し、このスキルを選択している場合）
+- `traceability-visualization`（プロジェクトが `.ask/models/profile.json` を採用し、このスキルを選択している場合）
 
 ### 期待する出力
 

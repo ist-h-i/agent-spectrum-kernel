@@ -1198,16 +1198,16 @@ function prepareRunnerGraph(target, { state, stateDigest }) {
     if (!stat?.isFile() || realpathSync(file) !== file) throw new Error("Unexpected model input path");
     return hashText(readFileSync(file));
   };
-  const profile = digest("ask-model.json");
-  const output = ".agent-spectrum-kernel/model-graph.json";
+  const profile = digest(".ask/models/profile.json");
+  const output = ".ask/cache/model-graph.json";
   const previous = digest(output, true);
-  const config = digest("ask-work/config.json", true);
+  const config = digest(".ask/config/project.json", true);
   const inputs = [stateDigest, profile, previous];
   if (config !== null) inputs.push(config);
   const snapshot = hashText(JSON.stringify(inputs));
   return () => {
-    if (digest(CODEX_STATE_PATH) !== stateDigest || digest("ask-model.json") !== profile || digest(output, true) !== previous
-      || digest("ask-work/config.json", true) !== config
+    if (digest(CODEX_STATE_PATH) !== stateDigest || digest(".ask/models/profile.json") !== profile || digest(output, true) !== previous
+      || digest(".ask/config/project.json", true) !== config
       || inspectCodexDiscoverySkillAssets(target, state).length
       || inspectCodexProjectionCanonicalInputs(target, plan, { selectedSkills: state.selected_skills }).length)
       throw new Error("Model inputs changed during execution");
@@ -1503,9 +1503,9 @@ try {
         if (!approvalBlocked) {
           if (!riskActionRequired && args.mode === "implementation" && args.sandbox === "workspace-write"
             && preflightResult.state.selected_skills.includes("traceability-visualization")
-            && existsSync(resolve(args.target, "ask-model.json"))) {
+            && existsSync(resolve(args.target, ".ask/models/profile.json"))) {
             spawnPrompt += "\nThe managed runner owns model graph refresh after completion. Update in-scope sources only. Do not write the generated graph.\n";
-            if (existsSync(resolve(args.target, "ask-work/config.json"))) {
+            if (existsSync(resolve(args.target, ".ask/config/project.json"))) {
               spawnPrompt += "Follow traceability-visualization/references/work.md now. Resume relevant questions and record scoped work or a human wait before returning. The runner handles graph history only.\n";
             }
             try { refreshGraph = prepareRunnerGraph(args.target, preflightResult); }
@@ -1587,7 +1587,7 @@ try {
     try { modelGraph = refreshGraph(); }
     catch { modelGraph = { status: "unavailable" }; }
     if (modelGraph.status === "unavailable") {
-      preflightResult.warnings.push("Model graph unavailable. Use --check-graph and inspect model-graph.json for edits or concurrent updates. Check ask-model.json and the managed installation.");
+      preflightResult.warnings.push("Model graph unavailable. Use --check-graph and inspect model-graph.json for edits or concurrent updates. Check .ask/models/profile.json and the managed installation.");
     }
   }
   const preflightPassed = preflightResult.failures.length === 0;

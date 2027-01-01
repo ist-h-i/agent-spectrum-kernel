@@ -11,18 +11,19 @@ const rule = {kind:'architecture_constraint', artifact_id:'order__summary--archi
 const ref = {kind:rule.kind,artifact_id:rule.artifact_id,observed_revision:1};
 const code = '// @ask-implements ' + JSON.stringify({...ref,symbol:'display'})+'\nexport function display() { return "private implementation"; }';
 const check = '// @trace ' + JSON.stringify(ref)+'\ntest("private selector", () => {});';
-const config = {projects:[{namespace:'web',root:'.',records:['rules'],inputs:['src'],tests:['tests']}]};
+const config = {projects:[{namespace:'web',root:'../..',records:['rules'],inputs:['src'],tests:['tests']}]};
 function fixture(t) {
   const root = realpathSync(mkdtempSync(join(tmpdir(),'ask-graph-')));
   t.after(()=>rmSync(root,{recursive:true,force:true}));
   const path = file => join(root,file);
   const put = (file,body) => writeFileSync(path(file),typeof body==='string' ? body : JSON.stringify(body));
+  mkdirSync(path('.ask/models'),{recursive:true});
   for (const dir of ['rules','src','tests']) mkdirSync(path(dir));
-  put('ask-model.json',config);
+  put('.ask/models/profile.json',config);
   put('rules/rule.json',rule);
   put('src/cart.js',code);
   put('tests/cart.test.js',check);
-  const output = path('.agent-spectrum-kernel/model-graph.json');
+  const output = path('.ask/cache/model-graph.json');
   const read = ()=>readFileSync(output,'utf8');
   const run = (...args)=>spawnSync(process.execPath,[join(refs,'traceability.mjs'),...args],{cwd:root,encoding:'utf8'});
   function ok(...args) {
@@ -32,7 +33,7 @@ function fixture(t) {
   }
   const query = q=>{
     put('query.json',{operation:'implementation',...q});
-    return ok('ask-model.json','--context','query.json');
+    return ok('.ask/models/profile.json','--context','query.json');
   };
   return {root,path,put,output,read,run,ok,query,sync:()=>ok('--sync-graph')};
 }
@@ -82,21 +83,21 @@ test('development graph follows additions, edits and removals, independently of 
 test('automatic refresh respects fixed local scope, preserves edits and rejects unsafe output paths', async t => {
   const {root,path,put,output,read,run,sync}=fixture(t);
   const {prepareDevelopmentGraph}=await import('../skills/traceability-visualization/references/development-graph.mjs');
-  for (const profile of [{root:'..'},{root:root},{root:'.',inputs:['.agent-spectrum-kernel']},{root:'.',inputs:['../src']}]) {
-    put('ask-model.json',{projects:[{namespace:'web',...profile}]});
+  for (const profile of [{root:'..'},{root:root},{root:'../..',inputs:['.agent-spectrum-kernel']},{root:'../..',inputs:['.ask/local']},{root:'../..',inputs:['../src']}]) {
+    put('.ask/models/profile.json',{projects:[{namespace:'web',...profile}]});
     assert.notEqual(run('--sync-graph').status,0);
     assert.ok(!existsSync(output));
   }
-  put('ask-model.json',config);
+  put('.ask/models/profile.json',config);
   const refresh=await prepareDevelopmentGraph(root);
-  put('ask-model.json',{projects:[{namespace:'other',root:'.',inputs:['src']}]});
+  put('.ask/models/profile.json',{projects:[{namespace:'other',root:'../..',inputs:['src']}]});
   await assert.rejects(refresh);
   assert.ok(!existsSync(output));
-  put('ask-model.json',config);
-  symlinkSync(path('src'),path('.agent-spectrum-kernel'),'dir');
+  put('.ask/models/profile.json',config);
+  symlinkSync(path('src'),path('.ask/cache'),'dir');
   assert.notEqual(run('--sync-graph').status,0);
   assert.ok(!existsSync(output));
-  rmSync(path('.agent-spectrum-kernel'));
+  rmSync(path('.ask/cache'));
   sync();
   const edited=read().replace('order__summary','order__custom');
   writeFileSync(output,edited);
@@ -110,7 +111,7 @@ test('automatic refresh respects fixed local scope, preserves edits and rejects 
 
 test('graph isolates projects and flags missing definitions, unmapped code and duplicate IDs', t => {
   const {put,path,read,sync,query}=fixture(t);
-  put('ask-model.json',{projects:[...config.projects,{namespace:'api',root:'.',records:['backend.json']}]});
+  put('.ask/models/profile.json',{projects:[...config.projects,{namespace:'api',root:'../..',records:['backend.json']}]});
   put('backend.json',rule);
   put('src/cart.js',code.replace('"symbol"', '"namespace":"api","symbol"'));
   put('src/other.js','throw Error("private")');
@@ -147,7 +148,7 @@ test('only header declarations create bindings, examples in strings and block co
 
 test('external index text cannot become a saved source locator', t => {
   const {put,read,sync}=fixture(t);
-  put('ask-model.json',{projects:[{namespace:'web',root:'.',indexes:['inventory.json']}]});
+  put('.ask/models/profile.json',{projects:[{namespace:'web',root:'../..',indexes:['inventory.json']}]});
   put('inventory.json',{items:[{spec_ref:{artifact_id:'order__status--specification',item_id:'pending',observed_revision:1},
     status:'accepted',source:{path:'outside.json',pointer:'private document text'}}]});
   sync();
@@ -161,7 +162,7 @@ test('the graph notices replacement evidence even when the test verdict stays th
   const {put,read,sync,run}=fixture(t);
   sync();
   const {source_fingerprint}=JSON.parse(read());
-  put('ask-model.json',{projects:[{...config.projects[0],evidence:['run.json']}]});
+  put('.ask/models/profile.json',{projects:[{...config.projects[0],evidence:['run.json']}]});
   const record = {source_fingerprint,namespace:'web',run_id:'first',environment:'private host',command:'private command',
     executed_at:'2026-01-01T00:00:00Z',results:[{path:'tests/cart.test.js',selector:'private selector',status:'passed'}]};
   put('run.json',record);
@@ -184,7 +185,7 @@ test('executable Node scripts can declare their binding after the shebang', t =>
 
 test('evidence tracks the exact file including BOM and malformed updates separately from the tested inputs', t => {
   const {put,sync,read,run}=fixture(t);
-  put('ask-model.json',{projects:[{...config.projects[0],evidence:['run.json']}]});
+  put('.ask/models/profile.json',{projects:[{...config.projects[0],evidence:['run.json']}]});
   put('run.json','\uFEFF{}');
   sync();
   const {source_fingerprint}=JSON.parse(read());
@@ -202,11 +203,11 @@ test('evidence tracks the exact file including BOM and malformed updates separat
 test('opted-in graph history records changes and reversals once, never during checks', async t => {
   const {root,path,put,read,ok,sync} = fixture(t);
   sync();
-  assert.ok(!existsSync(path('ask-work')));
-  mkdirSync(path('ask-work'));
-  put('ask-work/config.json',{version:1,project:'orders'});
+  assert.ok(!existsSync(path('.ask/config')));
+  mkdirSync(path('.ask/config'));
+  put('.ask/config/project.json',{version:1,project:'orders'});
   ok('--check-graph');
-  assert.ok(!existsSync(path('ask-work/graphs')));
+  assert.ok(!existsSync(path('.ask/metrics')));
   sync();
   sync();
   put('rules/tax.json',{kind:'requirement',artifact_id:'order__tax--requirement',status:'proposed',revision:1,
@@ -223,7 +224,7 @@ test('opted-in graph history records changes and reversals once, never during ch
   assert.doesNotMatch(JSON.stringify(history),/private|src\/cart|cart.test/);
   assert.throws(()=>readGraphHistory(root,'other'));
   const last = history.at(-1);
-  put('ask-work/graphs/'+Date.parse(last.recorded_at)+'-'+last.source_digest+'.json',{...last,models:[]});
+  put('.ask/metrics/'+Date.parse(last.recorded_at)+'-'+last.source_digest+'.json',{...last,models:[]});
   assert.throws(()=>readGraphHistory(root,'orders'));
 });
 
@@ -231,17 +232,17 @@ test('refresh preserves concurrent edits and refuses changed opt-in or redirecte
   const {root,path,put,read,run,sync} = fixture(t);
   const {prepareDevelopmentGraph} = await import('../skills/traceability-visualization/references/development-graph.mjs');
   const before = await prepareDevelopmentGraph(root);
-  mkdirSync(path('ask-work'));
-  put('ask-work/config.json',{version:1,project:'orders'});
+  mkdirSync(path('.ask/config'));
+  put('.ask/config/project.json',{version:1,project:'orders'});
   await assert.rejects(before());
-  put('ask-work/config.json',{version:1,project:'orders',external:true});
+  put('.ask/config/project.json',{version:1,project:'orders',external:true});
   assert.notEqual(run('--sync-graph').status,0);
-  rmSync(path('ask-work/config.json'));
+  rmSync(path('.ask/config/project.json'));
   sync();
   const original = read();
-  put('ask-work/config.json',{version:1,project:'orders'});
+  put('.ask/config/project.json',{version:1,project:'orders'});
   put('rules/rule.json',{...rule,revision:2});
-  symlinkSync(path('rules'),path('ask-work/graphs'),'dir');
+  symlinkSync(path('rules'),path('.ask/metrics'),'dir');
   assert.notEqual(run('--sync-graph').status,0);
   assert.equal(read(),original);
 });
