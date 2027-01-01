@@ -26,7 +26,7 @@
       "scope": "profile_projection",
       "profile_id": "claude-code-local-observed-v1",
       "renderer_profile": "observability",
-      "profile_fingerprint": "sha256:f5485d69a6863a4cc01f04587ee989f78f1cec5f6429d14e2e44b5ccd41061af"
+      "profile_fingerprint": "sha256:ccec610c627ac3367043d47ef6f33a627a475a9e98460de399ba83b6fca0bd7a"
     },
     {
       "record_id": "codex-projection-manifest",

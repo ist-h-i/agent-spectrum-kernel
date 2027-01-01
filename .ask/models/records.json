@@ -1516,8 +1516,8 @@
   {
     "kind": "specification",
     "artifact_id": "development__impact-map--specification",
-    "revision": 1,
-    "title": "変更の起点からWiki、Issue、実装、検査をたどり、対応の根拠と版の違いを示す",
+    "revision": 2,
+    "title": "全体から領域・仕様・根拠をたどり、版違いと方針の食い違いを区別する",
     "status": "active",
     "applies_to": [
       "agent-spectrum-kernel"

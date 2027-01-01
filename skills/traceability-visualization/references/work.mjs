@@ -244,6 +244,27 @@ function wikiIndex(project, options) {
   }));
   const index = {project,wiki,as_of:trace.as_of,gaps:[...gaps].sort(),models,work};
   if (options.format !== 'html') return index;
+  const {compare,period,from,to,emphasis} = options;
+  requireValue(!options.scenario || (options.focus && !options['hide-implementation'] && !compare && !period),
+    'A scenario needs a focused model with visible implementation');
+  requireValue(!emphasis || ['checks','versions','warnings'].includes(emphasis),'Expected checks, versions or warnings');
+  requireValue(!(compare && period) && (period || (!from && !to)), 'Select a comparison or a dated period');
+  if (compare) {
+    const graphs = readGraphHistory(root,project);
+    const before = graphs.find(g=>g.source_digest===compare);
+    requireValue(before,'Expected a saved source_digest from view');
+    options.before = {at:before.recorded_at, models:before.models.map(r=>reference(r)),
+      path:'.ask/metrics/'+Date.parse(before.recorded_at)+'-'+compare+'.json'};
+  }
+  if (period) {
+    // Retain earlier topic observations in the time series, never their text or actors.
+    const result = JSON.parse(view({project,events,graphs:[]},{period,from,to}));
+    options.timeline = {period,from,to,events:result.events.map(e=>({
+      at:e.at,feature:e.feature,path:'.ask/'+store(e)+'/'+e.id+'.json',
+      models:list(e.models),tickets:e.tickets
+    }))};
+  }
+  if (options.guide) options.guide = readFileSync(0,'utf8');
   return import('./wiki-map.mjs').then(({wikiMap}) =>
     wikiMap(index, roots, wiki ? readFileSync(guide,'utf8') : '', options));
 }
@@ -257,9 +278,11 @@ async function main([action,...args]) {
   if (action === 'topics' && !args.length) return [...load(project).entries.values()].map(e=>e.topic);
   if (action === 'wiki') {
     const {values} = parseArgs({args,options:{format:{type:'string',default:'json'},focus:{type:'string'},
-      related:{type:'boolean'},source:{type:'string'}}});
+      related:{type:'boolean'},source:{type:'string'},guide:{type:'boolean'},emphasis:{type:'string'},
+      'hide-implementation':{type:'boolean'},period:{type:'string'},from:{type:'string'},to:{type:'string'},
+      compare:{type:'string'},scenario:{type:'string'}}});
     requireValue(values.format === 'html' || (values.format === 'json' && Object.keys(values).length===1),
-      'Expected wiki [--format html [--focus selector] [--related] [--source owner/repo@commit]]');
+      'Expected wiki [--format html [--focus selector] [--related] [--source owner/repo@commit] [see product-evidence.md]]');
     return wikiIndex(project,values);
   }
   if (action === 'resume' && args.length === 1) {

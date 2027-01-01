@@ -1,6 +1,6 @@
 ---
 context_status: initialized
-last_updated: 2027-01-01
+last_updated: 2027-01-02
 evidence_owner: Codex
 source_scope: "AGENTS.md, a4cef928bc5a + #607, .ask/README.md, .ask/models/profile.json, .ask/models/records.json"
 ---
@@ -21,6 +21,7 @@ Verified — Node.js 24 の CLI とスキル、Codex・Claude Code 向けの配�
 |未決事項の引き継ぎ|skills/traceability-visualization/references/work.md|skills/traceability-visualization/references/work.mjs|scripts/test-work.mjs|
 |モデルの更新|skills/traceability-visualization/references/development-graph.md|skills/traceability-visualization/references/development-graph.mjs|scripts/test-development-graph.mjs|
 |開発履歴の可視化|skills/traceability-visualization/references/product-evidence.md|skills/traceability-visualization/references/work-view.mjs|scripts/test-work-view.mjs|
+|モデルの全体図と確認ポイント|skills/traceability-visualization/references/product-evidence.md|skills/traceability-visualization/references/wiki-map.mjs、wiki-guide.mjs、wiki-map.js|scripts/test-work.mjs、実際のHTMLで確認|
 
 ## 検証
 

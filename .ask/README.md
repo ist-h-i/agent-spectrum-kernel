@@ -15,7 +15,7 @@ ASK は、開発を依頼する人の意図を、エージェントが実装・�
 
 | したいこと | モデルと参照先 | 注意する境界と検査 |
 |---|---|---|
-| モデルの影響範囲を調べる | `development__impact-map--specification`。[#609](https://github.com/ist-h-i/agent-spectrum-kernel/issues/609) → [記録](history/project-impact-map.json) → [関係の抽出](../skills/traceability-visualization/references/wiki-map.mjs) → [図の操作](../skills/traceability-visualization/references/wiki-map.js) | [モデルの関係を図にする](../skills/traceability-visualization/references/product-evidence.md)。版が違う記録と現在の対応を区別。[照会の試験](../scripts/test-work.mjs) |
+| モデルの影響範囲を調べる | `development__impact-map--specification` の第1版は [#609](https://github.com/ist-h-i/agent-spectrum-kernel/issues/609) と[当時の記録](history/project-impact-map.json)。第2版は [#612](https://github.com/ist-h-i/agent-spectrum-kernel/issues/612) と [#613](https://github.com/ist-h-i/agent-spectrum-kernel/issues/613) | [全体図から領域内・仕様・根拠へ進む](../skills/traceability-visualization/references/product-evidence.md)。[関係の抽出](../skills/traceability-visualization/references/wiki-map.mjs)、[図の操作](../skills/traceability-visualization/references/wiki-map.js)、[照会の試験](../scripts/test-work.mjs) |
 | 導入先と変更範囲を選ぶ | `adoption__plan--specification`、`distribution__assets--specification`。[計画](../docs/adoption-setup.md) → [ファイル選別](../scripts/skill-assets.mjs) → [適用](../scripts/ask-setup-apply.mjs) | 計画時に変更先を確認し、対象が変わった場合は適用を中止。[競合時の保存](../scripts/test-ask-setup-apply-integration.mjs) |
 | プロジェクトに合う使い方を定める | `adoption__survey--specification`、`routing__operation--specification`。[導入](../skills/project-adoption-pack-generation/SKILL.md) → [実装・レビューで使う文脈](config/implementation-context.md) → [手順の選択](../skills/operating-mode-router/SKILL.md) | [選択できる機能](../manifest.json)と実際の導入状態を区別。[経路の検査](../scripts/test-conditional-routing.mjs) |
 | 更新後に導入状態を確認する | `distribution__runtime--specification`、`distribution__package--specification`。[CLI](../bin/ask.mjs) → [配布一覧](../scripts/build-npm-package.mjs) → [診断](../scripts/ask-doctor.mjs) | [npmの収録範囲と復旧](../docs/npm-distribution.md)。.ask は配布対象外。[実際のアーカイブの検査](../scripts/test-npm-package.mjs) |
@@ -26,6 +26,28 @@ ASK は、開発を依頼する人の意図を、エージェントが実装・�
 | 未決事項と変更の経緯を調べる | `development__topics--specification`、`development__wiki--specification`、`development__graph--specification`、`development__history--specification`。[論点](../skills/traceability-visualization/references/topics.mjs) → [構造](../skills/traceability-visualization/references/development-graph.md) → [時系列](../skills/traceability-visualization/references/product-evidence.md) | [履歴の検査](../scripts/test-work-view.mjs)。過去の版を保持し、未観測の期間はゼロにしません |
 | 計測結果や指摘を活用する | `codex__metrics--specification`、`improvement__capture--specification`。[本人の計測](../docs/codex-metrics-collector.md)と[発見の収集](../docs/finding-intake.md) | 同意範囲は別々です。[訂正と採否の検査](../scripts/test-finding-intake.mjs)。活動件数だけで個人の能力を評価しません |
 | 意思決定支援の効果を調べる | `evaluation__comparison--specification`、`evaluation__outcome--specification`。[比較条件](../skills/skill-effectiveness-evaluation/SKILL.md) → [成果の観測](../docs/decision-outcomes.md) | [観測窓の検査](../scripts/test-decision-outcomes.mjs)。合成例の結果から実際のチームの改善は確定できません |
+
+## モデルマップの領域
+
+「モデルをビジュアライズして」で全体図を開きます。「#609 から版の違いを見せて」など、知りたい範囲も指定できます。領域は図を読むためのまとまりです。矢印はモデルに記録した参照を示します。
+
+| 領域 | モデルIDの接頭辞 |
+|---|---|
+| 導入と配布 | `adoption__`、`assets__`、`distribution__`、`release__` |
+| 依頼と方針決定 | `requirements__`、`planning__`、`authority__`、`routing__` |
+| 実装と実行環境 | `architecture__`、`implementation__`、`execution__`、`runtime__`、`authoring__` |
+| モデルと開発履歴 | `development__`、`codex__` |
+| 検証とレビュー | `verification__`、`review__`、`evidence__` |
+| スキルの評価と改善 | `evaluation__`、`evolution__`、`portfolio__`、`prompts__`、`improvement__` |
+
+### 記録から現行モデルに進める条件
+
+同じ項目を参照した場合の例です。第1版の記録は履歴として残し、現行版との比較に使えます。以下はコードとテストの定義で、実行結果は別に確認します。
+
+| モデル | 条件 | 処理の流れ | テスト |
+|---|---|---|---|
+| `development__impact-map--specification / impact-map@2` | 同じ版 | [参照した版を照合](../skills/traceability-visualization/references/work.mjs#L231) `row.revision === ref.observed_revision` → [現在の記録に含める](../skills/traceability-visualization/references/work.mjs#L234) `backlinks.get(row.key).add(id)` → [同じ記録のIssueを表示](../skills/traceability-visualization/references/wiki-map.mjs#L139) `shared:true` | [Issueとモデルの対応あり](../scripts/test-work.mjs#L114) |
+| `development__impact-map--specification / impact-map@2` | 版違い | [参照した版を照合](../skills/traceability-visualization/references/work.mjs#L231) `row.revision === ref.observed_revision` → [旧版の記録を区別](../skills/traceability-visualization/references/wiki-map.mjs#L123) `match !== 'same_revision'` → [現行版への接続を止める](../skills/traceability-visualization/references/wiki-map.mjs#L131) `continue` | [Wikiからの参照だけ残る](../scripts/test-work.mjs#L125) |
 
 ## いま分かっている範囲
 

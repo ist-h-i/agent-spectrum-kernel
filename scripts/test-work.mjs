@@ -92,7 +92,7 @@ test('an ordinary change, handoff, human decision and reflection survive distinc
   assert.deepEqual(readdirSync(file('.ask/history')),before);
 });
 
-// @trace {"kind":"specification","artifact_id":"development__impact-map--specification","observed_revision":1,"item_id":"impact-map","check_kind":"integration"}
+// @trace {"kind":"specification","artifact_id":"development__impact-map--specification","observed_revision":2,"item_id":"impact-map","check_kind":"integration"}
 test('the Wiki map follows the recorded revision and keeps private activity fields out', t => {
   const {file,run,save} = project(t);
   run(['init','web']);
@@ -107,14 +107,30 @@ test('the Wiki map follows the recorded revision and keeps private activity fiel
   const map = () => {
     const html = run(['wiki','--format','html','--focus','#27']);
     assert.doesNotMatch(html,/Private Actor|commit:private|Summary <\/script>/);
-    const {nodes,edges} = JSON.parse(html.match(/<script id="data" type="application\/json">(.+)<\/script>/u)[1]);
-    return {issue:nodes.find(n=>n.kind==='issue'),links:edges.map(e=>nodes[e.a].kind+'-'+nodes[e.b].kind).sort()};
+    const {nodes,edges,alerts} = JSON.parse(html.match(/<script id="data" type="application\/json">(.+)<\/script>/u)[1]);
+    return {issue:nodes.find(n=>n.kind==='issue'),alerts,traversable:edges.some(e=>!e.stop),
+      links:edges.map(e=>nodes[e.a].kind+'-'+nodes[e.b].kind).sort()};
   };
   assert.deepEqual(map().links,['issue-model','wiki-issue','wiki-model']);
+  // A conflict is evidence for comparison, never another path through the ticket.
+  writeFileSync(file('.ask/README.md'),['> [!WARNING]',
+    '> **Provider** `order__summary--requirement` [Draft](../draft.md#L7) [Code](../api.js#L4) [History](https://github.com/org/app/issues/27)',
+    '> Private Actor','```','> [!WARNING]','> **Not a finding**','```'].join('\n'));
+  const warning = map();
+  assert.equal(warning.traversable,false);
+  assert.deepEqual(warning.alerts.map(a=>[a.title,a.evidence[0].path,a.evidence[1].line]),[['Provider','draft.md',4]]);
+  writeFileSync(file('.ask/README.md'),'# Orders\n`order__summary--requirement` [#27](https://github.com/org/app/issues/27)');
   write(2);
   const after = map();
   assert.deepEqual(after.links,['wiki-issue','wiki-model']);
   assert.match(after.issue.gaps[0],/版違い/);
+  assert.equal(after.alerts[0].category,'version');
+  const trend=run(['wiki','--format','html','--period','month']);
+  assert.doesNotMatch(trend,/Private Actor|commit:private/);
+  const report=JSON.parse(trend.match(/<script id="data" type="application\/json">(.+)<\/script>/u)[1]);
+  const [event]=report.timeline.events;
+  assert.equal(event.models[0].observed_revision,1);
+  assert.deepEqual(event.targets.map(id=>report.nodes[id].kind),['issue']);
   assert.deepEqual(readdirSync(file('.ask/history')),['order.json']);
 });
 
