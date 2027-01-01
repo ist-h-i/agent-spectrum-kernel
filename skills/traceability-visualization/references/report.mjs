@@ -8,7 +8,7 @@ const kinds = {
   implementation_constraint: '実装制約', contract: '契約',
 };
 const states = {
-  accepted: '採択済み', proposed: '提案中', provisional: '暫定', active: '有効',
+  accepted: '採択済み', proposed: '提案中', provisional: '暫定', active: '有効', observed: '実装で確認',
   superseded: '置換済み', deprecated: '非推奨', rejected: '却下', retired: '廃止', unknown: '不明',
 };
 const checks = {
@@ -59,17 +59,26 @@ function present(report) {
 const asset = filename => readFileSync(new URL(filename, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const digest = text => createHash('sha256').update(text).digest('base64');
 
+export { asset, kinds, states, relations, checks, label, version, place };
+
+// All report content from the workspace goes through the inert JSON block.
+export function page(title, body, css, js, content) {
+  const data = JSON.stringify(content).replace(/</gu, '\\u003c');
+  return `<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${digest(js)}'; style-src 'sha256-${digest(css)}'; base-uri 'none'; form-action 'none'">
+<title>${title}</title><style>${css}</style></head>
+<body>${body}
+<script id="data" type="application/json">${data}</script>
+<script>${js}</script></body></html>\n`;
+}
+
 export function html(input, decisions, result) {
   const report = present(input);
   const topics = result && topicView(result);
   const css = asset('report.css') + (decisions ? asset('decision-view.css') : '') + (topics ? asset('topic-view.css') : '');
   const js = asset('report.js') + (decisions ? asset('decision-view.js') : '') + (topics ? asset('topic-view.js') : '');
-  const data = JSON.stringify({ report, checks, caveat, decisions, topics }).replace(/</gu, '\\u003c');
-  return `<!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${digest(js)}'; style-src 'sha256-${digest(css)}'; base-uri 'none'; form-action 'none'">
-<title>記録と検証</title><style>${css}</style></head>
-<body><main>
+  return page('記録と検証', `<main>
 <header><div><div class="eyebrow">ASK / 記録と検証</div><h1 id="title"></h1></div><div id="summary"></div></header>
 <details id="scope"><summary id="as-of"></summary></details>
 <aside id="issues" hidden></aside>
@@ -99,9 +108,7 @@ ${topics ? '<section id="topics" aria-label="判断と調査"></section>\n' : ''
 <footer id="caveat"></footer>
 <dialog aria-labelledby="name" id="record"><div class="line"><small id="reference"></small><button id="close" autofocus>閉じる</button></div>
 <h2 id="name"></h2><div id="detail"></div></dialog>
-</main>
-<script id="data" type="application/json">${data}</script>
-<script>${js}</script></body></html>\n`;
+</main>`, css, js, {report, checks, caveat, decisions, topics});
 }
 
 // Keep input paths, commands and multiline titles inside a single text cell.

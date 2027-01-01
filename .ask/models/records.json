@@ -1512,5 +1512,49 @@
       }
     ],
     "note": "原典 docs/finding-intake.md。"
+  },
+  {
+    "kind": "specification",
+    "artifact_id": "development__impact-map--specification",
+    "revision": 1,
+    "title": "変更の起点からWiki、Issue、実装、検査をたどり、対応の根拠と版の違いを示す",
+    "status": "active",
+    "applies_to": [
+      "agent-spectrum-kernel"
+    ],
+    "item_id": "impact-map",
+    "lifetime": "implementation",
+    "upstream_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "requirement",
+        "artifact_id": "development__wiki--requirement",
+        "observed_revision": 1
+      }
+    ],
+    "constraint_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "contract",
+        "artifact_id": "development__identity--contract",
+        "observed_revision": 1
+      },
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "architecture_constraint",
+        "artifact_id": "development__visibility--architecture-constraint",
+        "observed_revision": 1
+      }
+    ],
+    "related_spec_refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "specification",
+        "artifact_id": "development__wiki--specification",
+        "observed_revision": 1,
+        "item_id": "wiki"
+      }
+    ],
+    "note": "原典 skills/traceability-visualization/references/product-evidence.md。"
   }
 ]

@@ -1,0 +1,52 @@
+<header><div class="wrap bar">
+  <div class="brand"><svg aria-hidden="true" viewBox="0 0 36 36" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M8 19 24 7M8 19l19 9"/><circle cx="8" cy="19" r="5"/><circle cx="24" cy="7" r="4"/><circle cx="27" cy="28" r="5"/></svg>
+    <h1>モデルの影響範囲</h1><b id="project"></b></div>
+  <span id="revision"></span>
+</div></header>
+<main class="wrap">
+  <noscript>この図を操作するには JavaScript を有効にしてください。</noscript>
+  <nav id="overview" aria-label="プロジェクト全体から起点を選ぶ"></nav>
+  <details id="functions" hidden>
+    <summary id="featureCount"></summary>
+    <p>記録と版が一致するモデルと、そこから直接たどれる項目の件数です。同じ項目が複数の機能に含まれることがあります。</p>
+    <div id="features"></div>
+  </details>
+  <div class="tools bar">
+    <form role="search"><input id="query" type="search" aria-label="起点を検索" placeholder="機能名、ID、#番号、ファイル名"><button>起点を探す</button></form>
+    <div class="buttons"><button id="back">← 戻る</button><button id="reset">初期表示</button></div>
+  </div>
+  <div id="message" role="status"></div>
+  <div id="choices" hidden></div>
+  <div id="view" hidden>
+    <section aria-label="変更の起点と確認先">
+      <div class="bar control">
+        <div class="buttons tabs" role="group" aria-label="表示範囲">
+          <button id="direct">直接のみ</button><button id="related">関連先まで</button>
+        </div>
+        <button id="center" hidden>この起点で再配置</button>
+        <a id="total" href="#list"></a>
+      </div>
+      <p class="hint">図は左右にスクロールできます</p>
+      <div id="viewport">
+        <div id="map">
+          <svg id="lines" aria-hidden="true"></svg>
+          <div><h3>Wiki・Issue・論点</h3><div id="context"></div></div>
+          <div><h3>要求・仕様・設計</h3><div id="models"></div></div>
+          <div><h3>実装・テスト</h3><div id="proof"></div></div>
+        </div>
+      </div>
+      <div class="legend"><span>起点</span><span>確認先</span><span>範囲外</span><span>同じ記録・参照先</span><span>ここまで</span></div>
+    </section>
+    <aside aria-labelledby="origin">
+      <div id="summary"></div>
+      <h3 id="list" tabindex="-1">確認先と根拠</h3>
+      <div id="paths"></div>
+    </aside>
+  </div>
+  <details id="notes">
+    <summary id="limitations">図の読み方と記録の範囲</summary>
+    <p>項目を選ぶと、それが次の起点になります。「関連先まで」はモデルを経由してもう一つ先までたどります。図は主な経路を示し、一覧で図の外の項目も選べます。</p>
+    <p>モデル間の矢印は参照元から参照先を示します。共通の作業記録やファイルから実装の依存は判断できません。版違い・版不明の参照やモデルの注記は点線で示し、その先をたどりません。</p>
+    <p>対象は登録された対応と開発Wikiの行です。IssueとPRの最新状態は原典で確認してください。テストの対応は実行結果や十分な検証を保証しません。合否は登録済みの証拠に限ります。</p>
+  </details>
+</main>

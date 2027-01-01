@@ -1,0 +1,26 @@
+{
+  "id": "project-impact-map",
+  "kind": "implementation",
+  "feature": "モデルの影響範囲を可視化",
+  "models": [
+    {
+      "namespace": "agent-spectrum-kernel",
+      "kind": "specification",
+      "artifact_id": "development__impact-map--specification",
+      "observed_revision": 1,
+      "item_id": "impact-map"
+    }
+  ],
+  "tickets": [
+    "https://github.com/ist-h-i/agent-spectrum-kernel/issues/609"
+  ],
+  "evidence_refs": [
+    ".ask/README.md",
+    "skills/traceability-visualization/references/product-evidence.md",
+    "skills/traceability-visualization/references/wiki-map.mjs",
+    "scripts/test-work.mjs"
+  ],
+  "project": "agent-spectrum-kernel",
+  "recorded_at": "2027-01-01T10:25:21.432Z",
+  "at": "2027-01-01T10:25:21.432Z"
+}
