@@ -244,22 +244,41 @@ function wikiIndex(project, options) {
     work_ids:[...backlinks.get(row.key) ?? []]
   }));
   const index = {project,wiki,as_of:trace.as_of,gaps:[...gaps].sort(),models,work};
-  const {compare,period,from,to,emphasis} = options;
-  requireValue(!options.scenario || (options.focus && !options['hide-implementation'] && !compare && !period),
+  const {compare,period,from,to,emphasis,person,role,feature,importance,metric,split,names:named=false} = options;
+  const dated = period !== undefined || from !== undefined || to !== undefined;
+  const mode = options.mode ?? (compare ? 'compare' : options.scenario ? 'map' : person || role || split ? 'people' : dated || metric ? 'trend' : 'map');
+  requireValue(split===undefined || ['area','feature','role','importance','time'].includes(split),'Invalid breakdown');
+  requireValue(['map','trend','people','compare'].includes(mode),'Expected map, trend, people or compare');
+  requireValue(metric === undefined || ['events','models','refs','issues','prs'].includes(metric),'Invalid report metric');
+  requireValue(period === undefined || ['month','day','hour'].includes(period),'Invalid report period');
+  requireValue(!options.scenario || (options.focus && !options['hide-implementation'] && !compare && mode==='map'),
     'A scenario needs a focused model with visible implementation');
+  requireValue(!compare || (mode==='compare' && (!metric || ['models','refs'].includes(metric))),'A saved comparison needs a structural metric');
   requireValue(!emphasis || ['checks','versions','warnings'].includes(emphasis),'Expected checks, versions or warnings');
-  requireValue(!(compare && period) && (period || (!from && !to)), 'Select a comparison or a dated period');
-  if (compare) {
+  if (options.format==='html') {
     const graphs = readGraphHistory(root,project);
-    const matches = graphs.filter(g=>g.source_digest===compare || g.recorded_at===compare);
-    requireValue(matches.length===1,'Select a unique saved source_digest or recorded_at from view');
-    const [before] = matches;
-    options.before = {at:before.recorded_at, partial:before.gaps.length>0, models:before.models.map(r=>reference(r)),
-      path:'.ask/metrics/'+Date.parse(before.recorded_at)+'-'+before.source_digest+'.json'};
-  }
-  if (period) {
-    // Retain earlier topic observations in the time series, never their text or actors.
-    const result = JSON.parse(view({project,events,graphs:[]},{period,from,to}));
+    const result = JSON.parse(view({project,events,graphs},{from,to}));
+    // The current map counts trace records. A saved graph can also hold
+    // C4 context, which has its own identities and cannot be compared to them.
+    const architecture = scopes.some(s=>s.models.length>0) || result.graphs.some(g=>g.models.some(r=>r.model));
+    const snapshots = result.graphs.map(g=>{
+      const models = g.models.filter(r=>!r.model).map(r=>reference(r));
+      const ids = new Map(models.map((r,i)=>[keyOf(r),i]));
+      const refs = g.dependencies.filter(d=>!d.from.model&&!d.to.model).map(({from,to,via,status})=>{
+        const a = ids.get(keyOf(from)), b = ids.get(keyOf(to));
+        requireValue(a!=null && b!=null && ['upstream','constraint','supersedes','related','context'].includes(via)
+          && ['current','stale','unknown'].includes(status),'Invalid saved dependency');
+        return {a,b,via,status};
+      });
+      return {at:g.recorded_at,partial:g.gaps.length>0,models,refs,
+        path:'.ask/metrics/'+Date.parse(g.recorded_at)+'-'+g.source_digest+'.json'};
+    });
+    if (compare !== undefined) {
+      const matches = snapshots.filter((s,i)=>result.graphs[i].source_digest===compare || s.at===compare);
+      requireValue(matches.length===1,'Select a unique saved source_digest or recorded_at from view');
+      const [{at,partial,models,path}] = matches;
+      options.before = {at,partial,models,path};
+    }
     function priorTopic(e) {
       if (!e.topic || entries.get(e.topic.topic_id).event.id===e.id) return;
       if (e.human?.outcome==='decline') return '当時の判断は見送り';
@@ -271,11 +290,26 @@ function wikiIndex(project, options) {
     // feature. Do not include other out-of-window names or observations.
     const normalize = s=>s.normalize('NFKC').trim().toLowerCase();
     const target = options.focus && normalize(options.focus);
-    const focusFeatures = target ? [...new Set(events.map(e=>e.feature).filter(n=>n && normalize(n)===target))] : [];
-    options.timeline = {period,from,to,focusFeatures,events:result.events.map(e=>({
-      at:e.at,feature:e.feature,path:'.ask/'+store(e)+'/'+e.id+'.json',
-      models:list(e.models),tickets:e.tickets,stopped:priorTopic(e)
-    }))};
+    const included = e=>person === undefined || e.people?.some(p=>p.name===person);
+    const focusFeatures = target ? [...new Set(events.filter(included).map(e=>e.feature).filter(n=>n && normalize(n)===target))] : [];
+    // Assign aliases only inside this export, after the time and person restrictions.
+    const aliases = new Map();
+    const rows = result.events.filter(included).map(e=>{
+      const people = [];
+      for (const p of e.people) {
+        if (person !== undefined && person!==p.name) continue;
+        if (!aliases.has(p.name)) aliases.set(p.name,named ? p.name : '参加者 '+(aliases.size+1));
+        const name = aliases.get(p.name);
+        if (!people.some(entry=>entry.name===name && entry.role===p.role)) people.push({name,role:p.role});
+      }
+      return {at:e.at,feature:e.feature,kind:e.kind,importance:e.importance,people,path:'.ask/'+store(e)+'/'+e.id+'.json',
+        models:list(e.models),tickets:e.tickets,stopped:priorTopic(e)};
+    });
+    requireValue(person===undefined || aliases.has(person),'Participant not recorded in this range');
+    requireValue(role===undefined || rows.some(e=>e.people.some(p=>p.role===role)),'Role not recorded in this range');
+    requireValue(importance===undefined || rows.some(e=>e.importance===importance),'Importance not recorded in this range');
+    requireValue(feature===undefined || rows.some(e=>e.feature===feature),'Feature not recorded in this range');
+    options.timeline = {period,from,to,events:rows,focusFeatures,snapshots,architecture,mode,metric,split,role,feature,importance,person:aliases.get(person),named};
   }
   if (options.guide) options.guide = readFileSync(0,'utf8');
   return import('./wiki-map.mjs').then(({wikiMap}) =>
@@ -293,6 +327,9 @@ async function main([action,...args]) {
     const {values} = parseArgs({args,options:{format:{type:'string',default:'json'},focus:{type:'string'},
       related:{type:'boolean'},source:{type:'string'},guide:{type:'boolean'},emphasis:{type:'string'},
       'hide-implementation':{type:'boolean'},period:{type:'string'},from:{type:'string'},to:{type:'string'},
+      mode:{type:'string'},metric:{type:'string'},split:{type:'string'},feature:{type:'string'},
+      role:{type:'string'},importance:{type:'string'},
+      person:{type:'string'},names:{type:'boolean'},
       compare:{type:'string'},scenario:{type:'string'}}});
     requireValue(values.format === 'html' || (values.format === 'json' && Object.keys(values).length===1),
       'Expected wiki [--format html [--focus selector] [--related] [--source owner/repo@commit] [see product-evidence.md]]');

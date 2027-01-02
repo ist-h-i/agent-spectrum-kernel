@@ -121,4 +121,6 @@ JSON
 
 ## 後から見る
 
-[自然言語での照会](product-evidence.md)では、`node "$refs/work.mjs" view` のJSONを使う。例は `view --period day --from 2026-12-01 --to 2026-12-31 --format html`。標準出力を入力範囲外の新規ファイルに保存する。`--feature`、`--importance`、`--person` は完全一致。個別の絞り込みでは製品全体の構造と判断待ちを除く。集計はUTCの日別・月別。別の単位や時差の依頼では、元の時刻から集計し直す。
+[自然言語での照会](product-evidence.md)には `node "$refs/work.mjs" wiki --format html` を使う。たとえば「開発者ごとに時系列で」には `--mode people --split time` を付ける。4画面を切り替えられる単体HTMLを、入力とGitの範囲外に保存する。
+
+件数や判断待ちの残高の照合には `node "$refs/work.mjs" view` のJSONを使う。`view` の `--feature`、`--importance`、`--person` は完全一致。個別の絞り込みでは製品全体の構造と判断待ちを除く。集計はUTCの日別・月別。別の単位や時差の依頼では、元の時刻から集計し直す。

@@ -88,7 +88,7 @@ function mark(tile,ids) {
   const labels=unique(list.map(alertLabel));
   const label=labels.length===1?labels[0]:major.length?'警告':'参考';
   flag(tile,list[0],label+' '+list.length+'件');
-  return true;
+  return list;
 }
 function buttonTo(parent,id,sub,cls='entry') {
   const n=nodes[id], b=button(parent,null,()=>pick(id),cls);
@@ -145,58 +145,134 @@ function pager(parent,index,count,change) {
 }
 function pages(list,size=6) {
   const page=Math.min(state.page||0,Math.max(0,Math.ceil(list.length/size)-1));
-  pager($('controls'),page,Math.ceil(list.length/size),i=>update({page:i}));
+  pager($('controls'),page,Math.ceil(list.length/size),i=>update({page:i,pin:null}));
   return list.slice(page*size,(page+1)*size);
 }
-function dialog(title) {
+// A detail can replace a result list without losing the search or its scroll position.
+let lastDialog;
+const modal=$('dialog');
+function dialog(title,cls='',nested=false) {
+  stopPlay();
+  const body=$('body');
+  lastDialog=nested && modal.open?{title:$('dialogTitle').textContent,cls:modal.className,
+    items:[...body.childNodes],top:body.scrollTop,focused:document.activeElement}:null;
   $('dialogTitle').textContent=title;
-  $('body').replaceChildren();
-  if (!$('dialog').open) $('dialog').showModal();
-  $('body').scrollTop=0;
-  return $('body');
+  modal.className=cls;
+  body.replaceChildren();
+  if (!modal.open) modal.showModal();
+  body.scrollTop=0;
+  if (lastDialog) button(body,'一覧に戻る',restoreList,'link restore','prev').focus({preventScroll:true});
+  return body;
 }
+function restoreList(){
+  const x=lastDialog;
+  dialog(x.title,x.cls).replaceChildren(...x.items);
+  $('body').scrollTop=x.top;
+  x.focused?.focus({preventScroll:true});
+}
+modal.addEventListener('cancel',e=>{if(lastDialog){e.preventDefault();restoreList();}});
+modal.onclick=e=>{
+  if(e.target!==modal)return;
+  const box=modal.getBoundingClientRect();
+  if(e.clientX<box.left||e.clientY<box.top||e.clientX>box.right||e.clientY>box.bottom)modal.close();
+};
 
-// All links stay in this immutable snapshot. A URL fragment can select
-// existing IDs or controls; it never contains HTML, paths or external URLs.
-const historyStack=[], recent=[], map=$('map'), side=$('inspector'), tools=$('controls');
-const settings=()=>({related:state.related,hide:state.hide,emphasis:state.emphasis});
+// The mode is independent of the place in the graph. A change of place keeps
+// the period and selectors, never an edge, scenario or page from another node.
+const recent=[], map=$('map'), side=$('inspector'), tools=$('controls');
+const modes={map:['構造マップ','flow'],trend:['時系列','trend'],people:['開発者','people'],compare:['比較・分析','compare']};
+const saved=new Map();
 let state={}, currentNotice, redraw=()=>{};
-const reset=()=>go({view:'all',related:false,hide:false,emphasis:''});
-function go(next,remember=true,focus) {
-  if ($('dialog').open) $('dialog').close();
-  if (remember && state.view) historyStack.push({state,focus:document.activeElement?.dataset.node,scroll:scrollY});
-  state={...settings(),...next};
-  // Visiting a cycle reuses the same node, without recursive traversal.
-  if (state.view==='node') {
-    const old=recent.indexOf(state.id);
-    if (old>=0) recent.splice(old,1);
+const reset=()=>go({view:'all',mode:'map',related:false,hide:false,emphasis:'',...defaultRange(),metric:defaultMetric(),person:timeline.person?1:0,role:0,importance:0,feature:0,split:null,fromSnap:null,toSnap:null});
+const placeKey=()=>[state.mode,state.view,state.id,state.page,state.flow,state.pin,state.filter,state.lo,state.hi].join('/');
+const preserve=['related','hide','emphasis','mode','lo','hi','person','role','importance','feature','metric','split','fromSnap','toSnap'];
+const settings=()=>Object.fromEntries(preserve.map(k=>[k,state[k]]));
+function encoded(){
+  const hash=new URLSearchParams();
+  for(const [key,v] of Object.entries(state))if(v||v===0)hash.set(key,v);
+  return '#'+hash;
+}
+const focusable='button,select,input,[tabindex="0"]';
+function focusKey(el){
+  if(!el?.matches(focusable))return;
+  return el.id || el.dataset.key || el.getAttribute('aria-label') ||
+    (el.dataset.node!=null?'node:'+el.dataset.node:el.textContent);
+}
+function snapshot(){
+  return {top:scrollY,key:focusKey(document.activeElement),scroll:[map,side,$('axis'),...document.querySelectorAll('[data-scroll]')]
+    .map(el=>[el.id||el.dataset.scroll,el.scrollLeft,el.scrollTop])};
+}
+function recall(pos,focus){
+  for(const [id,x,y] of pos?.scroll||[]){
+    const el=$(id)||[...document.querySelectorAll('[data-scroll]')].find(e=>e.dataset.scroll===id);
+    if(el){el.scrollLeft=x;el.scrollTop=y;}
+  }
+  scrollTo(0,pos?.top||0);
+  const dest=focus && [...document.querySelectorAll(focusable)].find(e=>!e.disabled && !e.closest('dialog') && focusKey(e)===focus);
+  (dest||$('title')).focus({preventScroll:true});
+}
+function go(next,remember=true,restore){
+  if(!playingTick)stopPlay();
+  if(modal.open)modal.close();
+  const old=state, here=placeKey(), pos=snapshot(), oldURL=encoded();
+  const depth=history.state?.depth||0;
+  if(state.view && !restore){
+    saved.set(here,pos);
+    history.replaceState({depth,pos},'',oldURL);
+  }
+  state=restore?next:{...settings(),...next};
+  const same=state.view===old.view && state.id===old.id;
+  const url=encoded();
+  if(!restore) {
+    const push=remember && old.view && oldURL!==url;
+    history[push?'pushState':'replaceState']({depth:depth+Number(!!push)},'',url);
+  }
+  if(state.view==='node'){
+    const idx=recent.indexOf(state.id);
+    if(idx>=0)recent.splice(idx,1);
     recent.unshift(state.id);
   }
+  const previous=restore || (same && old.mode!==state.mode?saved.get(placeKey()):same?pos:null);
   render();
-  const hash=new URLSearchParams();
-  for (const [key,v] of Object.entries(state)) if (v || v===0) hash.set(key,v);
-  history.replaceState(null,'','#'+hash);
-  if (focus) {
-    scrollTo(0,focus.scroll);
-    const target=focus.focus!=null && document.querySelector('[data-node="'+focus.focus+'"]');
-    (target || $('title')).focus({preventScroll:true});
-  } else {
-    scrollTo(0,0);
-    $('title').focus({preventScroll:true});
-  }
+  recall(previous,restore?.key || (same?pos.key:null));
+  if(!previous||!restore&&(old.lo!==state.lo||old.hi!==state.hi))revealPeriod();
 }
 const update=delta=>go({...state,...delta},false);
+const change=delta=>go({...state,...delta});
+function switchMode(mode) {
+  if(state.mode===mode)return;
+  change({mode});
+  $('modes').querySelector('[aria-pressed=true]').focus({preventScroll:true});
+}
+// When a feature is the current place, carry it as a visible activity filter
+// on the model. No single filter can represent two different features.
+function childFeature(){
+  if(state.view!=='feature')return state.feature||0;
+  const index=choices.feature.indexOf(features[state.id].name);
+  return index>0 && (!state.feature || state.feature===index)?index:null;
+}
 function enter(view,id,scope,extra) {
   const current=currentNotice?.item;
   const keep=state.alert!=null && current && scope.some(i=>includes(current,i));
   const selected=keep ? positionOf(current,warnings(scope)) : {};
+  if(view==='node' && state.view==='feature' && nodes[id].ref){
+    const feature=childFeature();
+    if(feature==null && features[state.id].models.includes(id)){
+      nodeDetails(id);
+      add($('body'),'p','現在の条件ではこの機能に該当する開発記録がありません。');
+      button($('body'),'「'+features[state.id].name+'」の範囲を外してモデルを開く',
+        ()=>go({view,id,...selected,...extra}),'link','next');
+      return;
+    }
+    if(feature!=null)selected.feature=feature;
+  }
   go({view,id,...selected,...extra});
 }
-const pick=(id,extra)=>enter('node',id,[id],extra);
+const pick=(id,extra)=>enter('node',id,[id],{mode:'map',...extra});
 function back() {
-  const last=historyStack.pop();
-  if (last) go(last.state,false,last);
-  else reset();
+  if (history.state?.depth) history.back();
+  else if(state.mode!=='map') update({mode:'map'});
+  else if(state.view!=='all') go({view:'all'},false);
 }
 function region(i) { enter('area',i,regions[i].models); }
 function group(i) { enter('feature',i,features[i].models); }
@@ -205,18 +281,22 @@ function crumbs() {
   trail.replaceChildren();
   const {view,id}=state;
   const r=view==='area'?id:view==='node'?area(id):-1;
-  button(trail,'全体',reset);
-  if (r>=0) button(trail,regions[r].name,()=>region(r));
+  if (view==='all') add(trail,'strong','プロジェクト全体');
+  else button(trail,'全体',()=>go({view:'all'}));
+  if (r>=0) {
+    if(view==='area')add(trail,'strong',regions[r].name);
+    else button(trail,regions[r].name,()=>region(r));
+  }
   if (view!=='all' && view!=='area') {
-    const title=view==='node' ? (nodes[id].alias || nodes[id].subject || caption(id)) : $('title').textContent;
-    add(trail,'strong',title);
+    const title=view==='node' ? (nodes[id].alias || nodes[id].subject || caption(id)) : features[id].name;
+    add(trail,'strong',title).title=title;
   }
   trail.lastChild.setAttribute('aria-current','location');
-  $('back').disabled=!historyStack.length && view==='all';
+  $('back').disabled=!history.state?.depth && view==='all' && state.mode==='map';
 }
 function find(q,exactOnly=false) {
-  const term=normalize(q);
-  const fields=nodes.map(n=>[n.alias,n.url,n.ref?.artifact_id,n.ref?.item_id,n.title,n.path,n.source,
+  const term=normalize(q).replace(/^(issue|pr)\s*#?\s*(\d+)$/,'$1 #$2');
+  const fields=nodes.map(n=>[n.alias,n.alias && n.label+' '+n.alias,n.url,n.ref?.artifact_id,n.ref?.item_id,n.title,n.path,n.source,
     n.line && n.path+':'+n.line,n.selector,n.ref&&identity(n.ref),n.heading,n.subject].filter(Boolean).map(normalize));
   let ids=all.filter(i=>fields[i].includes(term));
   let fs=features.map((_,i)=>i).filter(i=>normalize(features[i].name)===term);
@@ -252,7 +332,8 @@ function search(query='',kind) {
   input.onkeydown=e=>{
     if (e.key!=='Enter' || e.isComposing || e.keyCode===229) return;
     e.preventDefault();
-    results.querySelector('button')?.focus();
+    if(results.childElementCount===1)results.querySelector('button')?.click();
+    else results.querySelector('button')?.focus();
   };
   show();
   input.focus();
@@ -262,15 +343,37 @@ function search(query='',kind) {
 // exposes every underlying pair, including connections across a page.
 function lines(board,pairs,{arrange,caption}={}) {
   const fan=!arrange;
+  const scale=[.8,1,1.2,1.4][state.zoom??1];
+  board.style.zoom=scale;
+  const zoom=add(tools,'div',null,'zoom');
+  const adjust=delta=>update({zoom:(state.zoom??1)+delta});
+  const smaller=button(zoom,'−',()=>adjust(-1));
+  smaller.setAttribute('aria-label','図を縮小');
+  smaller.disabled=scale===.8;
+  button(zoom,Math.round(scale*100)+'%',()=>update({zoom:1})).setAttribute('aria-label','図を等倍に戻す');
+  const bigger=button(zoom,'＋',()=>adjust(1));
+  bigger.setAttribute('aria-label','図を拡大');
+  bigger.disabled=scale===1.4;
   const canvas=svg(board,'svg',{class:'wires'});
   const arrow=svg(canvas,'marker',{id:'head',orient:'auto-start-reverse',markerWidth:6,markerHeight:6,refX:5,refY:3});
   svg(arrow,'path',{d:'M0 0L6 3L0 6Z',fill:'#6081ad'});
   const layer=svg(canvas,'g',{});
+  const pinnedPair=pairs.find(p=>p.list.includes(edges[state.pin]));
+  if(pinnedPair)pinPanel(pinnedPair);
+  for(const {from,to} of pairs){
+    for(const [src,dest] of [[from,to],[to,from]]){
+      if(fan&&src.classList.contains('origin'))continue;
+      for(const event of ['pointerenter','pointerleave','focusin','focusout']){
+        src.addEventListener(event,()=>dest.classList.toggle('near',event==='pointerenter'||event==='focusin'));
+      }
+    }
+  }
   redraw=()=>{
     layer.replaceChildren();
-    const box=board.getBoundingClientRect();
     const style=getComputedStyle(board);
     arrange?.(style.gridTemplateColumns.split(' ').length);
+    const box=board.getBoundingClientRect();
+    if(box.width&&box.height)canvas.setAttribute('viewBox',[0,0,box.width,box.height].join(' '));
     let shown=0;
     for (const {from,to,forward,reverse,neutral,stop,list} of pairs) {
       const a=from.getBoundingClientRect(), b=to.getBoundingClientRect();
@@ -283,7 +386,7 @@ function lines(board,pairs,{arrange,caption}={}) {
       const y=(across ? a.top+a.height/2 : ratio?a.bottom:a.top)-box.top;
       const u=(across ? ratio?b.left:b.right : b.left+b.width/2)-box.left;
       const v=(across ? b.top+b.height/2 : ratio?b.top:b.bottom)-box.top;
-      if (!fan && (across ? Math.abs(u-x)>parseFloat(style.columnGap)+1 : Math.abs(v-y)>parseFloat(style.rowGap)+1)) continue;
+      if (!fan && (across ? Math.abs(u-x)>scale*parseFloat(style.columnGap)+1 : Math.abs(v-y)>scale*parseFloat(style.rowGap)+1)) continue;
       if (fan && !across && !col) continue;
       const h=(x+u)/2, k=(y+v)/2;
       const d=across ? 'M'+x+' '+y+' C'+h+' '+y+' '+h+' '+v+' '+u+' '+v :
@@ -291,21 +394,80 @@ function lines(board,pairs,{arrange,caption}={}) {
       const path=svg(layer,'path',{d,class:stop?'stop':neutral?'neutral':'edge'});
       if (forward && !stop && !neutral) path.setAttribute('marker-end','url(#head)');
       if (reverse && !stop && !neutral) path.setAttribute('marker-start','url(#head)');
+      const selected=list.includes(edges[state.pin]);
+      const names=[from,to].map(b=>b.querySelector('strong').textContent);
+      const label=svg(layer,'g',{role:'button',tabindex:0,'aria-pressed':selected,
+        'aria-label':names.join(' と ')+' の対応 '+list.length+'件を確認'});
+      svg(label,'path',{d,stroke:'transparent','stroke-width':20,fill:'none','pointer-events':'stroke'});
       if (!fan) {
         shown+=list.length;
         const text=state.view!=='all' && list.length===1 ? list[0].why : String(list.length);
         const width=Number.isNaN(Number(text))?36:26;
-        const names=[from,to].map(b=>b.querySelector('strong').textContent);
-        const label=svg(layer,'g',{role:'button',tabindex:0,'aria-label':names.join(' と ')+' の参照 '+list.length+'件を確認'});
         svg(label,'rect',{x:h-width/2,y:k-11,width,height:22,rx:7});
         svg(label,'text',{x:h,y:k+4,'text-anchor':'middle'}).textContent=text;
-        label.onclick=()=>showRefs(list);
-        label.onkeydown=e=>{if (['Enter',' '].includes(e.key)) {e.preventDefault();showRefs(list);}};
       }
+      if(selected)path.classList.add('selected');
+      for(const event of ['pointerenter','pointerleave','focus','blur']){
+        label.addEventListener(event,()=>{
+          for(const el of [path,from,to])el.classList.toggle('near',event==='focus'||event==='pointerenter');
+        });
+      }
+      function choose(){
+        if(selected)return unpin();
+        update({pin:edges.indexOf(list[0])});
+        if(getComputedStyle($('workspace')).gridTemplateColumns.split(' ').length===1)focusNotice();
+      }
+      label.onclick=choose;
+      label.onkeydown=e=>{if (['Enter',' '].includes(e.key)) {e.preventDefault();choose();}};
     }
     if (caption) caption(shown);
   };
   redraw();
+}
+let pinned=false;
+function unpin(){
+  update({pin:null});
+}
+function pinPanel({list,from,to}){
+  pinned=true;
+  $('contextTitle').textContent='選んだ関係';
+  button($('pager'),'',unpin,'arrow','close').setAttribute('aria-label','強調を解除');
+  from.classList.add('endpoint');
+  to.classList.add('endpoint');
+  const box=add(side,'div',null,'connection');
+  const names=[from,to].map(el=>el.querySelector('strong').textContent);
+  add(box,'strong',names[0]);
+  add(box,'span',list.length+'件');
+  add(box,'strong',names[1]);
+  for(const e of list.slice(0,3)){
+    const why=add(side,'div',null,'connectionProof');
+    buttonTo(why,e.a);
+    add(why,'small',(e.stop?'要確認 · ':e.via?'↓　':'')+e.why,e.stop?'caution':'');
+    buttonTo(why,e.b);
+    if(e.record)source(why,{path:e.record});
+  }
+  if(list.length>3)button(side,'すべての対応 '+list.length+'件',()=>showRefs(list),'link','flow');
+}
+function spark(tile,scope){
+  const rows=recordsFor(scope), n=recorded(rows);
+  const trend=button(tile,null,()=>enter(scope.view,scope.id,scope.ids,{mode:'trend',metric:'events'}),'spark');
+  trend.disabled=childFeature()==null;
+  const seq=series(scope,'events');
+  trend.setAttribute('aria-label',scope.label+'　記録の推移　'+(n==null?'未観測':n+'件'));
+  const total=add(trend,'span');
+  add(total,'strong',number(n));
+  total.append(' 記録');
+  const chart=add(trend,'span',null,'mini');
+  const max=Math.max(...seq.map(p=>p.value),1);
+  if(seq.every(p=>p.value!=null))scaleLine(chart,seq,max);
+  for(const {i,value} of seq){
+    if(!value)continue;
+    const dot=add(chart,'i');
+    dot.style.left=100*(i+.5)/seq.length+'%';
+    dot.style.height=Math.max(12,100*value/max)+'%';
+    if(i>=state.lo&&i<=state.hi)dot.className='inside';
+  }
+  icon(trend,'trend');
 }
 function pairDiagram(parent,e) {
   const row=add(parent,'div',null,'pair');
@@ -339,10 +501,11 @@ function clusters(scope) {
     pages.push([...page].map(i=>({ids:[i],outside:!inside.has(i)})));
   }
   const index=Math.min(state.page||0,Math.max(0,pages.length-1));
-  pager(tools,index,pages.length,page=>update({page}));
+  pager(tools,index,pages.length,page=>update({page,pin:null}));
   return pages[index] || [];
 }
 function network(cards,scope) {
+  const parent=state.view==='feature'?selectedScope():null;
   const inside=new Set(scope);
   const connections=refs.filter(e=>inside.has(e.a) || inside.has(e.b));
   const visible=state.view==='all'?pages(cards,9):cards;
@@ -360,6 +523,7 @@ function network(cards,scope) {
   }
   // Fit the graph to the actual number of columns, including after rotation.
   const board=add(map,'div',null,'grid n'+Math.min(3,visible.length));
+  if(visible.length===7||visible.length===8)board.classList.add('wide');
   let columns;
   function score(items) {
     let sum=0;
@@ -381,41 +545,61 @@ function network(cards,scope) {
       if (s>best) best=s;
       else [items[i],items[j]]=[items[j],items[i]];
     }
-    const active=board.querySelector('.tile:focus');
+    const active=board.querySelector('button:focus');
     board.prepend(...items.map(item=>item.el));
     active?.focus({preventScroll:true});
   }
   for (const item of visible) {
     const {ids,label,open,index}=item;
+    const tile=item.el=add(board,'div',null,'tile '+(label?'paint'+index%8:item.outside?'external':''));
+    const context=label?scopeAt('area',index):scopeAt('node',ids[0],parent);
     if (label) {
-      const b=button(board,null,open,'tile paint'+index%8);
+      const b=button(tile,null,open,'openNode');
       b.dataset.node=item.key;
-      const cap=add(b,'span',null,'cap');
-      const emblem=svg(cap,'svg',{class:'emblem',viewBox:'0 0 44 44','aria-hidden':'true'});
+      const emblem=svg(b,'svg',{class:'emblem',viewBox:'0 0 44 44','aria-hidden':'true'});
       for (const y of [12,6,0]) {
         svg(emblem,'path',{fill:y?'var(--pigment)':'var(--shade)',opacity:y===6?.65:1,
           d:'M2 '+(y+14)+'l20 -10 20 10v4l-20 10 -20 -10Z'});
       }
       svg(emblem,'path',{fill:'white',d:'M9 14 22 7 35 14 22 21Z'});
       svg(emblem,'path',{fill:'var(--pigment)',d:'M15 14 22 10 29 14 22 18Z'});
-      add(cap,'small','領域 '+String(index+1).padStart(2,'0'));
-      icon(cap,'next');
       add(b,'strong',label);
       add(b,'small',ids.length+' モデル　'+ids.filter(i=>nodes[i].ref.kind==='specification').length+' 仕様');
-      item.el=b;
+      icon(b,'next');
     } else {
       const n=nodes[ids[0]];
-      item.el=buttonTo(board,ids[0],item.outside?'範囲外 · '+regions[area(ids[0])].name:n.subject+' · '+n.state,
-        item.outside?'tile external':'tile');
+      const b=buttonTo(tile,ids[0],item.outside?'範囲外 · '+regions[area(ids[0])].name:n.subject+' · '+n.state,'openNode');
+      if(scenariosFor(ids[0]).length&&!state.hide)add(b,'small','条件と処理 ›','flowHint');
     }
-    const marked=mark(item.el,ids);
+    spark(tile,context);
+    const foot=add(tile,'div',null,'tileFoot');
+    const marked=mark(foot,ids);
+    if(marked){
+      tile.classList.toggle('marked',foot.classList.contains('marked'));
+      const hint=foot.firstChild;
+      const list=marked;
+      const flagButton=button(foot,null,()=>list.length===1?notice(dialog('確認ポイント'),list[0]):alertDialog(list),'signal');
+      flagButton.append(hint);
+      flagButton.setAttribute('aria-label',context.label+'　'+hint.textContent);
+    }
     if (state.emphasis==='checks') {
       const missing=ids.filter(i=>!checked(i)).length;
       const unverified=ids.filter(noResult).length;
-      add(item.el,'small','対応なし '+missing+' · 結果未確認 '+unverified,'proof');
-    } else if (label && !marked) {
+      add(foot,'small','対応なし '+missing+' · 結果未確認 '+unverified,'proof');
+    } else if(!marked){
       const cross=connections.filter(e=>ids.includes(e.a)!==ids.includes(e.b));
-      add(item.el,'small',cross.length?'境界をまたぐ参照 '+cross.length:'外部の参照記録なし','proof');
+      if(cross.length)button(foot,'参照 '+cross.length,()=>showRefs(cross),'link','flow');
+      else add(foot,'small','外部の参照記録なし');
+    }
+    if(label){
+      const issues=byKind(relatedTo(ids),'issue');
+      if(issues.length){
+        const b=button(foot,'Issue '+issues.length,()=>{
+          const body=dialog(label+'の関連Issue');
+          for(const id of issues)buttonTo(body,id,nodes[id].gaps.join(' · '));
+        },'link','issue');
+        b.setAttribute('aria-label',label+'の関連Issue '+issues.length+'件');
+      }
     }
   }
   if (!visible.length) add(map,'p','表示できるモデルがありません。WikiやIssueは下の種別から探せます。','blank');
@@ -447,8 +631,10 @@ function overview() {
     button(tools,'モデルと根拠へ',()=>pick(scope[0]),'link','flow');
     neighborhood(scope[0]);
   } else network(cards,scope);
-  if (state.emphasis==='checks') checkSummary(scope);
-  else attention(global?alerts:count,scope);
+  if(!pinned){
+    if (state.emphasis==='checks') checkSummary(scope);
+    else attention(global?alerts:count,scope);
+  }
   ribbon(global?all:unique([...scope,...relatedTo(scope).filter(i=>!nodes[i].ref)]));
   const nearby=features.filter(f=>f.models.some(i=>scope.includes(i)));
   if (nearby.length) button(tools,'機能から探す　'+nearby.length,()=>featureMenu(nearby),'link','flow');
@@ -529,7 +715,7 @@ function neighborhood(root) {
       b.inert=true;
       return;
     }
-    pairs.push({from:base,to:b,stop:stopped,neutral:!edge.via,forward:edge.a===root,reverse:edge.b===root});
+    pairs.push({from:base,to:b,list:items.flatMap(p=>p.direct),stop:stopped,neutral:!edge.via,forward:edge.a===root,reverse:edge.b===root});
   }
   if (filter) {
     button(tools,'全種別',()=>update({filter:'',page:0}),'link');
@@ -598,21 +784,85 @@ function nodeView() {
     toggle($('actions'),'関係図',!showFlow,()=>update({flow:undefined,step:0}));
     toggle($('actions'),'条件と処理',showFlow,()=>update({flow:0,step:0}));
   }
+  if(n.ref)button(tools,'並べて照合',()=>collate(id),'choice','compare');
   if (showFlow) flowView(flows);
   else {
     toggle(tools,'直接のみ',!related,()=>update({related:false,via:0}));
     toggle(tools,'関連先まで',related,()=>update({related:true,via:0}));
     neighborhood(id);
-    const list=warnings([id]);
-    if (state.emphasis==='checks' && n.ref) checkSummary([id]);
-    else if (list.length) {
-      attention(list,[id]);
-      button(side,'原典と識別子',()=>nodeDetails(id),'link',n.kind);
-    } else metadata(side,id);
+    if(!pinned){
+      const list=warnings([id]);
+      if (state.emphasis==='checks' && n.ref) checkSummary([id]);
+      else if (list.length) {
+        attention(list,[id]);
+        button(side,'原典と識別子',()=>nodeDetails(id),'link',n.kind);
+      } else metadata(side,id);
+    }
     if (flows.length && !state.hide) button(side,'条件の違いを見る',()=>update({flow:0,step:0}),'primary','flow');
   }
   ribbon(unique(links[id].map(l=>l.id)),id);
   button($('footer'),'原典と識別子',()=>nodeDetails(id),'link',n.kind);
+}
+// Compare only sources registered against the selected model. A stopped
+// correspondence is visible as a question, not an effective dependency.
+function collate(root){
+  const scope=routes(root).filter(p=>p.via==null&&showPath(p));
+  const docs=[root,...scope.map(p=>p.id)];
+  const entries=docs.map(i=>[i,nodes[i].label+' · '+caption(i)]);
+  const flow=scenariosFor(root)[state.flow??0];
+  function first(kind){
+    const matching=docs.filter(i=>nodes[i].kind===kind);
+    const target=kind==='impl'?flow?.steps[state.step||0]:kind==='test'?flow?.tests[0]:null;
+    return matching.find(i=>target?.path && nodes[i].path===target.path)??matching[0];
+  }
+  const pair=state.flow!=null?[first('impl'),first('test')]:[first('wiki'),first('impl')??first('issue')??first('test')];
+  pair[0]??=root;
+  pair[1]??=docs.find(i=>i!==pair[0]);
+  const body=dialog('照合　·　'+caption(root),'pairDialog');
+  if(flow&&!state.hide)add(body,'p','記録した条件　·　'+flow.condition);
+  const layout=add(body,'div',null,'reading');
+  for(const [index,selected] of pair.entries()){
+    const panel=add(layout,'div',null,'document');
+    if(selected==null){
+      add(panel,'p','比較できる直接の対応は未確認です。','blank');
+      continue;
+    }
+    const picker=selectOne(panel,index?'右の資料':'左の資料',entries,selected,value=>show(+value));
+    const block=add(panel,'div',null,'passage');
+    function show(id){
+      pair[index]=id;
+      block.replaceChildren();
+      const n=nodes[id],route=scope.find(p=>p.id===id);
+      if(route)for(const e of route.direct){
+        add(block,'small',(e.stop?'要確認　':'')+e.why,e.stop?'caution':'cap');
+        if(e.record)source(block,{path:e.record});
+      }
+      metadata(block,id);
+      if(n.kind==='wiki')add(block,'small',n.heading+'　·　L'+n.line);
+      if(flow && n.kind==='impl'){
+        for(const [i,step] of flow.steps.entries())if(step.path===n.path){
+          const el=button(block,null,()=>update({flow:state.flow??0,step:i}),'snippet');
+          add(el,'small','手順 '+(i+1)+'　·　'+step.label);
+          if(step.code)add(el,'code',step.code);
+          if(i===(state.step||0))el.classList.add('selected');
+        }
+      }
+      if(flow && n.kind==='test' && !state.hide){
+        for(const t of flow.tests)if(t.path===n.path){
+          add(block,'p',t.label);
+          source(block,t);
+        }
+      }
+      if(n.kind==='test'&&!route.direct.some(e=>!e.stop&&['passed','failed'].includes(e.check)))
+        add(block,'p','この版の実行結果は未確認です。');
+      if(id!==root)button(block,'この項目の関係へ',()=>pick(id),'link','flow');
+      picker.title=picker.selectedOptions[0].text;
+      for(const [i,s] of [...layout.querySelectorAll('select')].entries()){
+        for(const option of s.options)option.disabled=+option.value===pair[1-i];
+      }
+    }
+    show(selected);
+  }
 }
 function flowView(flows) {
   const active=flows[state.flow] || flows[0];
@@ -621,19 +871,19 @@ function flowView(flows) {
   add(scene,'small','処理順　→　原典に基づく説明。実行結果は変わりません。');
   const stages=add(scene,'div',null,'stages');
   const code=add(side,'div',null,'code');
-  function select(i) {
-    state.step=i;
-    for (const group of [stages,code]) for (const [j,b] of [...group.children].entries()) b.setAttribute('aria-pressed',String(i===j));
-    const hash=new URLSearchParams(location.hash.slice(1));
-    hash.set('step',i);
-    history.replaceState(null,'','#'+hash);
-  }
+  const index=state.step||0;
+  const row=add(scene,'div',null,'flowControl');
+  add(row,'small','手順 '+(index+1)+' / '+active.steps.length);
+  transport(row,'flow',index,active.steps.length,(step,replace)=>replace?update({step}):change({step}));
+  stages.before(row);
   for (const [i,step] of active.steps.entries()) {
     const pos='0'+(i+1);
-    const b=button(stages,'',()=>select(i),'stage');
+    const b=button(stages,'',()=>update({step:i}),'stage');
+    b.setAttribute('aria-pressed',String(index===i));
     add(b,'small',pos.slice(-2)+' · '+(step.line?'L'+step.line:'ファイル単位'));
     add(b,'strong',step.label);
-    const c=button(code,'',()=>select(i));
+    const c=button(code,'',()=>update({step:i}));
+    c.setAttribute('aria-pressed',String(index===i));
     add(c,'small',(step.path || step.url).split('/').pop()+(step.line?':'+step.line:''));
     add(c,'code',step.code || step.label);
   }
@@ -647,8 +897,8 @@ function flowView(flows) {
     add(trace,'small',t.registered?'現行版のテストファイル。実行結果は別に確認してください。':
       '参考資料。現行モデルの検査との対応は未確認です。',t.registered?'':'amber');
   }
-  add(side,'h3','参照した箇所');
-  for (const s of active.steps) source(side,s);
+  add(side,'h3',active.steps[index].label);
+  source(side,active.steps[index]);
   if (active.path) source(side,active,'条件の出典（Wiki）');
   button(side,'仕様の関係に戻る',()=>update({flow:undefined}),'primary','model');
 }
@@ -757,7 +1007,7 @@ function alertDialog(list,local) {
   for (const a of list) {
     const b=button(body,null,()=>{
       if (local) update(positionOf(a,local));
-      else go({view:'all',...positionOf(a,alerts,'warnings')});
+      else go({view:'all',mode:'map',...positionOf(a,alerts,'warnings')});
       focusNotice();
     },'entry');
     flag(b,a);
@@ -765,130 +1015,51 @@ function alertDialog(list,local) {
     add(b,'small',a.targets.map(i=>nodes[i].ref?regions[area(i)].name+' / '+nodes[i].subject:caption(i)).join(' · ') || '対象モデルとの対応は未確認');
   }
 }
-function changes() {
-  const scope=selection();
-  heading('モデルの版を比較',before.at.slice(0,16).replace('T',' ')+' UTC の保存記録　→　今回の入力','保存した版と現在','比較範囲');
-  if (scope && !scope.ids.length) return;
-  const old=new Map(before.models.filter(ref=>!scope || scope.keys.has(identity(ref))).map(ref=>[identity(ref),ref]));
-  const rows=[];
-  let unchanged=0;
-  if (scope) add(side,'p','現在の対象 · '+data.focus);
-  for (const id of scope?.ids || models) {
-    const ref=nodes[id].ref, key=identity(ref), prev=old.get(key);
-    old.delete(key);
-    if (prev && prev.observed_revision && prev.observed_revision===ref.observed_revision) { unchanged++; continue; }
-    const change=!prev?'今回のみ':!prev.observed_revision || !ref.observed_revision?'版不明':'版変更';
-    rows.push({id,ref,prev,change});
-  }
-  for (const prev of old.values()) rows.push({prev,change:'今回の入力になし'});
-  rows.sort((a,b)=>Number(a.change==='版不明')-Number(b.change==='版不明'));
-  for (const label of ['今回のみ','版変更','今回の入力になし','版不明']) {
-    const el=add(side,'div',null,'stat');
-    add(el,'span',label);
-    add(el,'strong',rows.filter(r=>r.change===label).length);
-  }
-  add(side,'small','同じ版 '+unchanged+' 件。識別子と版のみを比較します。対象範囲の変更でも差が出ます。');
-  if (before.partial || gaps.length) add(side,'small','未確認の記録があります。片方の入力にないだけでは追加や削除を確定できません。','caution');
-  source(side,before);
-  const graph=add(map,'div',null,'scene delta');
-  for (const {id,prev,change} of pages(rows,4)) {
-    const pair=add(graph,'div',null,'pair');
-    const from=add(pair,'div');
-    add(from,'strong',prev?version(prev):'記録なし');
-    if (prev) add(from,'small',identity(prev));
-    add(pair,'small',change+' →');
-    if (id!=null) buttonTo(pair,id);
-    else add(pair,'strong','未収録');
-  }
-  if (!rows.length) add(graph,'p','記録した範囲に識別子・版の差はありません。');
-}
-function trend() {
-  const {period,from,to}=timeline, len=period==='day'?10:7;
-  const scope=selection();
-  const events=scope?timeline.events.filter(e=>scope.feature?e.feature===scope.feature:
-    scope.ticket!=null?e.targets.includes(scope.ticket):e.models.some(r=>scope.keys.has(identity(r)))):timeline.events;
-  const start=(from || events[0]?.at)?.slice(0,len), end=(to || events.at(-1)?.at)?.slice(0,len);
-  heading('機能別の開発記録',start && end?start+' 〜 '+end+'　UTC':'対象期間に記録がありません','機能ごとの記録数','選んだ期間の記録');
-  if (scope && !scope.ids.length && scope.ticket==null && !scope.feature) return;
-  if (scope) add(side,'p','対象 · '+data.focus);
-  if (!events.length) {
-    add(map,'p','対象期間の記録はありません。活動の有無は分かりません。','blank');
-    return;
-  }
-  const dates=[], groups=unique(events.map(e=>e.feature));
-  if (start) for (const d=new Date(start);d.toISOString().slice(0,len)<=end;) {
-    dates.push(d.toISOString().slice(0,len));
-    if (len===7) d.setUTCMonth(d.getUTCMonth()+1);
-    else d.setUTCDate(d.getUTCDate()+1);
-    if (dates.length===1000 && d.toISOString().slice(0,len)<=end) {
-      add(map,'p','最初の1,000区間を表示中。期間を絞って再生成してください。','blank');
-      break;
-    }
-  }
-  const plot=add(map,'div',null,'plot');
-  const table=add(plot,'table'), top=add(table,'tr');
-  add(top,'th','機能');
-  for (const date of dates) add(top,'th',date);
-  const counts=new Map();
-  for (const e of events) {
-    const key=JSON.stringify([e.feature,e.at.slice(0,len)]);
-    if (!counts.has(key)) counts.set(key,[]);
-    counts.get(key).push(e);
-  }
-  const max=Math.max(1,...[...counts.values()].map(v=>v.length));
-  for (const [i,name] of groups.entries()) {
-    const row=add(table,'tr');
-    add(row,'th',name || '機能名なし');
-    for (const [j,date] of dates.entries()) {
-      const items=counts.get(JSON.stringify([name,date]));
-      const cell=add(row,'td');
-      if (!items) cell.textContent='—';
-      else {
-        const b=toggle(cell,String(items.length),i===state.feature && j===state.bin,()=>update({feature:i,bin:j}));
-        b.classList.add('heat'+Math.ceil(3*items.length/max));
-        b.setAttribute('aria-label',(name || '機能名なし')+' '+date+' '+items.length+'件');
-      }
-    }
-  }
-  add(map,'p','— は記録なし（欠測）。活動がなかったとは限りません。','blank');
-  const selected=dates[state.bin], feature=groups[state.feature];
-  const rows=counts.get(JSON.stringify([feature,selected])) || [];
-  if (!rows.length) add(side,'p','数字を選ぶと、その期間の記録と同じ版のモデルをたどれます。');
-  else {
-    add(side,'h3',feature || '機能名なし');
-    add(side,'small',selected);
-    for (const row of rows) {
-      add(side,'small',row.at.slice(0,16).replace('T',' ')+' UTC');
-      source(side,row);
-      if (row.stopped) add(side,'small',row.stopped+'。この記録から現行モデルへの対応はたどりません。','caution');
-      for (const ref of row.models) add(side,'small',ref.artifact_id+' · '+version(ref));
-      for (const id of row.targets) buttonTo(side,id);
-    }
-  }
-}
-
-function render() {
+function render(){
   currentNotice=undefined;
-  for (const id of ['map','actions','quick','controls','pager','inspector','ribbon','footer']) $(id).replaceChildren();
+  for(const id of ['map','actions','quick','controls','pager','inspector','ribbon','footer','filters','axis','modes'])$(id).replaceChildren();
   redraw=()=>{};
+  pinned=false;
   document.body.dataset.view=state.view;
-  if (state.view==='node') nodeView();
-  else if (state.view==='trend') trend();
-  else if (state.view==='changes') changes();
-  else overview();
+  document.body.dataset.mode=state.mode;
+  for(const [key,[title,symbol]] of Object.entries(modes)){
+    const b=button($('modes'),title,()=>switchMode(key),'mode',symbol);
+    b.dataset.mode=key;
+    b.setAttribute('aria-pressed',String(state.mode===key));
+  }
   crumbs();
+  const primary=state.mode==='map';
+  const scope=selectedScope();
+  const records=recordsFor(scope);
+  filterBar();
+  if(primary){
+    if(state.view==='node')nodeView();
+    else overview();
+  }else if(state.mode==='people')peopleView(scope,records);
+  else if(state.mode==='compare')compareView(scope,records);
+  else trendView(scope,records);
+  document.title=scope.label+'｜'+modes[state.mode][0]+' · '+project;
+  $('announce').textContent=document.title+'　'+rangeName()+'　'+(recorded(records)==null?'未観測':records.length+'件');
   const major=alerts.filter(actionable);
-  if (major.length) {
+  if(major.length && primary){
     const label=state.view==='all' && !['checks','versions'].includes(state.emphasis)?'警告一覧':'全体の警告';
     button($('actions'),label+' '+major.length+'件',()=>alertDialog(major),'warning','warn').setAttribute('aria-haspopup','dialog');
   }
-  if (state.hide || state.emphasis || state.view!=='all') button($('footer'),'全体に戻る',reset,'link','layers');
-  if (before && state.view!=='changes') button($('footer'),'版の比較へ',()=>go({view:'changes'}),'link','clock');
-  if (timeline && state.view!=='trend') button($('footer'),'推移へ',()=>go({view:'trend'}),'link','clock');
-  add($('footer'),'small','登録した資料の範囲　·　'+(asOf || '基準日不明'));
-  $('options').classList.toggle('active',!!(state.hide || state.emphasis));
+  if(state.hide||state.emphasis||state.view!=='all'||activeFilters())button($('footer'),'全体に戻る',reset,'link','layers');
+  if(timeline.architecture)add($('footer'),'small','比較対象は仕様などの記録です。C4の構成要素とその関係は集計に含めません。');
+  add($('footer'),'small','登録した資料の範囲　·　'+(asOf||'基準日不明'));
+  $('options').classList.toggle('active',!!(state.hide||state.emphasis));
   $('recent').disabled=!recent.length;
-  if (state.view==='node' && state.flow!=null) $('map').querySelectorAll('.stage')[state.step||0]?.click();
+  drawAxis(records);
+  const jump=button(tools,'',focusNotice,'jump','down');
+  jump.setAttribute('aria-label','詳細へ移動');
+  const up=button($('pager'),'',()=>{
+    $('workspace').scrollIntoView({block:'start'});
+    $('title').focus({preventScroll:true});
+  },'jump','up');
+  up.setAttribute('aria-label','図へ戻る');
+  // Panel content can change the available area without a window resize.
+  redraw();
 }
 function locate() {
   const body=dialog('現在地と領域');
@@ -928,6 +1099,8 @@ $('dismiss').onclick=()=>$('dialog').close();
 $('help').onclick=()=>{
   const body=dialog('図の読み方と調査範囲');
   add(body,'p',project+'　·　'+(repo?repo+' @ '+commit:'ローカルの入力。ファイルはパスで表示します。'));
+  add(body,'p','名前で内側の関係へ、折れ線で推移へ、矢印と警告で根拠へ進めます。期間は下の棒か日付から変更できます。Shiftを押しながら別の棒を選ぶと範囲を広げます。');
+  add(body,'p','図は今回の入力です。期間と人・役割・重要度・機能で絞るのは開発記録です。— は未観測、0 は記録のある区間で該当なし。細かい時刻はUTCです。');
   add(body,'p','領域はWikiまたはモデルIDでまとめています。機能は同じ版を記録した活動から選べます。複数の機能に含まれるモデルは全体で1件と数えます。');
   add(body,'p','矢印はモデル間の参照方向です。破線は対応、黄土色の点線は参照を止める箇所です。記録やファイルの共有から依存や採択を推定しません。');
   add(body,'p','確認ポイントは記録した資料の差や版、論点などに限ります。Issueの現況や稼働環境の動作は原典で確認してください。検査の定義は合格の証拠になりません。');
@@ -935,62 +1108,68 @@ $('help').onclick=()=>{
   for (const [k,name] of Object.entries(kinds)) button(body,name+'　'+byKind(all,k).length,()=>search('',k),'entry',k);
 };
 document.addEventListener('keydown',e=>{
-  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase()==='k') { e.preventDefault(); search(); }
-  else if (e.key==='Escape' && !$('dialog').open) back();
+  if(e.isComposing || modal.open)return;
+  if(e.key==='Escape' && timer){stopPlay();return;}
+  if(e.target.matches('select,input'))return;
+  if(((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k')||e.key==='/'){e.preventDefault();search();}
+  else if(e.key==='Escape') {
+    if(state.mode==='map' && state.pin!=null)unpin();
+    else back();
+  }else if(e.target.closest('#modes') && ['ArrowLeft','ArrowRight'].includes(e.key)){
+    e.preventDefault();
+    const keys=Object.keys(modes);
+    switchMode(keys[(keys.indexOf(state.mode)+(e.key==='ArrowLeft'?keys.length-1:1))%keys.length]);
+  }
 });
 new ResizeObserver(()=>redraw()).observe(map);
-
-function restore() {
-  const query=new URLSearchParams(location.hash.slice(1));
-  const view=query.get('view');
-  const id=Number(query.get('id'));
+window.addEventListener('popstate',event=>start(event.state?.pos||{}));
+if('scrollRestoration' in history)history.scrollRestoration='manual';
+// A fragment only selects existing data. Never treat it as a path, markup or a query.
+function restored(){
+  const q=new URLSearchParams(location.hash.slice(1));
+  if(!q.has('view'))return;
+  const view=q.get('view'), id=Number(q.get('id'));
   const group=view==='area'?regions[id]:view==='feature'?features[id]:null;
-  if (!(view==='all' || view==='node' && nodes[id] || view==='trend' && timeline ||
-      view==='changes' && before || group)) return false;
-  const next={view,related:query.get('related')==='true',hide:query.get('hide')==='true'};
-  if (group || view==='node') next.id=id;
-  const filter=query.get('filter'), emphasis=query.get('emphasis');
-  if (Object.hasOwn(kinds,filter)) next.filter=filter;
-  if (['checks','warnings','versions'].includes(emphasis)) next.emphasis=emphasis;
-  for (const k of ['alert','flow','step','page','via','feature','bin']) {
-    if (/^\d{1,7}$/u.test(query.get(k))) next[k]=Number(query.get(k));
+  if(!(view==='all'||view==='node'&&nodes[id]||group||view==='trend'||view==='changes'))return;
+  const mode=view==='trend'?'trend':view==='changes'?'compare':q.get('mode');
+  // An omitted split or endpoint in a shared view means it was cleared.
+  const next={view:group||view==='node'?view:'all',related:q.get('related')==='true',hide:q.get('hide')==='true',
+    split:null,fromSnap:null,toSnap:null};
+  if(group||view==='node')next.id=id;
+  if(Object.hasOwn(modes,mode))next.mode=mode;
+  if(Object.hasOwn(kinds,q.get('filter')))next.filter=q.get('filter');
+  if(['checks','warnings','versions'].includes(q.get('emphasis')))next.emphasis=q.get('emphasis');
+  if(Object.hasOwn(metrics,q.get('metric')))next.metric=q.get('metric');
+  if(Object.hasOwn(groupsBy,q.get('split')))next.split=q.get('split');
+  for(const k of ['alert','flow','step','page','via','pin','zoom','lo','hi','person','importance','role','feature','fromSnap','toSnap']){
+    if(/^\d{1,7}$/u.test(q.get(k)))next[k]=Number(q.get(k));
   }
-  go(next,false);
-  return true;
+  if(next.pin!=null && !edges[next.pin])delete next.pin;
+  if(next.zoom>3)delete next.zoom;
+  if(next.flow!=null && (next.view!=='node'||next.hide||!scenariosFor(id)[next.flow]))delete next.flow;
+  if(next.flow!=null && !scenariosFor(id)[next.flow].steps[next.step])next.step=0;
+  return next;
 }
-function selection() {
-  if (!data.focus) return;
-  // A former feature still owns its name even if it has no current models.
-  const names=timeline?.focusFeatures || [];
-  const {ids,rs,fs,count:current}=find(data.focus,names.length>0);
-  if (names.length===1 && !current) return {ids:[],feature:names[0]};
-  const count=current+names.filter(name=>!fs.some(i=>features[i].name===name)).length;
-  const id=ids[0], feature=features[fs[0]];
-  const items=count!==1?[]:regions[rs[0]]?.models || feature?.models ||
-    (nodes[id].ref?[id]:unique(links[id].filter(l=>nodes[l.id].ref && !l.edge.stop).map(l=>l.id)));
-  const ticket=nodes[id]?.alias && count===1?id:null;
-  if (!items.length && !(timeline && ticket!=null)) {
-    add(side,'p','対象を一意に照合できません。正確なIDか機能名を指定してください。','caution');
-  }
-  return {ids:items,keys:new Set(items.map(i=>identity(nodes[i].ref))),feature:count===1 && feature?.name,ticket};
-}
-function start() {
-  if (restore()) return;
+function start(pos){
   const {focus,related,hide,emphasis,scenario}=data;
-  const common={related,hide,emphasis};
-  if (timeline || before) return go({view:timeline?'trend':'changes',...common});
-  if (focus) {
-    const {ids,fs,rs,count}=find(focus);
-    if (count===1) {
-      if (rs.length) return go({view:'area',id:rs[0],...common});
-      if (fs.length) return go({view:'feature',id:fs[0],...common});
+  const base={...initialSelection(),view:'all',related,hide,emphasis};
+  const restoredState=restored();
+  if(restoredState)return go(validSelection({...initialSelection(),...restoredState}),false,pos);
+  if(focus){
+    const {ids,fs,rs,count}=find(focus,timeline.focusFeatures?.length>0);
+    if(count===1){
+      if(rs.length)return go({...base,view:'area',id:rs[0]},false);
+      if(fs.length)return go({...base,view:'feature',id:fs[0]},false);
       const id=ids[0], flow=scenariosFor(id).findIndex(f=>f.condition===scenario);
-      go({view:'node',id,flow:flow<0?undefined:flow,...common});
-      if (scenario && flow<0) add(side,'p','指定した条件の記録がありません。','caution');
+      go({...base,view:'node',id,flow:flow<0?undefined:flow},false);
+      if(scenario && flow<0)add(side,'p','指定した条件の記録がありません。','caution');
       return;
     }
+    if(!count && timeline.focusFeatures?.length===1){
+      const feature=choices.feature.indexOf(timeline.focusFeatures[0]);
+      if(feature>0)return go({...base,feature},false);
+    }
   }
-  go({view:'all',...common});
-  if (focus) search(focus);
+  go(base,false);
+  if(focus)search(focus);
 }
-start();

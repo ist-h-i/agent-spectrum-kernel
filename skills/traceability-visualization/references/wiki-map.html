@@ -18,6 +18,18 @@
     <path id="pr" d="M7 5a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm0 14a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM5 7v10M20 19a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm-2-2V8q0-3-3-3h-4m3-3-3 3 3 3"/>
     <path id="flow" d="M3 2h5v5H3zM16 10h5v5h-5zM3 17h5v5H3ZM5.5 7v10m0-8q2 4 5 4h5"/>
     <path id="tune" d="M2 7h6m4 0h10M2 17h10m4 0h6M8 4h4v6H8zm4 10h4v6h-4z"/>
+    <path id="trend" d="M3 3v18h18M6 15l5-6 4 3 6-8m-6 0h6v6"/>
+    <path id="people" d="M16 20v-1a7 6 0 0 0-14 0v1M13 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM17 4a3.5 3.5 0 1 1 0 7m1 3a5 5 0 0 1 4 5v1"/>
+    <path id="compare" d="M12 3v18M8 6H3v12h5m8-12h5v12h-5M6 10v4m12-4v4"/>
+    <path id="calendar" d="M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM3 10h18M8 3v4m8-4v4M7 14h2m3 0h2m-7 3h2"/>
+    <path id="play" d="M6 4l13 8-13 8Z" fill="currentColor"/>
+    <path id="pause" d="M8 5v14m8-14v14" stroke-width="4"/>
+    <path id="down" d="m6 9 6 6 6-6"/>
+    <path id="up" d="m6 15 6-6 6 6"/>
+    <path id="magnify" d="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6M7 10h6M10 7v6"/>
+    <path id="return" d="M4 11a8 8 0 1 1 2 7M4 4v7h7"/>
+    <path id="work" d="M8 7V4h8v3M3 7h18v13H3zM3 12l9 2 9-2M12 13v3"/>
+    <path id="star" d="M5 21V4m0 1c6-5 9 4 15 0v10c-6 4-9-5-15 0"/>
   </defs>
 </svg>
 <header>
@@ -27,6 +39,7 @@
       <span id="project"></span>
     </button>
     <span id="revision"></span>
+    <div id="modes" role="group" aria-label="表示モード"></div>
     <div class="tools">
       <button id="find" aria-label="モデル・Issueを検索"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#search"/></svg><span>モデル・Issueを検索</span><kbd>⌘ K</kbd></button>
       <button id="recent" aria-label="最近見た項目"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#clock"/></svg><span>履歴</span></button>
@@ -37,16 +50,17 @@
     <button id="back" aria-label="前の図へ"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#prev"/></svg></button>
     <div id="trail"></div>
     <button id="locate"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#pin"/></svg>現在地</button>
+    <div id="filters"></div>
     <button id="options"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#tune"/></svg>表示</button>
   </nav>
 </header>
 <main class="wrap">
   <noscript>関係図の表示にはブラウザーのJavaScriptを有効にしてください。</noscript>
-  <div id="intro"><div><h1 id="title" tabindex="-1"></h1><p id="summary"></p></div><div id="actions"></div></div>
+  <h1 id="title" tabindex="-1"></h1>
   <div id="quick"></div>
   <div id="workspace">
     <section class="panel" aria-labelledby="chartTitle">
-      <div class="row top"><h2 id="chartTitle"></h2><div id="controls"></div></div>
+      <div class="row top"><h2 id="chartTitle"></h2><p id="summary"></p><div id="actions"></div><div id="controls"></div></div>
       <div id="map"></div>
       <div id="ribbon"></div>
     </section>
@@ -54,7 +68,9 @@
       <div class="row top"><h2 id="contextTitle" tabindex="-1"></h2><div id="pager"></div></div>
       <div id="inspector"></div>
     </aside>
+    <section id="axis" aria-label="開発記録の期間"></section>
   </div>
+  <div id="announce" class="sr" role="status"></div>
   <footer id="footer"></footer>
 </main>
 <dialog id="dialog" aria-labelledby="dialogTitle">
