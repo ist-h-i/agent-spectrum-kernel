@@ -92,7 +92,7 @@ test('an ordinary change, handoff, human decision and reflection survive distinc
   assert.deepEqual(readdirSync(file('.ask/history')),before);
 });
 
-// @trace {"kind":"specification","artifact_id":"development__impact-map--specification","observed_revision":3,"item_id":"impact-map","check_kind":"integration"}
+// @trace {"kind":"specification","artifact_id":"development__impact-map--specification","observed_revision":4,"item_id":"impact-map","check_kind":"integration"}
 test('the Wiki map follows the recorded revision and keeps private activity fields out', t => {
   const {file,run,save} = project(t);
   run(['init','web']);
@@ -177,6 +177,33 @@ test('the Wiki map follows the recorded revision and keeps private activity fiel
   assert.ok(data.edges.some(e=>data.nodes[e.a].alias==='#27' && e.stop));
   assert.deepEqual(data.scenarios,[]);
   assert.doesNotMatch(html,/Private Actor/);
+});
+
+test('the portable report keeps roles and person filters without disclosing other participants', t => {
+  const {run,save} = project(t);
+  run(['init','web']);
+  const first = {name:'Private Actor',role:'design'}, second = {name:'Other Actor',role:'review'};
+  const activity = {kind:'design',feature:'checkout',importance:'high',evidence_refs:['private-note']};
+  save({...activity,id:'one',people:[first,first,{...first,role:'review'},second]});
+  save({...activity,id:'two',people:[second]});
+  const html = (...args)=>run(['wiki','--format','html',...args]);
+  const timeline = page=>JSON.parse(page.match(/<script id="data" type="application\/json">(.+)<\/script>/u)[1]).timeline;
+  const page = html();
+  assert.doesNotMatch(page,/Private Actor|Other Actor|private-note/);
+  const {mode,events} = timeline(page);
+  assert.equal(mode,'map');
+  assert.deepEqual(events.map(e=>e.people.map(p=>[p.name,p.role])),[
+    [['参加者 1','design'],['参加者 1','review'],['参加者 2','review']],[['参加者 2','review']]]);
+  const scoped = html('--mode','people','--split','time','--period','hour','--feature','checkout',
+    '--person',first.name,'--role','design','--importance','high');
+  assert.doesNotMatch(scoped,/Private Actor|Other Actor|private-note/);
+  const result = timeline(scoped);
+  assert.deepEqual([result.mode,result.split,result.period,result.feature,result.person,result.events.length],
+    ['people','time','hour','checkout','参加者 1',1]);
+  const named = html('--names','--person',first.name);
+  assert.doesNotMatch(named,/Other Actor|private-note/);
+  assert.deepEqual(timeline(named).events[0].people,[first,{...first,role:'review'}]);
+  run(['wiki','--format','html','--role','not recorded'],undefined,false);
 });
 
 test('keep the existing profile, reject unexpected fields and redirects', t => {

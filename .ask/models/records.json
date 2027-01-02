@@ -1516,8 +1516,8 @@
   {
     "kind": "specification",
     "artifact_id": "development__impact-map--specification",
-    "revision": 3,
-    "title": "全体から根拠をたどり、変更の前後で原典の差、照合できない箇所、版違いを見分ける",
+    "revision": 4,
+    "title": "同じ対象の構造、推移、開発者、差分を切り替え、記録と原典を照合する",
     "status": "active",
     "applies_to": [
       "agent-spectrum-kernel"

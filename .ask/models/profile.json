@@ -122,7 +122,9 @@
         "skills/traceability-visualization/references/wiki-guide.mjs",
         "skills/traceability-visualization/references/wiki-map.mjs",
         "skills/traceability-visualization/references/wiki-map.js",
+        "skills/traceability-visualization/references/wiki-history.js",
         "skills/traceability-visualization/references/wiki-map.css",
+        "skills/traceability-visualization/references/wiki-history.css",
         "skills/traceability-visualization/references/wiki-map.html",
         "skills/traceability-visualization/references/work-view.mjs",
         "skills/traceability-visualization/references/work.md",
@@ -1548,7 +1550,7 @@
             "namespace": "agent-spectrum-kernel",
             "kind": "specification",
             "artifact_id": "development__impact-map--specification",
-            "observed_revision": 3,
+            "observed_revision": 4,
             "item_id": "impact-map"
           }
         },
@@ -1558,7 +1560,7 @@
             "namespace": "agent-spectrum-kernel",
             "kind": "specification",
             "artifact_id": "development__impact-map--specification",
-            "observed_revision": 3,
+            "observed_revision": 4,
             "item_id": "impact-map"
           }
         },
@@ -1568,7 +1570,17 @@
             "namespace": "agent-spectrum-kernel",
             "kind": "specification",
             "artifact_id": "development__impact-map--specification",
-            "observed_revision": 3,
+            "observed_revision": 4,
+            "item_id": "impact-map"
+          }
+        },
+        {
+          "path": "skills/traceability-visualization/references/wiki-history.js",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "development__impact-map--specification",
+            "observed_revision": 4,
             "item_id": "impact-map"
           }
         },
@@ -1578,7 +1590,17 @@
             "namespace": "agent-spectrum-kernel",
             "kind": "specification",
             "artifact_id": "development__impact-map--specification",
-            "observed_revision": 3,
+            "observed_revision": 4,
+            "item_id": "impact-map"
+          }
+        },
+        {
+          "path": "skills/traceability-visualization/references/wiki-history.css",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "development__impact-map--specification",
+            "observed_revision": 4,
             "item_id": "impact-map"
           }
         },
@@ -1588,7 +1610,7 @@
             "namespace": "agent-spectrum-kernel",
             "kind": "specification",
             "artifact_id": "development__impact-map--specification",
-            "observed_revision": 3,
+            "observed_revision": 4,
             "item_id": "impact-map"
           }
         },
@@ -1598,7 +1620,7 @@
             "namespace": "agent-spectrum-kernel",
             "kind": "specification",
             "artifact_id": "development__impact-map--specification",
-            "observed_revision": 3,
+            "observed_revision": 4,
             "item_id": "impact-map"
           }
         },
@@ -1608,7 +1630,7 @@
             "namespace": "agent-spectrum-kernel",
             "kind": "specification",
             "artifact_id": "development__impact-map--specification",
-            "observed_revision": 3,
+            "observed_revision": 4,
             "item_id": "impact-map"
           }
         },
@@ -1618,7 +1640,7 @@
             "namespace": "agent-spectrum-kernel",
             "kind": "specification",
             "artifact_id": "development__impact-map--specification",
-            "observed_revision": 3,
+            "observed_revision": 4,
             "item_id": "impact-map"
           }
         },
@@ -1628,7 +1650,7 @@
             "namespace": "agent-spectrum-kernel",
             "kind": "specification",
             "artifact_id": "development__impact-map--specification",
-            "observed_revision": 3,
+            "observed_revision": 4,
             "item_id": "impact-map"
           }
         },
@@ -1638,7 +1660,7 @@
             "namespace": "agent-spectrum-kernel",
             "kind": "specification",
             "artifact_id": "development__impact-map--specification",
-            "observed_revision": 3,
+            "observed_revision": 4,
             "item_id": "impact-map"
           }
         }

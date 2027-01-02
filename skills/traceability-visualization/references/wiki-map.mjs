@@ -111,7 +111,7 @@ export function wikiMap(index, data, markdown, options, scopes) {
     const a = model.get(keyOf(m.ref)), b = model.get(keyOf(edge.to));
     const mismatch = edge.observed_revision && edge.to.observed_revision;
     const why = label(relations,edge.via)+(current?'':mismatch?'（参照時 '+version(edge.observed_revision)+'・版違い）':'（版不明）');
-    link(a,b,why,{stop:!current || edge.via==='supersedes',via:edge.via});
+    link(a,b,why,{stop:!current || edge.via==='supersedes',via:edge.via,revision:current?'current':mismatch?'stale':'unknown'});
     if (!current && edge.via!=='supersedes') alert(mismatch?'version':'unknown',why,[a,b]);
   }
   const features = new Map(), stops = new Map();
@@ -201,7 +201,8 @@ export function wikiMap(index, data, markdown, options, scopes) {
     delete row.tickets;
   }
   const groups = map => [...map].map(([name,members])=>({name,models:[...members]}));
-  return page('モデルマップ',asset('wiki-map.html'),asset('wiki-map.css'),asset('wiki-map.js'),
+  return page('モデルと開発記録',asset('wiki-map.html'),asset('wiki-map.css') + asset('wiki-history.css'),
+    asset('wiki-map.js') + asset('wiki-history.js'),
     {project:index.project,asOf:index.as_of,repo,commit,nodes,edges,gaps:[...gaps],focus,related,
       features:groups(features),regions:groups(regions),alerts,scenarios,timeline,before,scenario,emphasis,
       hide:options['hide-implementation']});
