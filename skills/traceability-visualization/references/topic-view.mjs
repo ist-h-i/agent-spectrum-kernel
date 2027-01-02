@@ -24,15 +24,17 @@ const facts = (ui,t,fields) => Object.entries(fields).filter(([k]) => t[k]?.leng
   .map(([k,label]) => [ui(label),Array.isArray(t[k]) ? t[k].join(ui('、')) : t[k]]);
 const stage = (ui,{operation,namespace,layer,path,completed,topic_id,ticket,ref}) =>
   [ui(stages[operation]),namespace,layer,path,completed,topic_id,ticket,ref && name(ui,ref)].filter(Boolean).join(' / ');
-const name = (ui,ref) => [ref.namespace,ref.model,ref.kind,ref.artifact_id,ref.item_id,
+const identity = ref => [ref.namespace,ref.model,ref.kind,ref.artifact_id,ref.item_id];
+const refTerms = ref => ref ? [...identity(ref),ref.observed_revision] : [];
+const name = (ui,ref) => [...identity(ref),
   ref.observed_revision && ui('第{0}版',ref.observed_revision)].filter(Boolean).join(' / ');
 
 function item(t,ui) {
-  const summary = facts(ui,t,{comparison:'結果の違い',recommendation:'推奨と理由',tradeoff:'最大の不利益',
-    waiting_for:'先に必要な判断',blocks:'止まる作業',can_continue:'進められる作業'});
-  const details = facts(ui,t,{scope:'適用範囲',origin:'依頼元',source:'論点の正本',proposal_origin:'原案の出所',
+  const summaryFields = {comparison:'結果の違い',recommendation:'推奨と理由',tradeoff:'最大の不利益',
+    waiting_for:'先に必要な判断',blocks:'止まる作業',can_continue:'進められる作業'};
+  const detailFields = {scope:'適用範囲',origin:'依頼元',source:'論点の正本',proposal_origin:'原案の出所',
     changeability:'変更の可否',recovery:'復旧方法',affected:'影響先',counterevidence:'反証・未確認事項',
-    depends_on:'先行する判断',related:'関連のみ',split_from:'分割元',merged_from:'統合元',replaces:'置換元',tickets:'チケット'});
+    depends_on:'先行する判断',related:'関連のみ',split_from:'分割元',merged_from:'統合元',replaces:'置換元',tickets:'チケット'};
   const revisions = [...t.history ?? [],t];
   const history = revisions.map(h => [h.at,ui('第{0}版',h.revision),ui(states[h.state]),
     h.reason,...h.evidence_refs ?? []].join(' · '));
@@ -42,10 +44,14 @@ function item(t,ui) {
   const later = t.classification === 'later' && t.kind === 'investigation';
   const actionCode = later ? 'investigate_later' : t.classification;
   // Search the recorded facts. Rendered headings and action labels are not evidence.
+  const {ref:resumeRef,...resume} = t.resume ?? {};
   const terms = [t.topic_id,t.question,t.kind,t.state,t.decider,t.investigator,t.review_on,t.checkpoint,
-    ...[...summary,...details].map(([,v]) => v), t.resume?.operation,t.resume?.path,t.resume?.namespace,
-    ...revisions.flatMap(h => [h.at,h.reason,...h.evidence_refs ?? []]),
-    ...t.links.flatMap(({ref,source}) => [ref.namespace,ref.artifact_id,ref.item_id,source?.path])].filter(Boolean).join(' ');
+    ...Object.keys({...summaryFields,...detailFields}).flatMap(key => t[key] ?? []),
+    ...Object.values(resume),...refTerms(resumeRef),
+    ...revisions.flatMap(h => [h.at,h.revision,h.state,h.reason,...h.evidence_refs ?? []]),
+    ...t.links.flatMap(({ref,source}) => [...refTerms(ref),source?.path])].filter(Boolean).join(' ');
+  const summary = facts(ui,t,summaryFields);
+  const details = facts(ui,t,detailFields);
   if (t.resume) details.push([ui('再開条件'),stage(ui,t.resume)]);
   return {id:t.topic_id,actionCode,action:ui(later ? '後で調べる' : actions[t.classification]),question:t.question,meta,terms,
     flags:[...t.flags,...t.gaps].map(code => explain(code,ui)),summary,details,history,links};
