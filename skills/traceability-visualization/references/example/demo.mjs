@@ -10,6 +10,11 @@ import { html, markdown } from '../report.mjs';
 
 const dir = mkdtempSync(join(tmpdir(), 'ask-orders-'));
 try {
+  const {positionals,values} = parseArgs({allowPositionals:true,options:{lang:{type:'string'},labels:{type:'string'}}});
+  const [format = 'html'] = positionals;
+  if (positionals.length > 1 || !['html','markdown','json'].includes(format))
+    throw new Error('node demo.mjs [html|markdown|json] [--lang tag] [--labels file]');
+  const locale = reportLanguage({...values,format});
   const profile = JSON.parse(readFileSync(new URL('projects.json', import.meta.url)));
   for (const name of ['shared','web','api'])
     cpSync(join(import.meta.dirname, name), join(dir, name), { recursive:true });
@@ -32,13 +37,8 @@ try {
     writeFileSync(join(dir, namespace, 'result.json'), JSON.stringify(runInfo), { flag:'wx' });
     project.evidence = ['result.json'];
   }
-  const report = build(profile, dir, { asOf });
+  const report = build(profile, dir, { asOf, msg:locale?.message });
   if (report.source_fingerprint !== source_fingerprint) throw new Error('Example sources changed');
-  const {positionals,values} = parseArgs({allowPositionals:true,options:{lang:{type:'string'},labels:{type:'string'}}});
-  const [format = 'html'] = positionals;
-  if (positionals.length > 1 || !['html','markdown','json'].includes(format))
-    throw new Error('node demo.mjs [html|markdown|json] [--lang tag] [--labels file]');
-  const locale = reportLanguage({...values,format});
   console.log(format === 'html' ? html(report,undefined,undefined,locale) : format === 'markdown' ? markdown(report) : JSON.stringify(report,null,2));
 } finally {
   rmSync(dir, { recursive:true, force:true });

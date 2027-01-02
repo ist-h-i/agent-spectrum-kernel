@@ -55,7 +55,7 @@ export function wikiMap(index, data, markdown, options, scopes) {
     const inactive=retired || state(rows.get(keyOf(r)))==='inactive';
     const id = add(['model',keyOf(r)],{kind:'model',label:label(kinds,r.kind,ui),ref:r,title:m.title,domain,subject,inactive,
       path,line:s.line,source:place({...s,path}),state:inactive && !retired?ui('現行の適用外'):label(states,m.status,ui),version:version(r.observed_revision,ui),
-      gaps:[...m.gaps.map(locale.display),...(m.unresolved ?? []).map(x=>ui('参照先不明　{0}',x.label))]});
+      gaps:[...locale.displayNotes(m.gaps),...(m.unresolved ?? []).map(x=>ui('参照先不明　{0}',x.label))]});
     model.set(keyOf(r),id);
     register(names,r.artifact_id,id);
     if (r.item_id) register(names,r.artifact_id+' / '+r.item_id,id);

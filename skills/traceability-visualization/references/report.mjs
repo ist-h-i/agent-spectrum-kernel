@@ -36,13 +36,14 @@ const place = loc => loc.path + (loc.pointer ? '#' + loc.pointer : loc.line ? ':
 const entries = (r, labels) => Object.entries(labels).filter(([k]) => r[k] != null).map(([k, name]) => [name, r[k]]);
 
 // Both presentations use the same resolved links, evidence and matrix cells. Never infer a roll-up status.
-function present(report, {ui = japanese, display = text => text} = {}) {
+function present(report, {ui, display, displayNotes} = language()) {
   const impact = new Set(report.impact);
   const records = report.records.map(r => ({
     key: r.key, title: r.title, namespace: r.namespace, id: r.artifact_id + (r.item_id ? '#' + r.item_id : ''),
-    version: version(r.revision, ui), kind: label(kinds, r.kind, ui), status: label(states, r.status, ui),
+    version: version(r.revision, ui), kindCode:r.kind, statusCode:r.status,
+    kind: label(kinds, r.kind, ui), status: label(states, r.status, ui),
     priority: r.priority ?? 'unset', source: place(r.source), applies_to: r.applies_to,
-    fields: entries(r, fields), dates: entries(r, dates), gaps: r.gaps.map(display),
+    fields: entries(r, fields), dates: entries(r, dates), gaps: displayNotes(r.gaps),
     matrix: report.targets.map(t => Object.hasOwn(r.matrix, t) ? r.matrix[t] : null),
     impacted: impact.has(r.key),
     links: r.links.map(l => ({ key: l.key, relation: label(relations, l.relation, ui),

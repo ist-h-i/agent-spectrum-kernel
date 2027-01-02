@@ -211,9 +211,9 @@ body:not([data-mode=map]) #summary{flex:none;min-width:0;max-width:100%;margin-r
 }
 @media(max-width:700px){
   .wrap{padding-inline:.7rem}
-  .grid.n3,.places{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .places{grid-template-columns:repeat(2,minmax(0,1fr))}
   .grid,.fan{padding:.84rem;gap:2.52rem}
-  .grid.n2,.grid.n3{column-gap:2.86rem}
+  .grid.n2,.grid.n3{grid-template-columns:repeat(auto-fit,minmax(clamp(40%,8.5rem,100%),1fr));column-gap:2.86rem}
   .grid .tile{padding:.54rem .66rem;gap:.24rem}
   .stages,.stages:has(>:nth-child(4)),.via .pair,.pair,.fan{grid-template-columns:minmax(0,1fr)}
   .stage:not(:last-child):after{top:100%;left:calc(50% - 1.1rem);content:"↓"}

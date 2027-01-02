@@ -68,17 +68,21 @@ if (issues.length) {
   list(block, issues.map(i => [i.namespace, i.code, i.message].filter(Boolean).join(' · ')));
 }
 const priorityLabel = value => value === 'unset' ? ui('未設定') : value;
-for (const [id, values] of [
-  ['kind', records.map(r => r.kind)], ['state', records.map(r => r.status)],
-  ['target', targets], ['priority', records.map(r => r.priority)],
-  ['date-field', records.flatMap(r => dates.get(r.key).map(([field]) => field))],
-]) {
+function options(id, pairs) {
+  const labels = new Map(pairs);
+  const counts = new Map();
+  for (const text of labels.values()) counts.set(text, (counts.get(text) ?? 0) + 1);
   get(id).add(new Option(ui('すべて'), ''));
-  for (const value of [...new Set(values)].sort()) {
-    const label = id === 'date-field' ? ui(value) : id === 'priority' ? priorityLabel(value) : value;
-    get(id).add(new Option(label, value));
+  for (const value of [...labels.keys()].sort()) {
+    const label = labels.get(value);
+    get(id).add(new Option(counts.get(label) > 1 ? label + ' (' + value + ')' : label, value));
   }
 }
+options('kind', records.map(r => [r.kindCode, r.kind]));
+options('state', records.map(r => [r.statusCode, r.status]));
+options('target', targets.map(t => [t, t]));
+options('priority', records.map(r => [r.priority, priorityLabel(r.priority)]));
+options('date-field', records.flatMap(r => dates.get(r.key).map(([field]) => [field, ui(field)])));
 if (report.impact) {
   get('impact').hidden = false;
   get('only-affected').checked = true;
@@ -108,8 +112,8 @@ function filtered() {
   const byPriority = get('order').value === 'priority';
   return records.filter(r =>
     (!get('only-affected').checked || r.impacted) &&
-    (!get('kind').value || r.kind === get('kind').value) &&
-    (!get('state').value || r.status === get('state').value) &&
+    (!get('kind').value || r.kindCode === get('kind').value) &&
+    (!get('state').value || r.statusCode === get('state').value) &&
     (!get('priority').value || r.priority === get('priority').value) &&
     (!target || r.matrix[targets.indexOf(target)] != null || r.applies_to.includes(target)) &&
     selectedDates(r).length &&

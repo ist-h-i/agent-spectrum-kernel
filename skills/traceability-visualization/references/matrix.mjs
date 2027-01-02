@@ -1,6 +1,6 @@
 import { original } from './language.mjs';
 import { isDeepStrictEqual } from 'node:util';
-import { date, fields, hash, list, name, readProject, record, requireValue } from './sources.mjs';
+import { date, fields, hash, list, name, readProject, record, requireValue, reason } from './sources.mjs';
 
 const tuple = (...parts) => JSON.stringify(parts);
 const keyOf = (r) => tuple(r.namespace, r.kind, r.artifact_id, r.item_id);
@@ -41,7 +41,7 @@ function observations(scopes, fingerprint, asOf, issues, msg) {
       }
     } catch (error) {
       project.state = 'unavailable';
-      issues.push({ namespace, code: 'evidence', message: msg(ui => path + ' ' + ui(error.message)) });
+      issues.push({ namespace, code: 'evidence', message: msg(ui => path + ' ' + reason(error,ui)) });
     }
   }
   return runs;

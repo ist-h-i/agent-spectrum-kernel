@@ -4,7 +4,7 @@ import { dirname, join, parse, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { original } from './language.mjs';
 import { build } from './matrix.mjs';
-import { core, date, hash, list, name, reference, requireValue, semanticPath } from './sources.mjs';
+import { core, date, hash, list, name, reference, requireValue, reason, semanticPath } from './sources.mjs';
 
 const validator = resolve(core, 'scripts/json-schema-validation.mjs');
 const { validateSchemaValue } = await import(pathToFileURL(validator));
@@ -45,7 +45,7 @@ export function exact(rows, ref) {
   reference(ref);
   const row = rows.get(keyOf(ref));
   requireValue(row && ref.observed_revision && row.revision === ref.observed_revision,
-    '一意の項目と対象版が必要 ' + keyOf(ref));
+    '一意の項目と対象版が必要 {0}',keyOf(ref));
   return row;
 }
 
@@ -119,7 +119,7 @@ export function annotationsFor(snapshot, doc, gaps, msg = original) {
         result.push({ ...a, standing:'proposed' });
       } else result.push(a);
     } catch (error) {
-      gaps.push(msg(ui => ui('注釈 {0} を除外　{1}',index+1,ui(error.message))));
+      gaps.push(msg(ui => ui('注釈 {0} を除外　{1}',index+1,reason(error,ui))));
     }
   }
   return result;

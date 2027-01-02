@@ -20,7 +20,7 @@ const meanings = { refines:'具体化', derives_from:'導出', satisfies:'実現
   governed_by:'適用する決定', justified_by:'採用理由', alternative_to:'代替案', conflicts_with:'矛盾', supersedes:'置換' };
 
 function view({ query_fingerprint, change, impact, annotations, comparison, trace, historical = [], effects = [] }, locale) {
-  const {ui,display} = locale ?? language();
+  const {ui,display,displayNotes} = locale ?? language();
   const records = new Map([...historical,...trace.records].map(r => [r.key,r]));
   const changes = change?.deltas.map(d => [ui(aspects[d.aspect]), ui(operations[d.operation]), d.targets?.join(ui('、')),
     d.description].filter(Boolean).join(' · ')) ?? [ui('設計の根拠と参照元を確認')];
@@ -46,7 +46,7 @@ function view({ query_fingerprint, change, impact, annotations, comparison, trac
       ['次の判断',[ui(decisions[e.decision]),e.decision_by].filter(Boolean).join(' · ')],
       ...e.assessments.map(a => ['評価案',[a.question, label(a.against), ui(necessity[a.necessity]), ui(binding[a.binding]),
         a.explanation, a.source.path, a.source.anchor].join(' · ')]),
-      ...e.recheck.map(c => ['再検証',display(c)]), ...e.gaps.map(g => ['要確認',display(g)]),
+      ...displayNotes(e.recheck).map(c => ['再検証',c]), ...displayNotes(e.gaps,r.gaps).map(g => ['要確認',g]),
     ];
     const action = e.action === 'reconsider' && locale && locale.lang.split('-')[0] !== 'ja' ? '再検討する' : actions[e.action];
     return { key:r.key, action:ui(action), reason:display(e.reason), id:label(r), title:r.title, details };
@@ -77,7 +77,7 @@ function view({ query_fingerprint, change, impact, annotations, comparison, trac
   }
   return { id:impact.case_id, aspect:ui(change ? aspects[change.deltas[0].aspect] : '根拠'), date:impact.as_of, query_fingerprint, changes, rows, notes, differences,
     coverage:ui(impact.coverage === 'partial' ? '未確認あり' : '指定範囲内'), title:trace.title,
-    gaps:impact.gaps.map(display), files:(trace.impact ?? []).map(k => label(records.get(k))) };
+    gaps:displayNotes(impact.gaps), files:(trace.impact ?? []).map(k => label(records.get(k))) };
 }
 
 export function html(cases, locale = language()) {

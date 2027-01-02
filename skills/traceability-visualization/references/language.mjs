@@ -14,6 +14,14 @@ export function escapeHtml(value) {
     .replaceAll('"','&quot;').replaceAll("'",'&#39;');
 }
 
+// Source notes can have exactly the same wording as a generated warning in
+// another record. Remember their origin without adding fields to stored data.
+const verbatim = new WeakMap();
+export function keepNotes(items, start = 0) {
+  if (items.length > start) verbatim.set(items, new Set(items.slice(start)));
+  return items;
+}
+
 // The agent knows the request language. Old direct CLI invocations have no request.
 export function language(tag = 'ja', file) {
   const lang = Intl.getCanonicalLocales(tag)[0];
@@ -46,7 +54,9 @@ export function language(tag = 'ja', file) {
     captions.set(raw, text);
     return raw;
   };
-  return {lang, labels, ui, message, display};
+  const displayNotes = (items, source) => items.map(value =>
+    verbatim.get(items)?.has(value) || verbatim.get(source)?.has(value) ? value : display(value));
+  return {lang, labels, ui, message, display, displayNotes};
 }
 
 export function reportLanguage({format,lang,labels}) {

@@ -1,8 +1,8 @@
 // An action is a proposal for this delta, never a property of a record.
-import { original } from './language.mjs';
+import { original, keepNotes } from './language.mjs';
 import { isDeepStrictEqual } from 'node:util';
 import { checkSource, exact, keyOf, validate } from './decision-input.mjs';
-import { fields, list, name, reference, requireValue, revision } from './sources.mjs';
+import { fields, list, name, reference, requireValue, reason, revision } from './sources.mjs';
 
 const union = (...values) => [...new Set(values.flat())];
 const scope = r => r.applies_to.length ? r.applies_to : [r.namespace];
@@ -18,7 +18,7 @@ export function applicability(snapshot, index, notes, annotations, gaps, msg = o
       checkSource(snapshot, row, item.source);
       if (index.state(row) === 'active') facts.set(key,item.applies);
     } catch (error) {
-      gaps.add(msg(ui => ui('条件の観測 {0} を除外　{1}',i+1,ui(error.message))));
+      gaps.add(msg(ui => ui('条件の観測 {0} を除外　{1}',i+1,reason(error,ui))));
     }
   }
   return annotations.map(a => {
@@ -127,6 +127,7 @@ export function propose(entry, step, delta, msg = original) {
 // may add evidence, never remove outstanding checks, grant access or hide gaps.
 export function enrich(snapshot, result, review, msg = original) {
   fields(review, ['query_fingerprint','impact','retirement']);
+  const append = (current, notes) => keepNotes(union(current,notes), current.length);
   const proposal = validate('impact', review.impact);
   const { impact } = result;
   requireValue(review.query_fingerprint === result.query_fingerprint &&
@@ -181,11 +182,11 @@ export function enrich(snapshot, result, review, msg = original) {
     entry.decision = row.decision;
     if (entry.decision !== 'required') delete entry.decision_by;
     entry.assessments = row.assessments;
-    entry.gaps = union(entry.gaps, row.gaps);
-    entry.recheck = union(entry.recheck, row.recheck);
+    entry.gaps = append(entry.gaps, row.gaps);
+    entry.recheck = append(entry.recheck, row.recheck);
     if (entry.reason !== row.reason) entry.reason = msg(ui => ui(entry.reason) + ' ' + ui('評価案') + '　' + row.reason);
   }
-  impact.gaps = union(impact.gaps, proposal.gaps);
+  impact.gaps = append(impact.gaps, proposal.gaps);
   if (proposal.coverage === 'partial' || impact.gaps.length || impact.entries.some(e => e.gaps.length))
     impact.coverage = 'partial';
   validate('impact', impact);
