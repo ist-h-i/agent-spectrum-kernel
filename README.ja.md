@@ -1,58 +1,61 @@
 # Agent Spectrum Kernel
 
-Agent Spectrum Kernel（ASK）は、Codex や Claude Code で使うスキルを自由に組み合わせ、プロジェクトに合う構成を試せる開発基盤です。独自のスキルを追加するときは、普段の環境を変える前に、追加前後の構成で同じ課題を試し、改善した点と以前より苦手になった点を確認できます。
+**自分の仕事に合うスキルを作り、効果を確かめながら育てられます。** Agent Spectrum Kernel（ASK）は、Codex と Claude Code で使える、評価機能（Eval）を備えたスキル基盤です。標準スキルを選ぶところから始めても、自作のスキルを登録してもかまいません。AIが見逃した不具合を次の評価に使い、どの版を採用し、チームに共有するかを決められます。
 
-[はじめ方](#はじめ方) ・ [目的別の依頼例](docs/prompt-recipes-ja.md#目的から選ぶ) ・ [English](README.md)
+[はじめ方](#はじめ方) ・ [スキル一覧](skills/) ・ [目的別の依頼例](docs/prompt-recipes-ja.md#目的から選ぶ) ・ [English](README.md)
 
-## ASKで自分のスキルを試す
+## 必要なスキルを選ぶ
 
-たとえば、申請画面のレビューで「送信しただけで承認済みと表示される」という不具合を見落としたとします。承認前後の表示を点検するスキルを自作したら、次のように試せます。
+スキルは、AIに繰り返し使ってほしい作業の進め方をまとめたものです。ASKには54の標準スキルがあります。導入後は普段の言葉で依頼すると、AIがその作業に必要なスキルを選びます。
 
-1. **比較する構成を用意する**　現在の指示とスキルの組み合わせを保存し、そこに新しいスキルを加えた版を作ります。
-2. **同じ課題で試す**　承認待ちの表示に加え、以前から確認していた「二重に送信される」「入力内容が消える」という例も用意します。モデルと採点条件をそろえ、どの問題を見つけ、何を見落としたかを構成ごとに比べます。
-3. **結果を見て選ぶ**　承認状態の誤りに気づいても二重送信を見落とすようなら、今の構成を使いながらスキルを修正できます。
-
-[スキルの追加と構成の復元](docs/cross-runtime-environment-loop.md#operator-interface) ・ [評価課題の選び方](docs/evaluation-task-catalog.md) ・ [改善案の比較と採用](docs/supervised-instruction-loop.md)
-
-## 標準スキルの活用例
-
-標準スキルは必要なものを選んで使えます。たとえば長く開発を続けるプロジェクトでは、仕様や設計判断を実装やテストと結びつけておきます。担当者が替わっても、新しい会話を始めても、なぜその設計を選んだのか、変更がどこに影響するのかをたどれます。普段の依頼でスキル名を指定する必要はありません。
-
-| 依頼の例 | 標準スキルでできること |
+| 依頼の例 | スキルでできること |
 | --- | --- |
-| 注文金額はどこで決まる？ | [プロジェクトのモデル](skills/traceability-visualization/references/development-graph.md)に仕様、設計判断、実装、テストの対応を記録し、[業務用語から関係する処理](skills/traceability-visualization/references/context-guide.md)を探します。 |
-| 金額の計算方法を変えたらどこに影響する？ | [画面とAPIをまたぐ依存関係](skills/traceability-visualization/references/guide.md)をたどり、[仕様上の制約と変更できる設計判断](skills/traceability-visualization/references/decision-guide.md)を区別します。 |
-| 前回の論点は、その後どうなった？ | [開発履歴を一度設定](skills/traceability-visualization/references/work.md)すると、AIが開発中に見つけた重要な問いを**論点ベース**に残し、判断が必要なときに人に確認します。「論点を見せて」「判断待ちの推移は？」と頼むと、判断理由から仕様への反映、実装、検証、再検討までたどれます。GitHub Issue は関連する作業や議論へのリンクとして区別します。 |
-| ここを変えるとき、何を確認する？ | 「モデルをビジュアライズして」で[全体図](skills/traceability-visualization/references/product-evidence.md)が開きます。資料の食い違いに気づき、領域から仕様、Wiki、論点、GitHub Issue、実装、テストへ進めます。同じ対象を選んだまま、時系列、開発者、比較・分析に切り替えられます。 |
-| 機能ごとに、いつ誰が実装やレビューに関わった？ | [モデル・論点・PRの記録](skills/traceability-visualization/references/product-evidence.md)を機能や重要度、期間で並べ、各件の根拠と記録の抜けを示します。 |
-| 似たユニットテストが増えてきた。どれを残す？ | [仕様項目と版](skills/spec-driven-development/references/spec-writing-conventions.md)を手がかりに、各テストが守る条件を整理します。同じ条件を確かめるテストは[不具合の再現条件を残して統合](skills/spec-driven-development/references/executable-spec-workflow.md#小さく維持する)します。 |
-| 最後の1席を同時に予約できてしまう。原因を調べて | [状態遷移のモデルと実際の処理](docs/engineering-experiments-ja.md)で二重予約が起きる順序を調べ、修正後も同じ条件で検証できるようにします。 |
+| 着手前に何を決める必要がある？ | [要件を整理](skills/requirement-grill/SKILL.md)し、誰の判断が必要かを確かめ、実装できる単位に分けます。 |
+| 注文を再送しても二重に受け付けないようにして | 注文の流れをたどり、二重送信を再現して、[修正の効果を検証](skills/test-first-verification/SKILL.md)します。 |
+| このPRに見落としや過剰な設計がないかレビューして | [設計、コード、テストをレビュー](skills/review-router/SKILL.md)し、考慮漏れ、不要な抽象化、検証の不足を指摘します。 |
+| 保存に失敗しても下書きから再開できる？ | [実際の画面を操作](skills/ask-ui-review/SKILL.md)して、キーボードで操作できるか、入力内容が残るかを確かめます。 |
+| レビューで繰り返し見逃していることは？ | 指摘をまとめてスキルの修正案を作り、[修正前後の効果を比較](skills/skill-effectiveness-evaluation/SKILL.md)します。 |
 
-**日々の作業から改善点を探す**　[通常のCodexチャットの計測](docs/codex-metrics-collector.md)を有効にすると、テストやビルドを何回試したかを振り返れます。専用ランナーでは、必要とされた確認項目や、検証の根拠が足りないと報告された作業を振り返れます。たとえば画面とAPIの連携を確認できなかった場合は、結合テストを追加して仕様に結びつけ、その事例を次のスキル評価にも使えます。
+[スキルの選び方](docs/skill-matrix.md) ・ [自作スキルの登録](docs/cross-runtime-environment-loop.md#operator-interface)
 
-[Codexの計測設定](docs/codex-metrics-collector.md) ・ [レポート例](docs/ai/reports/examples/) ・ [設計からコードとテストをたどる例](docs/architecture/README.md)
+## 見逃しをきっかけに、スキルを改善する
+
+AIの仕事に不満があれば、何が起きたかを伝えて自己改善のループを回すように頼めます。たとえば、レビューで表示の誤りを見逃したときの依頼です。
+
+> 申請を送っただけで「承認済み」と表示されたのに、レビューで見逃した。誰がいつ承認するかまで確認するようにレビュースキルを直して。今回の例に加えて、二重送信と下書き消失も使って新旧のスキルを比較して。採用する前に、改善した点と悪化した点を見せて。
+
+1. **修正案を作る**　今の版を比較用に残し、既存スキルを修正するか、業務に合うスキルを新たに作ります。
+2. **同じ条件で評価する**　人が課題と実行条件を確認し、承認します。AIは同じモデル、入力、採点基準で新旧のスキル構成を試し、それぞれが何を見つけ、何を見逃したかを示します。
+3. **使う版を決める**　承認状態の誤りに気づいても、二重送信を見逃すようなら、現行版を使いながら次の修正を試せます。採用するときは、評価結果と適用先の変更内容を確認して承認します。
+
+ASKはスキルごとに版を管理し、どの版を組み合わせたかも記録します。以前の構成に戻したり、**選んだスキルと依存する資産をJSONにエクスポート**したりできます。インポート先では中身を確認し、必要なものを候補として登録します。実際に使うかどうかは受け取った人が決めます。
+
+評価には実行環境の設定とモデル利用の許可が必要です。自作スキルは個別のスキルを組み合わせる手順で評価します。npmのFull構成で行う改善は、Codex用の同梱スキルから始めます。
+
+[評価課題の選び方](docs/evaluation-task-catalog.md) ・ [改善案の比較と採用](docs/supervised-instruction-loop.md) ・ [スキルの作成・版管理・共有](docs/instruction-improvement-continuity.md#operator-procedure)
+
+## 普段の開発から、プロジェクトの品質を分析する
+
+[プロジェクトの記録を一度有効にする](skills/traceability-visualization/references/work.md)と、普段どおりに開発を依頼する中で、AIがWikiを更新し、仕様と実装・テストの対応を**モデルベース**に蓄積します。未解決の問いは**論点ベース**に残し、人の判断が必要になった時点で確認します。判断の理由やその後の対応も追えます。GitHub Issue は関連する作業や議論へのリンクとして扱います。
+
+**「モデルをビジュアライズして」「重要度の高い変更のうち、テスト結果を確認できないものは？」** と頼むと、図から原典をたどったり、期間、機能、開発者ごとに変化を調べたりできます。表示には依頼の言語を使います。別の言語も指定でき、記録の原文はそのまま残ります。
+
+架空の通販サイトの例です。在庫を取り置く時間は仕様書では10分、実装では15分です。どちらを採用するか人が判断できるよう、図の右側に両方の根拠を並べています。
+
+![通販サイトHarborの6領域の関係、在庫の取り置き時間の食い違い、日別の開発記録を示す日本語の全体図](docs/images/model-map-ja.png)
+
+[4つの表示と使い方](skills/traceability-visualization/references/product-evidence.md) ・ [レポート例](docs/ai/reports/examples/) ・ [任意のCodex個人計測](docs/codex-metrics-collector.md)
 
 ## はじめ方
 
-- **日常の開発**（設計、実装、調査、文書作成、レビュー、検証）には `daily`
-- **知識の蓄積やチームでの改善**（指摘の再利用、スキルの比較評価など）には `organizational`
-- **用途を限定する場合**は、[Codex](adapters/codex/README.md) または [Claude Code](adapters/claude-code/README.md) の用途別構成や個別指定
-
-**2.x から更新する場合**は、モデルグラフと Codex の個人計測の設定場所が変わります。利用中の機能の[設定を移行してください](docs/npm-distribution-ja.md#2x-からの更新)。
-
-Node.js 24.x を用意し、利用先のプロジェクトのルートで次の2行を実行します。ワークスペースには **プロジェクトの外にある新しい保存先** を指定してください。
+このREADMEでは `main` の機能を紹介しています。Node.js 24.x を用意し、ASKを取得したディレクトリで次のコマンドを実行します。`/path/to/project` は導入先のパスに、Claude Code を使う場合は `--adapter codex` を `--adapter claude-code` に置き換えてください。
 
 ```sh
-npm install @hiroshi.inoue/agent-spectrum-kernel@3.0.0
-npx --no-install ask init --workspace ../my-ask
+node scripts/ask-setup.mjs recommend --target /path/to/project --adapter codex
 ```
 
-ここまでで、CLIとワークスペースの準備ができます。[導入計画を確認して適用](docs/npm-distribution-ja.md#プロジェクトに適用する)してから、対象のプロジェクトでAIとの会話を始めます。[初回の導入](docs/quickstart-ja.md)でCodexかClaude Codeを選ぶと `daily` が候補になります。更新時は構成と目的の指定を省くと、既存の選択を維持できます。
+普段の開発には `daily`、スキルの評価やチームでの改善には `organizational` を選び、[導入計画を確認して適用](docs/quickstart-ja.md#2-導入先と変更内容を確認する)します。既存の構成を保って更新する場合は、プロファイルと用途の指定を省きます。
 
-**1.x から更新する場合**は、モデルの ID と参照を一緒に変更し、C4 モデルを新しい形式に移行してください。[移行手順](https://github.com/ist-h-i/agent-spectrum-kernel/blob/v2.0.0/docs/npm-release-2.0.0.md#upgrade-from-1x)を確認してから、既存のプロジェクトに適用してください。
+公開済みの版を使う場合は、利用する版の[npm導入・移行手順](docs/npm-distribution-ja.md)を参照してください。`main` には、まだ公開パッケージに含まれない機能があります。
 
-2.0.0から更新して画面の実装・レビューや日本語の推敲に対応するには、[追加するスキルと導入手順](docs/npm-distribution-ja.md#画面と日本語の表現)を確認してください。
-
-[個人用プロンプトの改善](docs/personal-loop-quickstart-ja.md) ・ [保存済みの実行例](docs/demos/personal-loop-saved-demo-ja.md) ・ [自分のプロジェクトで比較する](docs/user-repository-comparison-mac-codex-ja.md)
-
-[Macでの導入と復旧](docs/quickstart-mac-codex-ja.md) ・ [スキル一覧](docs/skill-matrix.md) ・ [工程の選び方](docs/routing-model.md) ・ [プロジェクト固有の設定](docs/quickstart-ja.md#project-overlay-rules) ・ [文書索引](docs/README.md) ・ [変更履歴](CHANGELOG.md)
+[Codex](adapters/codex/README.md) ・ [Claude Code](adapters/claude-code/README.md) ・ [1.xからの更新](https://github.com/ist-h-i/agent-spectrum-kernel/blob/v2.0.0/docs/npm-release-2.0.0.md#upgrade-from-1x) ・ [2.xからの更新](docs/npm-distribution-ja.md#2x-からの更新) ・ [文書索引](docs/README.md) ・ [変更履歴](CHANGELOG.md)

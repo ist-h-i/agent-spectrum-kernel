@@ -4,13 +4,13 @@
   const cases = JSON.parse(get('data').textContent).decisions;
   const panel = document.createElement('section');
   panel.id = 'decision-panel';
-  panel.setAttribute('aria-label','設計の根拠と変更の影響');
+  panel.setAttribute('aria-label',ui('設計の根拠と変更の影響'));
   get('search').before(panel);
-  add(panel,'h2',cases.length > 1 ? '変更案を比較' : '設計の根拠と変更の影響', 'case-title');
+  add(panel,'h2',cases.length > 1 ? ui('変更案を比較') : ui('設計の根拠と変更の影響'), 'case-title');
   const picker = add(panel, 'div', null, 'case-picker');
   const holder = add(panel,'div');
   let selected;
-  const back = button(panel,'変更案に戻る',() => {
+  const back = button(panel,ui('変更案に戻る'),() => {
     selected.focus();
     selected.scrollIntoView({ block:'center' });
   });
@@ -20,7 +20,7 @@
   function fold(parent, title, values) {
     if (!values.length) return;
     const section = add(parent,'details');
-    add(section,'summary',title + ' · ' + values.length + '件');
+    add(section,'summary',ui('{0} · {1}件',title,values.length));
     list(section,values);
   }
   function show(c) {
@@ -30,10 +30,10 @@
     const headline = add(holder,'div',null,'case-headline');
     headline.setAttribute('role','status');
     for (const change of c.changes) add(headline,'h2',change);
-    add(headline,'small',c.coverage + '　評価案です。変更の承認や検証は行いません。');
-    fold(holder,'判断に必要な確認事項',c.gaps);
-    fold(holder,'ファイル単位の候補',c.files);
-    fold(holder,'変更前後の差と以前の経路',c.differences);
+    add(headline,'small',ui('{0}　評価案です。変更の承認や検証は行いません。',c.coverage));
+    fold(holder,ui('判断に必要な確認事項'),c.gaps);
+    fold(holder,ui('ファイル単位の候補'),c.files);
+    fold(holder,ui('変更前後の差と以前の経路'),c.differences);
     const groups = new Map();
     for (const e of c.rows) {
       if (!groups.has(e.key)) groups.set(e.key, []);
@@ -53,13 +53,13 @@
       add(article,'small',first.id);
       for (const [index, e] of groups.get(key).entries()) {
         const body = index ? add(article,'details') : article;
-        if (index) add(body,'summary','別の経路　' + e.action + ' · ' + e.reason);
+        if (index) add(body,'summary',ui('別の経路　{0} · {1}',e.action,e.reason));
         const reason = add(body,'p',null,'case-reason');
         add(reason,'strong',e.action + '　');
         add(reason,'span',e.reason);
         const dl = add(body,'dl');
         for (const [k,v] of e.details) {
-          add(dl,'dt',k);
+          add(dl,'dt',ui(k));
           const value = add(dl,'dd',v);
           if (k === '経路') value.className = 'case-path';
         }
@@ -73,15 +73,15 @@
       }
       const links = add(article,'div',null,'case-picker');
       const record = byKey.get(key);
-      if (record) button(links,'検査・実行記録を開く',() => inspect(record));
-      if (record) button(links,'関係図で見る',() => {
+      if (record) button(links,ui('検査・実行記録を開く'),() => inspect(record));
+      if (record) button(links,ui('関係図で見る'),() => {
         reset(); focusKey = key; view = '関係図'; render();
         back.hidden = false;
         get('count').tabIndex = -1;
         get('count').focus();
         get('views').scrollIntoView({ block:'start' });
       });
-      button(links,'一覧に戻る',() => selected.focus());
+      button(links,ui('一覧に戻る'),() => selected.focus());
       if (jump && matchMedia('(max-width: 760px)').matches) {
         title.focus(); title.scrollIntoView({ block:'start' });
       }
@@ -90,15 +90,15 @@
       const row = button(menu,null,() => select(key,true));
       row.dataset.key = key;
       const record = byKey.get(key);
-      const id = record ? [record.namespace,record.id,record.version].join(' / ') : '変更前のみ　' + group[0].id;
-      add(row,'small',[...new Set(group.map(e => e.action))].join('・') + '　' + id +
-        (group.length > 1 ? '　' + group.length + '経路' : ''));
+      const id = record ? [record.namespace,record.id,record.version].join(' / ') : ui('変更前のみ　{0}',group[0].id);
+      add(row,'small',[...new Set(group.map(e => e.action))].join(ui('・')) + '　' + id +
+        (group.length > 1 ? '　' + ui('{0}経路',group.length) : ''));
       add(row,'strong',group[0].title);
     }
     select(c.rows[0].key,false);
-    add(holder,'small','→ 参照先　← 参照元　実線は記載済みの補足、破線は候補です。');
-    fold(holder,'関係の補足',c.notes.map(n => n.text));
-    fold(holder,'照会の識別値',[c.query_fingerprint]);
+    add(holder,'small',ui('→ 参照先　← 参照元　実線は記載済みの補足、破線は候補です。'));
+    fold(holder,ui('関係の補足'),c.notes.map(n => n.text));
+    fold(holder,ui('照会の識別値'),[c.query_fingerprint]);
   }
   for (const c of cases) {
     const repeated = cases.some(other => other !== c && other.aspect === c.aspect);

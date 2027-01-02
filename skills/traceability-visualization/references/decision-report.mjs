@@ -1,6 +1,7 @@
 import { label, pathText } from './decision-graph.mjs';
 import { keyOf } from './decision-input.mjs';
 import { html as traceHtml } from './report.mjs';
+import { language } from './language.mjs';
 
 const md = text => String(text).replace(/[\r\n]+/gu, ' ').replaceAll('&','&amp;').replaceAll('<','&lt;')
   .replaceAll('>','&gt;').replace(/[\\\x60*_\[\]|~]/gu, '\\$&');
@@ -18,15 +19,16 @@ const operations = { add:'追加', modify:'変更', remove:'削除' };
 const meanings = { refines:'具体化', derives_from:'導出', satisfies:'実現に寄与', requires:'必要条件',
   governed_by:'適用する決定', justified_by:'採用理由', alternative_to:'代替案', conflicts_with:'矛盾', supersedes:'置換' };
 
-function view({ query_fingerprint, change, impact, annotations, comparison, trace, historical = [], effects = [] }) {
+function view({ query_fingerprint, change, impact, annotations, comparison, trace, historical = [], effects = [] }, locale) {
+  const {ui} = locale ?? language();
   const records = new Map([...historical,...trace.records].map(r => [r.key,r]));
-  const changes = change?.deltas.map(d => [aspects[d.aspect], operations[d.operation], d.targets?.join('、'),
-    d.description].filter(Boolean).join(' · ')) ?? ['設計の根拠と参照元を確認'];
+  const changes = change?.deltas.map(d => [ui(aspects[d.aspect]), ui(operations[d.operation]), d.targets?.join(ui('、')),
+    d.description].filter(Boolean).join(' · ')) ?? [ui('設計の根拠と参照元を確認')];
   const notes = annotations.map(a => {
     const proposal = a.standing === 'proposed';
-    const status = proposal ? '関係の候補' : '原文に記載';
-    const subject = label(a.subject), basis = label(a.basis), meaning = meanings[a.meaning];
-    const context = [a.via === 'unlinked' ? '直接参照なし' : a.via,conditions(a),
+    const status = ui(proposal ? '関係の候補' : '原文に記載');
+    const subject = label(a.subject), basis = label(a.basis), meaning = ui(meanings[a.meaning]);
+    const context = [a.via === 'unlinked' ? ui('直接参照なし') : a.via,ui(conditions(a)),
       ...(a.when_all ?? []).map(label)].join(' · ');
     const source = a.source.path + '　' + a.source.anchor;
     return { keys:[keyOf(a.subject),keyOf(a.basis)], proposal, status, meaning, subject, basis, context, source,
@@ -35,50 +37,51 @@ function view({ query_fingerprint, change, impact, annotations, comparison, trac
   const rows = impact.entries.map(e => {
     const r = records.get(keyOf(e.subject));
     const details = [
-      ['経路',pathText(e,'\n')],
+      ['経路',pathText(e,'\n',ui)],
       ['正本',[place(r.source), r.status, r.enforcement, r.note].filter(Boolean).join(' · ')],
-      ['適用先',r.applies_to.join('、') || '指定なし'],
+      ['適用先',r.applies_to.join(ui('、')) || ui('指定なし')],
       ...(r.effective_from || r.effective_until ? [['適用期間',
-        [r.effective_from ?? '開始日未指定',r.effective_until ? r.effective_until + ' の前日' : '終了日未指定'].join(' 〜 ')]] : []),
-      ['担当',r.owner ?? '不明'], ['決定権の記載',r.authority ?? '未確認'],
-      ['次の判断',[decisions[e.decision],e.decision_by].filter(Boolean).join(' · ')],
-      ...e.assessments.map(a => ['評価案',[a.question, label(a.against), necessity[a.necessity], binding[a.binding],
+        [r.effective_from ?? ui('開始日未指定'),r.effective_until ? ui('{0} の前日',r.effective_until) : ui('終了日未指定')].join(ui(' 〜 '))]] : []),
+      ['担当',r.owner ?? ui('不明')], ['決定権の記載',r.authority ?? ui('未確認')],
+      ['次の判断',[ui(decisions[e.decision]),e.decision_by].filter(Boolean).join(' · ')],
+      ...e.assessments.map(a => ['評価案',[a.question, label(a.against), ui(necessity[a.necessity]), ui(binding[a.binding]),
         a.explanation, a.source.path, a.source.anchor].join(' · ')]),
       ...e.recheck.map(c => ['再検証',c]), ...e.gaps.map(g => ['要確認',g]),
     ];
-    return { key:r.key, action:actions[e.action], reason:e.reason, id:label(r), title:r.title, details };
+    const action = locale && e.action === 'reconsider' ? '再検討する' : actions[e.action];
+    return { key:r.key, action:ui(action), reason:e.reason, id:label(r), title:r.title, details };
   });
   const differences = effects.map(e => e.summary);
   if (comparison) {
     for (const pair of comparison.renamed ?? [])
-      differences.push(['改名', label(pair.from) + ' → ' + label(pair.to), pair.reason,
-        pair.changed_fields.length ? '内容変更　' + pair.changed_fields.join('、') : ''].filter(Boolean).join(' · '));
+      differences.push([ui('改名'), label(pair.from) + ' → ' + label(pair.to), pair.reason,
+        pair.changed_fields.length ? ui('内容変更　{0}',pair.changed_fields.join(ui('、'))) : ''].filter(Boolean).join(' · '));
     for (const [items,caption] of [[comparison.removed,'変更前のみ'],[comparison.added,'変更後のみ']])
-      for (const e of items) differences.push([caption, label(e.subject), e.via, e.basis.unresolved ?? label(e.basis),
-        '参照版 ' + (e.observed_revision ?? '?')].join(' · '));
-    const standing = note => note ? (note.standing === 'recorded' ? '原文に記載' : '候補') +
-      '（' + conditions(note) + '）' : '該当なし・確認できず';
+      for (const e of items) differences.push([ui(caption), label(e.subject), e.via, e.basis.unresolved ?? label(e.basis),
+        ui('参照版 {0}',e.observed_revision ?? '?')].join(' · '));
+    const standing = note => note ? ui('{0}（{1}）',ui(note.standing === 'recorded' ? '原文に記載' : '候補'),
+      ui(conditions(note))) : ui('該当なし・確認できず');
     for (const { previous, current } of comparison.annotations ?? []) {
       const note = current ?? previous;
-      const source = n => n && [label(n.subject), meanings[n.meaning], label(n.basis), n.source.path,
+      const source = n => n && [label(n.subject), ui(meanings[n.meaning]), label(n.basis), n.source.path,
         n.source.anchor, n.source.sha256, ...(n.when_all ?? []).map(label)].join(' · ');
-      differences.push(['補足の変更',standing(previous) + ' → ' + standing(current),note.via,
+      differences.push([ui('補足の変更'),standing(previous) + ' → ' + standing(current),note.via,
         source(previous),source(current)].filter(Boolean).join('　'));
     }
-    differences.push(...comparison.previous.gaps.map(g => '変更前の不足　' + g));
+    differences.push(...comparison.previous.gaps.map(g => ui('変更前の不足　{0}',g)));
     for (const e of comparison.previous.entries) {
-      differences.push('変更前の経路　' + pathText(e));
-      for (const gap of e.gaps) differences.push('変更前の不足　' + label(e.subject) + '　' + gap);
-      for (const c of e.recheck) differences.push('変更前の検査　' + c);
+      differences.push(ui('変更前の経路　{0}',pathText(e,undefined,ui)));
+      for (const gap of e.gaps) differences.push(ui('変更前の不足　{0}　{1}',label(e.subject),gap));
+      for (const c of e.recheck) differences.push(ui('変更前の検査　{0}',c));
     }
   }
-  return { id:impact.case_id, aspect:change ? aspects[change.deltas[0].aspect] : '根拠', date:impact.as_of, query_fingerprint, changes, rows, notes, differences,
-    coverage:impact.coverage === 'partial' ? '未確認あり' : '指定範囲内', title:trace.title,
+  return { id:impact.case_id, aspect:ui(change ? aspects[change.deltas[0].aspect] : '根拠'), date:impact.as_of, query_fingerprint, changes, rows, notes, differences,
+    coverage:ui(impact.coverage === 'partial' ? '未確認あり' : '指定範囲内'), title:trace.title,
     gaps:impact.gaps, files:(trace.impact ?? []).map(k => label(records.get(k))) };
 }
 
-export function html(cases) {
-  return traceHtml(cases[0].trace, cases.map(view));
+export function html(cases, locale = language()) {
+  return traceHtml(cases[0].trace, cases.map(c => view(c,locale)), undefined, locale);
 }
 
 export function markdown(result) {

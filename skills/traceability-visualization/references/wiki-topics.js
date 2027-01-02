@@ -25,11 +25,11 @@ function topicRevisions(end){
 }
 const latestTopics=(scope,end=state.hi)=>topicState(topicRevisions(end),scope);
 function unavailableTopics(parent){
-  if(!restrictedTopics())return add(parent,'p','この時点までに論点の記録はありません。','blank');
-  add(parent,'p','人や役割で限定すると、別の人の回答が抜けるため論点の残数を表示できません。');
-  if(!timeline.person)button(parent,'開発者と役割の条件を解除',()=>change({person:0,role:0}),'link','return');
+  if(!restrictedTopics())return add(parent,'p',ui('この時点までに論点の記録はありません。'),'blank');
+  add(parent,'p',ui('人や役割で限定すると、別の人の回答が抜けるため論点の残数を表示できません。'));
+  if(!timeline.person)button(parent,ui('開発者と役割の条件を解除'),()=>change({person:0,role:0}),'link','return');
 }
-const typeName=t=>({choice:'選択',conflict:'矛盾',investigation:'事実調査'})[t.kind];
+const typeName=t=>({choice:ui('選択'),conflict:ui('矛盾'),investigation:ui('事実調査')})[t.kind];
 const tone=t=>t.state==='waiting'||t.reflection==='pending'?'due':openTopic(t)?'activeTopic':'settled';
 function topicCard(parent,e,point){
   const t=e.topic;
@@ -53,40 +53,41 @@ function topicCard(parent,e,point){
         add(chain,'small',workLabel(row),'chip '+(row.topic?tone(row.topic):'activity'));
       }
     }
-    if(openTopic(t)&&t.checkpoint)add(card,'small','次の確認　'+t.checkpoint);
+    if(openTopic(t)&&t.checkpoint)add(card,'small',ui('次の確認　{0}',t.checkpoint));
     else if(t.reason)add(card,'small',t.reason,'preview');
   }
   const carried=timeline.opening.includes(e)||!inRange(e)||point!=null&&atBin(e)!==point;
-  const sub=add(card,'small',(carried?'持越し　':'')+e.at.slice(0,10)+'　·　第'+t.revision+'版');
+  const date=e.at.slice(0,10);
+  const sub=add(card,'small',(carried?ui('持越し　{0}',date):date)+'　·　'+ui('第{0}版',t.revision));
   icon(sub,'next');
   return card;
 }
 function topicPoint(p,k){
-  const body=dialog(periodName(p.b)+'　·　'+metrics[k]+' '+p.rows.length+'件');
-  add(body,'small','この区間の最後の記録に基づく状態です。論点を開くと、その後の経緯も確認できます。');
+  const body=dialog(ui('{0}　·　{1} {2}件',periodName(p.b),metrics[k],p.rows.length));
+  add(body,'small',ui('この区間の最後の記録に基づく状態です。論点を開くと、その後の経緯も確認できます。'));
   for(const e of p.rows)topicCard(body,e,p.i);
 }
 function topicTrend(parent,k){
-  button(parent,metrics[k]+'の推移',()=>change({mode:'trend',metric:k}),'link','trend');
+  button(parent,ui('{0}の推移',metrics[k]),()=>change({mode:'trend',metric:k}),'link','trend');
 }
 function topicBoard(scope,items){
-  heading('論点ベース',scope.label,'論点ベース','選択範囲の内訳');
-  button(tools,'関係図に戻る',()=>change({emphasis:''}),'choice','model');
+  heading(ui('論点ベース'),scope.label,ui('論点ベース'),ui('選択範囲の内訳'));
+  button(tools,ui('関係図に戻る'),()=>change({emphasis:''}),'choice','model');
   if(!items){unavailableTopics(map);return;}
   const pending=items.filter(e=>openTopic(e.topic));
   const waiting=pending.filter(e=>waitingForDecision(e.topic));
   const apply=items.filter(e=>e.topic.reflection==='pending');
   const done=items.filter(e=>!openTopic(e.topic)&&e.topic.reflection!=='pending');
-  const groups=[['すべて',items],['未決',pending],['判断待ち',waiting],['反映待ち',apply],['判断・調査済み',done]];
+  const groups=[[ui('すべて'),items],[ui('未決'),pending],[ui('判断待ち'),waiting],[ui('反映待ち'),apply],[ui('判断・調査済み'),done]];
   const key=groups[state.page]?state.page:0;
   const container=add(map,'div',null,'topicBoard');
   const tabs=add(container,'div',null,'tabs');
   groups.forEach(([label,rows],i)=>toggle(tabs,label+' '+rows.length,i===key,()=>update({page:i})));
   const priority=t=>waitingForDecision(t)?0:t.reflection==='pending'?1:openTopic(t)?2:3;
   const sorted=groups[key][1].toSorted((a,b)=>priority(a.topic)-priority(b.topic)||b.at.localeCompare(a.at));
-  if(!sorted.length)add(container,'p','この条件に該当する論点はありません。','blank');
+  if(!sorted.length)add(container,'p',ui('この条件に該当する論点はありません。'),'blank');
   for(const e of sorted)topicCard(container,e);
-  add(side,'small',rangeName()+'　UTC　·　終了時点までの記録');
+  add(side,'small',ui('{0}　UTC　·　終了時点までの記録',rangeName()));
   const counts=add(side,'div',null,'topicCounts');
   for(const i of [1,3,4]){
     const [name,rows]=groups[i];
@@ -96,48 +97,48 @@ function topicBoard(scope,items){
     add(bar,'i',null,'chip '+['','activeTopic','','due','settled'][i]).style.width=100*rows.length/Math.max(items.length,1)+'%';
     add(b,'strong',rows.length);
   }
-  add(side,'p','未決のうち、人に回答を求めたままの論点が判断待ちです。調査を終えても方針は決まりません。');
+  add(side,'p',ui('未決のうち、人に回答を求めたままの論点が判断待ちです。調査を終えても方針は決まりません。'));
   for(const k of ['waiting','topics'])topicTrend(side,k);
-  add($('ribbon'),'small','期間より前の最終記録は持越し。GitHub Issue と PR は別の参照先です。');
+  add($('ribbon'),'small',ui('期間より前の最終記録は持越し。GitHub Issue と PR は別の参照先です。'));
 }
 function topicInfo(parent,e,latest){
   const t=e.topic;
-  add(parent,'small',dateTime(e.at)+' UTC　·　'+(e.importance?'重要度 '+e.importance:'重要度未記録'));
+  add(parent,'small',dateTime(e.at)+' UTC　·　'+(e.importance?ui('重要度 {0}',e.importance):ui('重要度未記録')));
   if(t){
     const cap=add(parent,'div',null,'cap');
     add(cap,'b',t.stage,'chip '+tone(t));
-    cap.append([typeName(t),'第'+t.revision+'版'].join(' · '));
-    if(t.question&&t.question!==latest?.question)add(parent,'h3','この版の問い　'+t.question);
-    if(t.actor)add(parent,'small',(t.kind==='investigation'?'調査者':t.outcome?'判断者':'判断を依頼する相手')+'　'+t.actor);
-    if(!t.reason)add(parent,'p','期間前からの持越しです。詳しい経緯は元の記録で確認できます。');
+    cap.append([typeName(t),ui('第{0}版',t.revision)].join(' · '));
+    if(t.question&&t.question!==latest?.question)add(parent,'h3',ui('この版の問い　{0}',t.question));
+    if(t.actor)add(parent,'small',(t.kind==='investigation'?ui('調査者'):t.outcome?ui('判断者'):ui('判断を依頼する相手'))+'　'+t.actor);
+    if(!t.reason)add(parent,'p',ui('期間前からの持越しです。詳しい経緯は元の記録で確認できます。'));
     else add(parent,'p',t.reason);
-    const stage={understand:'把握',design:'設計',specification:'仕様',implementation:'実装',verification:'検証',checkpoint:'点検',review:'レビュー'};
+    const stage={understand:ui('把握'),design:ui('設計'),specification:ui('仕様'),implementation:ui('実装'),verification:ui('検証'),checkpoint:ui('点検'),review:ui('レビュー')};
     const when=t.resume && [stage[t.resume.operation],t.resume.layer,t.resume.path].filter(Boolean).join(' · ');
-    for(const [label,detail] of [['対象範囲',t.scope],
-      ['再確認の条件',openTopic(t)&&[t.checkpoint,t.review_on,when].filter(Boolean).join('　')],
-      ['影響',t.affected],['判断が必要な作業',openTopic(t)&&t.blocks],['進められる作業',openTopic(t)&&t.can_continue],
-      ['選択肢',t.comparison],['提案',t.recommendation],['不利益',t.tradeoff],['反証',t.counterevidence]]){
+    for(const [label,detail] of [[ui('対象範囲'),t.scope],
+      [ui('再確認の条件'),openTopic(t)&&[t.checkpoint,t.review_on,when].filter(Boolean).join('　')],
+      [ui('影響'),t.affected],[ui('判断が必要な作業'),openTopic(t)&&t.blocks],[ui('進められる作業'),openTopic(t)&&t.can_continue],
+      [ui('選択肢'),t.comparison],[ui('提案'),t.recommendation],[ui('不利益'),t.tradeoff],[ui('反証'),t.counterevidence]]){
       if(!detail?.length)continue;
       const block=add(parent,'div',null,'topicNote');
       add(block,'small',label);
-      add(block,'p',Array.isArray(detail)?detail.join('、'):detail);
+      add(block,'p',Array.isArray(detail)?detail.join(ui('、')):detail);
     }
     for(const id of all)if(nodes[id].topic_id&&[...t.related??[],...t.depends_on??[]].includes(nodes[id].topic_id))
-      buttonTo(parent,id,t.depends_on?.includes(nodes[id].topic_id)?'前提の論点':'関連する論点');
+      buttonTo(parent,id,t.depends_on?.includes(nodes[id].topic_id)?ui('前提の論点'):ui('関連する論点'));
   }else{
     add(parent,'h3',[workLabel(e),e.feature].filter(Boolean).join('　·　'));
     add(parent,'p',credited(e));
-    if(!e.summary)add(parent,'p','詳しい内容は作業記録で確認できます。');
+    if(!e.summary)add(parent,'p',ui('詳しい内容は作業記録で確認できます。'));
   }
   if(e.summary)add(parent,'p',e.summary);
-  source(parent,e,'この記録を開く');
+  source(parent,e,ui('この記録を開く'));
   for(const id of e.targets.filter(i=>nodes[i].alias))buttonTo(parent,id);
-  for(const id of byKind(relatedTo([e.topicNode]),'wiki'))buttonTo(parent,id,'現在の Wiki');
+  for(const id of byKind(relatedTo([e.topicNode]),'wiki'))buttonTo(parent,id,ui('現在の Wiki'));
   if(t?.basis?.length){
-    add(parent,'strong','判断時の対象');
+    add(parent,'strong',ui('判断時の対象'));
     for(const ref of t.basis)refDetails(parent,ref,false);
   }
-  if(e.models.length)add(parent,'strong',t?.reflection==='recorded'?'反映先':'関連モデル');
+  if(e.models.length)add(parent,'strong',t?.reflection==='recorded'?ui('反映先'):ui('関連モデル'));
   for(const ref of e.models)refDetails(parent,ref);
 }
 
@@ -151,21 +152,21 @@ function topicHistory(id){
   if(prior)visible.unshift(prior);
   const active=(state.step===events.length?prior:visible.find(e=>e===events[state.step]))||visible.at(-1);
   const latest=visible.findLast(e=>e.topic);
-  heading('論点の経緯',n.topic_id,'判断とその後の作業','記録の詳細');
-  button(tools,'論点ベース',()=>go({view:'all',emphasis:'topics'}),'choice','topic');
+  heading(ui('論点の経緯'),n.topic_id,ui('判断とその後の作業'),ui('記録の詳細'));
+  button(tools,ui('論点ベース'),()=>go({view:'all',emphasis:'topics'}),'choice','topic');
   if(!active){
-    add(map,'p','この期間までに、この論点の記録はありません。','blank');
-    button(side,'全期間で見る',()=>change(defaultRange()),'link','return');
+    add(map,'p',ui('この期間までに、この論点の記録はありません。'),'blank');
+    button(side,ui('全期間で見る'),()=>change(defaultRange()),'link','return');
     return;
   }
   const board=add(map,'div',null,'topicHistory');
   const t=latest?.topic;
   const intro=add(board,'div',null,'topicIntro');
   const meta=add(intro,'div',null,'cap');
-  if(t)add(meta,'b','期間末　'+t.stage,'chip '+tone(t));
+  if(t)add(meta,'b',ui('期間末　{0}',t.stage),'chip '+tone(t));
   add(meta,'small',rangeName()+'　UTC');
   add(intro,'h3',t?.question||n.topic_id);
-  if(t?.checkpoint&&openTopic(t))add(intro,'p','次の確認　'+t.checkpoint);
+  if(t?.checkpoint&&openTopic(t))add(intro,'p',ui('次の確認　{0}',t.checkpoint));
   const select=e=>{
     update({step:e===prior?events.length:events.indexOf(e)});
     side.scrollTop=0;
@@ -181,13 +182,13 @@ function topicHistory(id){
     },'moment');
     b.setAttribute('aria-pressed',String(selected));
     const date=add(b,'span');
-    add(date,'small',e===prior?'持越し':e.at.slice(0,10));
+    add(date,'small',e===prior?ui('持越し'):e.at.slice(0,10));
     add(date,'small',e===prior?e.at.slice(0,10):e.at.slice(11,16));
     const marker=add(b,'span',null,'marker '+(info?tone(info):'activity'));
     icon(marker,info?info.reflection==='recorded'?'wiki':info.outcome?'people':'topic':e.kind==='verification'?'test':e.kind==='implementation'?'impl':'work');
     const detail=add(b,'span');
-    add(detail,'strong',info?info.stage+'　·　第'+info.revision+'版':workLabel(e));
-    const line=info?.reflection==='recorded'&&e.models.length?e.models.map(r=>r.artifact_id+' '+version(r)).join('、'):
+    add(detail,'strong',info?info.stage+'　·　'+ui('第{0}版',info.revision):workLabel(e));
+    const line=info?.reflection==='recorded'&&e.models.length?e.models.map(r=>r.artifact_id+' '+version(r)).join(ui('、')):
       e.summary||info?.reason||e.feature;
     if(line)add(detail,'small',line);
     icon(b,'next');
@@ -201,5 +202,5 @@ function topicHistory(id){
       map.scrollTop+=rect.top<top?rect.top-top:Math.max(0,rect.bottom-bottom);
   };
   if(n.gaps.length)for(const gap of n.gaps)add(side,'small',gap,'caution');
-  add($('ribbon'),'small','この論点の全関係者・機能を通じた経緯です。線は記録順を示します。');
+  add($('ribbon'),'small',ui('この論点の全関係者・機能を通じた経緯です。線は記録順を示します。'));
 }

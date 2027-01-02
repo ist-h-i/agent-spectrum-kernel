@@ -1,7 +1,7 @@
 // Shared observation model. A saved structure is a point in time. An activity
 // count is a set of records in an interval. Do not turn one into the other.
-const metrics={events:'開発記録',topics:'未決の論点',waiting:'判断待ち',models:'モデル数',refs:'モデル間の参照',issues:'GitHub Issue',prs:'PR参照先'};
-const groupsBy={area:'領域',feature:'機能',role:'役割',importance:'重要度',time:'期間'};
+const metrics={events:ui('開発記録'),topics:ui('未決の論点'),waiting:ui('判断待ち'),models:ui('モデル数'),refs:ui('モデル間の参照'),issues:ui('GitHub Issue参照先'),prs:ui('PR参照先')};
+const groupsBy={area:ui('領域'),feature:ui('機能'),role:ui('役割'),importance:ui('重要度'),time:ui('期間')};
 const events=timeline.events, snapshots=timeline.snapshots;
 const structural=k=>k==='models'||k==='refs';
 const current={
@@ -28,40 +28,41 @@ if(first && last){
     if(interval==='month')date.setUTCMonth(date.getUTCMonth()+1);
     else date.setUTCHours(date.getUTCHours()+(interval==='day'?24:1));
   }
-  if(stamp(date.toISOString())<=stamp(end))rangeWarning='先頭の1,000区間を表示中。ほかの期間は区切りを広げるか期間を絞って生成してください。';
+  if(stamp(date.toISOString())<=stamp(end))rangeWarning=ui('先頭の1,000区間を表示中。ほかの期間は区切りを広げるか期間を絞って生成してください。');
 }
-const periodName=b=>!b?'未観測':b.replace('T',' ')+(interval==='hour'?'時':'');
-const shortDate=(b,i)=>interval==='hour'?(i===0||b.endsWith('T00')?b.slice(5,10).replace('-','/')+' ':'')+b.slice(-2)+'時':
+const periodName=b=>!b?ui('未観測'):interval==='hour'?ui('{0}時',b.replace('T',' ')):b;
+const shortDate=(b,i)=>interval==='hour'?(i===0||b.endsWith('T00')?b.slice(5,10).replace('-','/')+' ':'')+ui('{0}時',b.slice(-2)):
   interval==='day'?b.slice(5).replace('-','/'):b.slice(2).replace('-','/');
 const dateTime=s=>s.slice(0,19).replace('T',' ');
-const snapshotLabel=s=>s===current?'今回の入力':dateTime(s.at);
+const snapshotLabel=s=>s===current?ui('今回の入力'):dateTime(s.at);
 const defaultRange=()=>({lo:0,hi:Math.max(bins.length-1,0)});
 const byBin=new Map(bins.map((b,i)=>[b,i]));
 const atBin=o=>byBin.get(stamp(o.at));
 const inRange=o=>atBin(o)>=state.lo && atBin(o)<=state.hi;
-function rangeName(){
+function rangeName(compact=false){
+  const range=(start,end)=>ui('{0} 〜 {1}',start,compact&&start.slice(0,5)===end.slice(0,5)?end.slice(5):end);
   const a=bins[state.lo],b=bins[state.hi];
-  if(!a)return '未観測';
+  if(!a)return ui('未観測');
   if(interval==='month'&&(timeline.from||timeline.to)){
     const start=a===timeline.from?.slice(0,7)?timeline.from:a+'-01';
     const next=new Date(b+'-01');
     next.setUTCMonth(next.getUTCMonth()+1,0);
     const end=b===timeline.to?.slice(0,7)?timeline.to:next.toISOString().slice(0,10);
-    return start===end?start:start+' 〜 '+end;
+    return start===end?start:range(start,end);
   }
   if(a===b)return periodName(a);
-  return periodName(a)+' 〜 '+(a.slice(0,10)===b.slice(0,10)?b.slice(11)+'時':periodName(b));
+  return range(periodName(a),a.slice(0,10)===b.slice(0,10)?ui('{0}時',b.slice(11)):periodName(b));
 }
 const observed=new Set(events.map(atBin));
 const defaultMetric=()=>events.length?'events':'models';
 const peopleOf=e=>e.people?.length?e.people:[{name:null,role:null}];
-const variants=values=>[undefined,...unique(values.filter(Boolean)).sort((a,b)=>a.localeCompare(b,'ja')),...(values.some(v=>!v)?[null]:[])];
+const variants=values=>[undefined,...unique(values.filter(Boolean)).sort((a,b)=>a.localeCompare(b,document.documentElement.lang)),...(values.some(v=>!v)?[null]:[])];
 const choices={
   person:variants(events.flatMap(e=>peopleOf(e).map(p=>p.name))),
   role:variants(events.flatMap(e=>peopleOf(e).map(p=>p.role))),
   importance:variants([...events,...timeline.opening].map(e=>e.importance)),feature:variants([...events,...timeline.opening].map(e=>e.feature))
 };
-const axes={person:['開発者','people'],role:['役割','work'],importance:['重要度','star'],feature:['機能','layers']};
+const axes={person:[ui('開発者'),'people'],role:[ui('役割'),'work'],importance:[ui('重要度'),'star'],feature:[ui('機能'),'layers']};
 function initialSelection(){
   const mode=timeline.mode||'map';
   const snap=before?snapshots.findIndex(s=>s.at===before.at):-1;
@@ -93,7 +94,7 @@ function scopeAt(view,id,parent){
   // An open question can identify an exact model without giving it authority.
   const relevant=e=>hits(e)||(view!=='feature'&&topic==null&&ticket==null&&e.models.some(r=>
     ids.some(i=>!nodes[i].inactive&&identity(nodes[i].ref)===identity(r)&&r.observed_revision===nodes[i].ref.observed_revision)));
-  return {view,id,ids,keys,topicHits:parent?e=>parent.topicHits(e)&&relevant(e):relevant,hits:parent?e=>parent.hits(e)&&hits(e):hits,label:group?.name||(node?caption(id):'プロジェクト全体')};
+  return {view,id,ids,keys,topicHits:parent?e=>parent.topicHits(e)&&relevant(e):relevant,hits:parent?e=>parent.hits(e)&&hits(e):hits,label:group?.name||(node?caption(id):ui('プロジェクト全体'))};
 }
 const selectedScope=()=>scopeAt(state.view,state.id);
 function recordsFor(scope,{range=true}={}){
@@ -127,15 +128,16 @@ function series(scope,k){
   return points;
 }
 const number=v=>v==null?'—':String(v);
-const unit=k=>k==='refs'?'本':'件';
+const unit=k=>k==='refs'?ui(' 本'):ui(' 件');
+const counted=(k,n)=>k==='refs'?ui('{0}本',n):ui('{0}件',n);
 const metricNote=k=>({
-  events:'活動・論点の各版を1件ずつ集計。共同作業は1件です。',
-  topics:'区間の最終記録時点で未決の論点。調査・保留・再検討を含みます。機能と重要度はその時点の版で判定します。',
-  waiting:'区間の最終記録時点で、人の回答を待つ論点。前の区間からの持越しを含みます。',
-  issues:'記録から参照した GitHub Issue の数です。重複を除き、開閉の履歴は含みません。',
-  prs:'記録から参照したPRを重複を除いて集計。マージ日とは異なります。',
-  models:(state.mode==='compare'?'選択した時点の構造。':'各区間で最後に保存した構造。')+'記録の絞り込みは適用しません。',
-  refs:'対象の構造からの参照本数。版不明も含みます。記録の絞り込みは適用しません。'
+  events:ui('活動・論点の各版を1件ずつ集計。共同作業は1件です。'),
+  topics:ui('区間の最終記録時点で未決の論点。調査・保留・再検討を含みます。機能と重要度はその時点の版で判定します。'),
+  waiting:ui('区間の最終記録時点で、人の回答を待つ論点。前の区間からの持越しを含みます。'),
+  issues:ui('記録から参照した GitHub Issue の数です。重複を除き、開閉の履歴は含みません。'),
+  prs:ui('記録から参照したPRを重複を除いて集計。マージ日とは異なります。'),
+  models:state.mode==='compare'?ui('選択した時点の構造。記録の絞り込みは適用しません。'):ui('各区間で最後に保存した構造。記録の絞り込みは適用しません。'),
+  refs:ui('対象の構造からの参照本数。版不明も含みます。記録の絞り込みは適用しません。')
 })[k];
 function selectOne(parent,title,values,selected,choose,cls=''){
   const label=add(parent,'label',null,'selectBox '+cls);
@@ -152,21 +154,20 @@ function selectOne(parent,title,values,selected,choose,cls=''){
 }
 function filterBar(){
   const box=$('filters');
-  const compact=rangeName().replace(/^(\d{4})-(.+) 〜 \1-/,'$1-$2 〜 ');
-  const date=button(box,compact,dates,'periodButton','calendar');
-  date.setAttribute('aria-label','表示期間　'+rangeName()+' UTC');
+  const date=button(box,rangeName(true),dates,'periodButton','calendar');
+  date.setAttribute('aria-label',ui('表示期間　{0} UTC',rangeName()));
   date.disabled=!bins.length;
   for(const [key,[name,symbol]] of Object.entries(axes)){
-    const values=choices[key].map((v,i)=>[i,i?(v||name+'未記録'):name]);
+    const values=choices[key].map((v,i)=>[i,i?(v||ui('{0}未記録',name)):name]);
     const el=selectOne(box,name,values,state[key],v=>change({[key]:+v}),'axisFilter');
     el.parentNode.prepend(icon(el.parentNode,symbol));
     el.parentNode.classList.toggle('active',!!state[key]);
-    if(state[key])add(el.parentNode,'span',values[state[key]][1],'selectedFilter');
+    add(el.parentNode,'span',values[state[key]][1],'selectedFilter').setAttribute('aria-hidden','true');
     el.disabled=values.length===1 || key==='person' && !!timeline.person;
-    el.title=timeline.person&&key==='person'?'このレポートに含めた人':(el.selectedOptions[0]?.text||name);
+    el.title=timeline.person&&key==='person'?ui('このレポートに含めた人'):(el.selectedOptions[0]?.text||name);
   }
   const clear=button(box,'',()=>change({...defaultRange(),person:timeline.person?state.person:0,role:0,importance:0,feature:0,fromSnap:null,toSnap:null}),'clear','return');
-  clear.setAttribute('aria-label','期間と記録の条件を解除');
+  clear.setAttribute('aria-label',ui('期間と記録の条件を解除'));
   clear.disabled=!activeFilters();
 }
 function setRange(lo,hi,replace=false){
@@ -175,21 +176,21 @@ function setRange(lo,hi,replace=false){
   else change(delta);
 }
 function dates(){
-  const body=dialog('期間を選択');
-  add(body,'p','開発記録をUTCで集計します。構造マップには今回の入力を表示します。');
+  const body=dialog(ui('期間を選択'));
+  add(body,'p',ui('開発記録をUTCで集計します。構造マップには今回の入力を表示します。'));
   const values=bins.map((b,i)=>[i,periodName(b)]);
   const row=add(body,'div',null,'dateFields');
-  const from=selectOne(row,'期間の開始',values,state.lo,check);
-  add(row,'span','〜');
-  const to=selectOne(row,'期間の終了',values,state.hi,check);
+  const from=selectOne(row,ui('期間の開始'),values,state.lo,check);
+  add(row,'span',ui('〜'));
+  const to=selectOne(row,ui('期間の終了'),values,state.hi,check);
   const message=add(body,'small');
   message.setAttribute('role','alert');
   const bar=add(body,'div',null,'row');
-  button(bar,'全期間',()=>setRange(0,bins.length-1),'choice');
-  const apply=button(bar,'期間を適用',()=>setRange(+from.value,+to.value),'primary');
+  button(bar,ui('全期間'),()=>setRange(0,bins.length-1),'choice');
+  const apply=button(bar,ui('期間を適用'),()=>setRange(+from.value,+to.value),'primary');
   function check(){
     apply.disabled=+from.value>+to.value;
-    message.textContent=apply.disabled?'開始は終了より前か、同じ時点を選んでください。':'';
+    message.textContent=apply.disabled?ui('開始は終了より前か、同じ時点を選んでください。'):'';
   }
 }
 
@@ -205,9 +206,9 @@ function stopPlay(){
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopPlay();});
 function transport(parent,kind,index,size,move){
   const box=add(parent,'div',null,'transport');
-  const noun=kind==='flow'?'手順':'期間';
+  const flow=kind==='flow';
   const previous=button(box,'',()=>move(index-1),'arrow','prev');
-  previous.setAttribute('aria-label','前の'+noun);
+  previous.setAttribute('aria-label',flow?ui('前の手順'):ui('前の期間'));
   previous.disabled=index<=0;
   const run=button(box,'',()=>{
     if(timer){stopPlay();return;}
@@ -229,20 +230,20 @@ function transport(parent,kind,index,size,move){
     const on=channel===kind;
     run.replaceChildren();
     icon(run,on?'pause':'play');
-    run.append(on?'停止':'再生');
-    run.setAttribute('aria-label',noun+'を'+(on?'停止':'再生'));
+    const action=on?ui('停止'):ui('再生');
+    run.append(action);
+    run.setAttribute('aria-label',flow?ui('手順を{0}',action):ui('期間を{0}',action));
   };
   run.sync();
   const next=button(box,'',()=>move(index+1),'arrow','next');
-  next.setAttribute('aria-label','次の'+noun);
+  next.setAttribute('aria-label',flow?ui('次の手順'):ui('次の期間'));
   next.disabled=index>=size-1;
 }
 function drawAxis(rows){
   const panel=$('axis');
   if(rangeWarning)add(panel,'small',rangeWarning,'caution');
   const box=add(panel,'div',null,'axisTools');
-  const label=interval==='hour'?'時間別':interval==='day'?'日別':'月別';
-  add(box,'strong',label+'の記録');
+  add(box,'strong',interval==='hour'?ui('時間別の記録'):interval==='day'?ui('日別の記録'):ui('月別の記録'));
   add(box,'small','UTC');
   const multi=state.hi!==state.lo;
   transport(box,'axis',multi?-1:state.lo,bins.length,(i,replace)=>setRange(i,i,replace));
@@ -250,7 +251,7 @@ function drawAxis(rows){
   track.dataset.scroll='axisTrack';
   const points=series(selectedScope(),'events');
   const rail=add(track,'div',null,'axisRail');
-  rail.style.minWidth=(points.length>16?1.85:2.85)*points.length+'rem';
+  rail.style.minWidth=(points.length>16?(interval==='hour'?2.35:1.85):2.85)*points.length+'rem';
   const max=Math.max(1,...points.map(p=>p.value));
   const gap=points.length>16?Math.ceil(points.length/12):1;
   for(const {i,b,value:n} of points){
@@ -261,26 +262,26 @@ function drawAxis(rows){
     },'bucket');
     btn.dataset.bin=i;
     btn.setAttribute('aria-pressed',String(selected));
-    btn.title=periodName(b)+'　'+(n==null?'未観測':n+'件');
+    btn.title=periodName(b)+'　'+(n==null?ui('未観測'):ui('{0}件',n));
     btn.setAttribute('aria-label',btn.title);
     const bar=add(btn,'span',null,'bar');
     bar.style.height=1.9*(n||0)/max+'rem';
     add(bar,'b',number(n));
     const midnight=interval==='hour'&&i&&b.endsWith('T00');
-    if(midnight||!(i%gap))add(btn,'small',midnight?b.slice(5,10).replace('-','/'):interval==='hour'?b.slice(-2)+'時':shortDate(b,i));
+    if(midnight||!(i%gap))add(btn,'small',midnight?b.slice(5,10).replace('-','/'):interval==='hour'?ui('{0}時',b.slice(-2)):shortDate(b,i));
     if(i===state.lo||i===state.hi)btn.classList.add('boundary');
   }
-  if(!bins.length)add(rail,'p','この範囲の開発記録と構造の保存はありません。');
+  if(!bins.length)add(rail,'p',ui('この範囲の開発記録と構造の保存はありません。'));
   if(points.length>1)rangeHandles(rail);
 
   const total=add(panel,'div',null,'axisTotal');
   const link=button(total,null,()=>showRecords(rows),'total');
-  add(link,'small','記録の明細');
+  add(link,'small',ui('記録の明細'));
   add(link,'strong',number(recorded(rows)));
-  link.append(' 件');
+  link.append(unit('events'));
   icon(link,'next');
   link.disabled=!rows.length;
-  button(total,'全期間に戻す',()=>setRange(0,bins.length-1),'link').disabled=!bins.length||state.lo===0&&state.hi===bins.length-1;
+  button(total,ui('全期間に戻す'),()=>setRange(0,bins.length-1),'link').disabled=!bins.length||state.lo===0&&state.hi===bins.length-1;
 }
 function align(track,cell,inset=0){
   if(!cell||!track||track.scrollWidth<=track.clientWidth)return;
@@ -309,7 +310,7 @@ function rangeHandles(rail){
     const apply=i=>start?setRange(i,state.hi):setRange(state.lo,i);
     handle.tabIndex=0;
     handle.setAttribute('role','slider');
-    handle.setAttribute('aria-label',start?'表示の開始':'表示の終了');
+    handle.setAttribute('aria-label',start?ui('表示の開始'):ui('表示の終了'));
     handle.setAttribute('aria-valuemin',min);
     handle.setAttribute('aria-valuemax',max);
     function draw(i){
@@ -347,9 +348,9 @@ function rangeHandles(rail){
     };
   }
 }
-const kindsOfWork={design:'設計',change:'変更',implementation:'実装',verification:'検証',investigation:'調査',review:'レビュー',decision:'判断',topic:'論点'};
+const kindsOfWork={design:ui('設計'),change:ui('変更'),implementation:ui('実装'),verification:ui('検証'),investigation:ui('調査'),review:ui('レビュー'),decision:ui('判断'),topic:ui('論点')};
 const workLabel=r=>r.topic?.stage||kindsOfWork[r.kind]||r.kind;
-const credited=e=>peopleOf(e).map(p=>p.name?[p.name,p.role].filter(Boolean).join(' · '):'開発者未記録').join('、');
+const credited=e=>peopleOf(e).map(p=>p.name?[p.name,p.role].filter(Boolean).join(' · '):ui('開発者未記録')).join(ui('、'));
 function refDetails(parent,r,linked=true){
   const id=models.find(i=>identity(nodes[i].ref)===identity(r));
   const exact=linked&&id!=null&&r.observed_revision!=null&&r.observed_revision===nodes[id].ref.observed_revision&&!nodes[id].inactive;
@@ -357,29 +358,29 @@ function refDetails(parent,r,linked=true){
   else{
     const row=add(parent,'div',null,'pastRef');
     add(row,'strong',identity(r));
-    add(row,'small',version(r)+(id==null?' · 今回の入力になし':!linked?' · 参考':' · 現行版との対応を要確認'));
+    add(row,'small',version(r)+' · '+(id==null?ui('今回の入力になし'):!linked?ui('参考'):ui('現行版との対応を要確認')));
   }
 }
 function recordDetail(e){
-  const body=dialog('開発記録　·　'+dateTime(e.at)+' UTC','',true);
-  add(body,'small',[workLabel(e),e.importance?'重要度 '+e.importance:'重要度未記録'].join('　·　'));
-  add(body,'h3',e.feature||'機能未記録');
+  const body=dialog(ui('開発記録　·　{0} UTC',dateTime(e.at)),'',true);
+  add(body,'small',[workLabel(e),e.importance?ui('重要度 {0}',e.importance):ui('重要度未記録')].join('　·　'));
+  add(body,'h3',e.feature||ui('機能未記録'));
   add(body,'p',credited(e));
   if(e.summary)add(body,'p',e.summary);
-  if(e.topicNode!=null)button(body,'論点の経緯　'+(e.topic?.question||e.topic_id),()=>pick(e.topicNode,{step:events.indexOf(e)}),'entry','topic');
+  if(e.topicNode!=null)button(body,ui('論点の経緯　{0}',e.topic?.question||e.topic_id),()=>pick(e.topicNode,{step:events.indexOf(e)}),'entry','topic');
   if(e.stopped)add(body,'small',e.stopped,'caution');
   for(const id of e.targets.filter(i=>nodes[i].alias))buttonTo(body,id);
   for(const r of e.models)refDetails(body,r,!e.stopped);
   source(body,e);
 }
-function showRecords(rows,k='events',title='選択範囲'){
+function showRecords(rows,k='events',title=ui('選択範囲')){
   const tickets=k!=='events'?ticketsOf(rows,k):null;
-  const body=dialog(title+'　·　'+metrics[k]+' '+countRecords(rows,k)+'件');
+  const body=dialog(ui('{0}　·　{1} {2}件',title,metrics[k],countRecords(rows,k)));
   add(body,'small',metricNote(k));
   const input=add(body,'input');
   input.type='search';
-  input.placeholder='機能・論点・開発者・役割・GitHub Issue で絞り込む';
-  input.setAttribute('aria-label','明細を絞り込む');
+  input.placeholder=ui('機能・論点・開発者・役割・GitHub Issue で絞り込む');
+  input.setAttribute('aria-label',ui('明細を絞り込む'));
   const result=add(body,'div',null,'recordList');
   function fill(){
     result.replaceChildren();
@@ -389,16 +390,16 @@ function showRecords(rows,k='events',title='選択範囲'){
     if(tickets)for(const id of tickets){
       const linked=items.filter(e=>e.targets.includes(id));
       if(!linked.length)continue;
-      buttonTo(result,id,linked.length+'件の記録から参照');
+      buttonTo(result,id,ui('{0}件の記録から参照',linked.length));
       for(const e of linked)entry(e);
     }
     else for(const e of items)entry(e);
-    if(!result.children.length)add(result,'p','一致する記録はありません。');
+    if(!result.children.length)add(result,'p',ui('一致する記録はありません。'));
   }
   function entry(e){
     const b=button(result,null,()=>recordDetail(e),'entry compact');
-    add(b,'small',dateTime(e.at)+'　·　'+workLabel(e)+'　·　'+(e.importance||'重要度未記録'));
-    add(b,'strong',e.feature||'機能未記録');
+    add(b,'small',dateTime(e.at)+'　·　'+workLabel(e)+'　·　'+(e.importance||ui('重要度未記録')));
+    add(b,'strong',e.feature||ui('機能未記録'));
     add(b,'small',[credited(e),...e.targets.filter(i=>nodes[i].alias).map(caption)].join('　'));
   }
   fill();
@@ -408,17 +409,17 @@ function showRecords(rows,k='events',title='選択範囲'){
 function showSnapshot(s,scope,k){
   const list=members(s,scope,k);
   const n=measuredLength(s,list);
-  const body=dialog(snapshotLabel(s)+'　·　'+metrics[k]+' '+(n==null?'不明':n+unit(k)));
+  const body=dialog(snapshotLabel(s)+'　·　'+metrics[k]+' '+(n==null?ui('不明'):counted(k,n)));
   add(body,'small',scope.label+'　·　'+metricNote(k));
-  if(s.partial)add(body,'small','入力に未確認の箇所があります。','caution');
+  if(s.partial)add(body,'small',ui('入力に未確認の箇所があります。'),'caution');
   if(s!==current)source(body,s);
   for(const x of list){
     if(k==='models')refDetails(body,x);
     else{
       const pair=add(body,'div',null,'pair');
       refDetails(pair,s.models[x.a]);
-      const relation={upstream:'上流',constraint:'制約',supersedes:'置換元',related:'関連',context:'背景'}[x.via];
-      add(pair,'small',relation+' → '+({current:'同じ版',stale:'版違い',unknown:'版不明'})[x.status]);
+      const relation={upstream:ui('上流'),constraint:ui('制約'),supersedes:ui('置換元'),related:ui('関連'),context:ui('背景')}[x.via];
+      add(pair,'small',relation+' → '+({current:ui('同じ版'),stale:ui('版違い'),unknown:ui('版不明')})[x.status]);
       refDetails(pair,s.models[x.b]);
     }
   }
@@ -447,12 +448,12 @@ function measures(scope,rows,ends){
     add(b,'span',name);
     b.title=metricNote(k);
     if(ends && structural(k)!==structural(state.metric)){
-      add(b,'small',structural(k)?'保存時点を比較 ›':'期間を比較 ›');
+      add(b,'small',structural(k)?ui('保存時点を比較 ›'):ui('期間を比較 ›'));
       continue;
     }
     const v=ends?ends(k).map(p=>number(p.value)).join(' → '):number(counts(scope,rows,k));
     add(b,'strong',v);
-    add(b,'small',ends?(structural(k)?'時点 A → B':'期間 A → B'):structural(k)?'期間内の最終保存':balanceMetric(k)?'最終記録時の残数':'期間内の合計');
+    add(b,'small',ends?(structural(k)?ui('時点 A → B'):ui('期間 A → B')):structural(k)?ui('期間内の最終保存'):balanceMetric(k)?ui('最終記録時の残数'):ui('期間内の合計'));
   }
   redraw=()=>align(box,box.querySelector('[aria-pressed=true]'));
 }
@@ -489,21 +490,21 @@ function plot(seq,scope,k){
     const cell=button(graph,null,()=>openPoint(p,scope,k),'point');
     cell.dataset.point=i;
     cell.disabled=v==null;
-    cell.title=periodName(b)+'　'+(v==null?'未観測':v+unit(k))+(p.snap?'　'+snapshotLabel(p.snap):'');
+    cell.title=periodName(b)+'　'+(v==null?ui('未観測'):counted(k,v))+(p.snap?'　'+snapshotLabel(p.snap):'');
     cell.setAttribute('aria-label',cell.title);
     if(i<state.lo||i>state.hi)cell.classList.add('dim');
     else if(state.lo===state.hi)cell.classList.add('chosen');
     const dot=add(cell,'span');
     dot.style.bottom=100*(v||0)/max+'%';
     add(dot,'b',number(v));
-    add(cell,'small',interval==='hour'?(b.endsWith('T00')?b.slice(5,10).replace('-','/'):b.slice(-2)+'時'):shortDate(b,i));
+    add(cell,'small',interval==='hour'?(b.endsWith('T00')?b.slice(5,10).replace('-','/'):ui('{0}時',b.slice(-2))):shortDate(b,i));
   }
 }
 function heatmap(parent,corner,columns,groups){
   const wrap=add(parent,'div',null,'matrix');
   wrap.dataset.scroll='matrix';
   const table=add(wrap,'table');
-  table.setAttribute('aria-label',corner+'別の内訳');
+  table.setAttribute('aria-label',ui('{0}別の内訳',corner));
   const head=add(table,'thead'), header=add(head,'tr');
   add(header,'th',corner);
   for(const h of columns){
@@ -530,7 +531,7 @@ function heatmap(parent,corner,columns,groups){
     else row.textContent=g.name;
     grid[y]=g.cells.map(({value,open},x)=>{
       const td=add(tr,'td',null,columns[x].chosen?'chosen':'');
-      const label=g.name+'　'+(columns[x].title||columns[x].name)+'　'+(value==null?'未観測':value+'件');
+      const label=g.name+'　'+(columns[x].title||columns[x].name)+'　'+(value==null?ui('未観測'):ui('{0}件',value));
       if(value==null){add(td,'span','—').title=label;return null;}
       const b=button(td,String(value),open,'heat h'+Math.ceil(5*value/max));
       b.title=label;
@@ -572,23 +573,26 @@ function histogram(parent,title,items){
 }
 function histRows(parent,rows,split){
   const list=groupRows(rows,split).map(({name,items})=>({name,n:items.length,open:()=>showRecords(items,'events',name)}));
-  histogram(parent,groupsBy[split]+'別の記録',list);
+  histogram(parent,ui('{0}別の記録',groupsBy[split]),list);
 }
 function metricLegend(parent){
-  add(parent,'small',metricNote(state.metric)+'　— は未観測または不明です。');
+  add(parent,'small',ui('{0}　— は未観測または不明です。',metricNote(state.metric)));
 }
 function trendView(scope,rows){
   const k=state.metric, seq=series(scope,k);
   const available=seq.slice(state.lo,state.hi+1).filter(p=>p.value!=null);
   const peak=available.reduce((a,p)=>!a||a.value<=p.value?p:a,null);
-  heading('時系列',scope.label,metrics[k]+'の推移','選択した期間');
+  heading(ui('時系列'),scope.label,ui('{0}の推移',metrics[k]),ui('選択した期間'));
   measures(scope,rows);
   if(seq.length)plot(seq,scope,k);
-  if(!peak)add(map,'p','選択した期間に、この指標を確かめられる記録がありません。','blank');
-  const byModel=scope.view==='all'?'領域':'モデル';
+  if(!peak)add(map,'p',ui('選択した期間に、この指標を確かめられる記録がありません。'),'blank');
+  const byModel=scope.view==='all'?ui('領域'):ui('モデル');
   const split=structural(k)||balanceMetric(k)||!state.split||state.split==='time'?'area':state.split;
   const label=split==='area'?byModel:groupsBy[split];
-  if(!structural(k)&&!balanceMetric(k))selectOne(tools,'推移の内訳',[['area',byModel+'別'],['feature','機能別'],['role','役割別'],['importance','重要度別']],split,v=>change({split:v}));
+  if(!structural(k)&&!balanceMetric(k)){
+    const options=['area','feature','role','importance'].map(v=>[v,ui('{0}別',v==='area'?byModel:groupsBy[v])]);
+    selectOne(tools,ui('推移の内訳'),options,split,v=>change({split:v}));
+  }
   const groups=split==='area'?breakdown(scope):groupRows(recordsFor(scope,{range:false}),split).map(g=>{
     const items=new Set(g.items);
     return {...scope,label:g.name,hits:e=>items.has(e),
@@ -596,7 +600,7 @@ function trendView(scope,rows){
   });
   if(groups.length&&bins.length){
     const bar=add(map,'div',null,'subheading');
-    add(bar,'h3',label+'別の'+metrics[k]);
+    add(bar,'h3',ui('{0}別の{1}',label,metrics[k]));
     heatLegend(bar);
     const columns=bins.map((b,i)=>({name:shortDate(b,i),title:periodName(b),chosen:(state.lo>0||state.hi<bins.length-1)&&i>=state.lo&&i<=state.hi,choose:()=>setRange(i,i)}));
     heatmap(map,label,columns,groups.map(g=>({
@@ -606,40 +610,40 @@ function trendView(scope,rows){
   const tag=add(side,'div',null,'readout');
   add(tag,'small',rangeName()+'　UTC');
   add(tag,'strong',number(counts(scope,rows,k)));
-  tag.append(' '+unit(k));
+  tag.append(unit(k));
   if(structural(k)){
     const points=inPeriod();
     const last=points.at(-1);
-    if(last)button(tag,'最終保存の内訳',()=>showSnapshot(last,scope,k),'link','next');
-    if(points.length)button(side,'保存時点を選んで比較　'+points.length,()=>switchMode('compare'),'choice','compare');
-    if(points.some(s=>s.partial))add(side,'small','入力に未確認の箇所を含みます。','caution');
+    if(last)button(tag,ui('最終保存の内訳'),()=>showSnapshot(last,scope,k),'link','next');
+    if(points.length)button(side,ui('保存時点を選んで比較　{0}',points.length),()=>switchMode('compare'),'choice','compare');
+    if(points.some(s=>s.partial))add(side,'small',ui('入力に未確認の箇所を含みます。'),'caution');
   }else if(balanceMetric(k)){
     if(restrictedTopics())unavailableTopics(side);
     else{
       const start=latestTopics(scope,state.lo-1);
-      if(start)add(side,'small','開始前の持越し　'+start.filter(e=>k==='waiting'?waitingForDecision(e.topic):openTopic(e.topic)).length+'件');
+      if(start)add(side,'small',ui('開始前の持越し　{0}件',start.filter(e=>k==='waiting'?waitingForDecision(e.topic):openTopic(e.topic)).length));
       const p=available.at(-1);
-      if(p)button(tag,'最終記録の内訳',()=>openPoint(p,scope,k),'link','next');
-      button(side,'論点の経緯へ',()=>change({mode:'map',emphasis:'topics',page:0}),'choice','topic');
+      if(p)button(tag,ui('最終記録の内訳'),()=>openPoint(p,scope,k),'link','next');
+      button(side,ui('論点の経緯へ'),()=>change({mode:'map',emphasis:'topics',page:0}),'choice','topic');
     }
-  }else if(rows.length)button(tag,'参照した記録',()=>showRecords(rows,k),'link','next');
+  }else if(rows.length)button(tag,ui('参照した記録'),()=>showRecords(rows,k),'link','next');
   metricLegend(side);
-  if(peak)button(side,'最大　'+periodName(peak.b)+'　'+peak.value+unit(k),()=>openPoint(peak,scope,k),'entry compact','trend');
+  if(peak)button(side,ui('最大　{0}　{1}',periodName(peak.b),counted(k,peak.value)),()=>openPoint(peak,scope,k),'entry compact','trend');
   if(balanceMetric(k)){
-    add($('ribbon'),'small','各点から当時の論点へ進めます。領域・モデル別の内訳は、今の版と対応するものに限ります。');
+    add($('ribbon'),'small',ui('各点から当時の論点へ進めます。領域・モデル別の内訳は、今の版と対応するものに限ります。'));
     return;
   }
   if(!structural(k))histRows(side,rows,'feature');
-  else histogram(side,'最終保存の内訳',groups.flatMap(g=>{
+  else histogram(side,ui('最終保存の内訳'),groups.flatMap(g=>{
     const s=inPeriod().at(-1),n=structureCount(s,g,k);
     return n?[{name:g.label,n,open:()=>showSnapshot(s,g,k)}]:[];
   }));
-  add($('ribbon'),'small','点やセルで内訳を開きます。複数の対象にまたがる記録は、全体では1件です。');
+  add($('ribbon'),'small',ui('点やセルで内訳を開きます。複数の対象にまたがる記録は、全体では1件です。'));
 }
 function heatLegend(parent){
-  const row=add(parent,'span','少','heatLegend');
+  const row=add(parent,'span',ui('少'),'heatLegend');
   for(let i=0;i<=5;i++)add(row,'i',null,'h'+i);
-  row.append('多');
+  row.append(ui('多'));
 }
 
 
@@ -657,21 +661,21 @@ function groupRows(rows,by,who){
       groups.get(v).push(e);
     }
   }
-  return [...groups].map(([key,items])=>({key,items,name:by==='time'?periodName(key):key||'未記録'}));
+  return [...groups].map(([key,items])=>({key,items,name:by==='time'?periodName(key):key||ui('未記録')}));
 }
 function peopleView(scope,rows){
   const split=state.split||'feature';
-  heading('開発者の関与',scope.label,groupsBy[split]+'別の開発記録','記録の範囲');
+  heading(ui('開発者の関与'),scope.label,ui('{0}別の開発記録',groupsBy[split]),ui('記録の範囲'));
   if(recorded(rows)==null){
-    add(map,'p','この期間の開発記録は未観測です。','blank');
-    add(side,'p','開発者の人数や関与の割合は計算できません。');
+    add(map,'p',ui('この期間の開発記録は未観測です。'),'blank');
+    add(side,'p',ui('開発者の人数や関与の割合は計算できません。'));
     return;
   }
   const people=groupRows(rows,'person');
   const known=people.filter(g=>g.key).length;
-  selectOne(tools,'開発者ごとの内訳',Object.entries(groupsBy).map(([v,n])=>[v,n+'別']),split,v=>change({split:v}));
+  selectOne(tools,ui('開発者ごとの内訳'),Object.entries(groupsBy).map(([v,n])=>[v,ui('{0}別',n)]),split,v=>change({split:v}));
   const title=add(map,'div',null,'subheading');
-  add(title,'h3','開発者 '+known+'名　·　'+rows.length+'件');
+  add(title,'h3',ui('開発者 {0}名　·　{1}件',known,rows.length));
   heatLegend(title);
   if(people.length){
     const groups=groupRows(rows,split);
@@ -684,13 +688,13 @@ function peopleView(scope,rows){
       });
       return {name:p.name+'　'+p.items.length,choose:()=>showRecords(p.items,'events',p.name),cells};
     });
-    heatmap(map,'開発者　計',columns,content);
+    heatmap(map,ui('開発者　計'),columns,content);
     const pairs=add(map,'div',null,'pairedHist');
     histRows(add(pairs,'div'),rows,split==='role'?'importance':'role');
     histRows(add(pairs,'div'),rows,split==='time'?'area':'time');
-  }else add(map,'p','この条件に一致する開発記録はありません。','blank');
+  }else add(map,'p',ui('この条件に一致する開発記録はありません。'),'blank');
   if(!rows.length){
-    add(side,'p','期間内に開発記録がありますが、現在の条件に一致する記録はありません。');
+    add(side,'p',ui('期間内に開発記録がありますが、現在の条件に一致する記録はありません。'));
     return;
   }
   const assigned=rows.filter(e=>e.people.length);
@@ -699,14 +703,14 @@ function peopleView(scope,rows){
   svg(dial,'circle',{cx:22,cy:22,r:17});
   svg(dial,'circle',{cx:22,cy:22,r:17,pathLength:100,'stroke-dasharray':100*assigned.length/(rows.length||1)+' 100'});
   const description=add(info,'div');
-  add(description,'small','開発者の記録あり');
-  add(description,'strong',assigned.length+' / '+rows.length+'件');
-  for(const [name,missing] of [['開発者',rows.filter(e=>!e.people.length)],['重要度',rows.filter(e=>!e.importance)],['役割',rows.filter(e=>!e.people.some(p=>p.role))]]){
-    if(missing.length)button(side,name+'未記録　'+missing.length+'件',()=>showRecords(missing,'events',name+'未記録'),'entry compact','info');
+  add(description,'small',ui('開発者の記録あり'));
+  add(description,'strong',ui('{0} / {1}件',assigned.length,rows.length));
+  for(const [name,missing] of [[ui('開発者'),rows.filter(e=>!e.people.length)],[ui('重要度'),rows.filter(e=>!e.importance)],[ui('役割'),rows.filter(e=>!e.people.some(p=>p.role))]]){
+    if(missing.length)button(side,ui('{0}未記録　{1}件',name,missing.length),()=>showRecords(missing,'events',ui('{0}未記録',name)),'entry compact','info');
   }
-  add(side,'p',(timeline.named?'記録の表記を使用。':'参加者名はこのファイル内だけの別名です。')+
-    (timeline.person?'指定された人だけを収録しています。':'')+'記録件数は工数や成果の大きさを表しません。');
-  add($('ribbon'),'small','共同作業は各人・各役割に表示し、全体では1件です。セルを選ぶと根拠を確認できます。');
+  add(side,'p',[timeline.named?ui('記録の表記を使用。'):ui('参加者名はこのファイル内だけの別名です。'),
+    timeline.person?ui('指定された人だけを収録しています。'):'',ui('記録件数は工数や成果の大きさを表しません。')].filter(Boolean).join(' '));
+  add($('ribbon'),'small',ui('共同作業は各人・各役割に表示し、全体では1件です。セルを選ぶと根拠を確認できます。'));
 }
 function compareView(scope,rows){
   const k=state.metric;
@@ -727,7 +731,7 @@ function compareView(scope,rows){
   const [a,b]=ends(k);
   const hasBoth=a.value!=null&&b.value!=null;
   const delta=(x,y)=>x==null||y==null?'—':(y>x?'+':'')+(y-x);
-  heading('比較・分析',scope.label,metrics[k]+'の比較','A から B への変化');
+  heading(ui('比較・分析'),scope.label,ui('{0}の比較',metrics[k]),ui('A から B への変化'));
   measures(scope,rows,ends);
   const fields=add(map,'div',null,'dateFields');
   for(const i of [0,1]){
@@ -736,18 +740,18 @@ function compareView(scope,rows){
     if(structural(k)){
       const index=s=>s===current?snapshots.length:snapshots.indexOf(s);
       const values=choices.map(s=>[index(s),snapshotLabel(s)]);
-      if(!chosen[i])values.unshift([-1,'保存なし']);
-      const select=selectOne(controls,i?'比較する構造':'基準の構造',values,index(chosen[i]),v=>change({[i?'toSnap':'fromSnap']:+v}));
+      if(!chosen[i])values.unshift([-1,ui('保存なし')]);
+      const select=selectOne(controls,i?ui('比較する構造'):ui('基準の構造'),values,index(chosen[i]),v=>change({[i?'toSnap':'fromSnap']:+v}));
       select.disabled=!saved.length;
     }else{
       const values=bins.map((b,i)=>[i,periodName(b)]);
-      const select=selectOne(controls,i?'比較する期間':'基準の期間',values,i?state.hi:state.lo,v=>i?setRange(state.lo,+v):setRange(+v,state.hi));
+      const select=selectOne(controls,i?ui('比較する期間'):ui('基準の期間'),values,i?state.hi:state.lo,v=>i?setRange(state.lo,+v):setRange(+v,state.hi));
       for(const o of select.options)o.disabled=i?+o.value<state.lo:+o.value>state.hi;
       select.disabled=!bins.length;
     }
   }
   const same=structural(k)?left===right:state.lo===state.hi;
-  if(same||!hasBoth)add(map,'small',!hasBoth?'値が不明なため、差は計算できません。':'A と B は同じ時点です。','caution');
+  if(same||!hasBoth)add(map,'small',!hasBoth?ui('値が不明なため、差は計算できません。'):ui('A と B は同じ時点です。'),'caution');
   const items=[scope,...breakdown(scope).filter(g=>scope.view!=='node'||g.id!==scope.id)];
   const bars=add(map,'div',null,'compareBars');
   const max=Math.max(1,a.value,b.value);
@@ -761,7 +765,7 @@ function compareView(scope,rows){
       const v=point.value;
       const row=button(pair,null,()=>openPoint(point,g,k),'length');
       row.disabled=v==null;
-      row.setAttribute('aria-label',g.label+' '+(i?'B':'A')+' '+number(v)+unit(k));
+      row.setAttribute('aria-label',g.label+' '+(i?'B':'A')+' '+counted(k,number(v)));
       row.append(i?'B':'A');
       const track=add(row,'span');
       add(track,'i').style.width=100*(v||0)/max+'%';
@@ -772,11 +776,11 @@ function compareView(scope,rows){
   const changeBox=add(side,'div',null,'readout');
   add(changeBox,'small',metrics[k]);
   add(changeBox,'strong',delta(a.value,b.value));
-  changeBox.append(' '+unit(k));
+  changeBox.append(unit(k));
   add(changeBox,'small',number(a.value)+' → '+number(b.value));
   if(structural(k)){
-    add(side,'small','期間内の保存時点と、今回読み込んだ構造から選べます。開発者などの条件は活動にだけ適用します。');
-    if(chosen.some(s=>s?.partial))add(side,'small','入力に未確認の箇所を含みます。片方にないだけで追加や削除を確定できません。','caution');
+    add(side,'small',ui('期間内の保存時点と、今回読み込んだ構造から選べます。開発者などの条件は活動にだけ適用します。'));
+    if(chosen.some(s=>s?.partial))add(side,'small',ui('入力に未確認の箇所を含みます。片方にないだけで追加や削除を確定できません。'),'caution');
     if(hasBoth)versions(left,right,scope);
     for(const [i,s] of chosen.entries())if(s){
       button(side,(i?'B　':'A　')+snapshotLabel(s),()=>showSnapshot(s,scope,k),'entry compact','model');
@@ -784,30 +788,30 @@ function compareView(scope,rows){
   }else{
     metricLegend(side);
     if(balanceMetric(k)&&restrictedTopics())unavailableTopics(side);
-    for(const p of [a,b])if(p.value!=null)button(side,periodName(p.b)+' · '+p.value+unit(k),()=>openPoint(p,scope,k),'entry compact','trend');
+    for(const p of [a,b])if(p.value!=null)button(side,periodName(p.b)+' · '+counted(k,p.value),()=>openPoint(p,scope,k),'entry compact','trend');
   }
-  add($('ribbon'),'small','A と B の棒を選ぶと、その時点の内訳を確認できます。差は B − A です。');
+  add($('ribbon'),'small',ui('A と B の棒を選ぶと、その時点の内訳を確認できます。差は B − A です。'));
 }
 function versions(a,b,scope){
   const keyed=s=>new Map(members(s,scope,'models').map(r=>[identity(r),r]));
   const from=keyed(a),to=keyed(b);
-  const groups=new Map(['A のみ','B のみ','版変更','版不明','同じ版'].map(name=>[name,[]]));
+  const onlyA=[],onlyB=[],changed=[],unknown=[],same=[];
   for(const key of new Set([...from.keys(),...to.keys()])){
     const l=from.get(key),r=to.get(key);
-    const v=!l?'B のみ':!r?'A のみ':l.observed_revision==null||r.observed_revision==null?'版不明':
-      l.observed_revision!==r.observed_revision?'版変更':'同じ版';
-    groups.get(v).push([l,r]);
+    const group=!l?onlyB:!r?onlyA:l.observed_revision==null||r.observed_revision==null?unknown:
+      l.observed_revision!==r.observed_revision?changed:same;
+    group.push([l,r]);
   }
-  add(side,'h3','モデルの識別子と版');
+  add(side,'h3',ui('モデルの識別子と版'));
   const grid=add(side,'div',null,'versionGrid');
-  for(const [name,pairs] of groups){
+  for(const [name,pairs] of [[ui('A のみ'),onlyA],[ui('B のみ'),onlyB],[ui('版変更'),changed],[ui('版不明'),unknown],[ui('同じ版'),same]]){
     const b=button(grid,null,()=>{
-      const body=dialog(name+'　·　'+pairs.length+'件');
+      const body=dialog(ui('{0}　·　{1}件',name,pairs.length));
       for(const [a,b] of pairs){
         const pair=add(body,'div',null,'pair');
-        if(a)refDetails(pair,a);else add(pair,'small','A になし');
+        if(a)refDetails(pair,a);else add(pair,'small',ui('A になし'));
         add(pair,'small','→');
-        if(b)refDetails(pair,b);else add(pair,'small','B になし');
+        if(b)refDetails(pair,b);else add(pair,'small',ui('B になし'));
       }
     },'entry');
     b.disabled=!pairs.length;

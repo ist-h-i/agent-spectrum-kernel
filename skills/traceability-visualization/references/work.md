@@ -33,7 +33,7 @@ node "$refs/work.mjs" init web
 
 ### Wikiと記録を照合する
 
-「モデルをビジュアライズして」なら [モデルの関係を図にする](product-evidence.md) に従い、`wiki --format html` で全体図から始める。Wikiの行にはモデルの完全なIDをバッククォートで囲んで書き、実装・テスト・記録の相対リンクやGitHubのIssue・PRへのリンクを置く。同じIDの複数項目は `artifact_id / item_id` で区別する。
+「モデルをビジュアライズして」なら [モデルの関係を図にする](product-evidence.md) に従い、`wiki --format html` に[依頼に合う言語](product-evidence.md#language)を指定し、全体図から始める。Wikiの行にはモデルの完全なIDをバッククォートで囲んで書き、実装・テスト・記録の相対リンクやGitHubのIssue・PRへのリンクを置く。同じIDの複数項目は `artifact_id / item_id` で区別する。
 
 `node "$refs/work.mjs" wiki` は現在のプロジェクトのモデルと保存した記録から、その場でJSONを返す。ファイルやトラッカーには書き込まない。手書きの説明は `wiki` のパスから読む。未作成なら `null`。照会に不要な本文や個人の記録は転記しない。
 
@@ -127,6 +127,6 @@ JSON
 
 ## 後から見る
 
-[自然言語での照会](product-evidence.md)には `node "$refs/work.mjs" wiki --format html` を使う。「論点を見せて」には `--emphasis topics`、「判断待ちの推移」には `--mode trend --metric waiting`、「開発者ごとに時系列で」には `--mode people --split time` を付ける。4画面を切り替えられる単体HTMLを、入力とGitの範囲外に保存する。
+[自然言語での照会](product-evidence.md)には `node "$refs/work.mjs" wiki --format html --lang "$lang"` を使う。`lang` は指定された出力言語、指定がなければ依頼者の言語にする。「論点を見せて」には `--emphasis topics`、「判断待ちの推移」には `--mode trend --metric waiting`、「開発者ごとに時系列で」には `--mode people --split time` を付ける。4画面を切り替えられる単体HTMLを、入力とGitの範囲外に保存する。
 
 件数や判断待ちの残高の照合には `node "$refs/work.mjs" view` のJSONを使う。`view` の `--feature`、`--importance`、`--person` は完全一致。個別の絞り込みでは製品全体の構造と判断待ちを除く。集計はUTCの日別・月別。別の単位や時差の依頼では、元の時刻から集計し直す。

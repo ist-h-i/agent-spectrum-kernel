@@ -1,3 +1,4 @@
+import { formatter, checkGap } from './language.mjs';
 import { isDeepStrictEqual } from 'node:util';
 import { annotationsFor, exact, keyOf, refOf, validate } from './decision-input.mjs';
 import { applicability, inspectEffects, propose, relationEffect } from './decision-evaluation.mjs';
@@ -89,28 +90,28 @@ export function paths(start, { neighbors, state }, gaps, classify, follow) {
   return results;
 }
 
-function candidate(start, step, evaluating = false) {
+function candidate(start, step, evaluating, ui) {
   const { row, path, background, uncertain } = step;
-  const gaps = [...row.gaps];
+  const gaps = row.external_index ? [...row.gaps] : row.gaps.map(g => checkGap(g,ui));
   for (const check of row.checks) {
     if (check.observed_revision && check.observed_revision !== row.revision)
-      gaps.push(check.path + ':' + check.line + ' は旧版または別版を参照（検査 ' + check.observed_revision + '、対象 ' + row.revision + '）');
+      gaps.push(ui('{0} は旧版または別版を参照（検査 {1}、対象 {2}）',check.path + ':' + check.line,check.observed_revision,row.revision));
   }
-  if (uncertain) gaps.push('経路に未確認の版、適用期間、採択状態または取得範囲があります');
-  if (!evaluating && !background) gaps.push(row.authority ?
-    '決定が必要か、委任範囲を含めて確認してください' : '変更の決定権は未確認です');
+  if (uncertain) gaps.push(ui('経路に未確認の版、適用期間、採択状態または取得範囲があります'));
+  if (!evaluating && !background) gaps.push(ui(row.authority ?
+    '決定が必要か、委任範囲を含めて確認してください' : '変更の決定権は未確認です'));
   const recheck = row.checks.map(c => [c.namespace, c.path + ':' + c.line, c.selector, c.status].join(' · '));
   const reason = background ? '背景・関連資料です。この経路だけでは改訂や承認を求めません。'
     : path.length === 0 ? '照会の起点です。変更の必要性は未確認です。'
     : path.at(-1).direction === 'forward' ? '参照先の条件と採用理由を確認します。'
     : '参照元への影響と検査内容を確認します。';
   return { subject:refOf(row), start:refOf(start), path, action:'inspect',
-    decision:background ? 'no_new_decision' : 'unresolved', reason,
+    decision:background ? 'no_new_decision' : 'unresolved', reason:ui(reason),
     recheck:unique(recheck), assessments:[],
     gaps:unique(gaps) };
 }
 
-export function explain(snapshot, { change, ref, notes, observations, query_fingerprint }, before) {
+export function explain(snapshot, { change, ref, notes, observations, query_fingerprint }, before, ui = formatter({})) {
   const { trace, rows, blocked } = snapshot;
   if (change) {
     validate('change', change);
@@ -131,8 +132,8 @@ export function explain(snapshot, { change, ref, notes, observations, query_fing
     const id = keyOf(delta.subject);
     if (!rows.has(id) && before && (!change || delta.operation === 'remove')) {
       const row = exact(before.rows, delta.subject);
-      const e = candidate(row, { row, path:[], uncertain:true });
-      e.reason = '変更前のみ確認できた項目です。削除、重複、取得漏れを区別してください。';
+      const e = candidate(row, { row, path:[], uncertain:true },false,ui);
+      e.reason = ui('変更前のみ確認できた項目です。削除、重複、取得漏れを区別してください。');
       unknown.add(e.reason + '　' + label(row));
       historical.set(id, row);
       entries.set(JSON.stringify(e),e);
@@ -143,12 +144,12 @@ export function explain(snapshot, { change, ref, notes, observations, query_fing
       trace.projects.some(p => p.namespace === target), '不明な変更対象 ' + target);
     const classify = change && (step => relationEffect(step, delta, annotations, index, rows));
     for (const step of paths(start, index, unknown, classify)) {
-      const entry = candidate(start, step, !!change);
-      if (change) propose(entry, step, delta);
+      const entry = candidate(start, step, !!change, ui);
+      if (change) propose(entry, step, delta, ui);
       entries.set(JSON.stringify(entry), entry);
     }
   }
-  const effects = change && inspectEffects(snapshot,index,change,observations,[...entries.values()],unknown);
+  const effects = change && inspectEffects(snapshot,index,change,observations,[...entries.values()],unknown,ui);
   // Independent observations may make two previously distinct impacts identical.
   // Only collapse the final identical rows. The declared deltas stay in change.
   const assessed = effects ? new Map([...entries.values()].map(e => [JSON.stringify(e),e])) : entries;
@@ -163,9 +164,9 @@ export function explain(snapshot, { change, ref, notes, observations, query_fing
     ...(historical.size ? { historical:[...historical.values()] } : {}) };
 }
 
-export function pathText(entry, separator = '  ') {
+export function pathText(entry, separator = '  ', ui = key => key) {
   return [label(entry.start), ...entry.path.map(s => (s.direction === 'reverse' ? '← ' : '→ ')
-    + labels[s.via] + ' ' + label(s.to))].join(separator);
+    + ui(labels[s.via]) + ' ' + label(s.to))].join(separator);
 }
 
 // Compare resolved edges, including changes in observed revision. A removed
@@ -220,7 +221,7 @@ function annotationChanges(previous, current) {
   return [...changes,...added.map(current => ({ current }))];
 }
 
-export function compare(before, data, result, previousNotes, pairs = []) {
+export function compare(before, data, result, previousNotes, pairs = [], ui = formatter({})) {
   const { forward, reverse, renamed } = renameIndex(pairs, before, data);
   const starts = new Set(result.impact.entries.map(e => keyOf(e.start)));
   const entries = new Map();
@@ -231,9 +232,9 @@ export function compare(before, data, result, previousNotes, pairs = []) {
   const previous = applicability(before, index, previousNotes, checked, gaps);
   for (const key of starts) {
     const start = reverse.get(key) ?? before.rows.get(key);
-    if (!start?.revision) { gaps.add('変更前の起点を確認できません　' + key); continue; }
+    if (!start?.revision) { gaps.add(ui('変更前の起点を確認できません') + '　' + key); continue; }
     for (const step of paths(start, index, gaps)) {
-      const e = candidate(start, step);
+      const e = candidate(start, step, false, ui);
       entries.set(JSON.stringify(e), e);
     }
   }
@@ -249,6 +250,6 @@ export function compare(before, data, result, previousNotes, pairs = []) {
   };
   if (gaps.size || result.comparison.removed.length) {
     result.impact.coverage = 'partial';
-    result.impact.gaps.push('変更前だけにある参照と収集範囲を確認してください');
+    result.impact.gaps.push(ui('変更前だけにある参照と収集範囲を確認してください'));
   }
 }

@@ -119,7 +119,6 @@ body:not([data-mode=map]) #summary{flex:none;min-width:0;max-width:100%;margin-r
 
 @media(max-width:1250px){
   #revision,#recent span,kbd{display:none}
-  .axisFilter select{width:6.1rem}
   #filters{gap:.34rem}
   #locate,#options,.periodButton{padding-inline:.42rem}
   .grid,.fan{gap:2.7rem 3.25rem;padding:1rem}
@@ -150,7 +149,6 @@ body:not([data-mode=map]) #summary{flex:none;min-width:0;max-width:100%;margin-r
   #filters>*{flex:1}
   #filters .periodButton{flex:2 1 auto}
   #filters .clear{flex:0 0 2rem}
-  .selectBox.axisFilter select{width:100%;max-width:100%}
   .grid .tile{padding:.5rem}
   .tileFoot{gap:.1rem}
   [data-view=all] .openNode{grid-template-columns:auto 1fr}
@@ -220,7 +218,7 @@ body:not([data-mode=map]) #summary{flex:none;min-width:0;max-width:100%;margin-r
   .fan .wires{display:none}
   .lane{gap:.65rem}
   .lane:empty{display:none}
-  .fan .lane:not(:empty)+.lane:not(:empty):before{content:"記録上の対応";position:absolute;transform:translateY(-1.85rem);align-self:center;font-size:.82rem;color:var(--muted)}
+  .fan .lane:not(:empty)+.lane:not(:empty):before{content:attr(data-link);position:absolute;transform:translateY(-1.85rem);align-self:center;font-size:.82rem;color:var(--muted)}
   .fan .lane{justify-content:start}
   .pair:not(:first-child){border-top:1px solid var(--border);padding-top:.8rem}
   #trail{min-width:8rem;flex:auto;font-size:.84rem}
@@ -316,7 +314,7 @@ body:not([data-mode=map]) #summary{flex:none;min-width:0;max-width:100%;margin-r
 .topicCard small:last-child{display:flex;align-items:center;justify-content:space-between}
 .topicCard .icon{color:var(--blue)}
 .chip,.marker{color:#254fbb;background:#e6efff}
-.chip{padding:.18rem .5rem;border-radius:.45rem;font-size:.77rem;white-space:nowrap}
+.chip{padding:.18rem .5rem;border-radius:.45rem;font-size:.77rem;max-width:100%;white-space:normal}
 .chip.due,.marker.due{color:#763d00;background:#ffedc7}
 .chip.settled,.marker.settled{color:#075c60;background:#d7f4ed}
 .marker.activity{color:#58409a;background:#ede9fe}

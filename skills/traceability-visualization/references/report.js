@@ -41,7 +41,7 @@ function recordButton(parent, r, action = () => inspect(r)) {
 }
 function badge(parent, status) {
   if (!status) return add(parent, 'span', '—', 'muted');
-  const el = add(parent, 'span', Object.hasOwn(checks, status) ? checks[status] : status, 'badge');
+  const el = add(parent, 'span', Object.hasOwn(checks, status) ? ui(checks[status]) : status, 'badge');
   el.dataset.status = status;
 }
 function list(parent, values, css) {
@@ -50,20 +50,20 @@ function list(parent, values, css) {
 }
 
 document.title = get('title').textContent = report.title;
-get('as-of').textContent = '基準日 ' + report.as_of + '　·　収集範囲と識別値';
+get('as-of').textContent = ui('基準日 {0}　·　収集範囲と識別値', report.as_of);
 get('caveat').textContent = caveat;
 const attention = records.filter(r => r.gaps.length);
 for (const [value, caption] of [[projects.length, 'プロジェクト'], [records.length, '記録'], [attention.length, '要確認の記録']]) {
   const metric = add(get('summary'), 'div');
   add(metric, 'strong', value);
-  add(metric, 'small', caption);
+  add(metric, 'small', ui(caption));
 }
-list(get('scope'), projects.map(p => [p.namespace, p.state === 'available' ? '取得済み' : '取得不可', p.fingerprint]
-  .filter(Boolean).join(' · ')).concat('レポート · ' + report.fingerprint));
+list(get('scope'), projects.map(p => [p.namespace, ui(p.state === 'available' ? '取得済み' : '取得不可'), p.fingerprint]
+  .filter(Boolean).join(' · ')).concat(ui('レポート · {0}', report.fingerprint)));
 if (issues.length) {
   get('issues').hidden = false;
   const block = add(get('issues'), 'details');
-  add(block, 'summary', '収集時の要確認事項　' + issues.length + '件（絞り込み対象外）');
+  add(block, 'summary', ui('収集時の要確認事項　{0}件（絞り込み対象外）', issues.length));
   block.open = issues.length <= 3;
   list(block, issues.map(i => [i.namespace, i.code, i.message].filter(Boolean).join(' · ')));
 }
@@ -72,8 +72,8 @@ for (const [id, values] of [
   ['target', targets], ['priority', records.map(r => r.priority)],
   ['date-field', records.flatMap(r => dates.get(r.key).map(([field]) => field))],
 ]) {
-  get(id).add(new Option('すべて', ''));
-  for (const value of [...new Set(values)].sort()) get(id).add(new Option(value, value));
+  get(id).add(new Option(ui('すべて'), ''));
+  for (const value of [...new Set(values)].sort()) get(id).add(new Option(id === 'date-field' ? ui(value) : value, value));
 }
 if (report.impact) {
   get('impact').hidden = false;
@@ -86,7 +86,7 @@ function reset() {
   get('only-affected').checked = false;
 }
 get('reset').onclick = () => { reset(); render(); };
-for (const title of views) button(get('views'), title, () => { view = title; render(); });
+for (const title of views) button(get('views'), ui(title), () => { view = title; render(); });
 get('close').onclick = () => dialog.close();
 
 function selectedDates(r) {
@@ -109,7 +109,7 @@ function filtered() {
     (!get('priority').value || r.priority === get('priority').value) &&
     (!target || r.matrix[targets.indexOf(target)] != null || r.applies_to.includes(target)) &&
     selectedDates(r).length &&
-    (!text || [nameOf(r), r.kind, r.title, r.status, r.source, ...r.fields.flat(),
+    (!text || [nameOf(r), r.kind, r.title, r.status, r.source, ...r.fields.flatMap(([name, value]) => [ui(name), value]),
       ...r.checks.flatMap(c => [c.selector, c.definition, c.run])].join(' ').toLowerCase().includes(text))
   ).sort((a, b) => (byPriority && collator.compare(a.priority, b.priority)) || collator.compare(a.id, b.id));
 }
@@ -123,8 +123,8 @@ function inspect(r) {
   if (r.gaps.length) list(detail, r.gaps, 'warnings');
   const dl = add(detail, 'dl');
   for (const [key, text] of [['種別', r.kind], ['状態', r.status], ['優先度', r.priority],
-    ['正本', r.source], ['適用先', r.applies_to.join('、') || '未指定'], ...r.fields, ...r.dates]) {
-    add(dl, 'dt', key);
+    ['正本', r.source], ['適用先', r.applies_to.join(ui('、')) || ui('未指定')], ...r.fields, ...r.dates]) {
+    add(dl, 'dt', ui(key));
     add(dl, 'dd', text);
   }
   r.matrix.forEach((state, i) => {
@@ -132,25 +132,25 @@ function inspect(r) {
     add(dl, 'dt', targets[i]);
     badge(add(dl, 'dd'), state);
   });
-  add(detail, 'h3', '参照関係');
+  add(detail, 'h3', ui('参照関係'));
   const links = add(detail, 'div', null, 'links');
   for (const link of r.links) {
     const title = link.relation + '　' + link.label;
     if (byKey.has(link.key)) button(links, title, () => inspect(byKey.get(link.key)));
-    else add(links, 'span', title + '（未解決）');
+    else add(links, 'span', ui('{0}（未解決）', title));
   }
   for (const edge of incoming.get(r.key)) {
-    button(links, '参照元（' + edge.link.relation + '）　' + nameOf(edge.from), () => inspect(edge.from));
+    button(links, ui('参照元（{0}）　{1}', edge.link.relation, nameOf(edge.from)), () => inspect(edge.from));
   }
-  if (!links.childElementCount) add(links, 'small', '参照の登録なし');
-  add(detail, 'h3', '検査と実行記録');
-  if (!r.checks.length) add(detail, 'small', '検査の登録なし');
+  if (!links.childElementCount) add(links, 'small', ui('参照の登録なし'));
+  add(detail, 'h3', ui('検査と実行記録'));
+  if (!r.checks.length) add(detail, 'small', ui('検査の登録なし'));
   for (const c of r.checks) {
     const item = add(detail, 'article');
     badge(item, c.status);
     add(item, 'strong', c.target + ' / ' + c.selector);
     add(item, 'small', c.definition);
-    add(item, 'p', c.run || '実行記録なし');
+    add(item, 'p', c.run || ui('実行記録なし'));
   }
   add(detail, 'small', caveat);
   if (!dialog.open) dialog.showModal();
@@ -160,12 +160,12 @@ function inspect(r) {
 
 function table(rows) {
   const matrix = view === 'マトリックス';
-  const headings = matrix ? targets : view === '一覧' ? ['状態', '優先度', '担当', '日付'] : ['確認事項'];
+  const headings = matrix ? targets : (view === '一覧' ? ['状態', '優先度', '担当', '日付'] : ['確認事項']).map(key => ui(key));
   const wrap = add(results, 'div', null, 'table');
   const grid = add(wrap, 'table', null, 'compact');
-  grid.setAttribute('aria-label', view);
+  grid.setAttribute('aria-label', ui(view));
   const head = grid.createTHead().insertRow();
-  for (const text of ['記録', ...headings, ...(view === '要確認' ? [] : ['要確認'])]) {
+  for (const text of [ui('記録'), ...headings, ...(view === '要確認' ? [] : [ui('要確認')])]) {
     add(head, 'th', text).scope = 'col';
   }
   const body = grid.createTBody();
@@ -183,11 +183,11 @@ function table(rows) {
     } else {
       const owner = r.fields.find(([k]) => k === '担当')?.[1];
       const note = r.fields.some(([k]) => k === '補足');
-      for (const text of [r.status + (note ? '（補足あり）' : ''), r.priority, owner ?? '未記載']) tr.insertCell().textContent = text;
+      for (const text of [note ? ui('{0}（補足あり）', r.status) : r.status, r.priority, owner ?? ui('未記載')]) tr.insertCell().textContent = text;
       const date = tr.insertCell();
-      for (const [field, value] of selectedDates(r)) add(date, 'small', field + ' ' + value.slice(0,10));
+      for (const [field, value] of selectedDates(r)) add(date, 'small', ui(field) + ' ' + value.slice(0,10));
     }
-    if (r.gaps.length) button(tr.insertCell(), r.gaps.length + '件', () => inspect(r), 'alert');
+    if (r.gaps.length) button(tr.insertCell(), ui('{0}件', r.gaps.length), () => inspect(r), 'alert');
     else tr.insertCell().textContent = '—';
   }
   for (const tr of body.rows) {
@@ -198,14 +198,14 @@ function table(rows) {
 function timeline(rows) {
   const events = [];
   for (const r of rows) {
-    for (const [type, date, detail] of selectedDates(r)) events.push({ label: detail ? type + ' · ' + detail : type, date, r });
+    for (const [type, date, detail] of selectedDates(r)) events.push({ label: detail ? ui(type) + ' · ' + detail : ui(type), date, r });
   }
   events.sort((a, b) => (b.date ? Date.parse(b.date) : -Infinity) - (a.date ? Date.parse(a.date) : -Infinity));
   const line = add(results, 'ol', null, 'timeline');
   for (const e of events) {
     const row = add(line, 'li');
     const when = add(row, 'div');
-    add(when, 'time', e.date || '未記載');
+    add(when, 'time', e.date || ui('未記載'));
     add(when, 'small', e.label);
     recordButton(row, e.r);
   }
@@ -214,7 +214,7 @@ function timeline(rows) {
 // A one-hop graph stays bounded even when references form cycles.
 function graph(rows) {
   const active = rows.find(r => r.key === focusKey) ?? rows[0];
-  const field = add(results, 'label', '中心の記録');
+  const field = add(results, 'label', ui('中心の記録'));
   const select = add(field, 'select');
   for (const r of rows) select.add(new Option(nameOf(r) + '　' + r.title, r.key, false, r === active));
   function follow(record) {
@@ -226,27 +226,27 @@ function graph(rows) {
   select.onchange = () => follow(byKey.get(select.value));
   const map = add(results, 'div', null, 'graph');
   const upstream = add(map, 'section');
-  add(upstream, 'h3', '参照先');
+  add(upstream, 'h3', ui('参照先'));
   for (const link of active.links) {
     const target = byKey.get(link.key);
     const node = add(upstream, 'div');
     add(node, 'small', link.relation + ' · ' + link.label);
     if (target) recordButton(node, target, () => follow(target));
-    else add(node, 'span', '未解決', 'alert');
+    else add(node, 'span', ui('未解決'), 'alert');
   }
-  if (!active.links.length) add(upstream, 'small', '参照の登録なし');
+  if (!active.links.length) add(upstream, 'small', ui('参照の登録なし'));
   const center = add(map, 'section', null, 'center');
   add(center, 'h3', active.kind);
   recordButton(center, active);
   const downstream = add(map, 'section');
-  add(downstream, 'h3', '参照元');
+  add(downstream, 'h3', ui('参照元'));
   const edges = incoming.get(active.key);
   for (const { link, from } of edges) {
     const node = add(downstream, 'div');
     add(node, 'small', link.relation);
     recordButton(node, from, () => follow(from));
   }
-  if (!edges.length) add(downstream, 'small', '参照元の登録なし');
+  if (!edges.length) add(downstream, 'small', ui('参照元の登録なし'));
 }
 
 function render() {
@@ -256,23 +256,23 @@ function render() {
     if (noDate) get(id).value = '';
   }
   const start = get('from').value, end = get('until').value;
-  const range = start || end ? start + '〜' + end : '';
-  get('period-summary').textContent = ['日付で絞り込む', get('date-field').value, range].filter(Boolean).join(' · ');
+  const range = start || end ? ui('{0}〜{1}', start, end) : '';
+  get('period-summary').textContent = [ui('日付で絞り込む'), ui(get('date-field').value), range].filter(Boolean).join(' · ');
   get('sort').hidden = view === '時系列';
   const filteredRows = filtered();
   const rows = view === '要確認' ? filteredRows.filter(r => r.gaps.length) : filteredRows;
-  for (const b of get('views').children) b.setAttribute('aria-pressed', String(b.textContent === view));
-  get('count').textContent = view + '　' + rows.length + ' / ' + records.length + '件';
-  get('hint').textContent = {
+  for (const [i, b] of [...get('views').children].entries()) b.setAttribute('aria-pressed', String(views[i] === view));
+  get('count').textContent = ui('{0}　{1} / {2}件', ui(view), rows.length, records.length);
+  get('hint').textContent = ui({
     一覧: '記録名から詳細を開けます。',
     マトリックス: targets.length ? '「—」は対象外です。合格は個別検査の結果です。' : '検証対象の登録なし',
     関係図: '中心を選ぶと詳細を開きます。条件外の記録に移ると絞り込みを解除します。',
     時系列: '日付の新しい順。日付のない記録は末尾に表示します。',
     要確認: '収集時の問題は上部に表示します。',
-  }[view];
+  }[view]);
   results.replaceChildren();
-  if (start && end && start > end) add(results, 'p', '開始日は終了日以前の日付にしてください。', 'empty');
-  else if (!rows.length) add(results, 'p', view === '要確認' ? 'この条件で要確認の記録はありません。' : '該当する記録はありません。', 'empty');
+  if (start && end && start > end) add(results, 'p', ui('開始日は終了日以前の日付にしてください。'), 'empty');
+  else if (!rows.length) add(results, 'p', view === '要確認' ? ui('この条件で要確認の記録はありません。') : ui('該当する記録はありません。'), 'empty');
   else if (view === '時系列') timeline(rows);
   else if (view === '関係図') graph(rows);
   else table(rows);

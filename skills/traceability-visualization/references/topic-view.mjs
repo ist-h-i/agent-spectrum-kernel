@@ -1,3 +1,5 @@
+import { language } from './language.mjs';
+
 // One rendering model keeps the keyboard view and the text export in sync.
 const actions = {decide:'今決める',waiting:'回答を待つ',investigate:'技術側で調べる',later:'後で決める',
   pending_reflection:'決定済みで反映待ち',closed:'終了',review:'要確認'};
@@ -17,48 +19,48 @@ const labels = {
   c4_unavailable:'構造モデルを取得できません',c4_unconfirmed:'構造モデルの根拠を要確認',
   c4_capability_missing:'構造モデルの機能は未導入',unresolved_binding:'コードとの対応が不明',
 };
-const explain = code => labels[code] ?? code;
-const facts = (t,fields) => Object.entries(fields).filter(([k]) => t[k]?.length)
-  .map(([k,label]) => [label,Array.isArray(t[k]) ? t[k].join('、') : t[k]]);
-const stage = ({operation,namespace,layer,path,completed,topic_id,ticket,ref}) =>
-  [stages[operation],namespace,layer,path,completed,topic_id,ticket,ref && name(ref)].filter(Boolean).join(' / ');
-const name = ref => [ref.namespace,ref.model,ref.kind,ref.artifact_id,ref.item_id,
-  ref.observed_revision && '第' + ref.observed_revision + '版'].filter(Boolean).join(' / ');
+const explain = (code,ui) => Object.hasOwn(labels,code) ? ui(labels[code]) : code;
+const facts = (ui,t,fields) => Object.entries(fields).filter(([k]) => t[k]?.length)
+  .map(([k,label]) => [ui(label),Array.isArray(t[k]) ? t[k].join(ui('、')) : t[k]]);
+const stage = (ui,{operation,namespace,layer,path,completed,topic_id,ticket,ref}) =>
+  [ui(stages[operation]),namespace,layer,path,completed,topic_id,ticket,ref && name(ui,ref)].filter(Boolean).join(' / ');
+const name = (ui,ref) => [ref.namespace,ref.model,ref.kind,ref.artifact_id,ref.item_id,
+  ref.observed_revision && ui('第{0}版',ref.observed_revision)].filter(Boolean).join(' / ');
 
-function item(t) {
-  const summary = facts(t,{comparison:'結果の違い',recommendation:'推奨と理由',tradeoff:'最大の不利益',
+function item(t,ui) {
+  const summary = facts(ui,t,{comparison:'結果の違い',recommendation:'推奨と理由',tradeoff:'最大の不利益',
     waiting_for:'先に必要な判断',blocks:'止まる作業',can_continue:'進められる作業'});
-  const details = facts(t,{scope:'適用範囲',origin:'依頼元',source:'論点の正本',proposal_origin:'原案の出所',
+  const details = facts(ui,t,{scope:'適用範囲',origin:'依頼元',source:'論点の正本',proposal_origin:'原案の出所',
     changeability:'変更の可否',recovery:'復旧方法',affected:'影響先',counterevidence:'反証・未確認事項',
     depends_on:'先行する判断',related:'関連のみ',split_from:'分割元',merged_from:'統合元',replaces:'置換元',tickets:'チケット'});
-  if (t.resume) details.push(['再開条件',stage(t.resume)]);
-  const history = [...t.history ?? [],t].map(h => [h.at,'第' + h.revision + '版',states[h.state],
+  if (t.resume) details.push([ui('再開条件'),stage(ui,t.resume)]);
+  const history = [...t.history ?? [],t].map(h => [h.at,ui('第{0}版',h.revision),ui(states[h.state]),
     h.reason,...h.evidence_refs ?? []].join(' · '));
-  const links = t.links.map(({key,ref,gap,source}) => ({key,title:[name(ref),source?.path,gap && explain(gap)].filter(Boolean).join(' · ')}));
-  const meta = [t.topic_id,'第' + t.revision + '版',kinds[t.kind],states[t.state],
-    ...facts(t,{decider:'判断',investigator:'調査',review_on:'点検',checkpoint:'点検機会'}).map(pair => pair.join(' '))].join(' · ');
+  const links = t.links.map(({key,ref,gap,source}) => ({key,title:[name(ui,ref),source?.path,gap && explain(gap,ui)].filter(Boolean).join(' · ')}));
+  const meta = [t.topic_id,ui('第{0}版',t.revision),ui(kinds[t.kind]),ui(states[t.state]),
+    ...facts(ui,t,{decider:'判断',investigator:'調査',review_on:'点検',checkpoint:'点検機会'}).map(pair => pair.join(' '))].join(' · ');
   const action = t.classification === 'later' && t.kind === 'investigation' ? '後で調べる' : actions[t.classification];
-  return {id:t.topic_id,action,question:t.question,meta,
-    flags:[...t.flags,...t.gaps].map(explain),summary,details,history,links};
+  return {id:t.topic_id,action:ui(action),question:t.question,meta,
+    flags:[...t.flags,...t.gaps].map(code => explain(code,ui)),summary,details,history,links};
 }
 
-function sharedWait(t) {
+function sharedWait(t,ui) {
   const investigation = t.kind === 'investigation' || t.state === 'investigating';
   const owner = investigation ? t.investigator : t.decider;
-  const title = t.scope + '　' + (investigation ? '共通の先行調査' : '共通の先行判断');
-  const meta = [t.topic_id,'第' + t.revision + '版',states[t.state],owner ? (investigation ? '調査 ' : '判断 ') + owner : labels.unassigned,
-    t.resume ? '再開条件 ' + stage(t.resume) : '再開条件の指定なし',
-    ...facts(t,{waiting_for:'先に必要な判断',review_on:'点検日',checkpoint:'点検機会'}).map(pair => pair.join(' '))].join(' · ');
-  const work = t.tasks.map(task => [task.topic_id, facts(task,{blocks:'止まる作業',can_continue:'進められる作業'})
-    .map(pair => pair.join('　')).join(' ／ ') || '作業範囲の記載なし']);
+  const title = ui(investigation ? '{0}　共通の先行調査' : '{0}　共通の先行判断',t.scope);
+  const meta = [t.topic_id,ui('第{0}版',t.revision),ui(states[t.state]),owner ? ui(investigation ? '調査 {0}' : '判断 {0}',owner) : ui(labels.unassigned),
+    t.resume ? ui('再開条件 {0}',stage(ui,t.resume)) : ui('再開条件の指定なし'),
+    ...facts(ui,t,{waiting_for:'先に必要な判断',review_on:'点検日',checkpoint:'点検機会'}).map(pair => pair.join(' '))].join(' · ');
+  const work = t.tasks.map(task => [task.topic_id, facts(ui,task,{blocks:'止まる作業',can_continue:'進められる作業'})
+    .map(pair => pair.join('　')).join(' ／ ') || ui('作業範囲の記載なし')]);
   return {id:t.topic_id,title,meta,work};
 }
 
-export function topicView(result) {
+export function topicView(result,ui = language().ui) {
   const {query,total,offset,entries,next,gaps,problems} = result;
-  const scope = [stage(query),total == null ? '総数不明' : '該当 ' + total + '件',
-    entries.length && (offset + 1) + '〜' + (offset + entries.length) + '件目'].filter(Boolean).join(' · ');
-  return {scope,identity:result.topic_fingerprint,caveat:'この一覧は承認や検証の証拠には使えません。',
-    warnings:[...gaps.map(explain),...problems.map(p => [p.source,p.topic_id,explain(p.code)].filter(Boolean).join(' · '))],
-    shared:(result.shared_waits ?? []).map(sharedWait),items:entries.map(item),next:next && JSON.stringify(next)};
+  const scope = [stage(ui,query),total == null ? ui('総数不明') : ui('該当 {0}件',total),
+    entries.length && ui('{0}〜{1}件目',offset + 1,offset + entries.length)].filter(Boolean).join(' · ');
+  return {scope,identity:result.topic_fingerprint,caveat:ui('この一覧は承認や検証の証拠には使えません。'),
+    warnings:[...gaps.map(code => explain(code,ui)),...problems.map(p => [p.source,p.topic_id,explain(p.code,ui)].filter(Boolean).join(' · '))],
+    shared:(result.shared_waits ?? []).map(t => sharedWait(t,ui)),items:entries.map(t => item(t,ui)),next:next && JSON.stringify(next)};
 }
