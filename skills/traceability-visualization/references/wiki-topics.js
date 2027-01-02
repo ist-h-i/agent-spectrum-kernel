@@ -18,11 +18,12 @@ function topicSeries(points,scope,k){
     if(observed.has(p.i)&&p.rows)p.value=p.rows.length;
   }
 }
-function latestTopics(scope,end=state.hi){
+function topicRevisions(end){
   const latest=new Map(timeline.opening.map(e=>[e.topic_id,e]));
   for(const e of events)if(e.topic&&atBin(e)<=end)latest.set(e.topic_id,e);
-  return topicState(latest,scope);
+  return latest;
 }
+const latestTopics=(scope,end=state.hi)=>topicState(topicRevisions(end),scope);
 function unavailableTopics(parent){
   if(!restrictedTopics())return add(parent,'p','この時点までに論点の記録はありません。','blank');
   add(parent,'p','人や役割で限定すると、別の人の回答が抜けるため論点の残数を表示できません。');

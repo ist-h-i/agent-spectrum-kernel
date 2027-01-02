@@ -1,13 +1,29 @@
 const $ = id => document.getElementById(id);
 const data = JSON.parse($('data').textContent);
-const {project,asOf,repo,commit,nodes,edges,gaps,regions,features,scenarios,alerts,timeline,before} = data;
+const {project,asOf,repo,commit,edges,gaps,regions,features,scenarios,alerts,timeline,before} = data;
+const nodes=data.nodes.slice();
 const kinds = {model:'モデル',topic:'論点',wiki:'Wiki',issue:'GitHub Issue',pr:'PR',impl:'実装・定義',test:'テスト'};
 const categories = {conflict:'資料の差',failed:'テスト失敗',version:'版違い',unknown:'版不明',history:'現行の適用外'};
 const all = nodes.map((_,i)=>i), models = all.filter(i=>nodes[i].ref);
 const links = nodes.map(()=>[]);
-for (const edge of edges) {
-  links[edge.a].push({id:edge.b,edge});
-  links[edge.b].push({id:edge.a,edge});
+// Keep the current structure. A link sourced from another revision cannot
+// describe the question at the selected date, even if the topic ID matches.
+const topics=all.filter(i=>nodes[i].topic_id);
+function selectRevisions(end){
+  const latest=topicRevisions(end), excluded=new Set();
+  for(const id of topics){
+    const n=data.nodes[id],e=latest.get(n.topic_id);
+    if(n.path!==e?.path)excluded.add(n.path);
+    nodes[id]={...n,title:e?.topic.question||n.topic_id,path:e?.path,state:e?.topic.stage,
+      gaps:n.path===e?.path?n.gaps:[]};
+  }
+  for(const list of links)list.length=0;
+  for(const edge of edges){
+    const {a,b,record}=edge;
+    if(excluded.has(record)||excluded.has(data.nodes[a].path)||excluded.has(data.nodes[b].path))continue;
+    links[a].push({id:b,edge});
+    links[b].push({id:a,edge});
+  }
 }
 const refs = edges.filter(e=>e.via && !e.stop);
 const order = Object.keys(categories);
@@ -26,20 +42,14 @@ function alertTitle(a) {
   const prefix=alertLabel(a)+' · ';
   return a.title.startsWith(prefix)?a.title.slice(prefix.length):a.title;
 }
-const byKind = (list,k)=>list.filter(i=>nodes[i].kind===k);
+const visibleNode=i=>!nodes[i].topic_id||!!nodes[i].path;
+const byKind = (list,k)=>list.filter(i=>nodes[i].kind===k&&visibleNode(i));
 const relatedTo = ids=>unique(ids.flatMap(id=>links[id].map(l=>l.id)));
 const checked = i=>links[i].some(l=>l.edge.check && !l.edge.stop);
 const noResult = i=>links[i].some(({edge:e})=>e.check && !e.stop && !['passed','failed'].includes(e.check));
 const scenariosFor = id=>scenarios.filter(s=>s.id===id);
-function nodeAt(id) {
-  const n=nodes[id];
-  if (!n.topic_id || state.hi==null) return n;
-  const e=events.findLast(e=>e.topicNode===id&&e.topic&&atBin(e)<=state.hi)
-    || timeline.opening.find(e=>e.topicNode===id);
-  return {...n,title:e?.topic.question||n.topic_id,path:e?.path,state:e?.topic.stage};
-}
 function caption(id) {
-  const n = nodeAt(id);
+  const n = nodes[id];
   if (n.alias) return n.alias+' · '+n.title.split(' ')[0].split('/').pop();
   if (n.kind!=='impl' || n.title!==n.path.split('/').pop()) return n.title;
   const peers = nodes.filter(x=>x!==n && x.kind==='impl' && x.title===n.title);
@@ -98,7 +108,7 @@ function mark(tile,ids) {
   return list;
 }
 function buttonTo(parent,id,sub,cls='entry') {
-  const n=nodeAt(id), b=button(parent,null,()=>pick(id),cls);
+  const n=nodes[id], b=button(parent,null,()=>pick(id),cls);
   b.dataset.node=id;
   const cap=add(b,'small',null,'cap');
   icon(cap,n.kind);
@@ -228,6 +238,7 @@ function go(next,remember=true,restore){
     history.replaceState({depth,pos},'',oldURL);
   }
   state=restore?next:{...settings(),...next};
+  if(old.hi!==state.hi)selectRevisions(state.hi);
   const same=state.view===old.view && state.id===old.id;
   const url=encoded();
   if(!restore) {
@@ -303,13 +314,13 @@ function crumbs() {
 }
 function find(q,exactOnly=false) {
   const term=normalize(q).replace(/^(issue|pr)\s*#?\s*(\d+)$/,'$1 #$2');
-  const fields=all.map(nodeAt).map(n=>[n.topic_id,n.alias,n.alias && n.kind+' '+n.alias,n.alias && n.label+' '+n.alias,n.url,n.ref?.artifact_id,n.ref?.item_id,n.title,n.path,n.source,
+  const fields=nodes.map(n=>[n.topic_id,n.alias,n.alias && n.kind+' '+n.alias,n.alias && n.label+' '+n.alias,n.url,n.ref?.artifact_id,n.ref?.item_id,n.title,n.path,n.source,
     n.line && n.path+':'+n.line,n.selector,n.ref&&identity(n.ref),n.heading,n.subject].filter(Boolean).map(normalize));
-  let ids=all.filter(i=>fields[i].includes(term));
+  let ids=all.filter(i=>visibleNode(i)&&fields[i].includes(term));
   let fs=features.map((_,i)=>i).filter(i=>normalize(features[i].name)===term);
   let rs=regions.map((_,i)=>i).filter(i=>normalize(regions[i].name)===term);
   if (!exactOnly && !ids.length && !fs.length && !rs.length && !/^#\d+$/u.test(term)) {
-    ids=all.filter(i=>fields[i].some(v=>v.includes(term)));
+    ids=all.filter(i=>visibleNode(i)&&fields[i].some(v=>v.includes(term)));
     fs=features.map((_,i)=>i).filter(i=>normalize(features[i].name).includes(term));
     rs=regions.map((_,i)=>i).filter(i=>normalize(regions[i].name).includes(term));
   }
@@ -331,7 +342,7 @@ function search(query='',kind) {
     for (const i of kind?[]:fs) button(results,'機能　'+features[i].name,()=>group(i),'entry','flow');
     if (!count || kind && !matches.length) add(results,'p','一致する項目がありません。別の語で検索できます。');
     for (const i of matches) {
-      const n=nodeAt(i);
+      const n=nodes[i];
       buttonTo(results,i,n.ref?identity(n.ref):n.source || n.path || n.url);
     }
   }
@@ -755,13 +766,13 @@ function ribbon(ids,root) {
       if (matches.length===1) return pick(matches[0]);
       if (root!=null) return pick(root,{filter:kind});
       const body=dialog(name+'　'+matches.length+'件');
-      for (const id of matches) buttonTo(body,id,nodes[id].ref?identity(nodes[id].ref):nodeAt(id).path || nodes[id].url);
+      for (const id of matches) buttonTo(body,id,nodes[id].ref?identity(nodes[id].ref):nodes[id].path || nodes[id].url);
     },'sourceKey '+kind,kind);
     if (kind===state.filter) b.setAttribute('aria-pressed','true');
   }
 }
 function metadata(parent,id) {
-  const n=nodeAt(id);
+  const n=nodes[id];
   add(parent,'small',[n.label,n.version,n.state].filter(Boolean).join(' · '),'cap');
   add(parent,'h3',n.title);
   if (n.ref) add(parent,'small',identity(n.ref),'mono');
@@ -1106,7 +1117,7 @@ $('locate').onclick=locate;
 $('find').onclick=()=>search();
 $('recent').onclick=()=>{
   const body=dialog('最近見た項目');
-  for (const id of recent) buttonTo(body,id,nodeAt(id).path);
+  for (const id of recent) if(visibleNode(id))buttonTo(body,id,nodes[id].path);
 };
 $('dismiss').onclick=()=>$('dialog').close();
 $('help').onclick=()=>{

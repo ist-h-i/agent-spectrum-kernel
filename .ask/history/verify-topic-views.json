@@ -1,0 +1,35 @@
+{
+  "id": "verify-topic-views",
+  "feature": "論点と判断の経緯",
+  "kind": "verification",
+  "topic_id": "topic-base",
+  "models": [
+    {
+      "namespace": "agent-spectrum-kernel",
+      "kind": "specification",
+      "artifact_id": "development__topics--specification",
+      "item_id": "topics",
+      "observed_revision": 2
+    },
+    {
+      "namespace": "agent-spectrum-kernel",
+      "kind": "specification",
+      "artifact_id": "development__impact-map--specification",
+      "item_id": "impact-map",
+      "observed_revision": 5
+    }
+  ],
+  "tickets": [
+    "https://github.com/ist-h-i/agent-spectrum-kernel/issues/620"
+  ],
+  "evidence_refs": [
+    "skills/traceability-visualization/references/wiki-map.js",
+    "skills/traceability-visualization/references/wiki-topics.js",
+    "scripts/test-work-view.mjs",
+    "Chromium and WebKit: compare wording and source before and after reopening, verify carry-in for Feb 4–5 against Feb 3 with monthly periods (synthetic)"
+  ],
+  "summary": "独立レビューで見つかった、再検討前の問いに後の出典が混じる表示を修正。過去の期間で検索と照合を試し、全期間に戻すと再検討後の出典が復帰することを Chromium と WebKit で確認した。",
+  "project": "agent-spectrum-kernel",
+  "recorded_at": "2027-01-02T08:37:06.338Z",
+  "at": "2027-01-02T08:37:06.338Z"
+}
