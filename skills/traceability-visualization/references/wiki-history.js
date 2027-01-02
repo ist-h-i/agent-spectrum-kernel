@@ -435,7 +435,7 @@ function measures(scope,rows,ends){
     add(b,'strong',v);
     add(b,'small',ends?(structural(k)?'時点 A → B':'期間 A → B'):structural(k)?'期間内の最終保存':'期間内の合計');
   }
-  align(box,box.querySelector('[aria-pressed=true]'));
+  redraw=()=>align(box,box.querySelector('[aria-pressed=true]'));
 }
 function scaleLine(parent,seq,max){
   const chart=svg(parent,'svg',{viewBox:'0 0 '+seq.length*100+' 100',class:'curve','aria-hidden':'true',preserveAspectRatio:'none'});
