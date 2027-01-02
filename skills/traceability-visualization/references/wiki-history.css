@@ -32,9 +32,12 @@
 .total{display:block;font-size:.77rem;text-align:left;padding:.1rem .36rem;line-height:1.3;width:100%;position:relative}
 .total small{display:block;font-size:.76rem}
 .total strong{font-size:1.34rem}
+.total strong,.transport .play{white-space:nowrap}
 .total .icon{position:absolute;right:.5rem;top:40%;color:var(--blue)}
 .dateFields{gap:.72rem;flex-wrap:wrap}
 .dateFields .selectBox{flex:1 0 11rem}
+.endpointField{display:flex;align-items:center;gap:inherit;flex:1 1 15rem;min-width:0}
+.endpointField .selectBox{flex:1 1 auto}
 .restore{align-self:start}
 .pastRef{display:grid;gap:.32rem;padding:.75rem;background:#f3f6fc;border-radius:.72rem}
 .pastRef strong{font-size:.84rem}
@@ -234,7 +237,7 @@ body:not([data-mode=map]) #summary{flex:none;min-width:0;max-width:100%;margin-r
   .pairedHist{grid-template-columns:1fr}
   .places{padding:.72rem;gap:.75rem}
   .top{padding:.52rem .67rem}
-  .dateFields .selectBox{flex-basis:74%}
+  .dateFields>.selectBox{flex-basis:74%}
   .dual,.length{gap:.35rem}
   .dual{grid-template-columns:25% minmax(0,1fr) 2.36rem}
   .groupName{font-size:.76rem}
@@ -286,6 +289,15 @@ body:not([data-mode=map]) #summary{flex:none;min-width:0;max-width:100%;margin-r
   #filters .axisFilter>.icon:first-child{display:none}
   #filters .axisFilter select,#filters .axisFilter .selectedFilter{padding-left:.43rem}
   .spark>.icon{display:none}
+}
+@media(max-width:410px){
+  #axis{padding-inline:.5rem;gap:.32rem}
+  .axisTotal{min-width:0}
+  .total{display:block;text-align:right;padding:0}
+  .total .icon{display:none}
+  .axisTotal .link{padding-inline:0}
+  .transport .play{padding-inline:.48rem}
+  .transport button{padding-inline:.3rem}
 }
 @media(forced-colors:active){
   button[aria-pressed=true]{outline:2px solid Highlight;outline-offset:-2px}

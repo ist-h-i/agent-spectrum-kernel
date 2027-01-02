@@ -244,10 +244,28 @@ function switchMode(mode) {
   change({mode});
   $('modes').querySelector('[aria-pressed=true]').focus({preventScroll:true});
 }
+// When a feature is the current place, carry it as a visible activity filter
+// on the model. No single filter can represent two different features.
+function childFeature(){
+  if(state.view!=='feature')return state.feature||0;
+  const index=choices.feature.indexOf(features[state.id].name);
+  return index>0 && (!state.feature || state.feature===index)?index:null;
+}
 function enter(view,id,scope,extra) {
   const current=currentNotice?.item;
   const keep=state.alert!=null && current && scope.some(i=>includes(current,i));
   const selected=keep ? positionOf(current,warnings(scope)) : {};
+  if(view==='node' && state.view==='feature' && nodes[id].ref){
+    const feature=childFeature();
+    if(feature==null && features[state.id].models.includes(id)){
+      nodeDetails(id);
+      add($('body'),'p','現在の条件ではこの機能に該当する開発記録がありません。');
+      button($('body'),'「'+features[state.id].name+'」の範囲を外してモデルを開く',
+        ()=>go({view,id,...selected,...extra}),'link','next');
+      return;
+    }
+    if(feature!=null)selected.feature=feature;
+  }
   go({view,id,...selected,...extra});
 }
 const pick=(id,extra)=>enter('node',id,[id],{mode:'map',...extra});
@@ -432,10 +450,8 @@ function pinPanel({list,from,to}){
 }
 function spark(tile,scope){
   const rows=recordsFor(scope), n=recorded(rows);
-  const feature=state.view==='feature'?choices.feature.indexOf(features[state.id].name):state.feature;
-  const trend=button(tile,null,()=>enter(scope.view,scope.id,scope.ids,{mode:'trend',metric:'events',feature}),'spark');
-  // A conflicting filter or an absent feature cannot be represented by a model alone.
-  trend.disabled=feature<0 || !!state.feature && state.feature!==feature;
+  const trend=button(tile,null,()=>enter(scope.view,scope.id,scope.ids,{mode:'trend',metric:'events'}),'spark');
+  trend.disabled=childFeature()==null;
   const seq=series(scope,'events');
   trend.setAttribute('aria-label',scope.label+'　記録の推移　'+(n==null?'未観測':n+'件'));
   const total=add(trend,'span');

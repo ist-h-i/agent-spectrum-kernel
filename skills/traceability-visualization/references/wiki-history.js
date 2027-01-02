@@ -119,8 +119,8 @@ const metricNote=k=>({
   events:'活動・論点の各版を1件ずつ集計。共同作業は1件です。',
   issues:'記録から参照したIssueを重複を除いて集計。開閉の履歴は含みません。',
   prs:'記録から参照したPRを重複を除いて集計。マージ日とは異なります。',
-  models:'各区間で最後に保存した構造。記録の絞り込みは適用しません。',
-  refs:'保存した参照元からの本数。版不明も含みます。記録の絞り込みは適用しません。'
+  models:(state.mode==='compare'?'選択した時点の構造。':'各区間で最後に保存した構造。')+'記録の絞り込みは適用しません。',
+  refs:'対象の構造からの参照本数。版不明も含みます。記録の絞り込みは適用しません。'
 })[k];
 function selectOne(parent,title,values,selected,choose,cls=''){
   const label=add(parent,'label',null,'selectBox '+cls);
@@ -267,13 +267,13 @@ function drawAxis(rows){
   link.disabled=!rows.length;
   button(total,'全期間に戻す',()=>setRange(0,bins.length-1),'link').disabled=!bins.length||state.lo===0&&state.hi===bins.length-1;
 }
+function align(track,cell,inset=0){
+  if(!cell||!track||track.scrollWidth<=track.clientWidth)return;
+  const offset=cell.getBoundingClientRect().left-track.getBoundingClientRect().left;
+  track.scrollLeft+=offset-(track.clientWidth+inset-cell.offsetWidth)/2;
+}
 function revealPeriod(){
   if(state.lo===0&&state.hi===bins.length-1)return;
-  function align(track,cell,inset=0){
-    if(!cell||!track||track.scrollWidth<=track.clientWidth)return;
-    const offset=cell.getBoundingClientRect().left-track.getBoundingClientRect().left;
-    track.scrollLeft+=offset-(track.clientWidth+inset-cell.offsetWidth)/2;
-  }
   const axis=$('axis').querySelector('.axisTrack');
   align(axis,axis.querySelector('[data-bin="'+state.lo+'"]'));
   if(state.mode!=='trend')return;
@@ -435,6 +435,7 @@ function measures(scope,rows,ends){
     add(b,'strong',v);
     add(b,'small',ends?(structural(k)?'時点 A → B':'期間 A → B'):structural(k)?'期間内の最終保存':'期間内の合計');
   }
+  align(box,box.querySelector('[aria-pressed=true]'));
 }
 function scaleLine(parent,seq,max){
   const chart=svg(parent,'svg',{viewBox:'0 0 '+seq.length*100+' 100',class:'curve','aria-hidden':'true',preserveAspectRatio:'none'});
@@ -531,7 +532,11 @@ function heatmap(parent,corner,columns,groups){
 }
 function breakdown(scope){
   if(scope.view==='all')return regions.map((r,i)=>({...scopeAt('area',i),select:()=>region(i)}));
-  return scope.ids.map(i=>({...scopeAt('node',i,scope),select:()=>enter('node',i,[i])}));
+  // A ticket can narrow a model to just some of its records. When opening a
+  // model would widen the scope, leave drill-down on the scoped values.
+  const drill=childFeature()!=null && !(scope.view==='node' && nodes[scope.id].alias);
+  return scope.ids.map(i=>({...scopeAt('node',i,scope),
+    select:drill && !(scope.view==='node' && scope.id===i)?()=>enter('node',i,[i]):null}));
 }
 function histogram(parent,title,items){
   if(!items.length)return;
@@ -692,8 +697,9 @@ function compareView(scope,rows){
   const delta=(x,y)=>x==null||y==null?'—':(y>x?'+':'')+(y-x);
   heading('比較・分析',scope.label,metrics[k]+'の比較','A から B への変化');
   measures(scope,rows,ends);
-  const controls=add(map,'div',null,'dateFields');
+  const fields=add(map,'div',null,'dateFields');
   for(const i of [0,1]){
+    const controls=add(fields,'div',null,'endpointField');
     add(controls,'strong',i?'B':'A');
     if(structural(k)){
       const index=s=>s===current?snapshots.length:snapshots.indexOf(s);
