@@ -31,9 +31,15 @@ const relatedTo = ids=>unique(ids.flatMap(id=>links[id].map(l=>l.id)));
 const checked = i=>links[i].some(l=>l.edge.check && !l.edge.stop);
 const noResult = i=>links[i].some(({edge:e})=>e.check && !e.stop && !['passed','failed'].includes(e.check));
 const scenariosFor = id=>scenarios.filter(s=>s.id===id);
+function nodeAt(id) {
+  const n=nodes[id];
+  if (!n.topic_id || state.hi==null) return n;
+  const e=events.findLast(e=>e.topicNode===id&&e.topic&&atBin(e)<=state.hi)
+    || timeline.opening.find(e=>e.topicNode===id);
+  return {...n,title:e?.topic.question||n.topic_id,path:e?.path,state:e?.topic.stage};
+}
 function caption(id) {
-  const n = nodes[id];
-  if (n.topic_id) return events.findLast(e=>e.topicNode===id&&e.topic&&atBin(e)<=state.hi)?.topic.question || n.topic_id;
+  const n = nodeAt(id);
   if (n.alias) return n.alias+' · '+n.title.split(' ')[0].split('/').pop();
   if (n.kind!=='impl' || n.title!==n.path.split('/').pop()) return n.title;
   const peers = nodes.filter(x=>x!==n && x.kind==='impl' && x.title===n.title);
@@ -92,7 +98,7 @@ function mark(tile,ids) {
   return list;
 }
 function buttonTo(parent,id,sub,cls='entry') {
-  const n=nodes[id], b=button(parent,null,()=>pick(id),cls);
+  const n=nodeAt(id), b=button(parent,null,()=>pick(id),cls);
   b.dataset.node=id;
   const cap=add(b,'small',null,'cap');
   icon(cap,n.kind);
@@ -297,7 +303,7 @@ function crumbs() {
 }
 function find(q,exactOnly=false) {
   const term=normalize(q).replace(/^(issue|pr)\s*#?\s*(\d+)$/,'$1 #$2');
-  const fields=nodes.map(n=>[n.topic_id,n.alias,n.alias && n.kind+' '+n.alias,n.alias && n.label+' '+n.alias,n.url,n.ref?.artifact_id,n.ref?.item_id,n.title,n.path,n.source,
+  const fields=all.map(nodeAt).map(n=>[n.topic_id,n.alias,n.alias && n.kind+' '+n.alias,n.alias && n.label+' '+n.alias,n.url,n.ref?.artifact_id,n.ref?.item_id,n.title,n.path,n.source,
     n.line && n.path+':'+n.line,n.selector,n.ref&&identity(n.ref),n.heading,n.subject].filter(Boolean).map(normalize));
   let ids=all.filter(i=>fields[i].includes(term));
   let fs=features.map((_,i)=>i).filter(i=>normalize(features[i].name)===term);
@@ -325,7 +331,7 @@ function search(query='',kind) {
     for (const i of kind?[]:fs) button(results,'機能　'+features[i].name,()=>group(i),'entry','flow');
     if (!count || kind && !matches.length) add(results,'p','一致する項目がありません。別の語で検索できます。');
     for (const i of matches) {
-      const n=nodes[i];
+      const n=nodeAt(i);
       buttonTo(results,i,n.ref?identity(n.ref):n.source || n.path || n.url);
     }
   }
@@ -749,13 +755,13 @@ function ribbon(ids,root) {
       if (matches.length===1) return pick(matches[0]);
       if (root!=null) return pick(root,{filter:kind});
       const body=dialog(name+'　'+matches.length+'件');
-      for (const id of matches) buttonTo(body,id,nodes[id].ref?identity(nodes[id].ref):nodes[id].path || nodes[id].url);
+      for (const id of matches) buttonTo(body,id,nodes[id].ref?identity(nodes[id].ref):nodeAt(id).path || nodes[id].url);
     },'sourceKey '+kind,kind);
     if (kind===state.filter) b.setAttribute('aria-pressed','true');
   }
 }
 function metadata(parent,id) {
-  const n=nodes[id];
+  const n=nodeAt(id);
   add(parent,'small',[n.label,n.version,n.state].filter(Boolean).join(' · '),'cap');
   add(parent,'h3',n.title);
   if (n.ref) add(parent,'small',identity(n.ref),'mono');
@@ -1100,7 +1106,7 @@ $('locate').onclick=locate;
 $('find').onclick=()=>search();
 $('recent').onclick=()=>{
   const body=dialog('最近見た項目');
-  for (const id of recent) buttonTo(body,id,nodes[id].path);
+  for (const id of recent) buttonTo(body,id,nodeAt(id).path);
 };
 $('dismiss').onclick=()=>$('dialog').close();
 $('help').onclick=()=>{
