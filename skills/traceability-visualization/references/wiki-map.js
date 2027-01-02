@@ -184,7 +184,7 @@ const modes={map:['構造マップ','flow'],trend:['時系列','trend'],people:[
 const saved=new Map();
 let state={}, currentNotice, redraw=()=>{};
 const reset=()=>go({view:'all',mode:'map',related:false,hide:false,emphasis:'',...defaultRange(),metric:defaultMetric(),person:timeline.person?1:0,role:0,importance:0,feature:0,split:null,fromSnap:null,toSnap:null});
-const placeKey=()=>[state.mode,state.view,state.id,state.page,state.flow,state.pin,state.filter].join('/');
+const placeKey=()=>[state.mode,state.view,state.id,state.page,state.flow,state.pin,state.filter,state.lo,state.hi].join('/');
 const preserve=['related','hide','emphasis','mode','lo','hi','person','role','importance','feature','metric','split','fromSnap','toSnap'];
 const settings=()=>Object.fromEntries(preserve.map(k=>[k,state[k]]));
 function encoded(){
@@ -235,6 +235,7 @@ function go(next,remember=true,restore){
   const previous=restore || (same && old.mode!==state.mode?saved.get(placeKey()):same?pos:null);
   render();
   recall(previous,restore?.key || (same?pos.key:null));
+  if(!previous||!restore&&(old.lo!==state.lo||old.hi!==state.hi))revealPeriod();
 }
 const update=delta=>go({...state,...delta},false);
 const change=delta=>go({...state,...delta});
@@ -252,8 +253,8 @@ function enter(view,id,scope,extra) {
 const pick=(id,extra)=>enter('node',id,[id],{mode:'map',...extra});
 function back() {
   if (history.state?.depth) history.back();
-  else if(state.mode!=='map') switchMode('map');
-  else reset();
+  else if(state.mode!=='map') update({mode:'map'});
+  else if(state.view!=='all') go({view:'all'},false);
 }
 function region(i) { enter('area',i,regions[i].models); }
 function group(i) { enter('feature',i,features[i].models); }
@@ -395,7 +396,7 @@ function lines(board,pairs,{arrange,caption}={}) {
       }
       function choose(){
         if(selected)return unpin();
-        change({pin:edges.indexOf(list[0])});
+        update({pin:edges.indexOf(list[0])});
         if(getComputedStyle($('workspace')).gridTemplateColumns.split(' ').length===1)focusNotice();
       }
       label.onclick=choose;
@@ -1025,6 +1026,7 @@ function render(){
     button($('actions'),label+' '+major.length+'件',()=>alertDialog(major),'warning','warn').setAttribute('aria-haspopup','dialog');
   }
   if(state.hide||state.emphasis||state.view!=='all'||activeFilters())button($('footer'),'全体に戻る',reset,'link','layers');
+  if(timeline.architecture)add($('footer'),'small','比較対象は仕様などの記録です。C4の構成要素とその関係は集計に含めません。');
   add($('footer'),'small','登録した資料の範囲　·　'+(asOf||'基準日不明'));
   $('options').classList.toggle('active',!!(state.hide||state.emphasis));
   $('recent').disabled=!recent.length;

@@ -22,7 +22,7 @@ node "$refs/work.mjs" wiki --format html
 | その中で版の違いだけ | 上の指定を保ち `--emphasis versions`。版不明も区別する。資料間の差や判断待ちを優先するときは `--emphasis warnings` |
 | 実装を隠して検査の抜けを見る | `--hide-implementation --emphasis checks`。現行版の対応なし、結果未確認、失敗を分ける |
 | 条件や処理順を確かめる | `--focus 'order__summary--specification' --scenario '在庫あり'`。下の条件表を利用する |
-| 変更前からの差 | `work.mjs view` の `graphs` で範囲を確認し、`--compare` に保存時点の `recorded_at` か一意の `source_digest` を渡す。今回の入力とモデルの識別子・版を比較。過去の実装は復元しない |
+| 変更前からの差 | `work.mjs view` の `graphs` で範囲を確認し、`--compare` に保存時点の `recorded_at` か一意の `source_digest` を渡す。今回の入力とモデルの識別子・版を比較。期間も指定する場合はその範囲内の時点を選ぶ。過去の実装は復元しない |
 | 機能別に開発記録の推移を見せて | `--mode trend --split feature --period month --from 2026-10-01 --to 2026-12-31`。UTCの日別は `day`、時間別は `hour`。無指定では記録の広がりから選ぶ |
 | その期間の複雑さはどう変わった？ | 期間を保って `--mode trend --metric refs`。モデル間の参照本数を示す。モデル数は `models`。どちらも保存した構造の一側面 |
 | 開発者ごとに機能と重要度を見たい | `--mode people --split feature`。重要度が指定されたら記録の表記で `--importance high` などを付ける。内訳は `feature`、`area`、`role`、`importance`、`time` から選ぶ |
@@ -86,7 +86,7 @@ node "$refs/work.mjs" wiki --format html
 
 ## 推移や内訳を調べる
 
-プロジェクトで `.ask/config/project.json` を有効にしていれば、まず[開発履歴](work.md)の `work.mjs view` で期間内の観測と根拠を確認する。図には上の `wiki --format html` を使う。`view` のJSONは数の照合や、画面の指標に含まれない判断待ちなどの調査に使う。集計単位は活動・論点の版ごとの記録。判断待ちは `waiting` の論点数。履歴にない期間を0とせず、関連するGit・Issueの原典と照合する。同じ作業がPRにも残るときは別の寄与として加算しない。閲覧権限のない項目や個人名が出力に含まれる場合は、渡す前に除外して再集計する。
+プロジェクトで `.ask/config/project.json` を有効にしていれば、まず[開発履歴](work.md)の `work.mjs view` で期間内の観測と根拠を確認する。図には上の `wiki --format html` を使う。`view` のJSONは数の照合や、画面の指標に含まれない判断待ちなどの調査に使う。集計単位は活動・論点の版ごとの記録。構造の比較は両時点とも仕様などの登録記録に限り、背景情報のC4要素とその関係は数に含めない。入力に不足があり該当する構造が見つからない場合は不明とする。判断待ちは `waiting` の論点数。履歴にない期間を0とせず、関連するGit・Issueの原典と照合する。同じ作業がPRにも残るときは別の寄与として加算しない。閲覧権限のない項目や個人名が出力に含まれる場合は、渡す前に除外して再集計する。
 
 ## 質問を集計に置き換える
 

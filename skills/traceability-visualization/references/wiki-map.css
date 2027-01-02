@@ -192,7 +192,11 @@ h2{font-size:1rem}h3{font-size:1.04rem}
 .selectBox:focus-within{outline:3px solid #1653df;outline-offset:1px}
 .selectBox select:focus{outline:0}
 .axisFilter select{padding-left:1.92rem;width:6.45rem}
-.axisFilter.active select{width:auto;max-width:8rem}
+.axisFilter.active{overflow:hidden}
+.axisFilter.active select{position:absolute;inset:0;opacity:0;width:100%;height:100%}
+.selectedFilter{display:block;padding:.32rem 1.6rem .32rem 1.86rem;max-width:14rem;font-weight:600;white-space:normal;line-height:1.34}
+#filters:has(.active){max-width:100%;flex-wrap:wrap}
+#filters .axisFilter.active .icon:nth-of-type(2){left:auto;right:.52rem;width:.85rem}
 #summary{font-size:.78rem;flex:1 1 10rem}
 #actions:empty,.jump,#quick{display:none}
 .zoom{display:flex;align-items:center;gap:.07rem;border-left:1px solid var(--border);padding-left:.34rem}

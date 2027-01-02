@@ -246,23 +246,25 @@ function wikiIndex(project, options) {
   const index = {project,wiki,as_of:trace.as_of,gaps:[...gaps].sort(),models,work};
   const {compare,period,from,to,emphasis,person,role,feature,importance,metric,split,names:named=false} = options;
   const dated = period !== undefined || from !== undefined || to !== undefined;
-  const mode = options.mode ?? (compare ? 'compare' : person || role || split ? 'people' : dated || metric ? 'trend' : 'map');
+  const mode = options.mode ?? (compare ? 'compare' : options.scenario ? 'map' : person || role || split ? 'people' : dated || metric ? 'trend' : 'map');
   requireValue(split===undefined || ['area','feature','role','importance','time'].includes(split),'Invalid breakdown');
   requireValue(['map','trend','people','compare'].includes(mode),'Expected map, trend, people or compare');
   requireValue(metric === undefined || ['events','models','refs','issues','prs'].includes(metric),'Invalid report metric');
   requireValue(period === undefined || ['month','day','hour'].includes(period),'Invalid report period');
-  requireValue(!options.scenario || (options.focus && !options['hide-implementation'] && !compare && !dated && mode==='map'),
+  requireValue(!options.scenario || (options.focus && !options['hide-implementation'] && !compare && mode==='map'),
     'A scenario needs a focused model with visible implementation');
   requireValue(!compare || (mode==='compare' && (!metric || ['models','refs'].includes(metric))),'A saved comparison needs a structural metric');
   requireValue(!emphasis || ['checks','versions','warnings'].includes(emphasis),'Expected checks, versions or warnings');
-  requireValue(!compare || !dated, 'Select a comparison or a dated period');
   if (options.format==='html') {
     const graphs = readGraphHistory(root,project);
     const result = JSON.parse(view({project,events,graphs},{from,to}));
+    // The current map counts trace records. A saved graph can also hold
+    // C4 context, which has its own identities and cannot be compared to them.
+    const architecture = scopes.some(s=>s.models.length>0) || result.graphs.some(g=>g.models.some(r=>r.model));
     const snapshots = result.graphs.map(g=>{
-      const models = g.models.map(r=>reference(r));
+      const models = g.models.filter(r=>!r.model).map(r=>reference(r));
       const ids = new Map(models.map((r,i)=>[keyOf(r),i]));
-      const refs = g.dependencies.map(({from,to,via,status})=>{
+      const refs = g.dependencies.filter(d=>!d.from.model&&!d.to.model).map(({from,to,via,status})=>{
         const a = ids.get(keyOf(from)), b = ids.get(keyOf(to));
         requireValue(a!=null && b!=null && ['upstream','constraint','supersedes','related','context'].includes(via)
           && ['current','stale','unknown'].includes(status),'Invalid saved dependency');
@@ -307,7 +309,7 @@ function wikiIndex(project, options) {
     requireValue(role===undefined || rows.some(e=>e.people.some(p=>p.role===role)),'Role not recorded in this range');
     requireValue(importance===undefined || rows.some(e=>e.importance===importance),'Importance not recorded in this range');
     requireValue(feature===undefined || rows.some(e=>e.feature===feature),'Feature not recorded in this range');
-    options.timeline = {period,from,to,events:rows,focusFeatures,snapshots,mode,metric,split,role,feature,importance,person:aliases.get(person),named};
+    options.timeline = {period,from,to,events:rows,focusFeatures,snapshots,architecture,mode,metric,split,role,feature,importance,person:aliases.get(person),named};
   }
   if (options.guide) options.guide = readFileSync(0,'utf8');
   return import('./wiki-map.mjs').then(({wikiMap}) =>

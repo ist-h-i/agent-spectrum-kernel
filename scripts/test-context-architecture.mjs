@@ -281,3 +281,22 @@ test('automatic graphs reject C4 scopes containing the generated graph', async t
   await assert.rejects(refresh,/output cannot be an input/);
   assert.throws(()=>readFileSync(join(root,'.ask/cache/model-graph.json')),/ENOENT/);
 });
+
+test('the four report views keep saved and current specification counts comparable with C4 context', t => {
+  const {root,model} = fixture(t);
+  const put = (file, data) => writeFileSync(join(root,file),JSON.stringify(data));
+  const run = (file,...args) => execFileSync(process.execPath,
+    [resolve(import.meta.dirname,'../skills/traceability-visualization/references',file),...args],{cwd:root,encoding:'utf8'});
+  run('work.mjs','init','tickets');
+  put('model.json',model);
+  put('.ask/models/profile.json',{projects:[{namespace:'tickets',root:'../..',models:['model.json'],records:['records.json']}]});
+  put('records.json',[{kind:ref.kind,artifact_id:ref.artifact_id,item_id:ref.item_id,revision:2,status:'accepted'}]);
+  run('traceability.mjs','--sync-graph');
+  const saved = JSON.parse(run('work.mjs','view')).graphs[0];
+  assert.ok(saved.models.some(r=>r.model) && saved.dependencies.some(d=>d.via==='parent'));
+  const html = run('work.mjs','wiki','--format','html','--compare',saved.recorded_at);
+  const data = JSON.parse(html.match(/<script id="data" type="application\/json">(.+)<\/script>/u)[1]);
+  assert.deepEqual(data.before.models,[ref]);
+  assert.deepEqual(data.timeline.snapshots[0].refs,[]);
+  assert.equal(data.timeline.architecture,true);
+});

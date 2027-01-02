@@ -93,6 +93,10 @@ function members(s,scope,k){
   const inside=r=>scope.view==='all'||scope.keys.has(identity(r));
   return k==='models'?s.models.filter(inside):s.refs.filter(r=>inside(s.models[r.a]));
 }
+function measuredLength(s,items){
+  return !items.length&&s.partial?null:items.length;
+}
+const structureCount=(s,scope,k)=>s?measuredLength(s,members(s,scope,k)):null;
 const inPeriod=()=>snapshots.filter(inRange);
 const recorded=rows=>bins.slice(state.lo,state.hi+1).some(b=>observed.has(byBin.get(b)))?rows.length:null;
 function series(scope,k){
@@ -101,7 +105,7 @@ function series(scope,k){
   if(structural(k)){
     for(const s of snapshots){
       const point=points[atBin(s)];
-      if(point){point.snap=s;point.value=members(s,scope,k).length;}
+      if(point){point.snap=s;point.value=structureCount(s,scope,k);}
     }
   }else{
     for(const e of rows)points[atBin(e)]?.rows.push(e);
@@ -142,6 +146,7 @@ function filterBar(){
     const el=selectOne(box,name,values,state[key],v=>change({[key]:+v}),'axisFilter');
     el.parentNode.prepend(icon(el.parentNode,symbol));
     el.parentNode.classList.toggle('active',!!state[key]);
+    if(state[key])add(el.parentNode,'span',values[state[key]][1],'selectedFilter');
     el.disabled=values.length===1 || key==='person' && !!timeline.person;
     el.title=timeline.person&&key==='person'?'このレポートに含めた人':(el.selectedOptions[0]?.text||name);
   }
@@ -252,10 +257,7 @@ function drawAxis(rows){
   }
   if(!bins.length)add(rail,'p','この範囲の開発記録と構造の保存はありません。');
   if(points.length>1)rangeHandles(rail);
-  if(!multi && track.scrollWidth>track.clientWidth){
-    const active=rail.children[state.lo];
-    if(active)track.scrollLeft=active.offsetLeft-(track.clientWidth-active.offsetWidth)/2;
-  }
+
   const total=add(panel,'div',null,'axisTotal');
   const link=button(total,null,()=>showRecords(rows),'total');
   add(link,'small','記録の明細');
@@ -264,6 +266,21 @@ function drawAxis(rows){
   icon(link,'next');
   link.disabled=!rows.length;
   button(total,'全期間に戻す',()=>setRange(0,bins.length-1),'link').disabled=!bins.length||state.lo===0&&state.hi===bins.length-1;
+}
+function revealPeriod(){
+  if(state.lo===0&&state.hi===bins.length-1)return;
+  function align(track,cell,inset=0){
+    if(!cell||!track||track.scrollWidth<=track.clientWidth)return;
+    const offset=cell.getBoundingClientRect().left-track.getBoundingClientRect().left;
+    track.scrollLeft+=offset-(track.clientWidth+inset-cell.offsetWidth)/2;
+  }
+  const axis=$('axis').querySelector('.axisTrack');
+  align(axis,axis.querySelector('[data-bin="'+state.lo+'"]'));
+  if(state.mode!=='trend')return;
+  align(map.querySelector('.scroll'),map.querySelector('[data-point="'+state.lo+'"]'));
+  const table=map.querySelector('.matrix');
+  const header=table?.querySelector('thead tr');
+  align(table,header?.cells[state.lo+1],header?.cells[0].offsetWidth);
 }
 // A drag previews the range in the rail and commits once. The date chooser
 // and keyboard expose the same bounds without requiring a pointer gesture.
@@ -373,7 +390,8 @@ function showRecords(rows,k='events',title='選択範囲'){
 }
 function showSnapshot(s,scope,k){
   const list=members(s,scope,k);
-  const body=dialog(snapshotLabel(s)+'　·　'+metrics[k]+' '+list.length+unit(k));
+  const n=measuredLength(s,list);
+  const body=dialog(snapshotLabel(s)+'　·　'+metrics[k]+' '+(n==null?'不明':n+unit(k)));
   add(body,'small',scope.label+'　·　'+metricNote(k));
   if(s.partial)add(body,'small','入力に未確認の箇所があります。','caution');
   if(s!==current)source(body,s);
@@ -397,7 +415,7 @@ function openPoint(p,scope,k){
 function counts(scope,rows,k){
   if(structural(k)){
     const s=inPeriod().at(-1);
-    return s?members(s,scope,k).length:null;
+    return structureCount(s,scope,k);
   }
   return recorded(rows)==null?null:countRecords(rows,k);
 }
@@ -469,6 +487,7 @@ function heatmap(parent,corner,columns,groups){
     if(h.choose)button(th,h.name,h.choose);
     else th.textContent=h.name;
     if(h.title)th.title=h.title;
+    if(h.chosen)th.className='chosen';
   }
   const body=add(table,'tbody');
   const max=groups.reduce((n,g)=>g.cells.reduce((a,c)=>Math.max(a,c.value||0),n),1);
@@ -486,7 +505,7 @@ function heatmap(parent,corner,columns,groups){
     if(g.choose)button(row,g.name,g.choose);
     else row.textContent=g.name;
     grid[y]=g.cells.map(({value,open},x)=>{
-      const td=add(tr,'td');
+      const td=add(tr,'td',null,columns[x].chosen?'chosen':'');
       const label=g.name+'　'+(columns[x].title||columns[x].name)+'　'+(value==null?'未観測':value+'件');
       if(value==null){add(td,'span','—').title=label;return null;}
       const b=button(td,String(value),open,'heat h'+Math.ceil(5*value/max));
@@ -508,7 +527,10 @@ function heatmap(parent,corner,columns,groups){
 }
 function breakdown(scope){
   if(scope.view==='all')return regions.map((r,i)=>({...scopeAt('area',i),select:()=>region(i)}));
-  return scope.ids.map(i=>({...scopeAt('node',i),select:()=>enter('node',i,[i])}));
+  return scope.ids.map(i=>{
+    const local=scopeAt('node',i);
+    return {...local,hits:e=>scope.hits(e)&&local.hits(e),select:()=>enter('node',i,[i])};
+  });
 }
 function histogram(parent,title,items){
   if(!items.length)return;
@@ -528,7 +550,7 @@ function histRows(parent,rows,split){
   histogram(parent,groupsBy[split]+'別の記録',list);
 }
 function metricLegend(parent){
-  add(parent,'small',metricNote(state.metric)+'　— は未観測です。');
+  add(parent,'small',metricNote(state.metric)+'　— は未観測または不明です。');
 }
 function trendView(scope,rows){
   const k=state.metric, seq=series(scope,k);
@@ -537,7 +559,7 @@ function trendView(scope,rows){
   heading('時系列',scope.label,metrics[k]+'の推移','選択した期間');
   measures(scope,rows);
   if(seq.length)plot(seq,scope,k);
-  if(!peak)add(map,'p','選択した期間に、この指標の観測がありません。','blank');
+  if(!peak)add(map,'p','選択した期間に、この指標を確かめられる記録がありません。','blank');
   const byModel=scope.view==='all'?'領域':'モデル';
   const split=structural(k)||!state.split||state.split==='time'?'area':state.split;
   const label=split==='area'?byModel:groupsBy[split];
@@ -551,7 +573,7 @@ function trendView(scope,rows){
     const bar=add(map,'div',null,'subheading');
     add(bar,'h3',label+'別の'+metrics[k]);
     heatLegend(bar);
-    const columns=bins.map((b,i)=>({name:shortDate(b,i),title:periodName(b),choose:()=>setRange(i,i)}));
+    const columns=bins.map((b,i)=>({name:shortDate(b,i),title:periodName(b),chosen:(state.lo>0||state.hi<bins.length-1)&&i>=state.lo&&i<=state.hi,choose:()=>setRange(i,i)}));
     heatmap(map,label,columns,groups.map(g=>({
       name:g.label,choose:g.select,cells:series(g,k).map(p=>({value:p.value,open:()=>openPoint(p,g,k)}))
     })));
@@ -571,7 +593,7 @@ function trendView(scope,rows){
   if(peak)button(side,'最大　'+periodName(peak.b)+'　'+peak.value+unit(k),()=>openPoint(peak,scope,k),'entry compact','trend');
   if(!structural(k))histRows(side,rows,'feature');
   else histogram(side,'最終保存の内訳',groups.flatMap(g=>{
-    const s=inPeriod().at(-1),n=s&&members(s,g,k).length;
+    const s=inPeriod().at(-1),n=structureCount(s,g,k);
     return n?[{name:g.label,n,open:()=>showSnapshot(s,g,k)}]:[];
   }));
   add($('ribbon'),'small','点やセルで内訳を開きます。複数の対象にまたがる記録は、全体では1件です。');
@@ -601,9 +623,14 @@ function groupRows(rows,by,who){
 }
 function peopleView(scope,rows){
   const split=state.split||'feature';
+  heading('開発者の関与',scope.label,groupsBy[split]+'別の開発記録','記録の範囲');
+  if(recorded(rows)==null){
+    add(map,'p','この期間の開発記録は未観測です。','blank');
+    add(side,'p','開発者の人数や関与の割合は計算できません。');
+    return;
+  }
   const people=groupRows(rows,'person');
   const known=people.filter(g=>g.key).length;
-  heading('開発者の関与',scope.label,groupsBy[split]+'別の開発記録','記録の範囲');
   selectOne(tools,'開発者ごとの内訳',Object.entries(groupsBy).map(([v,n])=>[v,n+'別']),split,v=>change({split:v}));
   const title=add(map,'div',null,'subheading');
   add(title,'h3','開発者 '+known+'名　·　'+rows.length+'件');
@@ -624,6 +651,10 @@ function peopleView(scope,rows){
     histRows(add(pairs,'div'),rows,split==='role'?'importance':'role');
     histRows(add(pairs,'div'),rows,split==='time'?'area':'time');
   }else add(map,'p','この条件に一致する開発記録はありません。','blank');
+  if(!rows.length){
+    add(side,'p','期間内に開発記録がありますが、現在の条件に一致する記録はありません。');
+    return;
+  }
   const assigned=rows.filter(e=>e.people.length);
   const info=add(side,'div',null,'coverage');
   const dial=svg(info,'svg',{viewBox:'0 0 44 44','aria-hidden':'true'});
@@ -650,7 +681,7 @@ function compareView(scope,rows){
   const endpoint=(g,key,i)=>{
     if(structural(key)){
       const snap=chosen[i];
-      return {snap,value:snap?members(snap,g,key).length:null};
+      return {snap,value:structureCount(snap,g,key)};
     }
     return series(g,key)[i?state.hi:state.lo]||{value:null};
   };
@@ -677,7 +708,7 @@ function compareView(scope,rows){
     }
   }
   const same=structural(k)?left===right:state.lo===state.hi;
-  if(same||!hasBoth)add(map,'small',same?'A と B は同じ時点です。':'観測のない側は比較できません。','caution');
+  if(same||!hasBoth)add(map,'small',!hasBoth?'値が不明なため、差は計算できません。':'A と B は同じ時点です。','caution');
   const items=[scope,...breakdown(scope).filter(g=>scope.view!=='node'||g.id!==scope.id)];
   const bars=add(map,'div',null,'compareBars');
   const max=Math.max(1,a.value,b.value);

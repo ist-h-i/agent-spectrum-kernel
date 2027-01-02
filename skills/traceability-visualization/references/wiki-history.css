@@ -81,6 +81,7 @@ body:not([data-mode=map]) #summary{flex:none;min-width:0;max-width:100%;margin-r
 .matrix thead th button{white-space:nowrap}
 [data-mode=people] .matrix thead th{min-width:7rem;vertical-align:bottom}
 [data-mode=people] .matrix thead th button{white-space:normal}
+.matrix .chosen{background:#e4eeff;box-shadow:inset 2px 0 #4a73cc,inset -2px 0 #4a73cc}
 .matrix :is(th.lit,tr.lit){background:#f2f6ff;color:#1444b8}
 .matrix td>.lit{outline:2px solid var(--ink);outline-offset:0}
 .matrix td>span{color:var(--muted)}
@@ -248,7 +249,10 @@ body:not([data-mode=map]) #summary{flex:none;min-width:0;max-width:100%;margin-r
   #filters .clear{grid-area:1/3;padding:.23rem;margin-left:auto}
   #filters .axisFilter:last-of-type{grid-area:1/3;width:calc(100% - 2rem)}
   #filters .axisFilter:last-of-type>.icon:first-child{display:none}
-  #filters .axisFilter:last-of-type select{padding-left:.46rem}
+  #filters .axisFilter.active:last-of-type{grid-area:3/1/4/-1;width:100%}
+  #filters .periodButton{font-size:.74rem}
+  #filters .axisFilter:last-of-type select,#filters .axisFilter:last-of-type .selectedFilter{padding-left:.46rem}
+  .selectedFilter{font-size:.77rem;padding-left:1.58rem;padding-right:1.4rem}
   #filters .selectBox select{font-size:.77rem;text-overflow:ellipsis}
   .selectBox .icon{left:.42rem}
   #filters .selectBox select{padding-right:1.36rem}
@@ -280,7 +284,7 @@ body:not([data-mode=map]) #summary{flex:none;min-width:0;max-width:100%;margin-r
   .emblem,.mode .icon,#locate .icon,#options .icon{display:none}
   [data-view=all] .openNode{grid-template-columns:1fr}
   #filters .axisFilter>.icon:first-child{display:none}
-  #filters .axisFilter select{padding-left:.43rem}
+  #filters .axisFilter select,#filters .axisFilter .selectedFilter{padding-left:.43rem}
   .spark>.icon{display:none}
 }
 @media(forced-colors:active){
