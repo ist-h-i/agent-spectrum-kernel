@@ -75,6 +75,8 @@ node "$refs/work.mjs" resume '{"operation":"completion","completed":"order-tax"}
 node "$refs/work.mjs" resume '{"operation":"checkpoint"}'
 ```
 
+再開する箇所が一つに限られる場合だけ、保存する `resume` に `path` を指定する。たとえば、アカウントの停止と所有者の交代のどちらでも確認する問いなら、`resume` は工程と `namespace` までにし、`refs` に両方の規則を結ぶ。照会では実際の変更パスを渡し、各経路で同じ論点を拾い、無関係な変更では出ないことを確かめる。候補が出ても、`scope` と `checkpoint` に合わなければ人に聞かない。
+
 [既存の絞り込みとページ送り](context-guide.md#topics)を使う。実装なら `implementation` と必要な `namespace`・`path`、仕様変更なら `specification` と版付きの `ref` などを使う。回答後は `completion` で前提の解消を確認する。期限・参照先の変更は `checkpoint` で点検する。決定済みでも反映待ちは作業に戻す。`resume` の条件はすべて一致する場合に使う。`topic_id` やチケットによる照会は過去の判断や後の候補も返す。`later` や未達の `checkpoint` は先送りし、`review` は出典、`investigate` は事実を先に確かめる。判断が必要な具体例と権限者がそろったときだけ質問する。以前の質問を条件が変わらないまま繰り返さない。
 
 機能の変更、移動、改名や廃止で説明や参照が古くなる場合、同じ差分でWiki、現行モデル、論点と GitHub Issue への導線を修正し、`wiki` と実物でたどり直す。過去の活動や判断を新版で書き換えない。既存プロジェクトにWikiがなければ、承認された記録範囲で今回の機能から始め、未調査の部分を明記する。小さな修正のたびに全体を再調査しない。
