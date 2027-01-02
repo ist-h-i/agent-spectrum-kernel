@@ -86,7 +86,9 @@ function scopeAt(view,id,parent){
   const ticket=node?.alias?id:null;
   const topic=node?.topic_id?id:null;
   const keys=new Set(ids.map(i=>identity(nodes[i].ref)));
-  const hits=e=>view==='all'||(view==='feature'?e.feature===group.name:
+  // A Wiki line can cite a question without establishing a model dependency.
+  const cites=e=>node?.kind==='wiki'&&e.topicNode!=null&&links[id].some(l=>l.id===e.topicNode&&!l.edge.stop);
+  const hits=e=>view==='all'||cites(e)||(view==='feature'?e.feature===group.name:
     topic!=null?topic===e.topicNode:ticket!=null?e.targets.includes(ticket):e.targets.some(i=>ids.includes(i)));
   // An open question can identify an exact model without giving it authority.
   const relevant=e=>hits(e)||(view!=='feature'&&topic==null&&ticket==null&&e.models.some(r=>
