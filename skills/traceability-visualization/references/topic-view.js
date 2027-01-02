@@ -25,8 +25,7 @@
   const search = add(add(controls,'label',ui('このページの論点を検索')),'input');
   search.type = 'search';
   const action = add(add(controls,'label',ui('次の行動')),'select');
-  action.add(new Option(ui('すべて'),''));
-  for (const title of new Set(topics.items.map(i => i.action))) action.add(new Option(title,title));
+  options(action, topics.items.map(t => [t.actionCode, t.action]));
   const count = add(panel,'small');
   count.setAttribute('role','status');
   function facts(parent,pairs) {
@@ -60,7 +59,8 @@
       if (byKey.has(key)) recordButton(links,byKey.get(key));
       else add(links,'small',title);
     }
-    return {id:t.id,card,action:t.action,text:card.textContent.toLowerCase()};
+    const linked = t.links.map(({key}) => byKey.get(key)?.title);
+    return {id:t.id,card,action:t.actionCode,text:[t.terms,...linked].join(' ').toLowerCase()};
   });
   function filter() {
     const value = search.value.toLowerCase().trim();

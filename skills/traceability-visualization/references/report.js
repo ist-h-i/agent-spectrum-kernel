@@ -68,21 +68,21 @@ if (issues.length) {
   list(block, issues.map(i => [i.namespace, i.code, i.message].filter(Boolean).join(' · ')));
 }
 const priorityLabel = value => value === 'unset' ? ui('未設定') : value;
-function options(id, pairs) {
+function options(select, pairs) {
   const labels = new Map(pairs);
   const counts = new Map();
   for (const text of labels.values()) counts.set(text, (counts.get(text) ?? 0) + 1);
-  get(id).add(new Option(ui('すべて'), ''));
+  select.add(new Option(ui('すべて'), ''));
   for (const value of [...labels.keys()].sort()) {
     const label = labels.get(value);
-    get(id).add(new Option(counts.get(label) > 1 ? label + ' (' + value + ')' : label, value));
+    select.add(new Option(counts.get(label) > 1 ? label + ' (' + value + ')' : label, value));
   }
 }
-options('kind', records.map(r => [r.kindCode, r.kind]));
-options('state', records.map(r => [r.statusCode, r.status]));
-options('target', targets.map(t => [t, t]));
-options('priority', records.map(r => [r.priority, priorityLabel(r.priority)]));
-options('date-field', records.flatMap(r => dates.get(r.key).map(([field]) => [field, ui(field)])));
+options(get('kind'), records.map(r => [r.kindCode, r.kind]));
+options(get('state'), records.map(r => [r.statusCode, r.status]));
+options(get('target'), targets.map(t => [t, t]));
+options(get('priority'), records.map(r => [r.priority, priorityLabel(r.priority)]));
+options(get('date-field'), records.flatMap(r => dates.get(r.key).map(([field]) => [field, ui(field)])));
 if (report.impact) {
   get('impact').hidden = false;
   get('only-affected').checked = true;
@@ -117,8 +117,8 @@ function filtered() {
     (!get('priority').value || r.priority === get('priority').value) &&
     (!target || r.matrix[targets.indexOf(target)] != null || r.applies_to.includes(target)) &&
     selectedDates(r).length &&
-    (!text || [nameOf(r), r.kind, r.title, r.status, r.source, ...r.fields.flatMap(([name, value]) => [ui(name), value]),
-      ...r.checks.flatMap(c => [c.selector, c.definition, c.run])].join(' ').toLowerCase().includes(text))
+    (!text || [r.namespace, r.kindCode, r.id, r.revision, r.title, r.statusCode, r.source, ...r.fields.map(([,value]) => value),
+      ...r.checks.flatMap(c => [c.selector, c.target, c.executed_at, c.terms])].join(' ').toLowerCase().includes(text))
   ).sort((a, b) => (byPriority && collator.compare(a.priority, b.priority)) || collator.compare(a.id, b.id));
 }
 

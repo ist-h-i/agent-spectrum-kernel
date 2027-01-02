@@ -69,9 +69,9 @@ body:not([data-mode=map]) #summary{flex:none;min-width:0;max-width:100%;margin-r
 .point b{position:absolute;bottom:.62rem;left:50%;transform:translateX(-50%);color:#173f92;white-space:nowrap}
 .point:disabled b,.point.dim b{color:var(--muted)}
 .subheading,.heatLegend,.barRow,.coverage{display:flex;align-items:center;gap:.6rem}
-.subheading{justify-content:space-between}
+.subheading{justify-content:space-between;flex-wrap:wrap}
 .subheading h3,.bars+h3,.pairedHist h3{font-size:.93rem}
-.heatLegend{gap:.23rem;font-size:.73rem;color:var(--muted)}
+.heatLegend{gap:.23rem;font-size:.73rem;color:var(--muted);white-space:nowrap}
 .heatLegend i{width:.86rem;height:.86rem;border-radius:.2rem}
 .matrix{position:relative;scroll-padding:4rem .64rem .64rem clamp(8rem,15vw,15rem)}
 .matrix table{width:100%;border-collapse:separate;border-spacing:0;font-size:.79rem;font-variant-numeric:tabular-nums}
@@ -282,6 +282,11 @@ body:not([data-mode=map]) #summary{flex:none;min-width:0;max-width:100%;margin-r
   #inspector,#body{padding:.82rem;gap:.68rem}
   .tabs .choice{min-height:2.25rem}
   .bars{gap:.3rem}
+}
+@media(max-width:21em){
+  .matrix{scroll-padding-left:36vw}
+  .matrix th:first-child,[data-mode=people] .matrix thead th{min-width:36vw;max-width:36vw;padding-inline:.1rem}
+  .matrix th button{padding-inline:0}
 }
 @media(max-width:370px){
   .wrap{padding-inline:.42rem}

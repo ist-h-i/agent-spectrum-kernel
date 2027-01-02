@@ -385,7 +385,8 @@ function showRecords(rows,k='events',title=ui('選択範囲')){
   function fill(){
     result.replaceChildren();
     const q=normalize(input.value);
-    const matches=e=>normalize([e.feature,e.topic_id,e.topic?.question,workLabel(e),e.importance,credited(e),e.at,...e.targets.map(caption)].join(' ')).includes(q);
+    const matches=e=>normalize([e.feature,e.topic_id,e.topic?.question,e.kind,e.topic?.state,e.importance,
+      ...peopleOf(e).flatMap(p=>[p.name,p.role]),e.at,...e.targets.map(caption)].join(' ')).includes(q);
     const items=rows.filter(matches).reverse();
     if(tickets)for(const id of tickets){
       const linked=items.filter(e=>e.targets.includes(id));

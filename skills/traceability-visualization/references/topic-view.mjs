@@ -33,14 +33,21 @@ function item(t,ui) {
   const details = facts(ui,t,{scope:'適用範囲',origin:'依頼元',source:'論点の正本',proposal_origin:'原案の出所',
     changeability:'変更の可否',recovery:'復旧方法',affected:'影響先',counterevidence:'反証・未確認事項',
     depends_on:'先行する判断',related:'関連のみ',split_from:'分割元',merged_from:'統合元',replaces:'置換元',tickets:'チケット'});
-  if (t.resume) details.push([ui('再開条件'),stage(ui,t.resume)]);
-  const history = [...t.history ?? [],t].map(h => [h.at,ui('第{0}版',h.revision),ui(states[h.state]),
+  const revisions = [...t.history ?? [],t];
+  const history = revisions.map(h => [h.at,ui('第{0}版',h.revision),ui(states[h.state]),
     h.reason,...h.evidence_refs ?? []].join(' · '));
   const links = t.links.map(({key,ref,gap,source}) => ({key,title:[name(ui,ref),source?.path,gap && explain(gap,ui)].filter(Boolean).join(' · ')}));
   const meta = [t.topic_id,ui('第{0}版',t.revision),ui(kinds[t.kind]),ui(states[t.state]),
     ...facts(ui,t,{decider:'判断',investigator:'調査',review_on:'点検',checkpoint:'点検機会'}).map(pair => pair.join(' '))].join(' · ');
-  const action = t.classification === 'later' && t.kind === 'investigation' ? '後で調べる' : actions[t.classification];
-  return {id:t.topic_id,action:ui(action),question:t.question,meta,
+  const later = t.classification === 'later' && t.kind === 'investigation';
+  const actionCode = later ? 'investigate_later' : t.classification;
+  // Search the recorded facts. Rendered headings and action labels are not evidence.
+  const terms = [t.topic_id,t.question,t.kind,t.state,t.decider,t.investigator,t.review_on,t.checkpoint,
+    ...[...summary,...details].map(([,v]) => v), t.resume?.operation,t.resume?.path,t.resume?.namespace,
+    ...revisions.flatMap(h => [h.at,h.reason,...h.evidence_refs ?? []]),
+    ...t.links.flatMap(({ref,source}) => [ref.namespace,ref.artifact_id,ref.item_id,source?.path])].filter(Boolean).join(' ');
+  if (t.resume) details.push([ui('再開条件'),stage(ui,t.resume)]);
+  return {id:t.topic_id,actionCode,action:ui(later ? '後で調べる' : actions[t.classification]),question:t.question,meta,terms,
     flags:[...t.flags,...t.gaps].map(code => explain(code,ui)),summary,details,history,links};
 }
 

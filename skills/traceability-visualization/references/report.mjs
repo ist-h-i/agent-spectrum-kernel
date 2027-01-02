@@ -40,7 +40,7 @@ function present(report, {ui, display, displayNotes} = language()) {
   const impact = new Set(report.impact);
   const records = report.records.map(r => ({
     key: r.key, title: r.title, namespace: r.namespace, id: r.artifact_id + (r.item_id ? '#' + r.item_id : ''),
-    version: version(r.revision, ui), kindCode:r.kind, statusCode:r.status,
+    revision:r.revision, version: version(r.revision, ui), kindCode:r.kind, statusCode:r.status,
     kind: label(kinds, r.kind, ui), status: label(states, r.status, ui),
     priority: r.priority ?? 'unset', source: place(r.source), applies_to: r.applies_to,
     fields: entries(r, fields), dates: entries(r, dates), gaps: displayNotes(r.gaps),
@@ -50,6 +50,8 @@ function present(report, {ui, display, displayNotes} = language()) {
       label: l.label + (l.observed_revision ? ' · ' + ui('参照時 {0}', version(l.observed_revision, ui)) : '') })),
     checks: r.checks.map(c => ({
       status: c.status, target: c.target, selector: c.selector, executed_at: c.evidence?.executed_at,
+      terms:[c.kind, c.namespace, place(c), c.observed_revision, c.evidence?.result, c.evidence?.environment,
+        c.evidence?.command, c.evidence?.run_id, c.evidence?.path].filter(Boolean).join(' '),
       definition: [c.kind, c.namespace, place(c), ui('参照時 {0}', version(c.observed_revision, ui))].join(' · '),
       run: c.evidence && [c.evidence.result && ui('実行時の結果 {0}', label(checks, c.evidence.result, ui)),
         c.evidence.executed_at, c.evidence.environment, c.evidence.command,
