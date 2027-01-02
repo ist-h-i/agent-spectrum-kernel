@@ -229,7 +229,9 @@ function wikiIndex(project, options) {
   const through = e=>!options.to || e.at.slice(0,10)<=options.to;
   const latest = options.to ? replay(events.filter(e=>e.topic && through(e))) : entries;
   const backlinks = new Map();
-  const work = events.filter(e=>!e.topic || (!options.person && latest.get(e.topic.topic_id)?.event===e)).map(e=>{
+  const included = e=>(!options.person || e.people?.some(p=>p.name===options.person))
+    && through(e) && (!options.from || e.at.slice(0,10)>=options.from);
+  const work = events.filter(e=>e.topic ? !options.person && latest.get(e.topic.topic_id)?.event===e : included(e)).map(e=>{
     const {id,at,kind,feature,tickets,topic,topic_id} = e;
     const models = list(e.models).map(ref=>{
       const row = rows.get(keyOf(ref));
@@ -306,7 +308,6 @@ function wikiIndex(project, options) {
     // feature. Do not include other out-of-window names or observations.
     const normalize = s=>s.normalize('NFKC').trim().toLowerCase();
     const target = options.focus && normalize(options.focus);
-    const included = e=>person === undefined || e.people?.some(p=>p.name===person);
     const focusFeatures = target ? [...new Set(events.filter(included).map(e=>e.feature).filter(n=>n && normalize(n)===target))] : [];
     // Assign aliases only inside this export, after the time and person restrictions.
     const aliases = new Map();
@@ -329,7 +330,8 @@ function wikiIndex(project, options) {
       for (const key of ['question','reason','scope','comparison','recommendation','tradeoff','checkpoint']) item[key]=text(t[key]);
       for (const key of ['blocks','can_continue','affected','counterevidence']) item[key]=t[key]?.map(text);
       return {...item,actor:alias(kind==='investigation'?t.investigator:t.decider),
-        resume:t.resume,review_on:t.review_on,related:t.related,depends_on:t.depends_on,
+        resume:t.resume && {operation:t.resume.operation,layer:text(t.resume.layer),path:text(t.resume.path)},
+        review_on:t.review_on,related:t.related,depends_on:t.depends_on,
         basis:reflection==='recorded'?t.refs?.filter(r=>!r.model):undefined};
     }
     const projectRow = (e,carry=false)=>{

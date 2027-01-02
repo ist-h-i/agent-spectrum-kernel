@@ -33,6 +33,7 @@ const noResult = i=>links[i].some(({edge:e})=>e.check && !e.stop && !['passed','
 const scenariosFor = id=>scenarios.filter(s=>s.id===id);
 function caption(id) {
   const n = nodes[id];
+  if (n.topic_id) return events.findLast(e=>e.topicNode===id&&e.topic&&atBin(e)<=state.hi)?.topic.question || n.topic_id;
   if (n.alias) return n.alias+' · '+n.title.split(' ')[0].split('/').pop();
   if (n.kind!=='impl' || n.title!==n.path.split('/').pop()) return n.title;
   const peers = nodes.filter(x=>x!==n && x.kind==='impl' && x.title===n.title);

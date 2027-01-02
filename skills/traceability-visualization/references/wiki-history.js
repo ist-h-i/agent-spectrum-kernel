@@ -42,6 +42,13 @@ const inRange=o=>atBin(o)>=state.lo && atBin(o)<=state.hi;
 function rangeName(){
   const a=bins[state.lo],b=bins[state.hi];
   if(!a)return '未観測';
+  if(interval==='month'&&(timeline.from||timeline.to)){
+    const start=a===timeline.from?.slice(0,7)?timeline.from:a+'-01';
+    const next=new Date(b+'-01');
+    next.setUTCMonth(next.getUTCMonth()+1,0);
+    const end=b===timeline.to?.slice(0,7)?timeline.to:next.toISOString().slice(0,10);
+    return start===end?start:start+' 〜 '+end;
+  }
   if(a===b)return periodName(a);
   return periodName(a)+' 〜 '+(a.slice(0,10)===b.slice(0,10)?b.slice(11)+'時':periodName(b));
 }

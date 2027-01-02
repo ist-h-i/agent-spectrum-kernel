@@ -55,7 +55,7 @@ function topicCard(parent,e,point){
     if(openTopic(t)&&t.checkpoint)add(card,'small','次の確認　'+t.checkpoint);
     else if(t.reason)add(card,'small',t.reason,'preview');
   }
-  const carried=!inRange(e)||point!=null&&atBin(e)!==point;
+  const carried=timeline.opening.includes(e)||!inRange(e)||point!=null&&atBin(e)!==point;
   const sub=add(card,'small',(carried?'持越し　':'')+e.at.slice(0,10)+'　·　第'+t.revision+'版');
   icon(sub,'next');
   return card;
@@ -99,13 +99,14 @@ function topicBoard(scope,items){
   for(const k of ['waiting','topics'])topicTrend(side,k);
   add($('ribbon'),'small','期間より前の最終記録は持越し。GitHub Issue と PR は別の参照先です。');
 }
-function topicInfo(parent,e){
+function topicInfo(parent,e,latest){
   const t=e.topic;
   add(parent,'small',dateTime(e.at)+' UTC　·　'+(e.importance?'重要度 '+e.importance:'重要度未記録'));
   if(t){
     const cap=add(parent,'div',null,'cap');
     add(cap,'b',t.stage,'chip '+tone(t));
     cap.append([typeName(t),'第'+t.revision+'版'].join(' · '));
+    if(t.question&&t.question!==latest?.question)add(parent,'h3','この版の問い　'+t.question);
     if(t.actor)add(parent,'small',(t.kind==='investigation'?'調査者':t.outcome?'判断者':'判断を依頼する相手')+'　'+t.actor);
     if(!t.reason)add(parent,'p','期間前からの持越しです。詳しい経緯は元の記録で確認できます。');
     else add(parent,'p',t.reason);
@@ -189,7 +190,7 @@ function topicHistory(id){
     if(line)add(detail,'small',line);
     icon(b,'next');
   }
-  topicInfo(side,active);
+  topicInfo(side,active,t);
   const focus=rail.querySelector('[aria-pressed=true]');
   redraw=()=>{
     const rect=focus.getBoundingClientRect();
