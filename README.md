@@ -28,15 +28,21 @@ When a result disappoints you, describe what went wrong and ask for an improveme
 2. **Run an evaluation.** Review the proposed tasks and conditions. Once you approve them, compare both skill sets with the same model, inputs and scoring rules. Check what each caught and missed.
 3. **Choose a version.** If the new skill catches premature approval but misses duplicate submissions, keep the current version and try another revision. Review the results and the installation plan before adopting a change.
 
-ASK tracks each skill’s versions and the configuration that used them. You can restore an earlier configuration or **export selected skills and their dependencies** to a local JSON file. On import, inspect the contents and choose what to register as a candidate in the receiving workspace. The recipient decides what to activate.
-
 The improvement loop needs a configured evaluation environment and permission to run the model. Use the component workflow for custom skills. The npm Full workflow starts with bundled Codex skills.
+
+### Version and share the skills that work
+
+ASK tracks each skill’s versions and the configuration that used them. You can restore an earlier configuration or share a specific version.
+
+> Prepare the revised review skill and its dependencies for export. Show me what the JSON file will include before writing it.
+
+When importing, review the contents and register the skills you want as candidates. The receiving team decides which versions to activate.
 
 [Choose evaluation tasks](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/docs/evaluation-task-catalog.md) · [Run a supervised comparison](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/docs/supervised-instruction-loop.md) · [Create, version and share skills](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/docs/instruction-improvement-continuity.md#operator-procedure)
 
 ## Analyze project quality as you work
 
-[Enable project history](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/skills/traceability-visualization/references/work.md) once. As you ask for changes, the agent updates the Wiki and connects specifications to code and tests. It records open questions as **topics**, asks for human decisions when they matter and tracks what happened next. GitHub Issues link to related work.
+[Enable project history](https://github.com/ist-h-i/agent-spectrum-kernel/blob/main/skills/traceability-visualization/references/work.md) once. As you ask for changes, the agent automatically updates the Wiki and links specifications to code and tests in the project model. It records open questions as **topics**, asks for human decisions when they matter and tracks what happened next. GitHub Issues link to related work.
 
 Ask **“Visualize the model”** or **“Which high-priority changes still lack test evidence?”** Follow the map to the source, compare periods or explore contributions by feature and developer. The report follows your language unless you request another. Original records keep their wording.
 

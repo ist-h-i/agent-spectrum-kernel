@@ -20,7 +20,7 @@ const meanings = { refines:'具体化', derives_from:'導出', satisfies:'実現
   governed_by:'適用する決定', justified_by:'採用理由', alternative_to:'代替案', conflicts_with:'矛盾', supersedes:'置換' };
 
 function view({ query_fingerprint, change, impact, annotations, comparison, trace, historical = [], effects = [] }, locale) {
-  const {ui} = locale ?? language();
+  const {ui,display} = locale ?? language();
   const records = new Map([...historical,...trace.records].map(r => [r.key,r]));
   const changes = change?.deltas.map(d => [ui(aspects[d.aspect]), ui(operations[d.operation]), d.targets?.join(ui('、')),
     d.description].filter(Boolean).join(' · ')) ?? [ui('設計の根拠と参照元を確認')];
@@ -46,12 +46,12 @@ function view({ query_fingerprint, change, impact, annotations, comparison, trac
       ['次の判断',[ui(decisions[e.decision]),e.decision_by].filter(Boolean).join(' · ')],
       ...e.assessments.map(a => ['評価案',[a.question, label(a.against), ui(necessity[a.necessity]), ui(binding[a.binding]),
         a.explanation, a.source.path, a.source.anchor].join(' · ')]),
-      ...e.recheck.map(c => ['再検証',c]), ...e.gaps.map(g => ['要確認',g]),
+      ...e.recheck.map(c => ['再検証',display(c)]), ...e.gaps.map(g => ['要確認',display(g)]),
     ];
-    const action = locale && e.action === 'reconsider' ? '再検討する' : actions[e.action];
-    return { key:r.key, action:ui(action), reason:e.reason, id:label(r), title:r.title, details };
+    const action = e.action === 'reconsider' && locale && locale.lang.split('-')[0] !== 'ja' ? '再検討する' : actions[e.action];
+    return { key:r.key, action:ui(action), reason:display(e.reason), id:label(r), title:r.title, details };
   });
-  const differences = effects.map(e => e.summary);
+  const differences = effects.map(e => display(e.summary));
   if (comparison) {
     for (const pair of comparison.renamed ?? [])
       differences.push([ui('改名'), label(pair.from) + ' → ' + label(pair.to), pair.reason,
@@ -68,16 +68,16 @@ function view({ query_fingerprint, change, impact, annotations, comparison, trac
       differences.push([ui('補足の変更'),standing(previous) + ' → ' + standing(current),note.via,
         source(previous),source(current)].filter(Boolean).join('　'));
     }
-    differences.push(...comparison.previous.gaps.map(g => ui('変更前の不足　{0}',g)));
+    differences.push(...comparison.previous.gaps.map(g => ui('変更前の不足　{0}',display(g))));
     for (const e of comparison.previous.entries) {
       differences.push(ui('変更前の経路　{0}',pathText(e,undefined,ui)));
-      for (const gap of e.gaps) differences.push(ui('変更前の不足　{0}　{1}',label(e.subject),gap));
-      for (const c of e.recheck) differences.push(ui('変更前の検査　{0}',c));
+      for (const gap of e.gaps) differences.push(ui('変更前の不足　{0}　{1}',label(e.subject),display(gap)));
+      for (const c of e.recheck) differences.push(ui('変更前の検査　{0}',display(c)));
     }
   }
   return { id:impact.case_id, aspect:ui(change ? aspects[change.deltas[0].aspect] : '根拠'), date:impact.as_of, query_fingerprint, changes, rows, notes, differences,
     coverage:ui(impact.coverage === 'partial' ? '未確認あり' : '指定範囲内'), title:trace.title,
-    gaps:impact.gaps, files:(trace.impact ?? []).map(k => label(records.get(k))) };
+    gaps:impact.gaps.map(display), files:(trace.impact ?? []).map(k => label(records.get(k))) };
 }
 
 export function html(cases, locale = language()) {

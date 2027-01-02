@@ -222,7 +222,7 @@ function wikiIndex(project, options) {
   const guide = join(dir,'README.md');
   const wiki = exists(guide) ? '.ask/README.md' : null;
   if (wiki) regularPath(guide);
-  const {data,scopes,locations,gaps} = projectRecords(profile);
+  const {data,scopes,locations,gaps} = projectRecords(profile,undefined,undefined,options.locale);
   const {rows,trace} = data;
   const {events,entries} = load(project);
   // A bounded report must not borrow tomorrow's answer. Replay before

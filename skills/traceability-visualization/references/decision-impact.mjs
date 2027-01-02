@@ -33,8 +33,8 @@ function main() {
     const notes = v.annotations === undefined ? undefined : validate('annotations', read(v.annotations));
     const asOf = v['as-of'] ?? changes[0]?.as_of ?? today;
     requireValue(new Set(changes.map(c => c?.case_id)).size === changes.length, '変更案のIDが重複しています');
-    const data = snapshot(positionals[0], asOf, v.changed, read);
-    const before = v.before === undefined ? undefined : snapshot(v.before, asOf, v.changed, read);
+    const data = snapshot(positionals[0], asOf, v.changed, read, undefined, locale);
+    const before = v.before === undefined ? undefined : snapshot(v.before, asOf, v.changed, read, undefined, locale);
     const renames = v.renames === undefined ? [] : read(v.renames);
     const previousNotes = v['before-annotations'] === undefined ? undefined : validate('annotations', read(v['before-annotations']));
     const observations = new Map();
@@ -60,10 +60,10 @@ function main() {
 
   const { data, before, previousNotes, renames, inputs, evaluation, digest } = collect();
   const cases = inputs.map(input => {
-    const result = explain(data, input, before, locale?.ui);
-    if (before) compare(before, data, result, previousNotes, renames, locale?.ui);
+    const result = explain(data, input, before, locale?.message);
+    if (before) compare(before, data, result, previousNotes, renames, locale?.message);
     const review = evaluation.get(result.impact.case_id);
-    if (review) enrich(data, result, review, locale?.ui);
+    if (review) enrich(data, result, review, locale?.message);
     return result;
   });
   const result = cases.length === 1 ? cases[0] : { trace:data.trace, cases:cases.map(({ trace, ...one }) => one) };

@@ -72,7 +72,7 @@ async function main() {
     requireValue(values.topics && ['json','html','markdown'].includes(format)
       && Object.keys(values).every(k => ['topics','previous-topics','context','as-of','format','lang','labels'].includes(k)),usage);
     const { queryTopics } = await import('./context-query.mjs');
-    const { trace,result } = await queryTopics(positionals[0],values.topics,values.context,values['as-of'],values['previous-topics']);
+    const { trace,result } = await queryTopics(positionals[0],values.topics,values.context,values['as-of'],values['previous-topics'],locale);
     return console.log(format === 'html' ? html(trace,undefined,result,locale)
       : format === 'markdown' ? markdown(trace,result) : JSON.stringify(result));
   }
@@ -100,7 +100,7 @@ async function main() {
     additions = read(values.additions);
     requireValue(Array.isArray(additions) && additions.length, '作成候補の配列が必要');
   }
-  const report = build(profile, base, { additions, asOf:values['as-of'] ?? new Date().toISOString().slice(0,10), changes:values.changed });
+  const report = build(profile, base, { additions, msg:locale?.message, asOf:values['as-of'] ?? new Date().toISOString().slice(0,10), changes:values.changed });
   if (additions && report.issues.length) process.exitCode = 1;
   if (ns && report.issues.length) {
     console.error(JSON.stringify(report.issues));

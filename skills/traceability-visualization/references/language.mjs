@@ -35,7 +35,18 @@ export function language(tag = 'ja', file) {
       if (Object.keys(labels).length !== Object.keys(en).length) throw new Error('Unexpected translation keys');
     }
   }
-  return {lang, labels, ui:formatter(labels)};
+  const ui = formatter(labels);
+  // Evaluation and deduplication compare the original messages. Remember only
+  // generated diagnostics for the HTML view, without scanning any source text.
+  const captions = new Map();
+  const display = value => captions.get(value) ?? value;
+  const message = (key, ...values) => {
+    const raw = original(key, ...values);
+    const text = typeof key === 'function' ? key((k,...v) => captions.get(k) ?? ui(k,...v)) : ui(key,...values);
+    captions.set(raw, text);
+    return raw;
+  };
+  return {lang, labels, ui, message, display};
 }
 
 export function reportLanguage({format,lang,labels}) {
@@ -44,11 +55,7 @@ export function reportLanguage({format,lang,labels}) {
   if (lang !== undefined || labels !== undefined) throw new Error('--lang and --labels require --format html');
 }
 
-// Matrix diagnostics consist of a generated label and an optional reference,
-// or a target followed by a check result. Imported index notes stay verbatim.
-export function checkGap(text, ui) {
-  const split = text.lastIndexOf(' · ');
-  if (split >= 0) return text.slice(0,split + 3) + ui(text.slice(split + 3));
-  const space = text.indexOf(' ');
-  return space < 0 ? ui(text) : ui(text.slice(0,space)) + text.slice(space);
+const plain = formatter({});
+export function original(key, ...values) {
+  return typeof key === 'function' ? key(plain) : plain(key, ...values);
 }

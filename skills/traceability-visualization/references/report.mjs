@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { language, formatter, escapeHtml, checkGap } from './language.mjs';
+import { language, formatter, escapeHtml } from './language.mjs';
 import { topicView } from './topic-view.mjs';
 
 const kinds = {
@@ -36,13 +36,13 @@ const place = loc => loc.path + (loc.pointer ? '#' + loc.pointer : loc.line ? ':
 const entries = (r, labels) => Object.entries(labels).filter(([k]) => r[k] != null).map(([k, name]) => [name, r[k]]);
 
 // Both presentations use the same resolved links, evidence and matrix cells. Never infer a roll-up status.
-function present(report, ui = japanese) {
+function present(report, {ui = japanese, display = text => text} = {}) {
   const impact = new Set(report.impact);
   const records = report.records.map(r => ({
     key: r.key, title: r.title, namespace: r.namespace, id: r.artifact_id + (r.item_id ? '#' + r.item_id : ''),
     version: version(r.revision, ui), kind: label(kinds, r.kind, ui), status: label(states, r.status, ui),
-    priority: r.priority ?? ui('未設定'), source: place(r.source), applies_to: r.applies_to,
-    fields: entries(r, fields), dates: entries(r, dates), gaps: r.external_index ? r.gaps : r.gaps.map(g => checkGap(g,ui)),
+    priority: r.priority ?? 'unset', source: place(r.source), applies_to: r.applies_to,
+    fields: entries(r, fields), dates: entries(r, dates), gaps: r.gaps.map(display),
     matrix: report.targets.map(t => Object.hasOwn(r.matrix, t) ? r.matrix[t] : null),
     impacted: impact.has(r.key),
     links: r.links.map(l => ({ key: l.key, relation: label(relations, l.relation, ui),
@@ -55,7 +55,8 @@ function present(report, ui = japanese) {
         c.evidence.run_id, c.evidence.path].filter(Boolean).join(' · '),
     })),
   }));
-  return { ...report, records };
+  const issues = report.issues.map(i => ({ ...i, message:display(i.message) }));
+  return { ...report, records, issues };
 }
 
 const asset = filename => readFileSync(new URL(filename, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
@@ -81,7 +82,7 @@ export function page(title, body, css, js, content, locale = language()) {
 
 export function html(input, decisions, result, locale = language()) {
   const {ui} = locale;
-  const report = present(input, ui);
+  const report = present(input, locale);
   const topics = result && topicView(result, ui);
   const css = asset('report.css') + (decisions ? asset('decision-view.css') : '') + (topics ? asset('topic-view.css') : '');
   const js = asset('report.js') + (decisions ? asset('decision-view.js') : '') + (topics ? asset('topic-view.js') : '');
@@ -148,7 +149,7 @@ export function markdown(input, result) {
     }
   }
   lines.push('', '## マトリックス', '', caveat, '', '「—」は対象外です。', '', row(cols), row(cols.map(() => '---')));
-  for (const r of records) lines.push(row([name(r), r.title, r.kind, r.status, r.priority, r.gaps.length + '件',
+  for (const r of records) lines.push(row([name(r), r.title, r.kind, r.status, r.priority === 'unset' ? '未設定' : r.priority, r.gaps.length + '件',
     ...(report.impact ? [r.impacted ? '該当' : '—'] : []), ...r.matrix.map(s => s ? label(checks, s) : '—')]));
   for (const r of records) {
     lines.push('', '### ' + md(r.kind) + '　' + md(name(r)) + '　' + md(r.title), '', '- 正本　' + md(r.source));

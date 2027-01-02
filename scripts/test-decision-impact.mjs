@@ -178,7 +178,7 @@ test('four deltas distinguish adopted method, public contract, observable outcom
 });
 
 test('the verified evaluation is scoped to the exact question. Bad authority, changed content and missing paths fail', t => {
-  const { json, run, get, put } = fixture(t);
+  const { json, run, get, put, ok } = fixture(t);
   const args = [...change('design'), ...annotations];
   const { query_fingerprint, impact } = json(...args);
   const first = impact.entries[0];
@@ -190,6 +190,12 @@ test('the verified evaluation is scoped to the exact question. Bad authority, ch
   put('review.json', input);
   const withReview = json(...args, '--evaluation', 'review.json');
   assert.equal(withReview.impact.entries[0].assessments.length, 1);
+  // Applying an assessment must not re-add the original checks in another language.
+  const page = ok(...args, '--evaluation','review.json','--format','html','--lang','en');
+  const {decisions:[view]} = JSON.parse(page.match(/<script id="data" type="application\/json">(.+?)<\/script>/u)[1]);
+  assert.deepEqual(view.rows.map(r => r.details.filter(([k]) => ['再検証','要確認'].includes(k)).length),
+    impact.entries.map(e => e.recheck.length + e.gaps.length));
+  assert.ok(view.rows[0].details.some(([,v]) => v.includes(first.assessments[0].explanation)));
   assert.equal(enrich(...change('design')).status, 2);
   const delta = get('decisions/change-design.json');
   delta.deltas[0].description += '別案';

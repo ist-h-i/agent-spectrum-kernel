@@ -67,13 +67,17 @@ if (issues.length) {
   block.open = issues.length <= 3;
   list(block, issues.map(i => [i.namespace, i.code, i.message].filter(Boolean).join(' · ')));
 }
+const priorityLabel = value => value === 'unset' ? ui('未設定') : value;
 for (const [id, values] of [
   ['kind', records.map(r => r.kind)], ['state', records.map(r => r.status)],
   ['target', targets], ['priority', records.map(r => r.priority)],
   ['date-field', records.flatMap(r => dates.get(r.key).map(([field]) => field))],
 ]) {
   get(id).add(new Option(ui('すべて'), ''));
-  for (const value of [...new Set(values)].sort()) get(id).add(new Option(id === 'date-field' ? ui(value) : value, value));
+  for (const value of [...new Set(values)].sort()) {
+    const label = id === 'date-field' ? ui(value) : id === 'priority' ? priorityLabel(value) : value;
+    get(id).add(new Option(label, value));
+  }
 }
 if (report.impact) {
   get('impact').hidden = false;
@@ -122,7 +126,7 @@ function inspect(r) {
   detail.replaceChildren();
   if (r.gaps.length) list(detail, r.gaps, 'warnings');
   const dl = add(detail, 'dl');
-  for (const [key, text] of [['種別', r.kind], ['状態', r.status], ['優先度', r.priority],
+  for (const [key, text] of [['種別', r.kind], ['状態', r.status], ['優先度', priorityLabel(r.priority)],
     ['正本', r.source], ['適用先', r.applies_to.join(ui('、')) || ui('未指定')], ...r.fields, ...r.dates]) {
     add(dl, 'dt', ui(key));
     add(dl, 'dd', text);
@@ -183,7 +187,7 @@ function table(rows) {
     } else {
       const owner = r.fields.find(([k]) => k === '担当')?.[1];
       const note = r.fields.some(([k]) => k === '補足');
-      for (const text of [note ? ui('{0}（補足あり）', r.status) : r.status, r.priority, owner ?? ui('未記載')]) tr.insertCell().textContent = text;
+      for (const text of [note ? ui('{0}（補足あり）', r.status) : r.status, priorityLabel(r.priority), owner ?? ui('未記載')]) tr.insertCell().textContent = text;
       const date = tr.insertCell();
       for (const [field, value] of selectedDates(r)) add(date, 'small', ui(field) + ' ' + value.slice(0,10));
     }
