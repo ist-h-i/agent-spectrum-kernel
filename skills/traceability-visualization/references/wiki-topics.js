@@ -113,7 +113,8 @@ function topicInfo(parent,e,latest){
     else add(parent,'p',t.reason);
     const stage={understand:'把握',design:'設計',specification:'仕様',implementation:'実装',verification:'検証',checkpoint:'点検',review:'レビュー'};
     const when=t.resume && [stage[t.resume.operation],t.resume.layer,t.resume.path].filter(Boolean).join(' · ');
-    for(const [label,detail] of [['再確認の条件',openTopic(t)&&[t.checkpoint,t.review_on,when].filter(Boolean).join('　')],
+    for(const [label,detail] of [['対象範囲',t.scope],
+      ['再確認の条件',openTopic(t)&&[t.checkpoint,t.review_on,when].filter(Boolean).join('　')],
       ['影響',t.affected],['判断が必要な作業',openTopic(t)&&t.blocks],['進められる作業',openTopic(t)&&t.can_continue],
       ['選択肢',t.comparison],['提案',t.recommendation],['不利益',t.tradeoff],['反証',t.counterevidence]]){
       if(!detail?.length)continue;
