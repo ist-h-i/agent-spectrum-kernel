@@ -42,9 +42,9 @@ function readScope(file, work) {
 }
 
 // Use the same workspace boundary and resolved bindings for the Wiki and graph.
-export function projectRecords(file, scope = readScope(file), day = new Date().toISOString().slice(0,10)) {
+export function projectRecords(file, scope = readScope(file), day = new Date().toISOString().slice(0,10), locale) {
   const scopes = [];
-  const data = snapshot(file,day,[],() => structuredClone(scope.profile),s => scopes.push(s));
+  const data = snapshot(file,day,[],() => structuredClone(scope.profile),s => scopes.push(s),locale);
   const {rows,trace} = data;
   const gaps = new Set([...trace.issues,...data.blocked].map(issue => issue.code));
   const locations = locationsFor(scopes,rows,gaps);

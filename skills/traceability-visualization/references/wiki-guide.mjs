@@ -7,8 +7,8 @@ import { regularPath } from './decision-input.mjs';
 const inline = /\[([^[\]]+)\]\(([^()\s]+)\)(?:\s*`([^`]+)`)?/gu;
 const codes = line => [...line.matchAll(/`([^`]+)`/gu)].map(m=>m[1]);
 const manual = /^>\s*\[!WARNING\]\s*$/iu;
-const comparison = /^>\s*\*\*照合\*\*/u;
-const question = /^>\s*\*\*確認事項\*\*\s*/u;
+const comparison = /^>\s*\*\*(?:照合|Compare)\*\*/iu;
+const question = /^>\s*\*\*(?:確認事項|Question)\*\*\s*/iu;
 
 export function destination(url,implementation=false) {
   if (/^(?:[a-z]+:|[/#])|[\\?%]/iu.test(url)) return;
@@ -24,7 +24,7 @@ export function destination(url,implementation=false) {
   return {path,line,endLine};
 }
 
-export function guideEntries(markdown,supplement,{wiki,nodes,names,ticket,gaps,bindings,checks,inputs}) {
+export function guideEntries(markdown,supplement,{wiki,nodes,names,ticket,gaps,bindings,checks,inputs,ui}) {
   const lines = [], areas = new Map(), alerts = [], scenarios = [], sources = new Map();
   function resolve(key) {
     const [name,rev,...extra] = key.split('@');
@@ -68,7 +68,7 @@ export function guideEntries(markdown,supplement,{wiki,nodes,names,ticket,gaps,b
     return refs;
   }
   function point(line,at) {
-    const title = /^>\s*\*\*(.+?)\*\*/u.exec(line)?.[1] || 'Wikiの要確認箇所';
+    const title = /^>\s*\*\*(.+?)\*\*/u.exec(line)?.[1] || ui('Wikiの要確認箇所');
     const targets = codes(line.replace(inline,'')).map(resolve).filter(id=>id!=null);
     return {category:'conflict',title,targets:[...new Set(targets)],evidence:evidence(line),...at};
   }
@@ -96,7 +96,7 @@ export function guideEntries(markdown,supplement,{wiki,nodes,names,ticket,gaps,b
     if (found.length===1) return found[0];
   }
   function compare(header,block,at) {
-    const kind=header.replace(comparison,'').trim(), values=codes(kind);
+    const kind=header.replace(comparison,'').trim().replace(/^Number(?=\s|$)/iu,'数値'), values=codes(kind);
     const quantity=/^数値\s+`\d+(?:\.\d+)?`(?:\s+`\d+(?:\.\d+)?`)+$/u.test(kind);
     const [line='',...rows]=block;
     const alert=point(line,at);
@@ -114,7 +114,7 @@ export function guideEntries(markdown,supplement,{wiki,nodes,names,ticket,gaps,b
       if (!ref || !match[3] || row.slice(1).trim()!==match[0]) { unknown=true; continue; }
       const value=at.path && observe(ref,match[3],values,quantity);
       locations.add(ref.path+'#'+ref.line);
-      const detail=!value?' · 値を確認できません':values.length?' · '+value:'';
+      const detail=!value?' · '+ui('値を確認できません'):values.length?' · '+value:'';
       const entry={...ref,label:match[1]+detail};
       // Show both sides in the two visible slots, even after a partial fix.
       if (!value) { unknown=true; examples.unshift(entry); }
@@ -156,21 +156,25 @@ export function guideEntries(markdown,supplement,{wiki,nodes,names,ticket,gaps,b
       if (line.startsWith('|')) {
         const cells = line.split('|').slice(1,-1).map(s=>s.trim());
         const header = cells.join('|');
-        if (header==='領域|モデルIDの接頭辞' || header==='モデル|条件|処理の流れ|テスト') {
-          table=cells[0];
+        if (header==='領域|モデルIDの接頭辞' || header==='Area|Model ID prefix') {
+          table='area';
+          continue;
+        }
+        if (header==='モデル|条件|処理の流れ|テスト' || header==='Model|Condition|Flow|Tests') {
+          table='model';
           continue;
         }
         if (table && /^:?-+/u.test(cells[0])) continue;
-        if (table==='領域' && cells.length===2) {
+        if (table==='area' && cells.length===2) {
           for (const prefix of codes(cells[1])) {
             if (areas.has(prefix) && areas.get(prefix)!==cells[0]) {
-              gaps.add('領域の指定が重複 · '+prefix);
+              gaps.add(ui('領域の指定が重複')+' · '+prefix);
               areas.set(prefix,null);
             } else areas.set(prefix,cells[0]);
           }
           continue;
         }
-        if (table==='モデル' && cells.length===4) {
+        if (table==='model' && cells.length===4) {
           const key = codes(cells[0])[0] || '';
           const id = resolve(key);
           const steps = evidence(cells[2],true), tests = evidence(cells[3]);
@@ -179,7 +183,7 @@ export function guideEntries(markdown,supplement,{wiki,nodes,names,ticket,gaps,b
             for (const test of tests) test.registered=matches(checks.get(id),test);
             scenarios.push({id,condition:cells[1],steps,tests,...at});
           } else {
-            alerts.push({category:'conflict',title:'条件表の版・参照行を確認 · '+cells[1],
+            alerts.push({category:'conflict',title:ui('条件表の版・参照行を確認')+' · '+cells[1],
               targets:id!=null?[id]:[],evidence:changed.map(({code,...ref})=>ref),...at});
           }
           continue;

@@ -34,28 +34,28 @@
 </svg>
 <header>
   <div class="wrap header">
-    <button id="home" type="button" title="全体に戻る">
+    <button id="home" type="button" title="{{全体に戻る}}">
       <svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true"><path fill="#183e93" d="m1 24 17-9 17 9-17 9z"/><path fill="#22bcbd" d="m1 17 17-9 17 9-17 9z"/><path fill="#3768fa" d="M1 10 18 1l17 9-17 9z"/><path fill="white" d="m12 10 7-4 6 4-6 4-3-2 4-2-1-1-4 2z"/></svg>
       <span id="project"></span>
     </button>
     <span id="revision"></span>
-    <div id="modes" role="group" aria-label="表示モード"></div>
+    <div id="modes" role="group" aria-label="{{表示モード}}"></div>
     <div class="tools">
-      <button id="find" aria-label="モデル・論点・GitHub Issue を検索"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#search"/></svg><span>モデル・論点を検索</span><kbd>⌘ K</kbd></button>
-      <button id="recent" aria-label="最近見た項目"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#clock"/></svg><span>履歴</span></button>
-      <button id="help" aria-label="図の読み方と調査範囲"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#info"/></svg></button>
+      <button id="find" aria-label="{{モデル・論点・GitHub Issue を検索}}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#search"/></svg><span>{{モデル・論点を検索}}</span><kbd>⌘ K</kbd></button>
+      <button id="recent" aria-label="{{最近見た項目}}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#clock"/></svg><span>{{履歴}}</span></button>
+      <button id="help" aria-label="{{図の読み方と調査範囲}}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#info"/></svg></button>
     </div>
   </div>
-  <nav class="wrap" aria-label="現在地">
-    <button id="back" aria-label="前の図へ"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#prev"/></svg></button>
+  <nav class="wrap" aria-label="{{現在地}}">
+    <button id="back" aria-label="{{前の図へ}}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#prev"/></svg></button>
     <div id="trail"></div>
-    <button id="locate"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#pin"/></svg>現在地</button>
+    <button id="locate"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#pin"/></svg>{{現在地}}</button>
     <div id="filters"></div>
-    <button id="options"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#tune"/></svg>表示</button>
+    <button id="options"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#tune"/></svg>{{表示}}</button>
   </nav>
 </header>
 <main class="wrap">
-  <noscript>関係図の表示にはブラウザーのJavaScriptを有効にしてください。</noscript>
+  <noscript>{{関係図の表示にはブラウザーのJavaScriptを有効にしてください。}}</noscript>
   <h1 id="title" tabindex="-1"></h1>
   <div id="quick"></div>
   <div id="workspace">
@@ -68,12 +68,12 @@
       <div class="row top"><h2 id="contextTitle" tabindex="-1"></h2><div id="pager"></div></div>
       <div id="inspector"></div>
     </aside>
-    <section id="axis" aria-label="開発記録の期間"></section>
+    <section id="axis" aria-label="{{開発記録の期間}}"></section>
   </div>
   <div id="announce" class="sr" role="status"></div>
   <footer id="footer"></footer>
 </main>
 <dialog id="dialog" aria-labelledby="dialogTitle">
-  <div class="row top"><h2 id="dialogTitle"></h2><button id="dismiss" aria-label="閉じる"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#close"/></svg></button></div>
+  <div class="row top"><h2 id="dialogTitle"></h2><button id="dismiss" aria-label="{{閉じる}}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#close"/></svg></button></div>
   <div id="body"></div>
 </dialog>

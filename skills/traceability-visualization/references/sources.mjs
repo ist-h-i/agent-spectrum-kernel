@@ -1,4 +1,5 @@
 // Local projections only. Never import, evaluate or run a source file.
+import { original, keepNotes } from './language.mjs';
 import { createHash } from 'node:crypto';
 import { lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -12,9 +13,15 @@ export { parseId, validateId, validateItem, kinds };
 const { validateJsonSchema } = await import(pathToFileURL(resolve(core, 'scripts/json-schema-validation.mjs')));
 
 export const hash = (data) => createHash('sha256').update(data).digest('hex');
-export function requireValue(condition, message) {
-  if (!condition) throw new Error(message);
+export function requireValue(condition, message, ...values) {
+  if (condition) return;
+  const error = new Error(original(message,...values));
+  error.describe = ui => ui(message,...values);
+  throw error;
 }
+// Keep CLI errors and machine output intact. Translate the validation reason
+// only where a report includes it alongside a path or an annotation.
+export const reason = (error,ui) => error.describe?.(ui) ?? error.message;
 const validString = (s) => typeof s === 'string' && s.trim() === s && s.length > 0 && !/[\0-\x1f]/u.test(s);
 export function name(s) {
   requireValue(validString(s), '空または不正な文字列');
@@ -36,7 +43,7 @@ export function list(values = []) {
 const strings = (xs) => [...new Set(list(xs).map(name))];
 export function fields(obj, allowed) {
   requireValue(obj && typeof obj === 'object' && !Array.isArray(obj), 'オブジェクトが必要');
-  for (const field of Object.keys(obj)) requireValue(allowed.includes(field), '未対応の項目 ' + field);
+  for (const field of Object.keys(obj)) requireValue(allowed.includes(field), '未対応の項目 {0}',field);
 }
 const vocab = {
   kind: kinds, priority: ['P0','P1','P2','P3'], criticality: ['critical','high','medium','low'],
@@ -72,7 +79,7 @@ export function record(raw, namespace, source) {
   for (const field of labels) if (raw[field] !== undefined) data[field] = name(raw[field]);
   for (const [field, choices] of Object.entries(vocab)) {
     if (raw[field] === undefined) continue;
-    requireValue(choices.includes(raw[field]), '不明な値 ' + field);
+    requireValue(choices.includes(raw[field]), '不明な値 {0}',field);
     data[field] = raw[field];
   }
   for (const field of dates) if (raw[field] !== undefined) data[field] = date(raw[field]);
@@ -103,8 +110,8 @@ function readAdr(text) {
     const value = match[2].trim();
     const field = ['upstream','extends'].includes(key) ? 'upstream_refs' : key;
     if (!adrFields.has(field)) continue;
-    requireValue(value, 'ADRの値を1行で指定 ' + key);
-    requireValue(!keys.has(field), 'ADRの項目が重複 ' + key);
+    requireValue(value, 'ADRの値を1行で指定 {0}',key);
+    requireValue(!keys.has(field), 'ADRの項目が重複 {0}',key);
     keys.add(field);
     if (key === 'status') {
       const token = value.match(/^[A-Za-z_]+(?=\s|\.|$)/u)?.[0];
@@ -172,7 +179,7 @@ function selectorCounts(text, path, issue) {
     }
     if (!arg || !/^["'\x60]/u.test(arg)) continue;
     if (arg.length < 2 || arg.includes('\\')) {
-      issue('ambiguous_selector', path + ' テスト名のエスケープまたは引用符を確認');
+      issue('ambiguous_selector', ui => path + ' ' + ui('テスト名のエスケープまたは引用符を確認'));
     } else count(arg.slice(1, -1));
   }
   return counts;
@@ -233,15 +240,15 @@ function readTests(text, path, namespace, add, checks, issue) {
       const check = { path, line: nextLine + 1, namespace, selector: name(selector),
         target: name(raw.target ?? namespace), kind: name(raw.check_kind ?? 'unit') };
       if (counts.get(selector) !== 1) {
-        issue('ambiguous_selector', path + ':' + check.line + ' テスト名の重複 ' + selector);
+        issue('ambiguous_selector', ui => path + ':' + check.line + ' ' + ui('テスト名の重複') + ' ' + selector);
         continue;
       }
       checks.push({ ref, check });
     } catch (error) {
-      issue('annotation', path + ':' + line + ' ' + (error instanceof SyntaxError ? 'JSONの記法を確認' : error.message));
+      issue('annotation', ui => path + ':' + line + ' ' + (error instanceof SyntaxError ? ui('JSONの記法を確認') : reason(error,ui)));
     }
   }
-  if (before === checks.length) issue('unmapped_test', path + ' 対応する検査を特定できない');
+  if (before === checks.length) issue('unmapped_test', ui => path + ' ' + ui('対応する検査を特定できない'));
 }
 
 export function safe(path) {
@@ -250,7 +257,7 @@ export function safe(path) {
   '不正な相対パス');
   return path;
 }
-export function readProject(config, base, issues) {
+export function readProject(config, base, issues, msg = original) {
   fields(config, ['namespace','root','adrs','records','indexes','models','tests','inputs','evidence','bindings']);
   const namespace = name(config.namespace);
   requireValue(!namespace.includes(':'), '名前空間に : は使用できない');
@@ -260,7 +267,7 @@ export function readProject(config, base, issues) {
   const project = { namespace, state: 'available', fingerprint: null };
   function issue(code, message) {
     project.state = 'unavailable';
-    issues.push({ namespace, code, message });
+    issues.push({ namespace, code, message:msg(message) });
   }
   function add(row, fromTest = false) {
     records.push({ row, fromTest });
@@ -278,7 +285,7 @@ export function readProject(config, base, issues) {
       for (const [i, raw] of (Array.isArray(doc) ? doc : [doc]).entries()) {
         const location = Array.isArray(doc) ? { path, pointer:'/' + i } : source;
         try { add(record(raw, namespace, location)); }
-        catch (error) { issue('record', path + (location.pointer ? '#' + location.pointer : '') + ' ' + error.message); }
+        catch (error) { issue('record', ui => path + (location.pointer ? '#' + location.pointer : '') + ' ' + reason(error,ui)); }
       }
     } else if (role === 'models') {
       const model = JSON.parse(text);
@@ -302,7 +309,7 @@ export function readProject(config, base, issues) {
       }
       contexts.push(...links);
       models.push({ namespace, path, model });
-      if (!links.length) issues.push({ code:'unmapped_model', namespace, message: path + ' spec_ref なし' });
+      if (!links.length) issues.push({ code:'unmapped_model', namespace, message:msg(ui => path + ' ' + ui('spec_ref なし')) });
     } else if (role === 'indexes') {
       // A foreign index has independent freshness rules. Keep it navigational.
       const index = JSON.parse(text);
@@ -318,7 +325,9 @@ export function readProject(config, base, issues) {
         namespace, { path: safe(item.source.path), line: revision(item.source.line ?? 1),
           ...(item.source.pointer !== undefined ? { pointer:name(item.source.pointer) } : {}) });
         row.external_index = path;
-        row.gaps.push(...strings(item.gaps), '外部索引の鮮度と正本を確認 ' + path);
+        row.gaps.push(...strings(item.gaps));
+        keepNotes(row.gaps);
+        row.gaps.push(msg(ui => ui('外部索引の鮮度と正本を確認') + ' ' + path));
         for (const check of list(item.checks)) row.checks.push({ namespace, path: safe(check.path),
           line: revision(check.line ?? 1), kind: name(check.kind), selector: name(check.selector),
           target: name(check.target ?? namespace), status: 'unverified', observed_revision });
@@ -341,7 +350,7 @@ export function readProject(config, base, issues) {
         return;
       }
       requireValue(stat.isFile(), '通常ファイルが必要');
-      if (role === 'adrs' && !/\.md$/iu.test(path)) throw new Error('Markdown以外の入力');
+      requireValue(role !== 'adrs' || /\.md$/iu.test(path), 'Markdown以外の入力');
       requireValue(!seen.has(path), '入力の重複');
       seen.add(path);
       const bytes = readFileSync(file);
@@ -370,8 +379,7 @@ export function readProject(config, base, issues) {
         }
       }
     } catch (error) {
-      const message = error instanceof SyntaxError ? 'JSONの記法を確認' : error.code ?? error.message;
-      issue('input', path + ' ' + message);
+      issue('input', ui => path + ' ' + (error instanceof SyntaxError ? ui('JSONの記法を確認') : error.code ?? reason(error,ui)));
     }
   }
   for (const role of ['adrs','records','indexes','models','tests','inputs','evidence'])

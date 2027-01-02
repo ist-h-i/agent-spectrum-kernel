@@ -106,7 +106,7 @@ test('an ordinary change, handoff, human decision and reflection survive distinc
   assert.deepEqual(chain[2].models,[applied]);
 });
 
-// @trace {"kind":"specification","artifact_id":"development__impact-map--specification","observed_revision":5,"item_id":"impact-map","check_kind":"integration"}
+// @trace {"kind":"specification","artifact_id":"development__impact-map--specification","observed_revision":6,"item_id":"impact-map","check_kind":"integration"}
 test('the Wiki map follows the recorded revision and keeps private activity fields out', t => {
   const {file,run,save} = project(t);
   run(['init','web']);
@@ -169,10 +169,21 @@ test('the Wiki map follows the recorded revision and keeps private activity fiel
   assert.equal(event.models[0].observed_revision,1);
   assert.deepEqual(event.targets.map(id=>report.nodes[id].alias),['#27','#28']);
   assert.deepEqual(readdirSync(file('.ask/history')),['order.json']);
+  // Localizing the warning and controls must preserve its source and scope.
+  const english=run(['wiki','--format','html','--lang','en-GB','--period','month']);
+  assert.match(english,/<html lang="en-GB">/);
+  assert.match(english,/title="Back to overview"/);
+  assert.doesNotMatch(english,/Private Actor|commit:private|Summary <\/script>/);
+  const translated=JSON.parse(english.match(/<script id="data" type="application\/json">(.+)<\/script>/u)[1]);
+  assert.deepEqual(translated.timeline.events[0].targets,event.targets);
+  assert.equal(translated.timeline.events[0].people[0].name,'Participant 1');
+  assert.equal(translated.nodes.find(n=>n.ref).title,'Summary </script>');
+  assert.match(translated.alerts[0].title,/Revision mismatch/);
+  assert.deepEqual(translated.alerts[0].evidence.map(e=>e.path),after.alerts[0].evidence.map(e=>e.path));
   // JSON serializes a quantity of 2.0 as 2. Version strings remain distinct.
   const fields=['> [Draft](../draft.md#L1) `value={},`','> [Code](../api.js#L1) `value={},`'];
   writeFileSync(file('.ask/README.md'),['> **照合** 数値 `0.5` `2.0`','> **Ratio**',...fields,
-    '> **照合** 数値','> **Version**',...fields].join('\n'));
+    '> **Compare** Number','> **Version**',...fields].join('\n'));
   writeFileSync(file('draft.md'),'value=2.0,');
   writeFileSync(file('api.js'),`value=${JSON.stringify(2.0)},`);
   assert.deepEqual(run(['wiki']).warnings.map(w=>[w.title,w.comparison]),[['Version','different']]);

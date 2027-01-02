@@ -12,6 +12,7 @@ import { readWorkConfig, readGraphHistory } from './graph-history.mjs';
 import { fields, hash, list, name, reference, requireValue, safe } from './sources.mjs';
 import { validateTopic } from './topics.mjs';
 import { view } from './work-view.mjs';
+import { reportLanguage } from './language.mjs';
 
 const root = regularPath(process.cwd(),true);
 const dir = join(root,'.ask');
@@ -221,7 +222,7 @@ function wikiIndex(project, options) {
   const guide = join(dir,'README.md');
   const wiki = exists(guide) ? '.ask/README.md' : null;
   if (wiki) regularPath(guide);
-  const {data,scopes,locations,gaps} = projectRecords(profile);
+  const {data,scopes,locations,gaps} = projectRecords(profile,undefined,undefined,options.locale);
   const {rows,trace} = data;
   const {events,entries} = load(project);
   // A bounded report must not borrow tomorrow's answer. Replay before
@@ -274,6 +275,7 @@ function wikiIndex(project, options) {
   requireValue(!compare || (mode==='compare' && (!metric || ['models','refs'].includes(metric))),'A saved comparison needs a structural metric');
   requireValue(!emphasis || ['checks','versions','warnings','topics'].includes(emphasis),'Expected checks, versions, warnings or topics');
   if (options.format==='html') {
+    const {ui} = options.locale;
     const graphs = readGraphHistory(root,project);
     const result = JSON.parse(view({project,events,graphs},{from,to}));
     // The current map counts trace records. A saved graph can also hold
@@ -299,10 +301,10 @@ function wikiIndex(project, options) {
     }
     function priorTopic(e) {
       if (!e.topic || latest.get(e.topic.topic_id).event.id===e.id) return;
-      if (e.human?.outcome==='decline') return '当時の判断は見送り';
-      if (e.topic.state==='withdrawn') return '取り下げ済み';
-      if (e.topic.reflection==='pending') return '当時は反映待ち';
-      return '過去の論点';
+      if (e.human?.outcome==='decline') return ui('当時の判断は見送り');
+      if (e.topic.state==='withdrawn') return ui('取り下げ済み');
+      if (e.topic.reflection==='pending') return ui('当時は反映待ち');
+      return ui('過去の論点');
     }
     // Resolve the requested name before the date window hides a former
     // feature. Do not include other out-of-window names or observations.
@@ -313,14 +315,14 @@ function wikiIndex(project, options) {
     const aliases = new Map();
     const alias = value=>{
       if (!value) return;
-      if (!aliases.has(value)) aliases.set(value,named ? value : '参加者 '+(aliases.size+1));
+      if (!aliases.has(value)) aliases.set(value,named ? value : ui('参加者 {0}',aliases.size+1));
       return aliases.get(value);
     };
     // Project only the shared explanation. Raw evidence, origin and private
     // actor fields belong to the source record. A person slice is incomplete.
     const names = named ? [] : [...new Set(events.flatMap(e=>[...list(e.people).map(p=>p.name),
       e.topic?.decider,e.topic?.investigator]).filter(Boolean))].sort((a,b)=>b.length-a.length);
-    const text = s=>s && names.reduce((v,n)=>v.replaceAll(n,'（匿名）'),s);
+    const text = s=>s && names.reduce((v,n)=>v.replaceAll(n,()=>ui('（匿名）')),s);
     function detail(e,carry) {
       if (!e.topic || person) return;
       const t=e.topic;
@@ -380,10 +382,10 @@ async function main([action,...args]) {
       mode:{type:'string'},metric:{type:'string'},split:{type:'string'},feature:{type:'string'},
       role:{type:'string'},importance:{type:'string'},
       person:{type:'string'},names:{type:'boolean'},
-      compare:{type:'string'},scenario:{type:'string'}}});
+      lang:{type:'string'},labels:{type:'string'},compare:{type:'string'},scenario:{type:'string'}}});
     requireValue(values.format === 'html' || (values.format === 'json' && Object.keys(values).length===1),
-      'Expected wiki [--format html [--focus selector] [--related] [--source owner/repo@commit] [see product-evidence.md]]');
-    return wikiIndex(project,values);
+      'Expected wiki [--format html [--lang tag] [--labels file] [--focus selector] [--related] [--source owner/repo@commit] [see product-evidence.md]]');
+    return wikiIndex(project,{...values,locale:reportLanguage(values)});
   }
   if (action === 'resume' && args.length === 1) {
     const open = () => {
@@ -401,9 +403,9 @@ async function main([action,...args]) {
     return (await queryTopics(profile,open,query)).result;
   }
   if (action === 'view') {
-    const flags = ['format','from','to','period','person','importance','feature'];
+    const flags = ['format','lang','labels','from','to','period','person','importance','feature'];
     const {values} = parseArgs({args,options:Object.fromEntries(flags.map(k=>[k,{type:'string'}]))});
-    return view({project,events:load(project).events,graphs:readGraphHistory(root,project)},values);
+    return view({project,events:load(project).events,graphs:readGraphHistory(root,project)},{...values,locale:reportLanguage(values)});
   }
   throw new Error('Expected init <project> | record < input.json | wiki | topics | resume <query-json> | view [--format html|json]');
 }

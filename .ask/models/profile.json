@@ -119,6 +119,8 @@
         "skills/traceability-visualization/references/topic-view.mjs",
         "skills/traceability-visualization/references/topics.mjs",
         "skills/traceability-visualization/references/traceability.mjs",
+        "skills/traceability-visualization/references/language.mjs",
+        "skills/traceability-visualization/references/ui-en.json",
         "skills/traceability-visualization/references/wiki-guide.mjs",
         "skills/traceability-visualization/references/wiki-map.mjs",
         "skills/traceability-visualization/references/wiki-map.js",
@@ -1546,12 +1548,32 @@
           }
         },
         {
+          "path": "skills/traceability-visualization/references/language.mjs",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "development__impact-map--specification",
+            "observed_revision": 6,
+            "item_id": "impact-map"
+          }
+        },
+        {
+          "path": "skills/traceability-visualization/references/ui-en.json",
+          "ref": {
+            "namespace": "agent-spectrum-kernel",
+            "kind": "specification",
+            "artifact_id": "development__impact-map--specification",
+            "observed_revision": 6,
+            "item_id": "impact-map"
+          }
+        },
+        {
           "path": "skills/traceability-visualization/references/wiki-guide.mjs",
           "ref": {
             "namespace": "agent-spectrum-kernel",
             "kind": "specification",
             "artifact_id": "development__impact-map--specification",
-            "observed_revision": 5,
+            "observed_revision": 6,
             "item_id": "impact-map"
           }
         },
@@ -1561,7 +1583,7 @@
             "namespace": "agent-spectrum-kernel",
             "kind": "specification",
             "artifact_id": "development__impact-map--specification",
-            "observed_revision": 5,
+            "observed_revision": 6,
             "item_id": "impact-map"
           }
         },
@@ -1571,7 +1593,7 @@
             "namespace": "agent-spectrum-kernel",
             "kind": "specification",
             "artifact_id": "development__impact-map--specification",
-            "observed_revision": 5,
+            "observed_revision": 6,
             "item_id": "impact-map"
           }
         },
@@ -1581,7 +1603,7 @@
             "namespace": "agent-spectrum-kernel",
             "kind": "specification",
             "artifact_id": "development__impact-map--specification",
-            "observed_revision": 5,
+            "observed_revision": 6,
             "item_id": "impact-map"
           }
         },
@@ -1591,7 +1613,7 @@
             "namespace": "agent-spectrum-kernel",
             "kind": "specification",
             "artifact_id": "development__impact-map--specification",
-            "observed_revision": 5,
+            "observed_revision": 6,
             "item_id": "impact-map"
           }
         },
@@ -1601,7 +1623,7 @@
             "namespace": "agent-spectrum-kernel",
             "kind": "specification",
             "artifact_id": "development__impact-map--specification",
-            "observed_revision": 5,
+            "observed_revision": 6,
             "item_id": "impact-map"
           }
         },
@@ -1611,7 +1633,7 @@
             "namespace": "agent-spectrum-kernel",
             "kind": "specification",
             "artifact_id": "development__impact-map--specification",
-            "observed_revision": 5,
+            "observed_revision": 6,
             "item_id": "impact-map"
           }
         },
@@ -1621,7 +1643,7 @@
             "namespace": "agent-spectrum-kernel",
             "kind": "specification",
             "artifact_id": "development__impact-map--specification",
-            "observed_revision": 5,
+            "observed_revision": 6,
             "item_id": "impact-map"
           }
         },
@@ -1631,7 +1653,7 @@
             "namespace": "agent-spectrum-kernel",
             "kind": "specification",
             "artifact_id": "development__impact-map--specification",
-            "observed_revision": 5,
+            "observed_revision": 6,
             "item_id": "impact-map"
           }
         },
@@ -1641,7 +1663,7 @@
             "namespace": "agent-spectrum-kernel",
             "kind": "specification",
             "artifact_id": "development__impact-map--specification",
-            "observed_revision": 5,
+            "observed_revision": 6,
             "item_id": "impact-map"
           }
         },
@@ -1651,7 +1673,7 @@
             "namespace": "agent-spectrum-kernel",
             "kind": "specification",
             "artifact_id": "development__impact-map--specification",
-            "observed_revision": 5,
+            "observed_revision": 6,
             "item_id": "impact-map"
           }
         },
@@ -1661,7 +1683,7 @@
             "namespace": "agent-spectrum-kernel",
             "kind": "specification",
             "artifact_id": "development__impact-map--specification",
-            "observed_revision": 5,
+            "observed_revision": 6,
             "item_id": "impact-map"
           }
         },
@@ -1671,7 +1693,7 @@
             "namespace": "agent-spectrum-kernel",
             "kind": "specification",
             "artifact_id": "development__impact-map--specification",
-            "observed_revision": 5,
+            "observed_revision": 6,
             "item_id": "impact-map"
           }
         }

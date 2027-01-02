@@ -2,8 +2,9 @@
 import { lstatSync, readFileSync } from 'node:fs';
 import { dirname, join, parse, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { original } from './language.mjs';
 import { build } from './matrix.mjs';
-import { core, date, hash, list, name, reference, requireValue, semanticPath } from './sources.mjs';
+import { core, date, hash, list, name, reference, requireValue, reason, semanticPath } from './sources.mjs';
 
 const validator = resolve(core, 'scripts/json-schema-validation.mjs');
 const { validateSchemaValue } = await import(pathToFileURL(validator));
@@ -44,11 +45,12 @@ export function exact(rows, ref) {
   reference(ref);
   const row = rows.get(keyOf(ref));
   requireValue(row && ref.observed_revision && row.revision === ref.observed_revision,
-    '一意の項目と対象版が必要 ' + keyOf(ref));
+    '一意の項目と対象版が必要 {0}',keyOf(ref));
   return row;
 }
 
-export function snapshot(file, asOf, changes, read, onScope) {
+export function snapshot(file, asOf, changes, read, onScope, locale) {
+  const msg = locale?.message ?? original;
   const profile = read(file);
   const base = dirname(resolve(file));
   const roots = new Map();
@@ -60,16 +62,17 @@ export function snapshot(file, asOf, changes, read, onScope) {
       return p;
     } catch {
       // No visits for this root. Keep its namespace so matrix cells remain unknown.
-      blocked.push({ namespace:p.namespace, code:'input', message:'対象ルートを取得できません' });
+      blocked.push({ namespace:p.namespace, code:'input', message:msg('対象ルートを取得できません') });
       return { namespace:p.namespace, root:'.' };
     }
   });
   // Absence from the resolved catalog alone cannot prove an ID was removed.
   const declared = new Set();
-  const trace = build(profile, base, { asOf:date(asOf), changes, onScope(scope) {
+  const trace = build(profile, base, { asOf:date(asOf), changes, msg, onScope(scope) {
     for (const { row } of scope.records) declared.add(keyOf(row));
     onScope?.(scope);
   } });
+  if (locale && profile.title == null) trace.title = locale.ui(trace.title);
   const rows = new Map(trace.records.map(row => [row.key, row]));
   return { trace, rows, roots, blocked, declared };
 }
@@ -94,7 +97,7 @@ export function checkSource(snapshot, row, source) {
   }
 }
 
-export function annotationsFor(snapshot, doc, gaps) {
+export function annotationsFor(snapshot, doc, gaps, msg = original) {
   if (!doc) return [];
   const result = [];
   for (const [index, a] of validate('annotations', doc).annotations.entries()) {
@@ -112,11 +115,11 @@ export function annotationsFor(snapshot, doc, gaps) {
       const identity = [basis.namespace, basis.kind, basis.artifact_id, basis.item_id].filter(Boolean).join('/');
       const marker = '[' + a.meaning + ' ' + identity + '@' + basis.revision + ']';
       if (a.standing === 'recorded' && !a.source.anchor.includes(marker)) {
-        gaps.push('注釈 ' + (index + 1) + ' の意味を正本で照合できないため候補として扱います');
+        gaps.push(msg('注釈 {0} の意味を正本で照合できないため候補として扱います',index+1));
         result.push({ ...a, standing:'proposed' });
       } else result.push(a);
     } catch (error) {
-      gaps.push('注釈 ' + (index + 1) + ' を除外　' + error.message);
+      gaps.push(msg(ui => ui('注釈 {0} を除外　{1}',index+1,reason(error,ui))));
     }
   }
   return result;

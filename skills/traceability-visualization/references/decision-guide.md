@@ -4,7 +4,7 @@
 
 ## 注文の例を試す
 
-Node.js 24 と[横断レポート](guide.md)の入力を使う。コマンドはローカルの資料を読み、結果を標準出力に返す。アプリの実行、正本の変更、承認は行わない。
+Node.js 24 と[横断レポート](guide.md)の入力を使う。コマンドはローカルの資料を読み、結果を標準出力に返す。アプリの実行、正本の変更、承認は行わない。HTMLの[表示言語](product-evidence.md#language)は依頼に合わせる。以下は日本語の例。
 
 ```sh
 r=skills/traceability-visualization/references
@@ -14,7 +14,7 @@ node "$r/decision-impact.mjs" "$r/example/projects.json" --explain "$d/ref.json"
   --as-of 2026-12-16 --changed orders:price.md --format markdown
 node "$r/decision-impact.mjs" "$r/example/projects.json" --annotations "$d/annotations.json" \
   --change "$d/change-design.json" --change "$d/change-api.json" \
-  --change "$d/change-business.json" --change "$d/change-helper.json" --format html > "$out/orders.html"
+  --change "$d/change-business.json" --change "$d/change-helper.json" --format html --lang ja > "$out/orders.html"
 echo "$out/orders.html"
 ```
 

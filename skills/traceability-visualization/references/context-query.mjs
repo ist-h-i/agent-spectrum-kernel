@@ -378,12 +378,12 @@ function sharedWaits(selected, topics, page) {
   return groups;
 }
 
-async function collectTopics(file, path, request, asOf, previous) {
+async function collectTopics(file, path, request, asOf, previous, locale) {
   requireValue(selectedSkill('traceability-visualization'), 'capability_missing: traceability-visualization');
   const { read } = inputReader();
   const { cursor,...query } = topicSelector(typeof request === 'string' ? read(request) : request ?? {});
   const scopes = [];
-  const data = snapshot(file,asOf,[],read,scope => scopes.push(scope));
+  const data = snapshot(file,asOf,[],read,scope => scopes.push(scope),locale);
   const {trace} = data;
   const gaps = new Set([...data.blocked,...trace.issues].map(i => 'trace_' + i.code));
   const locations = locationsFor(scopes,data.rows,gaps);
@@ -411,8 +411,8 @@ async function collectTopics(file, path, request, asOf, previous) {
     offset,total:unknown ? null : all.length,entries,...(shared_waits.length && {shared_waits}),next}};
 }
 
-export async function queryTopics(file,path,request,asOf = new Date().toISOString().slice(0,10),previous) {
-  const first = await collectTopics(file,path,request,asOf,previous);
+export async function queryTopics(file,path,request,asOf = new Date().toISOString().slice(0,10),previous,locale) {
+  const first = await collectTopics(file,path,request,asOf,previous,locale);
   const again = await collectTopics(file,path,request,asOf,previous);
   requireValue(first.result.fingerprint === again.result.fingerprint && first.result.offset === again.result.offset,
     'stale inputs: 入力を確認し、先頭から再検索してください');

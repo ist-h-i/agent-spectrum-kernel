@@ -2,13 +2,15 @@
 
 ## まず開く
 
+HTMLには[出力言語](product-evidence.md#language)を指定する。以下は日本語の依頼の例。
+
 Node.js 24 を使う。下の `r` は ASK ソース版での例。導入先では実際の選択と配置を確認し、Codex なら `.agents/skills/traceability-visualization/references`、Claude Code なら `.claude/skills/traceability-visualization/references` に読み替える。新規の daily・organizational・full に含まれる。既存の選択には自動追加しない。
 
 ```sh
 r=skills/traceability-visualization/references
 out=$(mktemp -d)
-node "$r/traceability.mjs" --adrs docs/adr --format html > "$out/adr.html"
-node "$r/example/demo.mjs" html > "$out/orders.html"
+node "$r/traceability.mjs" --adrs docs/adr --format html --lang ja > "$out/adr.html"
+node "$r/example/demo.mjs" html --lang ja > "$out/orders.html"
 echo "$out"
 ```
 

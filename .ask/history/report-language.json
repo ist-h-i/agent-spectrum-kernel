@@ -1,0 +1,28 @@
+{
+  "id": "report-language",
+  "feature": "可視化の表示言語",
+  "kind": "implementation",
+  "models": [
+    {
+      "namespace": "agent-spectrum-kernel",
+      "kind": "specification",
+      "artifact_id": "development__impact-map--specification",
+      "item_id": "impact-map",
+      "observed_revision": 6
+    }
+  ],
+  "tickets": [
+    "https://github.com/ist-h-i/agent-spectrum-kernel/issues/624"
+  ],
+  "evidence_refs": [
+    "skills/traceability-visualization/references/product-evidence.md",
+    "skills/traceability-visualization/references/language.mjs",
+    "scripts/test-work.mjs",
+    "README.md",
+    "README.ja.md"
+  ],
+  "summary": "出力言語の指定を優先し、省略時は依頼者の言語で図を生成する。4画面と論点の経緯に同じ言語を使い、原典や決定内容はそのまま示す。日英のREADMEでスキルの追加・評価・版管理・共有から開発記録の分析までを紹介し、同じ架空の案件を各言語で示した。",
+  "project": "agent-spectrum-kernel",
+  "recorded_at": "2027-01-02T16:36:49.230Z",
+  "at": "2027-01-02T16:36:49.230Z"
+}

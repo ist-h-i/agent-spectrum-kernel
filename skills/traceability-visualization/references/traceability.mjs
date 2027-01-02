@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { parseArgs, isDeepStrictEqual } from 'node:util';
+import { reportLanguage } from './language.mjs';
 import { build } from './matrix.mjs';
 import { html, markdown } from './report.mjs';
 import { hash, requireValue, semanticPath } from './sources.mjs';
@@ -9,9 +10,9 @@ const read = (path) => JSON.parse(readFileSync(path, 'utf8'));
 const usage = [
   'node traceability.mjs --sync-graph | --check-graph  (project root with .ask/models/profile.json)',
   'node traceability.mjs profile.json --context query.json [--annotations notes.json] [--as-of YYYY-MM-DD]',
-  'node traceability.mjs profile.json --topics path [--previous-topics path] [--context query.json] [--as-of YYYY-MM-DD] [--format json|html|markdown]',
+  'node traceability.mjs profile.json --topics path [--previous-topics path] [--context query.json] [--as-of YYYY-MM-DD] [--format json|html|markdown] [--lang tag] [--labels file]',
   'node traceability.mjs (profile.json | --adrs docs/adr)',
-  '  [--as-of YYYY-MM-DD] [--format json|html|markdown] [--changed namespace:path ...]',
+  '  [--as-of YYYY-MM-DD] [--format json|html|markdown] [--lang tag] [--labels file] [--changed namespace:path ...]',
   '  [--additions proposals.json] [--spec-index namespace] [--check saved.json] [--fail-on-required]',
 ].join('\n');
 
@@ -51,7 +52,7 @@ async function main() {
   const opt = { type:'string' }, flag = { type:'boolean' };
   const { positionals, values } = parseArgs({ allowPositionals:true, options: {
     'sync-graph':flag, 'check-graph':flag, 'if-snapshot':opt,
-    context:opt, annotations:opt, additions:opt, adrs:opt, 'as-of':opt, format:opt, changed:{ ...opt, multiple:true }, 'spec-index':opt,
+    context:opt, annotations:opt, additions:opt, adrs:opt, 'as-of':opt, format:opt, lang:opt, labels:opt, changed:{ ...opt, multiple:true }, 'spec-index':opt,
     check:opt, 'fail-on-required':flag, help:flag, topics:opt, 'previous-topics':opt,
   } });
   const expected = values['if-snapshot'];
@@ -65,13 +66,14 @@ async function main() {
     return console.log(JSON.stringify(await refresh({check:values['check-graph']})));
   }
   requireValue(positionals.length === (values.adrs === undefined ? 1 : 0), usage);
+  const locale = reportLanguage(values);
   if (values.topics !== undefined) {
     const format = values.format ?? 'json';
     requireValue(values.topics && ['json','html','markdown'].includes(format)
-      && Object.keys(values).every(k => ['topics','previous-topics','context','as-of','format'].includes(k)),usage);
+      && Object.keys(values).every(k => ['topics','previous-topics','context','as-of','format','lang','labels'].includes(k)),usage);
     const { queryTopics } = await import('./context-query.mjs');
-    const { trace,result } = await queryTopics(positionals[0],values.topics,values.context,values['as-of'],values['previous-topics']);
-    return console.log(format === 'html' ? html(trace,undefined,result)
+    const { trace,result } = await queryTopics(positionals[0],values.topics,values.context,values['as-of'],values['previous-topics'],locale);
+    return console.log(format === 'html' ? html(trace,undefined,result,locale)
       : format === 'markdown' ? markdown(trace,result) : JSON.stringify(result));
   }
   requireValue(values['previous-topics'] === undefined,usage);
@@ -98,7 +100,7 @@ async function main() {
     additions = read(values.additions);
     requireValue(Array.isArray(additions) && additions.length, '作成候補の配列が必要');
   }
-  const report = build(profile, base, { additions, asOf:values['as-of'] ?? new Date().toISOString().slice(0,10), changes:values.changed });
+  const report = build(profile, base, { additions, msg:locale?.message, asOf:values['as-of'] ?? new Date().toISOString().slice(0,10), changes:values.changed });
   if (additions && report.issues.length) process.exitCode = 1;
   if (ns && report.issues.length) {
     console.error(JSON.stringify(report.issues));
@@ -117,7 +119,8 @@ async function main() {
     console.error('入力または必須項目に未解決の問題があります');
     process.exitCode = 1;
   }
-  console.log(format === 'html' ? html(output) : format === 'markdown' ? markdown(output) : JSON.stringify(output, null, 2));
+  if (locale && (!positionals.length || profile.title == null)) output.title = locale.ui(output.title);
+  console.log(format === 'html' ? html(output,undefined,undefined,locale) : format === 'markdown' ? markdown(output) : JSON.stringify(output, null, 2));
 }
 
 try { await main(); }

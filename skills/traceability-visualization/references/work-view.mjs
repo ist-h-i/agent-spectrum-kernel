@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto';
 import { date, name, requireValue } from './sources.mjs';
+import { escapeHtml, language } from './language.mjs';
 
 // One event is one unit, even when two people worked on it. Contributions are
 // distinct event IDs per person and role, never additive across groups.
-export function view({project,events,graphs}, {format='json',period='month',from,to,feature,person,importance}={}) {
+export function view({project,events,graphs}, {format='json',period='month',from,to,feature,person,importance,locale}={}) {
   requireValue(['json','html'].includes(format) && ['month','day'].includes(period),'Invalid view options');
   if (from !== undefined) date(from);
   if (to !== undefined) date(to);
@@ -57,20 +58,7 @@ export function view({project,events,graphs}, {format='json',period='month',from
   }
   if (!filtered && !result.events.length) result.opening_waiting = balance();
   result.contributions = [...groups.values()];
-  return format === 'html' ? render(result) : JSON.stringify(result,null,2);
-}
-
-const esc = value => String(value ?? '不明').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-const details = (label,value) => `<details><summary>${esc(label)}</summary><pre>${esc(JSON.stringify(value,null,2))}</pre></details>`;
-const chart = (rows,get) => {
-  const max = rows.reduce((n,r) => Math.max(n,get(r) ?? 0),1);
-  return r => get(r) == null ? '不明' : `<span class="bar"><svg aria-hidden="true" width="100%" height="10"><rect width="${get(r)*100/max}%" height="10"/></svg><b>${get(r)}</b></span>`;
-};
-function table(title,labels,rows) {
-  if (!rows.length) return '<p>該当する記録がありません。</p>';
-  return `<div class="scroll" tabindex="0" role="region" aria-label="${title}"><table aria-label="${title}">
-    <thead><tr>${labels.map(s => '<th scope="col">'+s+'</th>').join('')}</tr></thead>
-    <tbody>${rows.map(([first,...cells]) => `<tr><th scope="row">${first}</th>${cells.map(cell => `<td>${cell}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  return format === 'html' ? render(result,locale) : JSON.stringify(result,null,2);
 }
 
 const css = `*{box-sizing:border-box}body{margin:auto;max-width:68rem;padding:3vw;background:#f6f8f8;color:#182731;font:1rem/1.6 system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
@@ -84,7 +72,21 @@ details{padding:.35rem 0}summary{cursor:pointer}pre{white-space:pre-wrap;backgro
 :focus-visible,:target{outline:3px solid #a34f00;outline-offset:-3px}
 .hint{display:none}@media(max-width:38rem){.hint{display:block}td,th{padding:.5rem;min-width:5.6rem}.bar{min-width:5.1rem;display:block}}`;
 
-function render({project,query,periods,opening_waiting,contributions,graphs,events}) {
+function render({project,query,periods,opening_waiting,contributions,graphs,events}, {lang,ui}=language()) {
+  const text = (key,...args) => escapeHtml(ui(key,...args));
+  const esc = value => escapeHtml(value ?? ui('不明'));
+  const details = (label,value) => `<details><summary>${esc(label)}</summary><pre>${esc(JSON.stringify(value,null,2))}</pre></details>`;
+  const chart = (rows,get) => {
+    const max = rows.reduce((n,r) => Math.max(n,get(r) ?? 0),1);
+    return r => get(r) == null ? text('不明') : `<span class="bar"><svg aria-hidden="true" width="100%" height="10"><rect width="${get(r)*100/max}%" height="10"/></svg><b>${get(r)}</b></span>`;
+  };
+  function table(title,labels,rows) {
+    if (!rows.length) return `<p>${text('該当する記録がありません。')}</p>`;
+    return `<div class="scroll" tabindex="0" role="region" aria-label="${text(title)}"><table aria-label="${text(title)}">
+      <thead><tr>${labels.map(s => '<th scope="col">'+text(s)+'</th>').join('')}</tr></thead>
+      <tbody>${rows.map(([first,...cells]) => `<tr><th scope="row">${first}</th>${cells.map(cell => `<td>${cell}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  }
+
   const {from,to,feature,importance,person,period} = query;
   const digest = createHash('sha256').update(css).digest('base64');
   const activity = chart(periods,p => p.count), waiting = chart(periods,p => p.waiting);
@@ -95,28 +97,28 @@ function render({project,query,periods,opening_waiting,contributions,graphs,even
   const index = new Map(events.map((e,i) => [e.id,i]));
   const refs = ids => ids.map(id => `<a href="#event-${index.get(id)}">${esc(id)}</a>`).join(' ');
   return `<!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="${esc(lang)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-${digest}'; base-uri 'none'; form-action 'none'">
-<title>${esc(project)} の開発履歴</title><style>${css}</style></head>
-<body><main><h1>${esc(project)} の開発履歴</h1>
-<p>${esc(from ?? '記録開始')} 〜 ${esc(to ?? '最新の記録')}（UTC・${period === 'day' ? '日別' : '月別'}）
-${feature ? '　機能　'+esc(feature) : ''}${importance ? '　重要度　'+esc(importance) : ''}${person ? '　関与者　'+esc(person) : ''}</p>
-<h2>開発の記録　${events.length}件</h2>
-<p>記録がある期間だけを表示します。棒は列ごとに最大値を基準にしています。<span class="hint">表は横にスクロールできます。</span></p>
-${graphs ? `<p>判断待ちは各期間の最後の記録時点で回答を待っている論点数です。</p>
-${opening_waiting ? details('開始前からの判断待ち　'+opening_waiting.length+'件',opening_waiting) : ''}` :
-'<p>絞り込み中は、プロジェクト全体の判断待ちとモデルの推移を省きます。</p>'}
+<title>${text('{0} の開発履歴',project)}</title><style>${css}</style></head>
+<body><main><h1>${text('{0} の開発履歴',project)}</h1>
+<p>${text('{0} 〜 {1}（UTC・{2}）',from ?? ui('記録開始'),to ?? ui('最新の記録'),ui(period === 'day' ? '日別' : '月別'))}
+${feature ? '　'+text('機能　{0}',feature) : ''}${importance ? '　'+text('重要度　{0}',importance) : ''}${person ? '　'+text('関与者　{0}',person) : ''}</p>
+<h2>${text('開発の記録　{0}件',events.length)}</h2>
+<p>${text('記録がある期間だけを表示します。棒は列ごとに最大値を基準にしています。')}<span class="hint">${text('表は横にスクロールできます。')}</span></p>
+${graphs ? `<p>${text('判断待ちは各期間の最後の記録時点で回答を待っている論点数です。')}</p>
+${opening_waiting ? details(ui('開始前からの判断待ち　{0}件',opening_waiting.length),opening_waiting) : ''}` :
+`<p>${text('絞り込み中は、プロジェクト全体の判断待ちとモデルの推移を省きます。')}</p>`}
 ${table('開発の記録',['期間','記録数',...graphs ? ['判断待ち'] : [],'記録ID'],periods.map(p =>
   [esc(p.period),activity(p),...graphs ? [waiting(p)] : [],refs(p.ids)]))}
-<h2>機能別の関わり</h2>
-<p>当時の重要度と役割で分け、同じ記録を各行で一度だけ数えます。共同作業は複数の行に含まれます。</p>
+<h2>${text('機能別の関わり')}</h2>
+<p>${text('当時の重要度と役割で分け、同じ記録を各行で一度だけ数えます。共同作業は複数の行に含まれます。')}</p>
 ${table('関わり',['期間','機能・重要度','関与者・役割','記録数','記録ID'],contributions.map(c =>
   [esc(c.period),esc(c.feature)+'<small>'+esc(c.importance)+'</small>',esc(c.name)+'<small>'+esc(c.role)+'</small>',work(c),refs(c.ids)]))}
-${graphs ? `<h2>モデルの規模と依存関係</h2><p>提案中のモデルや古い版への直接参照も数えます。不足がある場合は、確認できた件数を示し、該当の記録がなければ不明と表示します。</p>
+${graphs ? `<h2>${text('モデルの規模と依存関係')}</h2><p>${text('提案中のモデルや古い版への直接参照も数えます。不足がある場合は、確認できた件数を示し、該当の記録がなければ不明と表示します。')}</p>
 ${table('モデルの推移',['保存日時（UTC）','モデル数','直接参照数','不足・出典'],graphs.map((g,i) =>
-  [esc(g.recorded_at),models(g),links(g),`${g.gaps.map(esc).join(' ')} <a href="#graph-${i}">保存内容 ${i+1}</a>`]))}` : ''}
-<h2>元の記録</h2>
+  [esc(g.recorded_at),models(g),links(g),`${g.gaps.map(esc).join(' ')} <a href="#graph-${i}">${text('保存内容 {0}',i+1)}</a>`]))}` : ''}
+<h2>${text('元の記録')}</h2>
 ${events.map((e,i) => `<div id="event-${i}">${details([e.id,e.at,e.kind].join('　'),e)}</div>`).join('')}
-${(graphs ?? []).map((g,i) => `<div id="graph-${i}">${details('保存内容 '+(i+1)+'　'+g.recorded_at,g)}</div>`).join('')}
+${(graphs ?? []).map((g,i) => `<div id="graph-${i}">${details(ui('保存内容 {0}',i+1)+'　'+g.recorded_at,g)}</div>`).join('')}
 </main></body></html>`;
 }

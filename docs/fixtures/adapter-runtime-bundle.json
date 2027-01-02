@@ -2,7 +2,7 @@
   "schema_version": "1.0.0",
   "canonical_contract": {
     "revision": "ask-3.0.0",
-    "source_digest": "sha256:88f876ad9744c093439a97b7f61bf82fe21a743a33b583a1282fac73524df73e",
+    "source_digest": "sha256:58c2ba15b22dfb50644f198bbb5bf1b25d954aad6ec1dc3eeb52d27145d13c41",
     "source_paths": [
       "AGENTS.md",
       "docs/adapter-runtime-boundary-contract.md",
@@ -207,6 +207,7 @@
       "skills/traceability-visualization/references/example/web/rule.json",
       "skills/traceability-visualization/references/graph-history.mjs",
       "skills/traceability-visualization/references/guide.md",
+      "skills/traceability-visualization/references/language.mjs",
       "skills/traceability-visualization/references/matrix.mjs",
       "skills/traceability-visualization/references/product-evidence.md",
       "skills/traceability-visualization/references/report.css",
@@ -222,6 +223,7 @@
       "skills/traceability-visualization/references/topic-view.mjs",
       "skills/traceability-visualization/references/topics.mjs",
       "skills/traceability-visualization/references/traceability.mjs",
+      "skills/traceability-visualization/references/ui-en.json",
       "skills/traceability-visualization/references/wiki-guide.mjs",
       "skills/traceability-visualization/references/wiki-history.css",
       "skills/traceability-visualization/references/wiki-history.js",
@@ -257,11 +259,11 @@
           "renderer_id": "install-claude-adapter",
           "renderer_version": "5",
           "renderer_profile": "daily",
-          "profile_fingerprint": "sha256:489976ae2ac1db8407f88e81181d64d91c4be8839f1d50ab79debed8eb63e359",
-          "canonical_subset_digest": "sha256:bbe6c4e2647a359fca665423e96a5b90100533fbb07910c3ce0760e82c0af159",
-          "canonical_source_count": 213,
-          "projected_asset_count": 204,
-          "projected_asset_digest": "sha256:2ae2f63997b7d90224450a8885b0f2a5f4a29b970e0ab6ac110ac696b5106450",
+          "profile_fingerprint": "sha256:bf1c93f3eec892fbe3b8bbc5838c1762ff6aab2b323c6ac2f61f27c289ae3ca8",
+          "canonical_subset_digest": "sha256:f58e8c21e3747f0eba6969f1f17ae15987b810d63a58942509b5752ff7811f3e",
+          "canonical_source_count": 215,
+          "projected_asset_count": 206,
+          "projected_asset_digest": "sha256:87cc118eca7c6bbd1d14e81c74912f119acf3a04902b29151e044a6b4489f249",
           "projected_asset_counts": {
             "commands": 5,
             "configuration": 2,
@@ -269,7 +271,7 @@
             "runner": 7,
             "runtime_data": 2,
             "schemas": 6,
-            "skills": 181
+            "skills": 183
           },
           "lifecycle_operations": [
             "install",
@@ -283,17 +285,17 @@
           "renderer_id": "install-codex-adapter",
           "renderer_version": "9",
           "renderer_profile": "daily",
-          "profile_fingerprint": "sha256:176a9c8762aa247ce1424f5351844d49c7c436a2611e2761145d6ae95b25b7e6",
-          "canonical_subset_digest": "sha256:01d2a039ef379dc313f0fd6171a13260c667debc7a3538eb4224923688d1627a",
-          "canonical_source_count": 219,
-          "projected_asset_count": 208,
-          "projected_asset_digest": "sha256:64514f240c8c51f97b160fa1fc264cd4a49ecd45a0b8f3b3f0e9e98c80078125",
+          "profile_fingerprint": "sha256:b8a9ff5c2773c246c6ca711f8e4f780ed123688639baca889ef59e1b8ed7b131",
+          "canonical_subset_digest": "sha256:071df427c7c5a7cf125689c19861b15a6c8fcba043f76b428a86ab4fb7b5f796",
+          "canonical_source_count": 221,
+          "projected_asset_count": 210,
+          "projected_asset_digest": "sha256:07f573eb1863d438e20ea60e51bb2ba1773e21122563e38258d4c47bbe71adba",
           "projected_asset_counts": {
             "commands": 1,
             "prompts": 5,
             "runner": 12,
             "schemas": 9,
-            "skills": 181
+            "skills": 183
           },
           "lifecycle_operations": [
             "install",
@@ -312,11 +314,11 @@
           "renderer_id": "install-claude-adapter",
           "renderer_version": "5",
           "renderer_profile": "organizational",
-          "profile_fingerprint": "sha256:73556b764c0166956a711883b9b614a7c1b95f4680d252511cbe69d7d702404f",
-          "canonical_subset_digest": "sha256:cdbb1e471eb748c04d2a0dc0ef53a11b797d2c8c92d896a0b20a63a3cfd7d1dd",
-          "canonical_source_count": 232,
-          "projected_asset_count": 226,
-          "projected_asset_digest": "sha256:196bd1d5160b436c8319db464df484c35195289e40966d31e1841dfcd7b653df",
+          "profile_fingerprint": "sha256:36cc593067d9f756aa14ceb1e48c932f0b39e42ff16c16703e19370db6942d91",
+          "canonical_subset_digest": "sha256:84ef2890d287589df54400c4121e321ec133ba58842298a17c60d3e16f954983",
+          "canonical_source_count": 234,
+          "projected_asset_count": 228,
+          "projected_asset_digest": "sha256:69392d09978a27d422deebd46b1f5fbac2c1b6b7c918451469e75ce01e3ee670",
           "projected_asset_counts": {
             "commands": 7,
             "configuration": 5,
@@ -324,7 +326,7 @@
             "runner": 7,
             "runtime_data": 2,
             "schemas": 6,
-            "skills": 198
+            "skills": 200
           },
           "lifecycle_operations": [
             "install",
@@ -338,17 +340,17 @@
           "renderer_id": "install-codex-adapter",
           "renderer_version": "9",
           "renderer_profile": "organizational",
-          "profile_fingerprint": "sha256:2f1d1d5225572190d349f9516190fcb53756b9c3c7cf1d4972b6fa45a84272b3",
-          "canonical_subset_digest": "sha256:88f876ad9744c093439a97b7f61bf82fe21a743a33b583a1282fac73524df73e",
-          "canonical_source_count": 238,
-          "projected_asset_count": 225,
-          "projected_asset_digest": "sha256:1ff71e51c6915d5d24d6cf5cf9795ece46ca46c61ec7d86507f29c83d69013ca",
+          "profile_fingerprint": "sha256:fca24c6af101383aed02e469b81c6e6a7ee41522d3bce80cf3730cce25aa3d54",
+          "canonical_subset_digest": "sha256:58c2ba15b22dfb50644f198bbb5bf1b25d954aad6ec1dc3eeb52d27145d13c41",
+          "canonical_source_count": 240,
+          "projected_asset_count": 227,
+          "projected_asset_digest": "sha256:dfd860be08e0cb5d0b17a7280afd4f74b9e7b9065265eeaf6d3c9124728e8e0c",
           "projected_asset_counts": {
             "commands": 1,
             "prompts": 5,
             "runner": 12,
             "schemas": 9,
-            "skills": 198
+            "skills": 200
           },
           "lifecycle_operations": [
             "install",
@@ -587,11 +589,11 @@
           "renderer_id": "install-claude-adapter",
           "renderer_version": "5",
           "renderer_profile": "full",
-          "profile_fingerprint": "sha256:fcd3507bdb49493175f36ec149cc98518f4e396af8c7eecb1e953b46646f441c",
-          "canonical_subset_digest": "sha256:cdbb1e471eb748c04d2a0dc0ef53a11b797d2c8c92d896a0b20a63a3cfd7d1dd",
-          "canonical_source_count": 232,
-          "projected_asset_count": 226,
-          "projected_asset_digest": "sha256:196bd1d5160b436c8319db464df484c35195289e40966d31e1841dfcd7b653df",
+          "profile_fingerprint": "sha256:baeaba3d37515075798224c326301c9144b90c09b485aa6546a06705afe8204a",
+          "canonical_subset_digest": "sha256:84ef2890d287589df54400c4121e321ec133ba58842298a17c60d3e16f954983",
+          "canonical_source_count": 234,
+          "projected_asset_count": 228,
+          "projected_asset_digest": "sha256:69392d09978a27d422deebd46b1f5fbac2c1b6b7c918451469e75ce01e3ee670",
           "projected_asset_counts": {
             "commands": 7,
             "configuration": 5,
@@ -599,7 +601,7 @@
             "runner": 7,
             "runtime_data": 2,
             "schemas": 6,
-            "skills": 198
+            "skills": 200
           },
           "lifecycle_operations": [
             "install",
@@ -613,17 +615,17 @@
           "renderer_id": "install-codex-adapter",
           "renderer_version": "9",
           "renderer_profile": "full",
-          "profile_fingerprint": "sha256:c46648367f93bb22e280561449f288a7b2d144da08fdcd9215d796892892c8b4",
-          "canonical_subset_digest": "sha256:88f876ad9744c093439a97b7f61bf82fe21a743a33b583a1282fac73524df73e",
-          "canonical_source_count": 238,
-          "projected_asset_count": 225,
-          "projected_asset_digest": "sha256:1ff71e51c6915d5d24d6cf5cf9795ece46ca46c61ec7d86507f29c83d69013ca",
+          "profile_fingerprint": "sha256:1ede7cb1f23286f503fa0823c4648ea7666d29eda7eaec72a1160611fa3580a3",
+          "canonical_subset_digest": "sha256:58c2ba15b22dfb50644f198bbb5bf1b25d954aad6ec1dc3eeb52d27145d13c41",
+          "canonical_source_count": 240,
+          "projected_asset_count": 227,
+          "projected_asset_digest": "sha256:dfd860be08e0cb5d0b17a7280afd4f74b9e7b9065265eeaf6d3c9124728e8e0c",
           "projected_asset_counts": {
             "commands": 1,
             "prompts": 5,
             "runner": 12,
             "schemas": 9,
-            "skills": 198
+            "skills": 200
           },
           "lifecycle_operations": [
             "install",

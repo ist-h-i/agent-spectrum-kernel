@@ -1,4 +1,5 @@
 import { parseArgs } from 'node:util';
+import { reportLanguage } from './language.mjs';
 import { enrich } from './decision-evaluation.mjs';
 import { compare, explain } from './decision-graph.mjs';
 import { inputReader, snapshot, validate } from './decision-input.mjs';
@@ -7,16 +8,17 @@ import { hash, requireValue } from './sources.mjs';
 
 const usage = 'node decision-impact.mjs profile.json (--change change.json ... | --explain ref.json)'
   + ' [--observations effects.json ...] [--annotations notes.json] [--as-of YYYY-MM-DD] [--changed namespace:path ...]'
-  + ' [--before base-profile.json [--before-annotations base-notes.json] [--renames pairs.json]] [--evaluation review.json ...] [--format json|markdown|html]';
+  + ' [--before base-profile.json [--before-annotations base-notes.json] [--renames pairs.json]] [--evaluation review.json ...] [--format json|markdown|html] [--lang tag] [--labels file]';
 
 function main() {
   const opt = { type:'string' };
   const { values:v, positionals } = parseArgs({ allowPositionals:true, options:{
     change:{ ...opt, multiple:true }, explain:opt, annotations:opt, 'as-of':opt, changed:{ ...opt, multiple:true },
-    observations:{ ...opt, multiple:true }, before:opt, renames:opt, 'before-annotations':opt, evaluation:{ ...opt, multiple:true }, format:opt, help:{ type:'boolean' },
+    observations:{ ...opt, multiple:true }, before:opt, renames:opt, 'before-annotations':opt, evaluation:{ ...opt, multiple:true }, format:opt, lang:opt, labels:opt, help:{ type:'boolean' },
   } });
   if (v.help) return console.log(usage);
   const format = v.format ?? 'json';
+  const locale = reportLanguage(v);
   requireValue(positionals.length === 1 && (v.change !== undefined) !== (v.explain !== undefined)
     && ['markdown','json','html'].includes(format), usage);
   requireValue(!v.observations || v.change, '動作の観測には変更案が必要です');
@@ -31,8 +33,8 @@ function main() {
     const notes = v.annotations === undefined ? undefined : validate('annotations', read(v.annotations));
     const asOf = v['as-of'] ?? changes[0]?.as_of ?? today;
     requireValue(new Set(changes.map(c => c?.case_id)).size === changes.length, '変更案のIDが重複しています');
-    const data = snapshot(positionals[0], asOf, v.changed, read);
-    const before = v.before === undefined ? undefined : snapshot(v.before, asOf, v.changed, read);
+    const data = snapshot(positionals[0], asOf, v.changed, read, undefined, locale);
+    const before = v.before === undefined ? undefined : snapshot(v.before, asOf, v.changed, read, undefined, locale);
     const renames = v.renames === undefined ? [] : read(v.renames);
     const previousNotes = v['before-annotations'] === undefined ? undefined : validate('annotations', read(v['before-annotations']));
     const observations = new Map();
@@ -58,15 +60,15 @@ function main() {
 
   const { data, before, previousNotes, renames, inputs, evaluation, digest } = collect();
   const cases = inputs.map(input => {
-    const result = explain(data, input, before);
-    if (before) compare(before, data, result, previousNotes, renames);
+    const result = explain(data, input, before, locale?.message);
+    if (before) compare(before, data, result, previousNotes, renames, locale?.message);
     const review = evaluation.get(result.impact.case_id);
-    if (review) enrich(data, result, review);
+    if (review) enrich(data, result, review, locale?.message);
     return result;
   });
   const result = cases.length === 1 ? cases[0] : { trace:data.trace, cases:cases.map(({ trace, ...one }) => one) };
   const output = format === 'markdown' ? cases.map(markdown).join('\n') :
-    format === 'html' ? html(cases) : JSON.stringify(result, null, 2);
+    format === 'html' ? html(cases,locale) : JSON.stringify(result, null, 2);
   requireValue(digest === collect().digest, '分析中に入力が変わりました');
   console.log(output);
 }

@@ -1516,8 +1516,8 @@
   {
     "kind": "specification",
     "artifact_id": "development__impact-map--specification",
-    "revision": 5,
-    "title": "モデルと論点の関係、未決数の推移、人の判断とその後の経緯を、GitHub Issue の参照と区別してたどる",
+    "revision": 6,
+    "title": "依頼者の言語でモデルと論点、未決数の推移、判断とその後を可視化し、GitHub Issue の参照と判断の原文を保つ",
     "status": "active",
     "applies_to": [
       "agent-spectrum-kernel"
