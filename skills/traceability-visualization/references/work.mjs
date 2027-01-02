@@ -68,11 +68,11 @@ function init(project) {
 
 function validate(event) {
   fields(event,['id','kind','at','feature','importance','people','models','tickets','topic_id',
-    'topic','human','evidence_refs','project','recorded_at']);
+    'topic','human','evidence_refs','project','recorded_at','summary']);
   idOf(event.id);
   for (const time of [event.at,event.recorded_at]) requireValue(new Date(time).toISOString() === time,'Expected UTC ISO timestamp');
   requireValue(event.at <= event.recorded_at,'Future activity');
-  for (const key of ['feature','importance']) if (event[key] !== undefined) name(event[key]);
+  for (const key of ['feature','importance','summary']) if (event[key] !== undefined) name(event[key]);
   for (const person of list(event.people)) {
     fields(person,['name','role']);
     name(person.name);
@@ -86,8 +86,9 @@ function validate(event) {
   requireValue(list(event.evidence_refs).length,'Evidence required');
   event.evidence_refs.forEach(name);
   if (!event.topic) {
+    requireValue(!event.id.startsWith('topic-'),'Activity IDs cannot use the reserved topic- prefix');
     requireValue(['implementation','design','review','verification','investigation','change'].includes(event.kind)
-      && !event.id.startsWith('topic-') && !Object.hasOwn(event,'human') && !Object.hasOwn(event,'topic'),'Invalid work kind');
+      && !Object.hasOwn(event,'human') && !Object.hasOwn(event,'topic'),'Invalid work kind');
     if (event.topic_id !== undefined) idOf(event.topic_id);
     return;
   }
@@ -223,8 +224,14 @@ function wikiIndex(project, options) {
   const {data,scopes,locations,gaps} = projectRecords(profile);
   const {rows,trace} = data;
   const {events,entries} = load(project);
+  // A bounded report must not borrow tomorrow's answer. Replay before
+  // applying any display filters, including the start of the date range.
+  const through = e=>!options.to || e.at.slice(0,10)<=options.to;
+  const latest = options.to ? replay(events.filter(e=>e.topic && through(e))) : entries;
   const backlinks = new Map();
-  const work = events.filter(e=>!e.topic || entries.get(e.topic.topic_id).event === e).map(e=>{
+  const included = e=>(!options.person || e.people?.some(p=>p.name===options.person))
+    && through(e) && (!options.from || e.at.slice(0,10)>=options.from);
+  const work = events.filter(e=>e.topic ? !options.person && latest.get(e.topic.topic_id)?.event===e : included(e)).map(e=>{
     const {id,at,kind,feature,tickets,topic,topic_id} = e;
     const models = list(e.models).map(ref=>{
       const row = rows.get(keyOf(ref));
@@ -243,18 +250,29 @@ function wikiIndex(project, options) {
     links:row.links.filter(l=>l.key).map(l=>({via:l.relation,observed_revision:l.observed_revision,to:refOf(rows.get(l.key))})),
     work_ids:[...backlinks.get(row.key) ?? []]
   }));
-  const index = {project,wiki,as_of:trace.as_of,gaps:[...gaps].sort(),models,work};
+  const index = {project,wiki,as_of:trace.as_of,topic_base:undefined,gaps:[...gaps].sort(),models,work};
+  if (options.format==='json') {
+    // Small enough to inspect before opening all model and activity rows.
+    // These are candidates. The scoped resume query checks prerequisites.
+    const active=[];
+    for (const {topic:t} of entries.values()) {
+      if (t.state==='withdrawn' || (t.state==='decided' && t.reflection!=='pending')) continue;
+      const {topic_id,revision,kind,question,state,reflection,resume,checkpoint,review_on} = t;
+      active.push({topic_id,revision,kind,question,state,reflection,resume,checkpoint,review_on});
+    }
+    index.topic_base={total:entries.size,active};
+  }
   const {compare,period,from,to,emphasis,person,role,feature,importance,metric,split,names:named=false} = options;
   const dated = period !== undefined || from !== undefined || to !== undefined;
-  const mode = options.mode ?? (compare ? 'compare' : options.scenario ? 'map' : person || role || split ? 'people' : dated || metric ? 'trend' : 'map');
+  const mode = options.mode ?? (compare ? 'compare' : options.scenario || emphasis==='topics' ? 'map' : person || role || split ? 'people' : dated || metric ? 'trend' : 'map');
   requireValue(split===undefined || ['area','feature','role','importance','time'].includes(split),'Invalid breakdown');
   requireValue(['map','trend','people','compare'].includes(mode),'Expected map, trend, people or compare');
-  requireValue(metric === undefined || ['events','models','refs','issues','prs'].includes(metric),'Invalid report metric');
+  requireValue(metric === undefined || ['events','topics','waiting','models','refs','issues','prs'].includes(metric),'Invalid report metric');
   requireValue(period === undefined || ['month','day','hour'].includes(period),'Invalid report period');
   requireValue(!options.scenario || (options.focus && !options['hide-implementation'] && !compare && mode==='map'),
     'A scenario needs a focused model with visible implementation');
   requireValue(!compare || (mode==='compare' && (!metric || ['models','refs'].includes(metric))),'A saved comparison needs a structural metric');
-  requireValue(!emphasis || ['checks','versions','warnings'].includes(emphasis),'Expected checks, versions or warnings');
+  requireValue(!emphasis || ['checks','versions','warnings','topics'].includes(emphasis),'Expected checks, versions, warnings or topics');
   if (options.format==='html') {
     const graphs = readGraphHistory(root,project);
     const result = JSON.parse(view({project,events,graphs},{from,to}));
@@ -280,7 +298,7 @@ function wikiIndex(project, options) {
       options.before = {at,partial,models,path};
     }
     function priorTopic(e) {
-      if (!e.topic || entries.get(e.topic.topic_id).event.id===e.id) return;
+      if (!e.topic || latest.get(e.topic.topic_id).event.id===e.id) return;
       if (e.human?.outcome==='decline') return '当時の判断は見送り';
       if (e.topic.state==='withdrawn') return '取り下げ済み';
       if (e.topic.reflection==='pending') return '当時は反映待ち';
@@ -290,26 +308,58 @@ function wikiIndex(project, options) {
     // feature. Do not include other out-of-window names or observations.
     const normalize = s=>s.normalize('NFKC').trim().toLowerCase();
     const target = options.focus && normalize(options.focus);
-    const included = e=>person === undefined || e.people?.some(p=>p.name===person);
     const focusFeatures = target ? [...new Set(events.filter(included).map(e=>e.feature).filter(n=>n && normalize(n)===target))] : [];
     // Assign aliases only inside this export, after the time and person restrictions.
     const aliases = new Map();
+    const alias = value=>{
+      if (!value) return;
+      if (!aliases.has(value)) aliases.set(value,named ? value : '参加者 '+(aliases.size+1));
+      return aliases.get(value);
+    };
+    // Project only the shared explanation. Raw evidence, origin and private
+    // actor fields belong to the source record. A person slice is incomplete.
+    const names = named ? [] : [...new Set(events.flatMap(e=>[...list(e.people).map(p=>p.name),
+      e.topic?.decider,e.topic?.investigator]).filter(Boolean))].sort((a,b)=>b.length-a.length);
+    const text = s=>s && names.reduce((v,n)=>v.replaceAll(n,'（匿名）'),s);
+    function detail(e,carry) {
+      if (!e.topic || person) return;
+      const t=e.topic;
+      const {topic_id,kind,state,revision,reflection} = t;
+      const item={topic_id,kind,state,revision,reflection,outcome:e.human?.outcome};
+      if (carry) return item;
+      for (const key of ['question','reason','scope','comparison','recommendation','tradeoff','checkpoint']) item[key]=text(t[key]);
+      for (const key of ['blocks','can_continue','affected','counterevidence']) item[key]=t[key]?.map(text);
+      return {...item,actor:alias(kind==='investigation'?t.investigator:t.decider),
+        resume:t.resume && {operation:t.resume.operation,layer:text(t.resume.layer),path:text(t.resume.path)},
+        review_on:t.review_on,related:t.related,depends_on:t.depends_on,
+        basis:reflection==='recorded'?t.refs?.filter(r=>!r.model):undefined};
+    }
+    const projectRow = (e,carry=false)=>{
+      const t = detail(e,carry);
+      return {at:e.at,kind:e.kind,path:'.ask/'+store(e)+'/'+e.id+'.json',
+        feature:e.feature,importance:e.importance,topic:t,topic_id:person ? undefined : t?.topic_id ?? e.topic_id,
+        summary:carry || person ? undefined : text(e.summary),
+        models:list(e.models),tickets:e.tickets,stopped:priorTopic(e)};
+    };
+    const opening=new Map();
+    if (from && !person) for (const e of events) {
+      if (e.topic && e.at.slice(0,10)<from && !(opening.get(e.topic.topic_id)?.at>=e.at)) opening.set(e.topic.topic_id,e);
+    }
     const rows = result.events.filter(included).map(e=>{
       const people = [];
       for (const p of e.people) {
         if (person !== undefined && person!==p.name) continue;
-        if (!aliases.has(p.name)) aliases.set(p.name,named ? p.name : '参加者 '+(aliases.size+1));
-        const name = aliases.get(p.name);
+        const name = alias(p.name);
         if (!people.some(entry=>entry.name===name && entry.role===p.role)) people.push({name,role:p.role});
       }
-      return {at:e.at,feature:e.feature,kind:e.kind,importance:e.importance,people,path:'.ask/'+store(e)+'/'+e.id+'.json',
-        models:list(e.models),tickets:e.tickets,stopped:priorTopic(e)};
+      return {...projectRow(e),people};
     });
     requireValue(person===undefined || aliases.has(person),'Participant not recorded in this range');
     requireValue(role===undefined || rows.some(e=>e.people.some(p=>p.role===role)),'Role not recorded in this range');
-    requireValue(importance===undefined || rows.some(e=>e.importance===importance),'Importance not recorded in this range');
-    requireValue(feature===undefined || rows.some(e=>e.feature===feature),'Feature not recorded in this range');
-    options.timeline = {period,from,to,events:rows,focusFeatures,snapshots,architecture,mode,metric,split,role,feature,importance,person:aliases.get(person),named};
+    const candidates=[...rows,...opening.values()];
+    requireValue(importance===undefined || candidates.some(e=>e.importance===importance),'Importance not recorded in this range');
+    requireValue(feature===undefined || candidates.some(e=>e.feature===feature),'Feature not recorded in this range');
+    options.timeline = {period,from,to,events:rows,opening:[...opening.values()].map(e=>projectRow(e,true)),focusFeatures,snapshots,architecture,mode,metric,split,role,feature,importance,person:aliases.get(person),named};
   }
   if (options.guide) options.guide = readFileSync(0,'utf8');
   return import('./wiki-map.mjs').then(({wikiMap}) =>

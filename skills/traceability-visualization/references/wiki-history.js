@@ -1,6 +1,6 @@
 // Shared observation model. A saved structure is a point in time. An activity
 // count is a set of records in an interval. Do not turn one into the other.
-const metrics={events:'開発記録',models:'モデル数',refs:'モデル間の参照',issues:'Issue参照先',prs:'PR参照先'};
+const metrics={events:'開発記録',topics:'未決の論点',waiting:'判断待ち',models:'モデル数',refs:'モデル間の参照',issues:'GitHub Issue',prs:'PR参照先'};
 const groupsBy={area:'領域',feature:'機能',role:'役割',importance:'重要度',time:'期間'};
 const events=timeline.events, snapshots=timeline.snapshots;
 const structural=k=>k==='models'||k==='refs';
@@ -10,7 +10,7 @@ const current={
   partial:!!gaps.length,
 };
 const times=[...events.map(e=>e.at),...snapshots.map(s=>s.at)].sort();
-const first=timeline.from||times[0]?.slice(0,10), last=timeline.to||times.at(-1)?.slice(0,10);
+const first=timeline.from||times[0]?.slice(0,10), last=timeline.to||times.at(-1)?.slice(0,10)||first;
 const days=(Date.parse(last)-Date.parse(first))/86400000;
 const interval=timeline.period || (days<=1?'hour':days<=45?'day':'month');
 const digits={hour:13,day:10,month:7}[interval];
@@ -42,6 +42,13 @@ const inRange=o=>atBin(o)>=state.lo && atBin(o)<=state.hi;
 function rangeName(){
   const a=bins[state.lo],b=bins[state.hi];
   if(!a)return '未観測';
+  if(interval==='month'&&(timeline.from||timeline.to)){
+    const start=a===timeline.from?.slice(0,7)?timeline.from:a+'-01';
+    const next=new Date(b+'-01');
+    next.setUTCMonth(next.getUTCMonth()+1,0);
+    const end=b===timeline.to?.slice(0,7)?timeline.to:next.toISOString().slice(0,10);
+    return start===end?start:start+' 〜 '+end;
+  }
   if(a===b)return periodName(a);
   return periodName(a)+' 〜 '+(a.slice(0,10)===b.slice(0,10)?b.slice(11)+'時':periodName(b));
 }
@@ -52,7 +59,7 @@ const variants=values=>[undefined,...unique(values.filter(Boolean)).sort((a,b)=>
 const choices={
   person:variants(events.flatMap(e=>peopleOf(e).map(p=>p.name))),
   role:variants(events.flatMap(e=>peopleOf(e).map(p=>p.role))),
-  importance:variants(events.map(e=>e.importance)),feature:variants(events.map(e=>e.feature))
+  importance:variants([...events,...timeline.opening].map(e=>e.importance)),feature:variants([...events,...timeline.opening].map(e=>e.feature))
 };
 const axes={person:['開発者','people'],role:['役割','work'],importance:['重要度','star'],feature:['機能','layers']};
 function initialSelection(){
@@ -77,10 +84,14 @@ function scopeAt(view,id,parent){
   const node=view==='node'?nodes[id]:null;
   const ids=group?.models || (node?(node.ref?[id]:unique(links[id].filter(l=>nodes[l.id].ref&&!l.edge.stop).map(l=>l.id))):models);
   const ticket=node?.alias?id:null;
+  const topic=node?.topic_id?id:null;
   const keys=new Set(ids.map(i=>identity(nodes[i].ref)));
   const hits=e=>view==='all'||(view==='feature'?e.feature===group.name:
-    ticket!=null?e.targets.includes(ticket):e.targets.some(i=>ids.includes(i)));
-  return {view,id,ids,keys,hits:parent?e=>parent.hits(e)&&hits(e):hits,label:group?.name||(node?caption(id):'プロジェクト全体')};
+    topic!=null?topic===e.topicNode:ticket!=null?e.targets.includes(ticket):e.targets.some(i=>ids.includes(i)));
+  // An open question can identify an exact model without giving it authority.
+  const relevant=e=>hits(e)||(view!=='feature'&&topic==null&&ticket==null&&e.models.some(r=>
+    ids.some(i=>!nodes[i].inactive&&identity(nodes[i].ref)===identity(r)&&r.observed_revision===nodes[i].ref.observed_revision)));
+  return {view,id,ids,keys,topicHits:parent?e=>parent.topicHits(e)&&relevant(e):relevant,hits:parent?e=>parent.hits(e)&&hits(e):hits,label:group?.name||(node?caption(id):'プロジェクト全体')};
 }
 const selectedScope=()=>scopeAt(state.view,state.id);
 function recordsFor(scope,{range=true}={}){
@@ -100,15 +111,15 @@ const structureCount=(s,scope,k)=>s?measuredLength(s,members(s,scope,k)):null;
 const inPeriod=()=>snapshots.filter(inRange);
 const recorded=rows=>bins.slice(state.lo,state.hi+1).some(b=>observed.has(byBin.get(b)))?rows.length:null;
 function series(scope,k){
-  const rows=recordsFor(scope,{range:false});
   const points=bins.map((b,i)=>({i,b,rows:[],value:null}));
-  if(structural(k)){
+  if(balanceMetric(k))topicSeries(points,scope,k);
+  else if(structural(k)){
     for(const s of snapshots){
       const point=points[atBin(s)];
       if(point){point.snap=s;point.value=structureCount(s,scope,k);}
     }
   }else{
-    for(const e of rows)points[atBin(e)]?.rows.push(e);
+    for(const e of recordsFor(scope,{range:false}))points[atBin(e)]?.rows.push(e);
     for(const p of points)if(observed.has(p.i))p.value=countRecords(p.rows,k);
   }
   return points;
@@ -117,7 +128,9 @@ const number=v=>v==null?'—':String(v);
 const unit=k=>k==='refs'?'本':'件';
 const metricNote=k=>({
   events:'活動・論点の各版を1件ずつ集計。共同作業は1件です。',
-  issues:'記録から参照したIssueを重複を除いて集計。開閉の履歴は含みません。',
+  topics:'区間の最終記録時点で未決の論点。調査・保留・再検討を含みます。機能と重要度はその時点の版で判定します。',
+  waiting:'区間の最終記録時点で、人の回答を待つ論点。前の区間からの持越しを含みます。',
+  issues:'記録から参照した GitHub Issue の数です。重複を除き、開閉の履歴は含みません。',
   prs:'記録から参照したPRを重複を除いて集計。マージ日とは異なります。',
   models:(state.mode==='compare'?'選択した時点の構造。':'各区間で最後に保存した構造。')+'記録の絞り込みは適用しません。',
   refs:'対象の構造からの参照本数。版不明も含みます。記録の絞り込みは適用しません。'
@@ -235,7 +248,7 @@ function drawAxis(rows){
   track.dataset.scroll='axisTrack';
   const points=series(selectedScope(),'events');
   const rail=add(track,'div',null,'axisRail');
-  rail.style.minWidth=1.7*points.length+'rem';
+  rail.style.minWidth=(points.length>16?1.85:2.85)*points.length+'rem';
   const max=Math.max(1,...points.map(p=>p.value));
   const gap=points.length>16?Math.ceil(points.length/12):1;
   for(const {i,b,value:n} of points){
@@ -333,7 +346,7 @@ function rangeHandles(rail){
   }
 }
 const kindsOfWork={design:'設計',change:'変更',implementation:'実装',verification:'検証',investigation:'調査',review:'レビュー',decision:'判断',topic:'論点'};
-const workLabel=r=>kindsOfWork[r.kind]||r.kind;
+const workLabel=r=>r.topic?.stage||kindsOfWork[r.kind]||r.kind;
 const credited=e=>peopleOf(e).map(p=>p.name?[p.name,p.role].filter(Boolean).join(' · '):'開発者未記録').join('、');
 function refDetails(parent,r,linked=true){
   const id=models.find(i=>identity(nodes[i].ref)===identity(r));
@@ -350,6 +363,8 @@ function recordDetail(e){
   add(body,'small',[workLabel(e),e.importance?'重要度 '+e.importance:'重要度未記録'].join('　·　'));
   add(body,'h3',e.feature||'機能未記録');
   add(body,'p',credited(e));
+  if(e.summary)add(body,'p',e.summary);
+  if(e.topicNode!=null)button(body,'論点の経緯　'+(e.topic?.question||e.topic_id),()=>pick(e.topicNode,{step:events.indexOf(e)}),'entry','topic');
   if(e.stopped)add(body,'small',e.stopped,'caution');
   for(const id of e.targets.filter(i=>nodes[i].alias))buttonTo(body,id);
   for(const r of e.models)refDetails(body,r,!e.stopped);
@@ -361,13 +376,13 @@ function showRecords(rows,k='events',title='選択範囲'){
   add(body,'small',metricNote(k));
   const input=add(body,'input');
   input.type='search';
-  input.placeholder='機能・開発者・役割・Issueで絞り込む';
+  input.placeholder='機能・論点・開発者・役割・GitHub Issue で絞り込む';
   input.setAttribute('aria-label','明細を絞り込む');
   const result=add(body,'div',null,'recordList');
   function fill(){
     result.replaceChildren();
     const q=normalize(input.value);
-    const matches=e=>normalize([e.feature,workLabel(e),e.importance,credited(e),e.at,...e.targets.map(caption)].join(' ')).includes(q);
+    const matches=e=>normalize([e.feature,e.topic_id,e.topic?.question,workLabel(e),e.importance,credited(e),e.at,...e.targets.map(caption)].join(' ')).includes(q);
     const items=rows.filter(matches).reverse();
     if(tickets)for(const id of tickets){
       const linked=items.filter(e=>e.targets.includes(id));
@@ -407,12 +422,14 @@ function showSnapshot(s,scope,k){
   }
 }
 function openPoint(p,scope,k){
-  if(p.snap)showSnapshot(p.snap,scope,k);
+  if(balanceMetric(k))topicPoint(p,k);
+  else if(p.snap)showSnapshot(p.snap,scope,k);
   else showRecords(p.rows,k,periodName(p.b));
 }
 
 
 function counts(scope,rows,k){
+  if(balanceMetric(k))return series(scope,k).slice(state.lo,state.hi+1).findLast(p=>p.value!=null)?.value??null;
   if(structural(k)){
     const s=inPeriod().at(-1);
     return structureCount(s,scope,k);
@@ -433,7 +450,7 @@ function measures(scope,rows,ends){
     }
     const v=ends?ends(k).map(p=>number(p.value)).join(' → '):number(counts(scope,rows,k));
     add(b,'strong',v);
-    add(b,'small',ends?(structural(k)?'時点 A → B':'期間 A → B'):structural(k)?'期間内の最終保存':'期間内の合計');
+    add(b,'small',ends?(structural(k)?'時点 A → B':'期間 A → B'):structural(k)?'期間内の最終保存':balanceMetric(k)?'最終記録時の残数':'期間内の合計');
   }
   redraw=()=>align(box,box.querySelector('[aria-pressed=true]'));
 }
@@ -567,9 +584,9 @@ function trendView(scope,rows){
   if(seq.length)plot(seq,scope,k);
   if(!peak)add(map,'p','選択した期間に、この指標を確かめられる記録がありません。','blank');
   const byModel=scope.view==='all'?'領域':'モデル';
-  const split=structural(k)||!state.split||state.split==='time'?'area':state.split;
+  const split=structural(k)||balanceMetric(k)||!state.split||state.split==='time'?'area':state.split;
   const label=split==='area'?byModel:groupsBy[split];
-  if(!structural(k))selectOne(tools,'推移の内訳',[['area',byModel+'別'],['feature','機能別'],['role','役割別'],['importance','重要度別']],split,v=>change({split:v}));
+  if(!structural(k)&&!balanceMetric(k))selectOne(tools,'推移の内訳',[['area',byModel+'別'],['feature','機能別'],['role','役割別'],['importance','重要度別']],split,v=>change({split:v}));
   const groups=split==='area'?breakdown(scope):groupRows(recordsFor(scope,{range:false}),split).map(g=>{
     const items=new Set(g.items);
     return {...scope,label:g.name,hits:e=>items.has(e),
@@ -594,9 +611,22 @@ function trendView(scope,rows){
     if(last)button(tag,'最終保存の内訳',()=>showSnapshot(last,scope,k),'link','next');
     if(points.length)button(side,'保存時点を選んで比較　'+points.length,()=>switchMode('compare'),'choice','compare');
     if(points.some(s=>s.partial))add(side,'small','入力に未確認の箇所を含みます。','caution');
+  }else if(balanceMetric(k)){
+    if(restrictedTopics())unavailableTopics(side);
+    else{
+      const start=latestTopics(scope,state.lo-1);
+      if(start)add(side,'small','開始前の持越し　'+start.filter(e=>k==='waiting'?waitingForDecision(e.topic):openTopic(e.topic)).length+'件');
+      const p=available.at(-1);
+      if(p)button(tag,'最終記録の内訳',()=>openPoint(p,scope,k),'link','next');
+      button(side,'論点の経緯へ',()=>change({mode:'map',emphasis:'topics',page:0}),'choice','topic');
+    }
   }else if(rows.length)button(tag,'参照した記録',()=>showRecords(rows,k),'link','next');
   metricLegend(side);
   if(peak)button(side,'最大　'+periodName(peak.b)+'　'+peak.value+unit(k),()=>openPoint(peak,scope,k),'entry compact','trend');
+  if(balanceMetric(k)){
+    add($('ribbon'),'small','各点から当時の論点へ進めます。領域・モデル別の内訳は、今の版と対応するものに限ります。');
+    return;
+  }
   if(!structural(k))histRows(side,rows,'feature');
   else histogram(side,'最終保存の内訳',groups.flatMap(g=>{
     const s=inPeriod().at(-1),n=structureCount(s,g,k);
@@ -751,6 +781,7 @@ function compareView(scope,rows){
     }
   }else{
     metricLegend(side);
+    if(balanceMetric(k)&&restrictedTopics())unavailableTopics(side);
     for(const p of [a,b])if(p.value!=null)button(side,periodName(p.b)+' · '+p.value+unit(k),()=>openPoint(p,scope,k),'entry compact','trend');
   }
   add($('ribbon'),'small','A と B の棒を選ぶと、その時点の内訳を確認できます。差は B − A です。');

@@ -15,7 +15,7 @@ export function view({project,events,graphs}, {format='json',period='month',from
       const day = g.recorded_at.slice(0,10);
       return (!from || day >= from) && (!to || day <= to);
     })};
-  // Filtering out a later resolution would manufacture a waiting issue.
+  // Filtering out a later resolution would manufacture a pending decision.
   // Reconstruct project-wide balances only for unfiltered chronological views.
   const waiting = new Map(), groups = new Map();
   let observed = false;
@@ -28,13 +28,14 @@ export function view({project,events,graphs}, {format='json',period='month',from
     if (!filtered && e.topic) {
       const {topic_id,state,revision} = e.topic;
       observed = true;
-      if (state === 'waiting') waiting.set(topic_id,{id:e.id,topic_id,revision});
+      if (state === 'waiting' && e.topic.kind !== 'investigation') waiting.set(topic_id,{id:e.id,topic_id,revision});
       else waiting.delete(topic_id);
     }
     if (prior || (feature && feature !== e.feature) || (importance && importance !== e.importance)) continue;
     const people = (e.people ?? []).filter(p => !person || p.name === person);
     if (person && !people.length) continue;
     const row = {...e,people};
+    if (person) delete row.summary;
     if (person && e.topic) {
       const {topic_id,state,revision} = e.topic;
       row.topic = {topic_id,state,revision};

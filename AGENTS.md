@@ -175,7 +175,7 @@ When `.agent-spectrum-kernel/findings/config.json` exists in the current project
 
 ## 7.7 Project development history
 
-When the project has approved `.ask/config/project.json` and selected `traceability-visualization`, follow that skill’s `references/work.md` without a separate request. Use the project Wiki and resume relevant topics at task start. During ordinary writable development, keep affected explanations, model sources and Issue links together. Record meaningful work, pending questions before a wait, and subsequent decisions and follow-through. Preserve human authority. Keep inquiries and independent reviews read-only. Never publish these records implicitly.
+When the project has approved `.ask/config/project.json` and selected `traceability-visualization`, follow that skill’s `references/work.md` without a separate request. Read the Wiki’s `topic_base` and resume relevant questions by task and path. During writable development, record consequential questions as they arise, including those for later. Ask only when a human choice affects the next step. Save before waiting. Tie decisions, model updates, implementation and verification to the same `topic_id`. Track GitHub Issues separately. Keep inquiries and independent reviews read-only. Never publish these records implicitly.
 
 If present, use `.ask/config/implementation-context.md` and `.ask/config/review-context.md` in preference to the corresponding `docs/ai/` templates. Keep shared templates free of project data.
 

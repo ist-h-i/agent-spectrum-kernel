@@ -7,7 +7,7 @@ const topic = (state,revision) => ({topic_id:'tax',state,revision,decider:'Beth'
 const ada = {name:'Ada',role:'実装'};
 const events = [
   {at:at('2026-11-30'),id:'a',topic:topic('waiting',1)},
-  {at:at('2026-12-01'),id:'b',feature:'注文',importance:'高',human:{by:'Beth',outcome:'adopt',ref:'decision-2'},topic:topic('decided',2),people:[ada,ada,{name:'Beth',role:'設計'}]},
+  {at:at('2026-12-01'),id:'b',feature:'注文',importance:'高',summary:'Discussed with Beth',human:{by:'Beth',outcome:'adopt',ref:'decision-2'},topic:topic('decided',2),people:[ada,ada,{name:'Beth',role:'設計'}]},
   {at:at('2026-12-19'),id:'c',feature:'注文',importance:'低',topic:topic('reopened',3),people:[ada]},
   {at:at('2027-01-01'),id:'d',topic:topic('waiting',4)},
 ].map(e => ({...e,project:'shop',kind:'change',recorded_at:e.at,evidence_refs:['#1']}));

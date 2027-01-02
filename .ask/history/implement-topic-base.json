@@ -1,0 +1,37 @@
+{
+  "id": "implement-topic-base",
+  "feature": "論点と判断の経緯",
+  "topic_id": "topic-base",
+  "kind": "implementation",
+  "models": [
+    {
+      "namespace": "agent-spectrum-kernel",
+      "kind": "specification",
+      "artifact_id": "development__topics--specification",
+      "item_id": "topics",
+      "observed_revision": 2
+    },
+    {
+      "namespace": "agent-spectrum-kernel",
+      "kind": "specification",
+      "artifact_id": "development__impact-map--specification",
+      "item_id": "impact-map",
+      "observed_revision": 5
+    }
+  ],
+  "tickets": [
+    "https://github.com/ist-h-i/agent-spectrum-kernel/issues/620"
+  ],
+  "evidence_refs": [
+    "AGENTS.md",
+    "skills/controlled-implementation/SKILL.md",
+    "skills/review-ai-quality/SKILL.md",
+    "skills/traceability-visualization/references/work.mjs",
+    "skills/traceability-visualization/references/wiki-topics.js",
+    "skills/traceability-visualization/references/wiki-history.js"
+  ],
+  "summary": "初期分析と通常の変更で論点を記録し、同じ問いの各版、判断と後続作業を1つの図でたどれるようにした。",
+  "project": "agent-spectrum-kernel",
+  "recorded_at": "2027-01-02T08:07:33.865Z",
+  "at": "2027-01-02T08:07:33.865Z"
+}

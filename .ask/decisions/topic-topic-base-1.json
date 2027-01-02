@@ -1,0 +1,76 @@
+{
+  "feature": "論点と判断の経緯",
+  "evidence_refs": [
+    "owner:2027-01-02/topic-base",
+    "https://github.com/ist-h-i/agent-spectrum-kernel/issues/620"
+  ],
+  "topic": {
+    "topic_id": "topic-base",
+    "revision": 1,
+    "kind": "choice",
+    "question": "開発中の問いと人の判断をどこに残し、後からどうたどれるようにするか",
+    "scope": "日常の開発とレポート",
+    "origin": "開発記録の表示で、外部のチケット数と未決の問いを区別できなかった。",
+    "reason": "プロジェクト所有者が「論点ベース」を採択。開発の中で問いを記録し、判断が必要な時に人に確認する。判断後の反映や検証も追えるようにする。",
+    "state": "decided",
+    "decider": "プロジェクト所有者",
+    "reflection": "pending",
+    "refs": [
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "specification",
+        "artifact_id": "development__topics--specification",
+        "item_id": "topics",
+        "observed_revision": 1
+      },
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "specification",
+        "artifact_id": "development__impact-map--specification",
+        "item_id": "impact-map",
+        "observed_revision": 4
+      }
+    ],
+    "tickets": [
+      "https://github.com/ist-h-i/agent-spectrum-kernel/issues/620"
+    ],
+    "resume": {
+      "operation": "implementation",
+      "namespace": "agent-spectrum-kernel",
+      "path": "skills/traceability-visualization/references/work.mjs"
+    },
+    "evidence_refs": [
+      "owner:2027-01-02/topic-base"
+    ],
+    "at": "2027-01-02"
+  },
+  "human": {
+    "by": "プロジェクト所有者",
+    "outcome": "adopt",
+    "ref": "owner:2027-01-02/topic-base"
+  },
+  "project": "agent-spectrum-kernel",
+  "recorded_at": "2027-01-02T07:44:57.440Z",
+  "at": "2027-01-02T07:44:57.440Z",
+  "kind": "topic",
+  "id": "topic-topic-base-1",
+  "models": [
+    {
+      "namespace": "agent-spectrum-kernel",
+      "kind": "specification",
+      "artifact_id": "development__topics--specification",
+      "item_id": "topics",
+      "observed_revision": 1
+    },
+    {
+      "namespace": "agent-spectrum-kernel",
+      "kind": "specification",
+      "artifact_id": "development__impact-map--specification",
+      "item_id": "impact-map",
+      "observed_revision": 4
+    }
+  ],
+  "tickets": [
+    "https://github.com/ist-h-i/agent-spectrum-kernel/issues/620"
+  ]
+}

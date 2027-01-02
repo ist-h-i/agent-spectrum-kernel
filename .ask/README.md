@@ -4,10 +4,16 @@ ASK は、開発を依頼する人の意図を、エージェントが実装・�
 
 ## 例として、実装中に未決の仕様が見つかったら
 
-1. [要求の相談](../docs/decision-support.md)で、今回の結果を変える選択を絞ります。AIがコードや資料で確認できる事実は先に調べます。既存のIssueがあれば同じ課題を作り直さず、判断者と影響範囲を確かめます。
-2. [開発履歴](../skills/traceability-visualization/references/work.md)で、進められる部分と回答が必要な部分を分けます。人の判断が必要な時点で論点を保存し、次の作業では `resume` で回収します。推奨への賛意だけで仕様を確定しません。
+1. [要求の相談](../docs/decision-support.md)で、今回の結果を変える選択を絞ります。AIがコードや資料で確認できる事実は先に調べます。既存の論点と GitHub Issue を照合し、判断者と影響範囲を確かめます。
+2. [開発履歴](../skills/traceability-visualization/references/work.md)で、進められる部分と回答が必要な部分を分けます。重要な問いを見つけた時点で論点ベースに残し、次の作業では `resume` で回収します。今の結果を変える選択だけを人に確認します。推奨への賛意だけで仕様を確定しません。
 3. 合意した内容を反映したら、判断時の版を残したまま[モデルの参照と実装の場所](models/profile.json)を更新します。[照会処理](../skills/traceability-visualization/references/work.mjs)は、モデルの版が一致した活動だけを現在のモデルから逆引きします。試験では[別セッションでの再開、反映前後の版、別プロジェクトの同名項目](../scripts/test-work.mjs)を扱います。
 4. 今回の例は [#607](https://github.com/ist-h-i/agent-spectrum-kernel/issues/607) → [記録](history/integrated-knowledge.json) → [仕様の原典と索引](models/records.json) の `development__wiki--specification`、項目 `wiki`、版1です。照会で `work_ids` をたどると元の調査や変更に戻れます。
+
+## 論点と判断の経緯をたどる
+
+2027年1月2日にプロジェクト所有者が「論点ベース」を採択しました（`owner:2027-01-02/topic-base`）。開発中の問いを同じIDで追い、GitHub Issue は関連作業の参照先として区別します。[判断時点](decisions/topic-topic-base-1.json) → [正本への反映](decisions/topic-topic-base-2.json) → [実装](history/implement-topic-base.json) → [検証](history/verify-topic-base.json)。[GitHub Issue #620](https://github.com/ist-h-i/agent-spectrum-kernel/issues/620) は実装範囲と受け入れ条件を示します。
+
+「論点を見せて」で未決・人の判断待ち・反映待ちを確認できます。「この判断の後どうなった？」で[同じ論点の経緯](../skills/traceability-visualization/references/wiki-topics.js)から各記録へ進めます。調査を終えた事実と人が選んだ方針は区別します。
 
 ## 何を変更するか
 
@@ -15,7 +21,7 @@ ASK は、開発を依頼する人の意図を、エージェントが実装・�
 
 | したいこと | モデルと参照先 | 注意する境界と検査 |
 |---|---|---|
-| モデルの影響範囲を調べる | `development__impact-map--specification` の第1版は [#609](https://github.com/ist-h-i/agent-spectrum-kernel/issues/609) と[当時の記録](history/project-impact-map.json)。第2版は [#612](https://github.com/ist-h-i/agent-spectrum-kernel/issues/612) と [#613](https://github.com/ist-h-i/agent-spectrum-kernel/issues/613)。第3版は [#615](https://github.com/ist-h-i/agent-spectrum-kernel/issues/615) と[原典の照合](../skills/traceability-visualization/references/wiki-guide.mjs)。第4版は [#618](https://github.com/ist-h-i/agent-spectrum-kernel/issues/618) と[記録の集計と可視化](../skills/traceability-visualization/references/wiki-history.js) | [全体図から領域内・仕様・根拠へ進む](../skills/traceability-visualization/references/product-evidence.md)。[関係の抽出](../skills/traceability-visualization/references/wiki-map.mjs)、[図の操作](../skills/traceability-visualization/references/wiki-map.js)、[照会の試験](../scripts/test-work.mjs) |
+| モデルの影響範囲を調べる | `development__impact-map--specification` の第1版は [#609](https://github.com/ist-h-i/agent-spectrum-kernel/issues/609) と[当時の記録](history/project-impact-map.json)。第2版は [#612](https://github.com/ist-h-i/agent-spectrum-kernel/issues/612) と [#613](https://github.com/ist-h-i/agent-spectrum-kernel/issues/613)。第3版は [#615](https://github.com/ist-h-i/agent-spectrum-kernel/issues/615) と[原典の照合](../skills/traceability-visualization/references/wiki-guide.mjs)。第4版は [#618](https://github.com/ist-h-i/agent-spectrum-kernel/issues/618) と[記録の集計と可視化](../skills/traceability-visualization/references/wiki-history.js)。第5版は [#620](https://github.com/ist-h-i/agent-spectrum-kernel/issues/620) と[論点の経緯](../skills/traceability-visualization/references/wiki-topics.js) | [全体図から領域内・仕様・根拠へ進む](../skills/traceability-visualization/references/product-evidence.md)。[関係の抽出](../skills/traceability-visualization/references/wiki-map.mjs)、[図の操作](../skills/traceability-visualization/references/wiki-map.js)、[照会の試験](../scripts/test-work.mjs) |
 | 導入先と変更範囲を選ぶ | `adoption__plan--specification`、`distribution__assets--specification`。[計画](../docs/adoption-setup.md) → [ファイル選別](../scripts/skill-assets.mjs) → [適用](../scripts/ask-setup-apply.mjs) | 計画時に変更先を確認し、対象が変わった場合は適用を中止。[競合時の保存](../scripts/test-ask-setup-apply-integration.mjs) |
 | プロジェクトに合う使い方を定める | `adoption__survey--specification`、`routing__operation--specification`。[導入](../skills/project-adoption-pack-generation/SKILL.md) → [実装・レビューで使う文脈](config/implementation-context.md) → [手順の選択](../skills/operating-mode-router/SKILL.md) | [選択できる機能](../manifest.json)と実際の導入状態を区別。[経路の検査](../scripts/test-conditional-routing.mjs) |
 | 更新後に導入状態を確認する | `distribution__runtime--specification`、`distribution__package--specification`。[CLI](../bin/ask.mjs) → [配布一覧](../scripts/build-npm-package.mjs) → [診断](../scripts/ask-doctor.mjs) | [npmの収録範囲と復旧](../docs/npm-distribution.md)。.ask は配布対象外。[実際のアーカイブの検査](../scripts/test-npm-package.mjs) |
@@ -46,8 +52,8 @@ ASK は、開発を依頼する人の意図を、エージェントが実装・�
 
 | モデル | 条件 | 処理の流れ | テスト |
 |---|---|---|---|
-| `development__impact-map--specification / impact-map@4` | 同じ版 | [参照した版を照合](../skills/traceability-visualization/references/work.mjs#L232) `row.revision === ref.observed_revision` → [現在の記録に含める](../skills/traceability-visualization/references/work.mjs#L235) `backlinks.get(row.key).add(id)` → [同じ記録のIssueを表示](../skills/traceability-visualization/references/wiki-map.mjs#L161) `shared:true` | [Issueとモデルの対応あり](../scripts/test-work.mjs#L114) |
-| `development__impact-map--specification / impact-map@4` | 版違い | [参照した版を照合](../skills/traceability-visualization/references/work.mjs#L232) `row.revision === ref.observed_revision` → [旧版の記録を区別](../skills/traceability-visualization/references/wiki-map.mjs#L146) `match !== 'same_revision'` → [現行版への接続を止める](../skills/traceability-visualization/references/wiki-map.mjs#L154) `continue` | [Wikiからの参照だけ残る](../scripts/test-work.mjs#L148) |
+| `development__impact-map--specification / impact-map@5` | 同じ版 | [参照した版を照合](../skills/traceability-visualization/references/work.mjs#L239) `row.revision === ref.observed_revision` → [現在の記録に含める](../skills/traceability-visualization/references/work.mjs#L242) `backlinks.get(row.key).add(id)` → [同じ記録の GitHub Issue を表示](../skills/traceability-visualization/references/wiki-map.mjs#L167) `shared:true` | [GitHub Issue とモデルの対応あり](../scripts/test-work.mjs#L128) |
+| `development__impact-map--specification / impact-map@5` | 版違い | [参照した版を照合](../skills/traceability-visualization/references/work.mjs#L239) `row.revision === ref.observed_revision` → [旧版の記録を区別](../skills/traceability-visualization/references/wiki-map.mjs#L152) `match !== 'same_revision'` → [現行版への接続を止める](../skills/traceability-visualization/references/wiki-map.mjs#L160) `continue` | [Wikiからの参照だけ残る](../scripts/test-work.mjs#L162) |
 
 ### 配布前に照合する版
 
@@ -65,7 +71,7 @@ ASK は、開発を依頼する人の意図を、エージェントが実装・�
 - [構造モデル](../docs/architecture/model.json)は `67aff737` の配布例です。選別と導入計画の両方でソースが変わり、仕様項目の版への参照もありません。[元の表示例](../docs/architecture/views/skill-assets.md)は当時の記録として読み、現行の仕様索引とは分けています。実装やテストの参照があっても、採択や試験合格は別の根拠が必要です。
 - [GitHub Issue](https://github.com/ist-h-i/agent-spectrum-kernel/issues) は2027年1月1日16時（日本時間）にPRを除く246件の状態を照合し、未完了14件と関連する既往の議論を確認しました。最新の状態はGitHubで確認してください。記録の `tickets` はその作業に関係した参照です。
 
-### 未完了だった論点の調べ先
+### 調査時に未完了だった GitHub Issue
 
 - 導入・実行環境は [#174](https://github.com/ist-h-i/agent-spectrum-kernel/issues/174) [#175](https://github.com/ist-h-i/agent-spectrum-kernel/issues/175) [#315](https://github.com/ist-h-i/agent-spectrum-kernel/issues/315)、定期運用は [#177](https://github.com/ist-h-i/agent-spectrum-kernel/issues/177)、作業分割と長い作業の引き継ぎは [#275](https://github.com/ist-h-i/agent-spectrum-kernel/issues/275)。
 - モデルの範囲と人による受け入れは [#292](https://github.com/ist-h-i/agent-spectrum-kernel/issues/292) [#293](https://github.com/ist-h-i/agent-spectrum-kernel/issues/293)。今回のWiki整備でこの判断を代行していません。
@@ -79,8 +85,8 @@ ASK は、開発を依頼する人の意図を、エージェントが実装・�
 ```sh
 refs=skills/traceability-visualization/references
 node "$refs/work.mjs" wiki
-node "$refs/work.mjs" resume '{"operation":"implementation"}'
+node "$refs/work.mjs" resume '{"operation":"implementation","namespace":"agent-spectrum-kernel","path":"skills/traceability-visualization/references/work.mjs"}'
 node "$refs/work.mjs" view --period day
 ```
 
-照会は読み取り専用です。変更の前後で `warnings` と両方の原典を確かめます。新たな差は変更された振る舞いから調べます。通常の変更では、操作、判断根拠、参照先が変わった箇所だけを直します。[記録手順](../skills/traceability-visualization/references/work.md)で活動や未決事項を保存し、検証後にグラフを同期します。内部論点の履歴と外部チケットは、それぞれの正本で更新してください。
+照会は読み取り専用です。変更の前後で `warnings` と両方の原典を確かめます。新たな差は変更された振る舞いから調べます。通常の変更では、操作、判断根拠、参照先が変わった箇所だけを直します。[記録手順](../skills/traceability-visualization/references/work.md)で活動や未決事項を保存し、検証後にグラフを同期します。論点の履歴と GitHub Issueは、それぞれの正本で更新してください。

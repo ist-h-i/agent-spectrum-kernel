@@ -41,7 +41,7 @@ export function wikiMap(index, data, markdown, options, scopes) {
     if (!match) return;
     const [,owner,type,num] = match;
     const kind = type.toLowerCase()==='issues' ? 'issue' : 'pr';
-    return add([kind,owner.toLowerCase(),num],{kind,label:kind==='issue'?'Issue':'PR',
+    return add([kind,owner.toLowerCase(),num],{kind,label:kind==='issue'?'GitHub Issue':'PR',
       title:owner+' #'+num,alias:'#'+num,url:`https://github.com/${owner}/${type}/${num}`,gaps:[]});
   }
   const model = new Map(), bindings = new Map(), testFiles = new Map();
@@ -81,7 +81,7 @@ export function wikiMap(index, data, markdown, options, scopes) {
     }
     // A bare number is local only when the caller supplied its repository.
     for (const [match,num] of (m.note ?? '').matchAll(/https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/issues\/\d+\b|\bIssue #(\d+)\b/gu)) {
-      if (num && !repo) { gaps.add('モデル注記の番号だけのIssueはリポジトリ未指定のため省略'); continue; }
+      if (num && !repo) { gaps.add('モデル注記の番号だけのGitHub Issueはリポジトリ未指定のため省略'); continue; }
       const target = ticket(num ? 'github:'+repo+'#'+num : match);
       if (target != null) link(id,target,'モデル注記',{stop:true});
     }
@@ -115,6 +115,16 @@ export function wikiMap(index, data, markdown, options, scopes) {
     if (!current && edge.via!=='supersedes') alert(mismatch?'version':'unknown',why,[a,b]);
   }
   const features = new Map(), stops = new Map();
+  const history=[...timeline.opening,...timeline.events];
+  const topics=new Map(), last=new Map();
+  for (const row of history) if (row.topic) {
+    const t=row.topic;
+    t.stage = t.reflection==='recorded'?'正本に反映':t.reflection==='pending'?'採択・反映待ち':
+      t.state==='decided' ? (t.kind==='investigation'?'調査済み':t.outcome==='accept-risk'?'リスク受容':t.outcome==='decline'?'見送り':'採択'):
+      ({new:t.kind==='investigation'?'要調査':'未決',investigating:'調査中',waiting:t.kind==='investigation'?'事実の確認待ち':'判断待ち',
+        reopened:'再検討',deferred:'保留',withdrawn:'取り下げ'})[t.state];
+    last.set(t.topic_id,t);
+  }
   for (const w of index.work) {
     const tickets = new Set();
     for (const value of w.tickets ?? []) {
@@ -124,18 +134,14 @@ export function wikiMap(index, data, markdown, options, scopes) {
     }
     if (w.topic) {
       const {topic_id,kind,state,reflection} = w.topic;
-      const history = state==='withdrawn' || w.outcome==='decline';
-      const pending = state!=='decided' || reflection==='pending';
-      const status = history?'取り下げ・見送り':reflection==='pending'?'反映待ち':state!=='decided'?'判断・調査待ち':
-        kind==='investigation'?'調査済み（採否は別）':w.outcome==='accept-risk'?'リスク受容':'決定済み';
-      if (state!=='decided' || kind==='investigation' || w.outcome!=='adopt' || reflection!=='recorded') stops.set(w.path,status);
-      const id = add(['topic',w.path],{kind:'topic',label:'内部論点',
-        title:topic_id,state:status,path:w.path,gaps:[]});
+      const t=last.get(topic_id);
+      if (state!=='decided' || kind==='investigation' || w.outcome!=='adopt' || reflection!=='recorded') stops.set(w.path,t.stage);
+      const id = add(['topic',topic_id],{kind:'topic',label:'論点',topic_id,
+        title:t.question || topic_id,state:t.stage,path:w.path,gaps:[]});
+      topics.set(topic_id,id);
+      register(files,w.path,id);
+      for (const target of tickets) link(id,target,'論点から参照',{record:w.path,shared:true,stop:true});
       tickets.add(id);
-      if (history || pending) {
-        const same = w.models.filter(m=>m.match==='same_revision').map(m=>model.get(keyOf(m.ref)));
-        alert(history?'withdrawn':'pending',status+' · '+topic_id,[...same,...tickets],[],{path:w.path});
-      }
     }
     // A single issue can cover unrelated decisions. Only stop the cited
     // observation, unless the warning names the ticket without a model.
@@ -193,16 +199,25 @@ export function wikiMap(index, data, markdown, options, scopes) {
     if (nodes[a].inactive || nodes[b].inactive) edge.stop=true;
     if (check==='failed' && !edge.stop) alert('failed','テスト失敗 · '+nodes[b].title,[a,b]);
   }
-  for (const row of timeline?.events ?? []) {
+  for (const row of history) {
+    row.topicNode=topics.get(row.topic_id);
     const {models,tickets} = row;
     row.stopped ??= stops.get(row.path);
-    row.targets = [...new Set([...models.map(ref=>model.get(keyOf(ref))).filter((id,i)=>!row.stopped && id!=null && !nodes[id].inactive &&
-      nodes[id].ref.observed_revision===models[i].observed_revision),...(tickets ?? []).map(ticket).filter(id=>id!=null)])];
+    const exact=models.map(ref=>model.get(keyOf(ref))).filter((id,i)=>id!=null && !nodes[id].inactive &&
+      nodes[id].ref.observed_revision===models[i].observed_revision);
+    const cited=(tickets ?? []).map(ticket).filter(id=>id!=null);
+    row.targets=[...new Set(row.stopped?cited:[...exact,...cited])];
+    // Earlier sources are available for side-by-side reading only. Do not
+    // promote them to current dependencies or raise warnings on superseded data.
+    if (row.topic && nodes[row.topicNode].path!==row.path) {
+      for (const target of new Set([...exact,...cited])) link(row.topicNode,target,
+        '第'+row.topic.revision+'版 · '+row.topic.stage,{record:row.path,shared:true,stop:true,historical:true});
+    }
     delete row.tickets;
   }
   const groups = map => [...map].map(([name,members])=>({name,models:[...members]}));
   return page('モデルと開発記録',asset('wiki-map.html'),asset('wiki-map.css') + asset('wiki-history.css'),
-    asset('wiki-map.js') + asset('wiki-history.js'),
+    asset('wiki-map.js') + asset('wiki-topics.js') + asset('wiki-history.js'),
     {project:index.project,asOf:index.as_of,repo,commit,nodes,edges,gaps:[...gaps],focus,related,
       features:groups(features),regions:groups(regions),alerts,scenarios,timeline,before,scenario,emphasis,
       hide:options['hide-implementation']});

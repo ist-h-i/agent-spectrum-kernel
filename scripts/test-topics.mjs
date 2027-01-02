@@ -34,7 +34,7 @@ function fixture(t) {
   return { root,put,run,output,get:(...args) => JSON.parse(output(...args)) };
 }
 
-// @trace {"kind":"specification","artifact_id":"development__topics--specification","observed_revision":1,"item_id":"topics","check_kind":"integration"}
+// @trace {"kind":"specification","artifact_id":"development__topics--specification","observed_revision":2,"item_id":"topics","check_kind":"integration"}
 test('a new session recovers only the deferred UI investigation when design starts', t => {
   const { get } = fixture(t);
   const design = { operation:'design',layer:'ui' };
