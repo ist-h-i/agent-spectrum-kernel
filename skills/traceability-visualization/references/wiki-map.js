@@ -10,17 +10,17 @@ const links = nodes.map(()=>[]);
 // describe the question at the selected date, even if the topic ID matches.
 const topics=all.filter(i=>nodes[i].topic_id);
 function selectRevisions(end){
-  const latest=topicRevisions(end), excluded=new Set();
+  const latest=topicRevisions(end);
+  const excluded=new Set([...timeline.opening,...events].filter(e=>e.topic&&latest.get(e.topic_id)!==e).map(e=>e.path));
   for(const id of topics){
     const n=data.nodes[id],e=latest.get(n.topic_id);
-    if(n.path!==e?.path)excluded.add(n.path);
     nodes[id]={...n,title:e?.topic.question||n.topic_id,path:e?.path,state:e?.topic.stage,
       gaps:n.path===e?.path?n.gaps:[]};
   }
   for(const list of links)list.length=0;
   for(const edge of edges){
     const {a,b,record}=edge;
-    if(excluded.has(record)||excluded.has(data.nodes[a].path)||excluded.has(data.nodes[b].path))continue;
+    if(record ? excluded.has(record) : excluded.has(data.nodes[a].path)||excluded.has(data.nodes[b].path))continue;
     links[a].push({id:b,edge});
     links[b].push({id:a,edge});
   }
@@ -851,7 +851,7 @@ function collate(root){
       block.replaceChildren();
       const n=nodes[id],route=scope.find(p=>p.id===id);
       if(route)for(const e of route.direct){
-        add(block,'small',(e.stop?'要確認　':'')+e.why,e.stop?'caution':'cap');
+        add(block,'small',(e.historical?'当時の記録　':e.stop?'要確認　':'')+e.why,e.stop?'caution':'cap');
         if(e.record)source(block,{path:e.record});
       }
       metadata(block,id);

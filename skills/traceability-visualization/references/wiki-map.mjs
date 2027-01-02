@@ -203,8 +203,16 @@ export function wikiMap(index, data, markdown, options, scopes) {
     row.topicNode=topics.get(row.topic_id);
     const {models,tickets} = row;
     row.stopped ??= stops.get(row.path);
-    row.targets = [...new Set([...models.map(ref=>model.get(keyOf(ref))).filter((id,i)=>!row.stopped && id!=null && !nodes[id].inactive &&
-      nodes[id].ref.observed_revision===models[i].observed_revision),...(tickets ?? []).map(ticket).filter(id=>id!=null)])];
+    const exact=models.map(ref=>model.get(keyOf(ref))).filter((id,i)=>id!=null && !nodes[id].inactive &&
+      nodes[id].ref.observed_revision===models[i].observed_revision);
+    const cited=(tickets ?? []).map(ticket).filter(id=>id!=null);
+    row.targets=[...new Set(row.stopped?cited:[...exact,...cited])];
+    // Earlier sources are available for side-by-side reading only. Do not
+    // promote them to current dependencies or raise warnings on superseded data.
+    if (row.topic && nodes[row.topicNode].path!==row.path) {
+      for (const target of new Set([...exact,...cited])) link(row.topicNode,target,
+        '第'+row.topic.revision+'版 · '+row.topic.stage,{record:row.path,shared:true,stop:true,historical:true});
+    }
     delete row.tickets;
   }
   const groups = map => [...map].map(([name,members])=>({name,models:[...members]}));
