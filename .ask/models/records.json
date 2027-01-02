@@ -77,8 +77,8 @@
   {
     "kind": "specification",
     "artifact_id": "development__topics--specification",
-    "revision": 1,
-    "title": "人の判断と反映先の版を分け、別セッションで関連論点を再開する",
+    "revision": 2,
+    "title": "論点ベースに問いと再開条件を残し、人の判断と正本への反映、後続作業を同じIDで追う",
     "status": "active",
     "applies_to": [
       "agent-spectrum-kernel"
@@ -427,7 +427,7 @@
         "namespace": "agent-spectrum-kernel",
         "kind": "specification",
         "artifact_id": "development__topics--specification",
-        "observed_revision": 1,
+        "observed_revision": 2,
         "item_id": "topics"
       }
     ],
@@ -496,7 +496,7 @@
         "namespace": "agent-spectrum-kernel",
         "kind": "specification",
         "artifact_id": "development__topics--specification",
-        "observed_revision": 1,
+        "observed_revision": 2,
         "item_id": "topics"
       }
     ],
@@ -753,7 +753,7 @@
         "namespace": "agent-spectrum-kernel",
         "kind": "specification",
         "artifact_id": "development__topics--specification",
-        "observed_revision": 1,
+        "observed_revision": 2,
         "item_id": "topics"
       }
     ],
@@ -1266,7 +1266,7 @@
         "namespace": "agent-spectrum-kernel",
         "kind": "specification",
         "artifact_id": "development__topics--specification",
-        "observed_revision": 1,
+        "observed_revision": 2,
         "item_id": "topics"
       },
       {
@@ -1516,8 +1516,8 @@
   {
     "kind": "specification",
     "artifact_id": "development__impact-map--specification",
-    "revision": 4,
-    "title": "同じ対象の構造、推移、開発者、差分を切り替え、記録と原典を照合する",
+    "revision": 5,
+    "title": "モデルと論点の関係、未決数の推移、人の判断とその後の経緯を、GitHub Issue の参照と区別してたどる",
     "status": "active",
     "applies_to": [
       "agent-spectrum-kernel"
@@ -1553,6 +1553,13 @@
         "artifact_id": "development__wiki--specification",
         "observed_revision": 1,
         "item_id": "wiki"
+      },
+      {
+        "namespace": "agent-spectrum-kernel",
+        "kind": "specification",
+        "artifact_id": "development__topics--specification",
+        "observed_revision": 2,
+        "item_id": "topics"
       }
     ],
     "note": "原典 skills/traceability-visualization/references/product-evidence.md。"

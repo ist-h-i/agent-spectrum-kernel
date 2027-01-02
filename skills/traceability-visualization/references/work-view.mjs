@@ -28,7 +28,7 @@ export function view({project,events,graphs}, {format='json',period='month',from
     if (!filtered && e.topic) {
       const {topic_id,state,revision} = e.topic;
       observed = true;
-      if (state === 'waiting') waiting.set(topic_id,{id:e.id,topic_id,revision});
+      if (state === 'waiting' && e.topic.kind !== 'investigation') waiting.set(topic_id,{id:e.id,topic_id,revision});
       else waiting.delete(topic_id);
     }
     if (prior || (feature && feature !== e.feature) || (importance && importance !== e.importance)) continue;

@@ -11,17 +11,17 @@ Verified — Node.js 24 の CLI とスキル、Codex・Claude Code 向けの配�
 
 ## 変更の入口
 
-[開発Wiki](../README.md)で利用者の操作と責務を探す。次はよく使う検査の抜粋。挙動や根拠が変わるときは、その範囲のWiki、モデルの版と実装・検査・Issueへの参照を更新する。
+[開発Wiki](../README.md)で利用者の操作と責務を探す。次はよく使う検査の抜粋。挙動や根拠が変わるときは、その範囲のWiki、モデルの版と実装・検査・論点・GitHub Issue への参照を更新する。
 
 |機能|根拠|実装|確認するテスト|
 |---|---|---|---|
 |初期分析・再分析|skills/project-adoption-pack-generation/SKILL.md|skills/traceability-visualization/references/work.mjs|scripts/test-work.mjs|
 |プロジェクトへの導入|docs/npm-distribution.md|scripts/ask-setup-apply.mjs|scripts/test-ask-setup-apply-integration.mjs|
 |対話の計測|docs/codex-metrics-collector.md|scripts/codex-metrics-collector.mjs|scripts/test-codex-chat-metrics.mjs|
-|未決事項の引き継ぎ|skills/traceability-visualization/references/work.md|skills/traceability-visualization/references/work.mjs|scripts/test-work.mjs|
+|論点の記録・再開と判断の引き継ぎ|skills/traceability-visualization/references/work.md|skills/traceability-visualization/references/work.mjs|scripts/test-work.mjs|
 |モデルの更新|skills/traceability-visualization/references/development-graph.md|skills/traceability-visualization/references/development-graph.mjs|scripts/test-development-graph.mjs|
 |開発履歴の可視化|skills/traceability-visualization/references/product-evidence.md|skills/traceability-visualization/references/work-view.mjs|scripts/test-work-view.mjs|
-|モデルの全体図と確認ポイント|skills/traceability-visualization/references/product-evidence.md|skills/traceability-visualization/references/wiki-map.mjs、wiki-guide.mjs、wiki-map.js|scripts/test-work.mjs、実際のHTMLで確認|
+|モデルの全体図と確認ポイント|skills/traceability-visualization/references/product-evidence.md|skills/traceability-visualization/references/wiki-map.mjs、wiki-guide.mjs、wiki-map.js、wiki-topics.js、wiki-history.js|scripts/test-work.mjs、実際のHTMLで確認|
 
 ## 検証
 

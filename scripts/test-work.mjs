@@ -21,7 +21,7 @@ function project(t) {
   return { file, run, save:(data, success) => run(['record'],data,success) };
 }
 
-// @trace {"kind":"specification","artifact_id":"development__topics--specification","item_id":"topics","observed_revision":1,"check_kind":"integration"}
+// @trace {"kind":"specification","artifact_id":"development__topics--specification","item_id":"topics","observed_revision":2,"check_kind":"integration"}
 test('an ordinary change, handoff, human decision and reflection survive distinct sessions', t => {
   const {file,run,save} = project(t);
   const item = {kind:'requirement', artifact_id:'order__summary--requirement', revision:1,
@@ -72,6 +72,7 @@ test('an ordinary change, handoff, human decision and reflection survive distinc
   assert.deepEqual(closed.refs,[applied]);
   const wiki = run(['wiki']);
   assert.equal(wiki.work.length,2);
+  assert.deepEqual(wiki.topic_base,{total:1,active:[]});
   const [link,decision] = wiki.work;
   assert.equal(link.models[0].match,'different_revision');
   assert.deepEqual(wiki.models[0].work_ids,[decision.id]);
@@ -90,9 +91,22 @@ test('an ordinary change, handoff, human decision and reflection survive distinc
   const before = readdirSync(file('.ask/history'));
   assert.equal(run(['view','--feature','checkout']).events.length,5);
   assert.deepEqual(readdirSync(file('.ask/history')),before);
+  // A follow-up can share the same ticket as unrelated work. Only the ID
+  // establishes the link, even after a decision has been reopened.
+  save({...activity,id:'tax-check',kind:'verification',topic_id:'tax',summary:'Region needs review'});
+  assert.deepEqual(run(['wiki']).topic_base.active.map(t=>t.topic_id),['tax']);
+  const html=run(['wiki','--format','html','--emphasis','topics']);
+  const data=JSON.parse(html.match(/<script id="data" type="application\/json">(.+)<\/script>/u)[1]);
+  assert.doesNotMatch(JSON.stringify(data),/decision:tax|commit:abc|"owner"/);
+  const id=data.nodes.findIndex(n=>n.topic_id==='tax');
+  assert.ok(id>=0);
+  const chain=data.timeline.events.filter(e=>e.topicNode===id);
+  assert.deepEqual(chain.map(e=>e.topic?.state??e.kind),['waiting','decided','decided','reopened','verification']);
+  assert.deepEqual(chain[2].topic.basis,[model]);
+  assert.deepEqual(chain[2].models,[applied]);
 });
 
-// @trace {"kind":"specification","artifact_id":"development__impact-map--specification","observed_revision":4,"item_id":"impact-map","check_kind":"integration"}
+// @trace {"kind":"specification","artifact_id":"development__impact-map--specification","observed_revision":5,"item_id":"impact-map","check_kind":"integration"}
 test('the Wiki map follows the recorded revision and keeps private activity fields out', t => {
   const {file,run,save} = project(t);
   run(['init','web']);

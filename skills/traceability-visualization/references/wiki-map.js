@@ -1,8 +1,8 @@
 const $ = id => document.getElementById(id);
 const data = JSON.parse($('data').textContent);
 const {project,asOf,repo,commit,nodes,edges,gaps,regions,features,scenarios,alerts,timeline,before} = data;
-const kinds = {model:'モデル',wiki:'Wiki',issue:'Issue',pr:'PR',topic:'内部論点',impl:'実装・定義',test:'テスト'};
-const categories = {conflict:'資料の差',failed:'テスト失敗',version:'版違い',pending:'判断・反映待ち',withdrawn:'見送り・撤回',unknown:'版不明',history:'現行の適用外'};
+const kinds = {model:'モデル',topic:'論点',wiki:'Wiki',issue:'GitHub Issue',pr:'PR',impl:'実装・定義',test:'テスト'};
+const categories = {conflict:'資料の差',failed:'テスト失敗',version:'版違い',unknown:'版不明',history:'現行の適用外'};
 const all = nodes.map((_,i)=>i), models = all.filter(i=>nodes[i].ref);
 const links = nodes.map(()=>[]);
 for (const edge of edges) {
@@ -268,7 +268,7 @@ function enter(view,id,scope,extra) {
   }
   go({view,id,...selected,...extra});
 }
-const pick=(id,extra)=>enter('node',id,[id],{mode:'map',...extra});
+const pick=(id,extra)=>enter('node',id,[id],{mode:'map',...(state.emphasis==='topics'?{emphasis:''}:{}),...extra});
 function back() {
   if (history.state?.depth) history.back();
   else if(state.mode!=='map') update({mode:'map'});
@@ -296,7 +296,7 @@ function crumbs() {
 }
 function find(q,exactOnly=false) {
   const term=normalize(q).replace(/^(issue|pr)\s*#?\s*(\d+)$/,'$1 #$2');
-  const fields=nodes.map(n=>[n.alias,n.alias && n.label+' '+n.alias,n.url,n.ref?.artifact_id,n.ref?.item_id,n.title,n.path,n.source,
+  const fields=nodes.map(n=>[n.topic_id,n.alias,n.alias && n.kind+' '+n.alias,n.alias && n.label+' '+n.alias,n.url,n.ref?.artifact_id,n.ref?.item_id,n.title,n.path,n.source,
     n.line && n.path+':'+n.line,n.selector,n.ref&&identity(n.ref),n.heading,n.subject].filter(Boolean).map(normalize));
   let ids=all.filter(i=>fields[i].includes(term));
   let fs=features.map((_,i)=>i).filter(i=>normalize(features[i].name)===term);
@@ -309,10 +309,10 @@ function find(q,exactOnly=false) {
   return {ids,fs,rs,count:ids.length+fs.length+rs.length};
 }
 function search(query='',kind) {
-  const body=dialog('モデル・Issueを検索');
+  const body=dialog('モデル・論点・GitHub Issue を検索');
   const input=add(body,'input');
   input.type='search';
-  input.placeholder='機能名・ID・ファイル・#番号';
+  input.placeholder='機能名・論点・ID・ファイル・GitHub #番号';
   input.setAttribute('aria-label','検索語');
   input.value=query;
   const results=add(body,'div');
@@ -594,15 +594,16 @@ function network(cards,scope) {
     if(label){
       const issues=byKind(relatedTo(ids),'issue');
       if(issues.length){
-        const b=button(foot,'Issue '+issues.length,()=>{
-          const body=dialog(label+'の関連Issue');
+        const b=button(foot,'GitHub '+issues.length+'件',()=>{
+          const body=dialog(label+'の GitHub Issue');
           for(const id of issues)buttonTo(body,id,nodes[id].gaps.join(' · '));
         },'link','issue');
-        b.setAttribute('aria-label',label+'の関連Issue '+issues.length+'件');
+        b.title=label+'の GitHub Issue '+issues.length+'件';
+        b.setAttribute('aria-label',b.title);
       }
     }
   }
-  if (!visible.length) add(map,'p','表示できるモデルがありません。WikiやIssueは下の種別から探せます。','blank');
+  if (!visible.length) add(map,'p','表示できるモデルがありません。論点や Wiki、GitHub Issue は下の種別から探せます。','blank');
   const note=add(map,'div',null,'legend');
   const key=add(note,'small');
   lines(board,pairs.map(p=>({...p,from:p.a.el,to:p.b.el})),{arrange,caption(shown) {
@@ -617,11 +618,9 @@ function overview() {
   const group=global ? null : (feature?features:regions)[id];
   const scope=group?.models || models;
   const title=global?'プロジェクト全体':group.name;
-  const tickets=byKind(relatedTo(scope),'issue');
-  const issues=global?byKind(all,'issue'):tickets;
   const count=warnings(scope);
   const sub=[global?regions.length+' 領域':'',scope.length+' モデル',
-    scope.filter(i=>nodes[i].ref.kind==='specification').length+' 仕様',issues.length+' Issue'].filter(Boolean).join('　/　');
+    scope.filter(i=>nodes[i].ref.kind==='specification').length+' 仕様'].filter(Boolean).join('　/　');
   heading(title,sub,global?'領域の関係':feature?'機能内の関係':'領域内の関係','確認ポイント');
   let cards;
   if (global) {
@@ -950,8 +949,6 @@ function notice(parent,a) {
     '資料の時点と適用範囲を確認してください。この比較から採用方針は決まりません。'));
   if (['version','unknown'].includes(category)) add(parent,'small','版の一致を確認できないため、この記録から現在の対応はたどれません。');
   if (category==='history') add(parent,'small','経緯の参照用。現行の判断には含めていません。');
-  if (category==='withdrawn') add(parent,'small','見送り・撤回済み。現在の方針には使いません。');
-  if (category==='pending') add(parent,'small','判断や反映の状況を原典で確かめてください。');
   for (const id of targets) {
     const n=nodes[id];
     const b=buttonTo(parent,id,n.ref?n.domain+' / '+n.subject:n.state,'entry compact');
@@ -1003,7 +1000,7 @@ function focusNotice() {
 }
 function alertDialog(list,local) {
   const body=dialog((list.every(actionable)?'警告一覧':'確認ポイント')+'　'+list.length+'件');
-  add(body,'p','記録した資料の差、版、判断の状態を表示します。全資料の自動監査は行いません。');
+  add(body,'p','資料の差や参照した版のずれを表示します。全資料の自動監査は行いません。');
   for (const a of list) {
     const b=button(body,null,()=>{
       if (local) update(positionOf(a,local));
@@ -1033,8 +1030,17 @@ function render(){
   const records=recordsFor(scope);
   filterBar();
   if(primary){
-    if(state.view==='node')nodeView();
-    else overview();
+    if(nodes[state.id]?.kind==='topic'&&state.view==='node')topicHistory(state.id);
+    else {
+      const items=latestTopics(scope);
+      if(state.emphasis==='topics')topicBoard(scope,items);
+      else{
+        const b=button($('actions'),'論点ベース'+(items?'　'+items.length:''),()=>change({emphasis:'topics',page:0}),'choice topicLink','topic');
+        if(items?.length)add(b,'span','未決 '+items.filter(e=>openTopic(e.topic)).length,'chip');
+        if(state.view==='node')nodeView();
+        else overview();
+      }
+    }
   }else if(state.mode==='people')peopleView(scope,records);
   else if(state.mode==='compare')compareView(scope,records);
   else trendView(scope,records);
@@ -1103,7 +1109,7 @@ $('help').onclick=()=>{
   add(body,'p','図は今回の入力です。期間と人・役割・重要度・機能で絞るのは開発記録です。— は未観測、0 は記録のある区間で該当なし。細かい時刻はUTCです。');
   add(body,'p','領域はWikiまたはモデルIDでまとめています。機能は同じ版を記録した活動から選べます。複数の機能に含まれるモデルは全体で1件と数えます。');
   add(body,'p','矢印はモデル間の参照方向です。破線は対応、黄土色の点線は参照を止める箇所です。記録やファイルの共有から依存や採択を推定しません。');
-  add(body,'p','確認ポイントは記録した資料の差や版、論点などに限ります。Issueの現況や稼働環境の動作は原典で確認してください。検査の定義は合格の証拠になりません。');
+  add(body,'p','論点は同じ問いの最新版を1件とし、資料の差や版の警告とは分けます。GitHub Issue の現況や稼働環境の動作は原典で確認してください。検査の定義は合格の証拠になりません。');
   for (const gap of gaps) add(body,'small',gap,'caution');
   for (const [k,name] of Object.entries(kinds)) button(body,name+'　'+byKind(all,k).length,()=>search('',k),'entry',k);
 };
@@ -1138,7 +1144,7 @@ function restored(){
   if(group||view==='node')next.id=id;
   if(Object.hasOwn(modes,mode))next.mode=mode;
   if(Object.hasOwn(kinds,q.get('filter')))next.filter=q.get('filter');
-  if(['checks','warnings','versions'].includes(q.get('emphasis')))next.emphasis=q.get('emphasis');
+  if(['checks','warnings','versions','topics'].includes(q.get('emphasis')))next.emphasis=q.get('emphasis');
   if(Object.hasOwn(metrics,q.get('metric')))next.metric=q.get('metric');
   if(Object.hasOwn(groupsBy,q.get('split')))next.split=q.get('split');
   for(const k of ['alert','flow','step','page','via','pin','zoom','lo','hi','person','importance','role','feature','fromSnap','toSnap']){
