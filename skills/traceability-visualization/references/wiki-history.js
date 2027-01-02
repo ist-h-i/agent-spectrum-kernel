@@ -72,7 +72,7 @@ const activeFilters=()=>Object.keys(choices).some(k=>state[k]&&!(k==='person'&&t
 const choice=k=>choices[k][state[k]||0];
 const match=(expected,v)=>expected===undefined||expected===(v||null);
 const roleMatch=p=>match(choice('person'),p.name)&&match(choice('role'),p.role);
-function scopeAt(view,id){
+function scopeAt(view,id,parent){
   const group=view==='area'?regions[id]:view==='feature'?features[id]:null;
   const node=view==='node'?nodes[id]:null;
   const ids=group?.models || (node?(node.ref?[id]:unique(links[id].filter(l=>nodes[l.id].ref&&!l.edge.stop).map(l=>l.id))):models);
@@ -80,7 +80,7 @@ function scopeAt(view,id){
   const keys=new Set(ids.map(i=>identity(nodes[i].ref)));
   const hits=e=>view==='all'||(view==='feature'?e.feature===group.name:
     ticket!=null?e.targets.includes(ticket):e.targets.some(i=>ids.includes(i)));
-  return {view,id,ids,keys,hits,label:group?.name||(node?caption(id):'プロジェクト全体')};
+  return {view,id,ids,keys,hits:parent?e=>parent.hits(e)&&hits(e):hits,label:group?.name||(node?caption(id):'プロジェクト全体')};
 }
 const selectedScope=()=>scopeAt(state.view,state.id);
 function recordsFor(scope,{range=true}={}){
@@ -425,11 +425,15 @@ function measures(scope,rows,ends){
     const b=button(box,null,()=>change({metric:k}),'measure');
     b.dataset.metric=k;
     b.setAttribute('aria-pressed',String(k===state.metric));
-    const v=ends?ends(k).map(p=>number(p.value)).join(' → '):number(counts(scope,rows,k));
     add(b,'span',name);
-    add(b,'strong',v);
-    add(b,'small',ends?'A → B':structural(k)?'期間内の最終保存':'期間内の合計');
     b.title=metricNote(k);
+    if(ends && structural(k)!==structural(state.metric)){
+      add(b,'small',structural(k)?'保存時点を比較 ›':'期間を比較 ›');
+      continue;
+    }
+    const v=ends?ends(k).map(p=>number(p.value)).join(' → '):number(counts(scope,rows,k));
+    add(b,'strong',v);
+    add(b,'small',ends?(structural(k)?'時点 A → B':'期間 A → B'):structural(k)?'期間内の最終保存':'期間内の合計');
   }
 }
 function scaleLine(parent,seq,max){
@@ -527,10 +531,7 @@ function heatmap(parent,corner,columns,groups){
 }
 function breakdown(scope){
   if(scope.view==='all')return regions.map((r,i)=>({...scopeAt('area',i),select:()=>region(i)}));
-  return scope.ids.map(i=>{
-    const local=scopeAt('node',i);
-    return {...local,hits:e=>scope.hits(e)&&local.hits(e),select:()=>enter('node',i,[i])};
-  });
+  return scope.ids.map(i=>({...scopeAt('node',i,scope),select:()=>enter('node',i,[i])}));
 }
 function histogram(parent,title,items){
   if(!items.length)return;

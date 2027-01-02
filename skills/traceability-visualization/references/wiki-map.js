@@ -432,7 +432,10 @@ function pinPanel({list,from,to}){
 }
 function spark(tile,scope){
   const rows=recordsFor(scope), n=recorded(rows);
-  const trend=button(tile,null,()=>enter(scope.view,scope.id,scope.ids,{mode:'trend',metric:'events'}),'spark');
+  const feature=state.view==='feature'?choices.feature.indexOf(features[state.id].name):state.feature;
+  const trend=button(tile,null,()=>enter(scope.view,scope.id,scope.ids,{mode:'trend',metric:'events',feature}),'spark');
+  // A conflicting filter or an absent feature cannot be represented by a model alone.
+  trend.disabled=feature<0 || !!state.feature && state.feature!==feature;
   const seq=series(scope,'events');
   trend.setAttribute('aria-label',scope.label+'　記録の推移　'+(n==null?'未観測':n+'件'));
   const total=add(trend,'span');
@@ -486,6 +489,7 @@ function clusters(scope) {
   return pages[index] || [];
 }
 function network(cards,scope) {
+  const parent=state.view==='feature'?selectedScope():null;
   const inside=new Set(scope);
   const connections=refs.filter(e=>inside.has(e.a) || inside.has(e.b));
   const visible=state.view==='all'?pages(cards,9):cards;
@@ -532,7 +536,7 @@ function network(cards,scope) {
   for (const item of visible) {
     const {ids,label,open,index}=item;
     const tile=item.el=add(board,'div',null,'tile '+(label?'paint'+index%8:item.outside?'external':''));
-    const context=label?scopeAt('area',index):scopeAt('node',ids[0]);
+    const context=label?scopeAt('area',index):scopeAt('node',ids[0],parent);
     if (label) {
       const b=button(tile,null,open,'openNode');
       b.dataset.node=item.key;
@@ -1112,7 +1116,9 @@ function restored(){
   const group=view==='area'?regions[id]:view==='feature'?features[id]:null;
   if(!(view==='all'||view==='node'&&nodes[id]||group||view==='trend'||view==='changes'))return;
   const mode=view==='trend'?'trend':view==='changes'?'compare':q.get('mode');
-  const next={view:group||view==='node'?view:'all',related:q.get('related')==='true',hide:q.get('hide')==='true'};
+  // An omitted split or endpoint in a shared view means it was cleared.
+  const next={view:group||view==='node'?view:'all',related:q.get('related')==='true',hide:q.get('hide')==='true',
+    split:null,fromSnap:null,toSnap:null};
   if(group||view==='node')next.id=id;
   if(Object.hasOwn(modes,mode))next.mode=mode;
   if(Object.hasOwn(kinds,q.get('filter')))next.filter=q.get('filter');
